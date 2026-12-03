@@ -49,6 +49,9 @@ fi
 
 echo "==> Building image mnvibe:$IMAGE_TAG"
 docker compose build web
+# Also tag it "latest", so hand-typed docker compose commands (which don't
+# know IMAGE_TAG) use the deployed image instead of building a new one.
+docker tag "mnvibe:$IMAGE_TAG" mnvibe:latest
 
 echo "==> Starting the database"
 docker compose up -d --wait db
