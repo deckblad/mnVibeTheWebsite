@@ -1,11 +1,26 @@
-# Caddy: TLS, static/media files, reverse proxy to Django.
+# Caddy: static/media files, reverse proxy to Django, and HTTPS when the VM
+# faces the internet directly. Behaviour comes from .env:
+#
+#   SITE_ADDRESS="www.mnvibe.com, mnvibe.com"  public VM: automatic HTTPS (ports 80/443)
+#   SITE_ADDRESS=":80"                          behind Cloudflare Tunnel: plain HTTP,
+#                                               Cloudflare handles HTTPS
+#   ROBOTS_TAG="noindex, nofollow"              keep staging out of search engines
 
-{$SITE_APEX_DOMAIN} {
-	redir https://{$SITE_DOMAIN}{uri} permanent
+{
+	servers {
+		# Trust X-Forwarded-* headers from cloudflared / LAN proxies so Django
+		# knows the visitor used HTTPS.
+		trusted_proxies static private_ranges
+	}
 }
 
-{$SITE_DOMAIN} {
+{$SITE_ADDRESS} {
 	encode zstd gzip
+	header X-Robots-Tag "{$ROBOTS_TAG:all}"
+
+	# The bare domain redirects to the canonical hostname.
+	@apex host {$SITE_APEX_DOMAIN:apex.invalid}
+	redir @apex https://{$SITE_DOMAIN}{uri} permanent
 
 	handle_path /static/* {
 		root * /srv/static
@@ -13,8 +28,8 @@
 		file_server
 	}
 
-	# Uploaded files. Legacy Drupal paths (/sites/default/files/...) are
-	# rewritten here so old image links keep working.
+	# Uploaded files. Legacy Drupal paths (/sites/default/files/...) map to the
+	# same folder so old image links keep working.
 	handle_path /media/* {
 		root * /srv/media
 		file_server

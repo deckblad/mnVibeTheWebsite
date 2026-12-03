@@ -9,6 +9,7 @@ widely used open-source component with good documentation.
 ```
             Internet
                │ 80/443
+               │ (optionally via Cloudflare Tunnel)
         ┌──────▼──────┐   static files, uploaded media,
         │    Caddy    │   automatic HTTPS, legacy /sites/default/files paths
         └──────┬──────┘
@@ -98,22 +99,19 @@ A new member can do the whole job in one go: create an event, add artists to the
 - Slugs are generated with the legacy Drupal rules (`mnvibe/core/slugs.py`), which reproduce 3,545 of 3,546 existing URLs.
 - Any slug can be set by hand. Uniqueness is validated per URL prefix.
 
-## Environments
+## Environments and backups
 
-The same `docker-compose.yml` runs every environment. Only `.env` differs.
+Dev runs on a developer's PC with Docker Desktop. Staging and production are
+each a small Debian VM on Proxmox (VMs rather than LXC containers, which
+Proxmox advises against for Docker), running the same `docker-compose.yml`
+with a different `.env`. Staging is public through Cloudflare Tunnel and holds
+an anonymized copy of production.
 
-| Environment | Where | Data |
-|---|---|---|
-| dev | Developer machine (`DJANGO_DEBUG=true`) | Anonymized copy, or a fresh import |
-| test (optional) | Clone of the prod LXC on Proxmox | Restored from the latest prod backup |
-| prod | LXC/VM on Proxmox | Live |
+Everything stateful lives in `./data/` plus `.env`. Backups are layered:
+Proxmox VM snapshots, nightly `pg_dump` (`scripts/backup.sh`), and an off-site
+restic/borg copy.
 
-## Backups
-
-Everything stateful lives in `./data/` (Postgres, media, Caddy certificates) plus `.env`.
-
-1. **Machine level:** Proxmox snapshots or Proxmox Backup Server for the whole LXC/VM.
-2. **App level (portable):** a nightly `pg_dump` plus `./data/media`, pushed to a restic or borg repository. Restoring onto a fresh machine is `git clone` + `.env` + restore dump + restore media + `docker compose up`.
+See [deployment.md](deployment.md) for setup, releases, backups and restores.
 
 ## Deliberately not included (yet)
 

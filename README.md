@@ -16,19 +16,24 @@ forums.
 Django 5.2 LTS · PostgreSQL 17 · Caddy 2 · Docker Compose. No Redis, no
 JavaScript build step.
 
-## Quick start
+## Quick start (development)
+
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```sh
-git clone <repo-url> mnvibe && cd mnvibe
-cp .env.example .env        # edit the values
+git clone https://github.com/deckblad/mnVibeTheWebsite mnvibe && cd mnvibe
+cp .env.example .env        # use the DEV values listed at the bottom of the file
 docker compose up -d
 docker compose exec web python manage.py migrate
 docker compose exec web python manage.py createsuperuser
 ```
 
+Then open http://localhost:8000 (outgoing email is caught at http://localhost:8025).
+
 ## Documentation
 
-- [Architecture](docs/architecture.md): components, permissions, environments, backups
+- [Architecture](docs/architecture.md): components, permissions, moderation
+- [Deployment](docs/deployment.md): dev, staging and production; releases; backups
 - [Data model](docs/data-model.md): content types and relationships
 - [Migration](docs/migration.md): importing from Drupal, URL map
 

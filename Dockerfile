@@ -6,15 +6,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Dev images also get the test and lint tools (set by compose.dev.yml).
+ARG INSTALL_DEV=false
+
 COPY pyproject.toml README.md ./
 COPY mnvibe ./mnvibe
 COPY manage.py ./
-RUN pip install .
+RUN if [ "$INSTALL_DEV" = "true" ]; then pip install ".[dev]"; else pip install .; fi
 
-# Collected static files are shared with Caddy through a volume.
-RUN DJANGO_SECRET_KEY=build python manage.py collectstatic --noinput
-
-RUN useradd --system --uid 1000 app && mkdir -p /data/media && chown -R app /data
+RUN useradd --system --uid 1000 app \
+    && mkdir -p /data/media /app/staticfiles \
+    && chown -R app /data /app/staticfiles
 USER app
 
 EXPOSE 8000

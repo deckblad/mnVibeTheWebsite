@@ -1,0 +1,32 @@
+# Development overrides, layered on docker-compose.yml.
+#
+#   docker compose -f docker-compose.yml -f compose.dev.yml up
+#
+# (or set COMPOSE_FILE in .env; see .env.example). Your source folder is
+# mounted into the containers and Django's development server reloads on
+# every save. Open http://localhost:8000. Email lands in http://localhost:8025.
+
+services:
+  web:
+    build:
+      args:
+        INSTALL_DEV: "true"
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    environment:
+      DJANGO_DEBUG: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+
+  worker:
+    volumes:
+      - .:/app
+
+  db:
+    ports:
+      - "5432:5432"   # reach the dev database from tools on your PC
+
+  # Not needed in dev: runserver serves the site, static and media files.
+  caddy:
+    profiles: ["disabled"]

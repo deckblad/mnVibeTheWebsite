@@ -1,0 +1,6 @@
+# Unix line endings everywhere: scripts, Dockerfile and Caddyfile run on Linux.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.gz binary
