@@ -1,0 +1,60 @@
+# One stack per environment (dev / test / prod), each in its own Proxmox LXC
+# or VM. Only the .env differs between them.
+#
+#   docker compose up -d
+#   docker compose exec web python manage.py migrate
+#   docker compose exec web python manage.py createsuperuser
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      retries: 5
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./data/media:/data/media
+      - static:/app/staticfiles
+
+  # Background jobs: email, image resizing, generating recurring-event dates.
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "manage.py", "db_worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./data/media:/data/media
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/media:/srv/media:ro
+      - static:/srv/static:ro
+      - ./data/caddy:/data
+
+volumes:
+  static:
+
+# Everything worth backing up lives in ./data (postgres, media, caddy certs)
+# plus .env. See docs/architecture.md#backups.

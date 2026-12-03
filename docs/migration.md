@@ -1,0 +1,84 @@
+# Migrating from Drupal
+
+```sh
+python manage.py import_drupal path/to/drupal-dump.sql.gz --exclusions path/to/exclusions.toml
+python manage.py import_drupal ... --dry-run   # run everything, then roll back
+```
+
+The importer reads a `mysqldump` file directly (plain or gzipped), so no
+MySQL server is needed. It is idempotent: rows are matched on their legacy
+ids, so it can be re-run until the cut-over. It finishes with a verify step
+that checks every imported Drupal URL resolves.
+
+Only **published** content is migrated: content types, fields, taxonomy,
+users and authorship. Unpublished items, Drupal's Views, blocks, menus,
+caches, search index and revisions are not. Uploaded files come in a later
+phase.
+
+A full run on the 2026-12 dump takes about 5 seconds and imports 3,520
+items, 121 genres and 29 users, with 0 unresolved URLs.
+
+## Field mapping
+
+| Drupal | New |
+|---|---|
+| `node.type = event` | `events.Event` |
+| `field_time` (daterange, UTC) | `starts_at` / `ends_at` |
+| `field_venue` | `venue` |
+| `field_artists` (delta order) | `LineupSlot(order=delta)` |
+| `field_promoter` → promoter / artist / label | `Presenter` with the matching FK |
+| `field_genre` | `genres` |
+| `field_age_limit` term | `age_limit` (All Ages / 16+ / 18+ / 21+) |
+| `field_price`, `field_tickets`, `field_website` | `price`, `tickets_url`, `links` |
+| `node.type = release` | `releases.Release` |
+| `field_type` term | `kind` (Performance / Release) |
+| `field_artist` ("By") | `ReleaseCredit`. The single promoter credit is dropped (logged) |
+| `field_label` | `label` |
+| `field_soundcloud` / `field_media_embed` | `embed_url` |
+| `node.type = artist / venue / promoter / label` | `directory.*` |
+| `field_alpha` | seeds `sort_name` so the A–Z letter is unchanged ("Sam Lofthus" + L → "Lofthus, Sam"). 9 legacy letters that look like typos are not reproduced |
+| `field_address` | venue address fields |
+| `field_website` / `field_homepage` | `links` |
+| `node.type = article`, `field_by` | `articles.Article`, `byline` |
+| `body` (+ format) | `body`, sanitized with `nh3`. Facebook emoji pasted as images become emoji characters. YouTube iframes become links. External hot-linked images are dropped |
+| `node.status` | published items only. Unpublished items are not imported |
+| role `administrator` / `contributor` | staff + superuser / trusted member (contributors already published directly) |
+| `node.uid` | `created_by` + `Membership(role=owner)` |
+| taxonomy `genre` | `core.Genre` (all 121 kept) |
+| taxonomy `random_catch_phrase` | `core.Tagline` |
+| users | `accounts.User`. All Drupal password hashes (`$2y$` bcrypt and older `$S$` SHA-512) are kept and verified on first login, then upgraded |
+| not migrated | `gallery` and `page` types, `tags`, `media_directories`, comments |
+
+Site-specific exclusions (accounts or items deliberately left out) are passed
+in a private file with `--exclusions` and are not part of this repository.
+Excluded items leave no trace: their old URLs return the ordinary 404.
+
+## URL map
+
+Content URLs keep their exact path. Other legacy paths are served or redirected:
+
+| Legacy path | New behaviour |
+|---|---|
+| `/show/<slug>` | Event page |
+| `/event/<slug>` (18 events from before ~2022) | 301 → `/show/<slug>` by prefix rule. The one clash, `/event/decadance`, was re-slugged `decadance-11` and has its own 301 |
+| `/audio/<slug>`, `/artist/…`, `/venue/…`, `/promoter/…`, `/label/…`, `/article/…` | Same path |
+| `/shows`, `/shows_upcoming`, `/shows-just-announced`, `/shows-past` | Same paths |
+| `/mixes`, `/releases`, `/articles` | Same paths. `/performances` → 301 `/mixes` |
+| `/artists`, `/artists/<letter>` (also labels, promoters, venues) | Same paths |
+| `/artist/<slug>/releases`, `/artist/<slug>/artist-shows`, `/venue/<slug>/venue-shows`, `/promoter/<slug>/promoter-shows` | Same paths |
+| `/taxonomy/term/<tid>` | 301 → `/genre/<slug>` |
+| `/node/<nid>` | 301 → the item's URL |
+| `?page=N` on listings | Same query parameter |
+| `/rss.xml` | Site-wide feed (kept). Per-section feeds added |
+| `/sitemap.xml` | Same path |
+| `/sites/default/files/…` | Served by Caddy from the media folder (same layout) |
+| `/user/<uid>`, `/chillwat` | 404. No public user pages |
+| Deliberately excluded items | 404 |
+
+## Cut-over checklist
+
+1. Final Drupal dump → import into prod.
+2. Run the importer's verify step: every migrated Drupal alias returns 200 or 301.
+3. Copy `sites/default/files` into `./data/media`.
+4. Point DNS at the new LXC.
+5. Keep the Drupal server read-only for a few weeks as a fallback.

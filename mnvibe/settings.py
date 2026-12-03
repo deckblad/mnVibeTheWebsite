@@ -1,0 +1,130 @@
+"""Django settings. All environment-specific values come from .env."""
+
+from pathlib import Path
+
+import environ
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+env = environ.Env(DJANGO_DEBUG=(bool, False))
+environ.Env.read_env(BASE_DIR / ".env")
+
+SECRET_KEY = env("DJANGO_SECRET_KEY")
+DEBUG = env("DJANGO_DEBUG")
+SITE_DOMAIN = env("SITE_DOMAIN", default="localhost")
+ALLOWED_HOSTS = [SITE_DOMAIN, "localhost", "127.0.0.1", "web"]
+CSRF_TRUSTED_ORIGINS = [f"https://{SITE_DOMAIN}"]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.sitemaps",
+    "allauth",
+    "allauth.account",
+    "django_tasks",
+    "django_tasks_db",
+    "tinymce",
+    # Project apps
+    "mnvibe.core",
+    "mnvibe.accounts",
+    "mnvibe.directory",
+    "mnvibe.events",
+    "mnvibe.releases",
+    "mnvibe.articles",
+    "mnvibe.moderation",
+    "mnvibe.legacy",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
+    # Last: turns 404s on old Drupal URLs into 301 redirects.
+    "mnvibe.legacy.middleware.LegacyPathMiddleware",
+]
+
+ROOT_URLCONF = "mnvibe.urls"
+WSGI_APPLICATION = "mnvibe.wsgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "mnvibe" / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+DATABASES = {"default": env.db("DATABASE_URL", default="postgres://mnvibe@localhost/mnvibe")}
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Users and authentication ---
+AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
+]
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",  # new passwords
+    # Migrated Drupal hashes, verified once then upgraded on login:
+    "mnvibe.legacy.hashers.DrupalBcryptPasswordHasher",
+    "mnvibe.legacy.hashers.DrupalSHA512PasswordHasher",
+]
+ACCOUNT_LOGIN_METHODS = {"email", "username"}
+ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
+ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+LOGIN_REDIRECT_URL = "/my/"
+
+# Approved submissions before a member may publish without moderation.
+TRUST_THRESHOLD = env.int("TRUST_THRESHOLD", default=5)
+
+# --- Email ---
+vars().update(env.email_url("EMAIL_URL", default="consolemail://"))
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="mnVibe <noreply@localhost>")
+
+# --- Background tasks (Postgres-backed queue, run by `manage.py db_worker`) ---
+TASKS = {"default": {"BACKEND": "django_tasks_db.DatabaseBackend"}}
+
+# --- Rich text (TinyMCE, served from our own static files) ---
+# Kept deliberately small: the toolbar only offers markup that the nh3
+# sanitizer allows, so what editors see is what gets saved.
+TINYMCE_DEFAULT_CONFIG = {
+    "license_key": "gpl",  # TinyMCE 7 open-source (GPL-2.0-or-later) edition
+    "promotion": False,
+    "branding": False,
+    "menubar": False,
+    "height": 360,
+    "plugins": "autolink link lists",
+    "toolbar": "undo redo | blocks | bold italic | bullist numlist | link | removeformat",
+    "block_formats": "Paragraph=p; Heading=h3; Subheading=h4",
+    "link_default_target": "_blank",
+    "invalid_styles": "color font-size font-family background-color",
+}
+
+# --- Locale ---
+LANGUAGE_CODE = "en-us"
+TIME_ZONE = "America/Chicago"
+USE_I18N = False
+USE_TZ = True
+
+# --- Static and uploaded files ---
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_URL = "/media/"
+MEDIA_ROOT = env("MEDIA_ROOT", default="/data/media")

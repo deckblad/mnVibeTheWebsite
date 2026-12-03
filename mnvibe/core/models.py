@@ -1,0 +1,137 @@
+"""Shared building blocks used by every content model."""
+
+from django.conf import settings
+from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
+from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.urls import reverse
+from django.utils import timezone
+
+from . import slugs
+
+
+class Status(models.TextChoices):
+    """Lifecycle of the live row. Edits to published items are held
+    separately as drafts in mnvibe.moderation until approved."""
+
+    DRAFT = "draft", "Draft"            # new, being written; only its team sees it
+    PENDING = "pending", "Pending review"  # new, submitted, waiting for a moderator
+    PUBLISHED = "published", "Published"
+    REJECTED = "rejected", "Rejected"   # new item a moderator declined
+    ARCHIVED = "archived", "Archived"   # taken down; public URL returns 404
+
+
+class PublishedQuerySet(models.QuerySet):
+    def published(self):
+        return self.filter(status=Status.PUBLISHED)
+
+
+class Publishable(models.Model):
+    """Base for every public content type (Event, Artist, Release, ...).
+
+    Provides: title and slug, moderation status, audit fields, and the
+    link back to the legacy Drupal record used by the importer.
+    """
+
+    #: URL prefix, e.g. "show" -> /show/<slug>. Set on each subclass.
+    url_prefix: str = ""
+
+    title = models.CharField(max_length=255)
+    slug = models.SlugField(
+        max_length=100,
+        allow_unicode=False,
+        blank=True,
+        help_text="Leave blank to generate from the title.",
+    )
+
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    moderation_note = models.TextField(blank=True, help_text="Shown to the submitter.")
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    #: Drupal node id, kept for the importer and /node/<nid> redirects.
+    legacy_nid = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
+
+    memberships = GenericRelation("accounts.Membership")
+
+    objects = PublishedQuerySet.as_manager()
+
+    class Meta:
+        abstract = True
+
+    def __str__(self):
+        return self.title
+
+    # --- Slugs -----------------------------------------------------------
+    def slug_taken(self, candidate: str) -> bool:
+        qs = type(self)._default_manager.filter(slug=candidate)
+        return qs.exclude(pk=self.pk).exists()
+
+    def clean(self):
+        super().clean()
+        if self.slug and self.slug_taken(self.slug):
+            raise ValidationError({"slug": "This URL is already used by another item."})
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugs.slugify(self.title, self.url_prefix) or "untitled"
+            self.slug = slugs.unique_slug(base, self.slug_taken)
+        if self.status == Status.PUBLISHED and self.published_at is None:
+            self.published_at = timezone.now()
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return f"/{self.url_prefix}/{self.slug}"
+
+
+class Genre(models.Model):
+    """Shared by events and releases. Public URL: /genre/<slug>."""
+
+    name = models.CharField(max_length=100, unique=True)
+    slug = models.SlugField(max_length=100, unique=True)
+    legacy_tid = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugs.slugify(self.name, "genre")
+        super().save(*args, **kwargs)
+
+
+class Link(models.Model):
+    """An external link (website, Bandcamp, Instagram...) on any content item."""
+
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    object_id = models.PositiveBigIntegerField()
+    item = GenericForeignKey("content_type", "object_id")
+
+    url = models.URLField(max_length=1000)
+    title = models.CharField(max_length=255, blank=True, help_text="Optional; derived from the URL if blank.")
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order"]
+        indexes = [models.Index(fields=["content_type", "object_id"])]
+
+    def __str__(self):
+        return self.title or self.url
+
+
+class Tagline(models.Model):
+    """The random catch phrase shown in the footer."""
+
+    text = models.CharField(max_length=255)
+
+    def __str__(self):
+        return self.text

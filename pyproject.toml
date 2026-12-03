@@ -1,0 +1,38 @@
+[project]
+name = "mnvibe"
+version = "0.1.0"
+description = "Directory and blog of Minnesota's local music scene: shows, artists, venues, promoters, labels and recordings."
+readme = "README.md"
+license = "GPL-3.0-only"
+requires-python = ">=3.12"
+dependencies = [
+    "Django~=5.2",              # LTS, supported into 2028
+    "psycopg[binary]~=3.2",     # PostgreSQL driver
+    "django-environ~=0.12",     # settings from environment / .env
+    "django-allauth~=65.0",     # registration, email verification, password reset
+    "django-tasks~=0.12",       # background jobs (backport of Django 6's tasks)
+    "django-tasks-db~=0.13",    # ...stored in Postgres, so no Redis
+    "gunicorn~=23.0",
+    "Pillow~=11.0",             # image fields
+    "django-tinymce~=5.0",      # rich text editor (bundles TinyMCE 7, self-hosted)
+    "nh3~=0.2",                 # HTML sanitizing for rich text
+    "python-dateutil~=2.9",     # RRULE expansion for recurring events
+    "text-unidecode~=1.3",      # transliteration for legacy-compatible slugs
+    "bcrypt~=4.2",              # verify migrated Drupal password hashes
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest~=8.3",
+    "pytest-django~=4.9",
+    "ruff~=0.8",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "mnvibe.settings"
+addopts = "--doctest-modules"
+testpaths = ["mnvibe"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
