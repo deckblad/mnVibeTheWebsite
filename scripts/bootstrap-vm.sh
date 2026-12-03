@@ -16,7 +16,7 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 apt-get update
-apt-get install -y ca-certificates curl git unattended-upgrades qemu-guest-agent cifs-utils
+apt-get install -y ca-certificates curl git rsync unattended-upgrades qemu-guest-agent cifs-utils
 systemctl enable --now qemu-guest-agent || true
 
 # Docker's apt repository (https://docs.docker.com/engine/install/debian/)

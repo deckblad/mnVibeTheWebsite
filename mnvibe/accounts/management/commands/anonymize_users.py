@@ -1,6 +1,6 @@
 """Strip personal data from member accounts on a copy of production.
 
-Used by scripts/restore-to-staging.sh. Staging is reachable from the
+Used by scripts/refresh-from-prod.sh. Staging is reachable from the
 internet, so it must not hold members' real email addresses or working
 password hashes. Staff accounts are left alone so the team can still log in.
 

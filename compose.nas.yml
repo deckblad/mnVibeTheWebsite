@@ -1,0 +1,29 @@
+# Optional for dev: use a NAS folder as the media folder, e.g. the one
+# staging uses, so dev shows real images. Add it to COMPOSE_FILE in .env,
+# after compose.dev.yml:
+#
+#   COMPOSE_FILE=docker-compose.yml;compose.dev.yml;compose.nas.yml
+#   NAS_MEDIA=//10.0.0.56/share/path/to/staging/media
+#   NAS_USER=...
+#   NAS_PASSWORD=...
+#
+# Docker mounts the share itself (in Docker Desktop's Linux VM), so nothing
+# needs mapping in Windows. The mount is writable: uploads and thumbnails
+# made in dev land in the same folder. Never point this at production's
+# media folder. See docs/deployment.md#real-images-in-dev.
+
+services:
+  web:
+    volumes:
+      - nas_media:/data/media
+  worker:
+    volumes:
+      - nas_media:/data/media
+
+volumes:
+  nas_media:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: ${NAS_MEDIA:?set NAS_MEDIA in .env}
+      o: "username=${NAS_USER:?set NAS_USER in .env},password=${NAS_PASSWORD:?set NAS_PASSWORD in .env},uid=1000,gid=1000,file_mode=0664,dir_mode=0775,vers=3.0"

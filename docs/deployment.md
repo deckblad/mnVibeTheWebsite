@@ -71,6 +71,30 @@ docker compose exec web python manage.py import_drupal .ignored/<dump>.sql.gz \
     --exclusions .ignored/migration-exclusions.toml
 ```
 
+### Real images in dev (optional)
+
+A fresh dev setup has no image files, so pictures don't show. If the
+images are on a NAS, `compose.nas.yml` mounts a NAS folder as dev's media
+folder. Dev and staging can share staging's folder: uploads and thumbnails
+from either land in the same place. In `.env`:
+
+```
+COMPOSE_FILE=docker-compose.yml;compose.dev.yml;compose.nas.yml
+NAS_MEDIA=//<nas-ip>/<share>/<path>/staging/media
+NAS_USER=<nas-user>
+NAS_PASSWORD=<nas-password>
+```
+
+Then `docker compose up -d`. Docker mounts the share itself; nothing needs
+mapping in Windows. Notes:
+
+- The password can't contain a comma (it's passed in a comma-separated option string).
+- Docker remembers a volume's settings. After changing any `NAS_` value: `docker compose down`, `docker volume rm mnvibethewebsite_nas_media`, then `up -d` again.
+- Never point it at production's media folder. Dev and staging media never go to production.
+- Don't run any "delete unused files" cleanup against a shared folder: each environment would see the other's files as unused.
+- Site design assets (CSS, logos) live in the code under `static/`, never in the media folder.
+- Remove `;compose.nas.yml` to go back to the local `./data/media`.
+
 Useful commands:
 
 | Command | Does |
@@ -327,16 +351,42 @@ gunzip -c /mnt/nas/backups/latest.sql.gz | docker compose exec -T db \
 docker compose restart web worker
 ```
 
-## Refreshing staging with production data
+## Refreshing staging and dev with production data
+
+Data only flows downhill: production is copied to staging and dev, never
+the reverse. On request:
 
 ```sh
-# on the staging VM
-scp prod-vm:/mnt/nas/backups/latest.sql.gz /tmp/prod.sql.gz    # or prod's BACKUP_DIR
-bash scripts/restore-to-staging.sh /tmp/prod.sql.gz
+bash scripts/refresh-from-prod.sh            # database only
+bash scripts/refresh-from-prod.sh --media    # database + media
 ```
 
-The script refuses to run unless `.env` says `DJANGO_ENV=staging` (or
-`dev`). After loading, it runs `anonymize_users`, which replaces every
-member's email with a placeholder and disables their password. Staging is
-public, so it must not hold members' real logins. Staff accounts are left
-unchanged.
+- **Database:** loads production's newest nightly dump (`latest.sql.gz` in `PROD_BACKUP_DIR`), applies newer migrations, then runs `anonymize_users`: every member's email becomes a placeholder and their password is disabled. Staff accounts are left unchanged. Staging is public, so it must not hold members' real logins.
+- **Media (`--media`, staging only):** makes the media folder an exact copy of production's. Anything added in dev or staging is **deleted**. Dev and staging share one media folder, so this refreshes dev's media too.
+- Missing thumbnails are queued afterwards.
+- The script refuses to run unless `.env` says `DJANGO_ENV=staging` or `dev`.
+
+**One-time setup on the staging VM:** mount production's NAS folder
+**read-only** (staging can read it, never change it), then point `.env`
+at it:
+
+```sh
+sudo mkdir -p /mnt/prod
+echo '//<nas-ip>/<share>/<path>/prod  /mnt/prod  cifs  ro,credentials=/etc/nas-credentials,uid=1000,gid=1000,vers=3.0,_netdev,nofail  0  0' | sudo tee -a /etc/fstab
+sudo mount -a && ls /mnt/prod
+```
+
+```
+PROD_BACKUP_DIR=/mnt/prod/backups
+PROD_MEDIA_DIR=/mnt/prod/media
+```
+
+**Dev (Windows):** the script runs in Git Bash, reading the dump through
+Windows' own access to the share. In `.env`:
+
+```
+PROD_BACKUP_DIR=//<nas-ip>/<share>/<path>/prod/backups
+```
+
+Production only has nightly dumps once it's live. Before that, refresh
+with a fresh Drupal import instead (see [migration.md](migration.md)).
