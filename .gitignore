@@ -16,3 +16,6 @@ venv/
 # Django runtime data
 /data/
 /staticfiles/
+
+# Editor settings
+.vscode/
