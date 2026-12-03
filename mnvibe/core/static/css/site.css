@@ -7,6 +7,9 @@ img { height: auto; }
 /* Pictures in lists are thumbnails, not full-size flyers. */
 .thumb { width: 150px; }
 
+/* Artist pictures beside their names in a lineup. */
+.icon { width: 48px; vertical-align: middle; }
+
 /* Lists of links read as lists, without bullets. */
 nav ul, ul.plain { list-style: none; padding-left: 0; }
 nav li { display: inline; margin-right: 1em; }

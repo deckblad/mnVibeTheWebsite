@@ -389,8 +389,11 @@ class DrupalImporter:
             obj.kind = RELEASE_KINDS.get(self.terms.get(kind_tid, {}).get("name"), Release.Kind.PERFORMANCE)
             label = self.dir_objs.get(self.one("label", nid, "field_label_target_id"))
             obj.label = label if isinstance(label, Label) else None
+            # Drupal had a SoundCloud-only field (a page URL) and a generic
+            # embed field (a player URL). Both land in embed_url, which
+            # Release.save() normalizes to a player URL.
             obj.embed_url = (self.one("soundcloud", nid, "field_soundcloud_url")
-                             or self.one("media_embed", nid, "field_media_embed_url") or "")[:1000]
+                             or self.one("media_embed", nid, "field_media_embed_url") or "")
             obj.body = clean_legacy_body(self.one("body", nid, "body_value"))
             obj.cover = self._image(nid)
             obj.cover_alt = self._image_alt(nid)

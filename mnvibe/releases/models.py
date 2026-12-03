@@ -3,6 +3,7 @@
 from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
 
+from mnvibe.core import embeds
 from mnvibe.core.models import Publishable
 
 
@@ -21,9 +22,13 @@ class Release(Publishable):
     genres = models.ManyToManyField("core.Genre", related_name="releases", blank=True)
     released_on = models.DateField(null=True, blank=True)
 
-    # Player: a SoundCloud/Bandcamp/etc. URL rendered as an embed from an
-    # allow-list of providers, or an uploaded audio file.
-    embed_url = models.URLField(max_length=1000, blank=True)
+    # Player: the provider's player URL (SoundCloud, Bandcamp, Mixcloud,
+    # YouTube...), normalized on save from whatever was pasted. See
+    # mnvibe.core.embeds. Or an uploaded audio file.
+    embed_url = models.CharField(
+        max_length=1000, blank=True,
+        help_text="Paste the link to the track, mix or video, or the provider's embed code.",
+    )
     audio_file = models.FileField(upload_to="%Y-%m/", max_length=255, blank=True)
 
     cover = models.ImageField(upload_to="%Y-%m/", max_length=255, blank=True)
@@ -34,6 +39,10 @@ class Release(Publishable):
     class Meta:
         ordering = ["-published_at"]
         constraints = [models.UniqueConstraint(fields=["slug"], name="release_slug_unique")]
+
+    def save(self, *args, **kwargs):
+        self.embed_url = embeds.normalize(self.embed_url)[:1000]
+        super().save(*args, **kwargs)
 
 
 class ReleaseCredit(models.Model):

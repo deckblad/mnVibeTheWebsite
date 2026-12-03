@@ -5,7 +5,7 @@
 <article>
   <h1>{{ release.title }}</h1>
 
-  {% if release.cover %}<img src="{{ release.cover.url }}" alt="{{ release.cover_alt }}">{% endif %}
+  {% if release.cover %}<img src="{{ release.cover|thumb:'large' }}" alt="{{ release.cover_alt }}">{% endif %}
 
   {% with credits=release.credits.all %}{% if credits %}
   <h2>By</h2>
@@ -27,11 +27,11 @@
   {% endif %}{% endwith %}
 
   {% if release.embed_url %}
-    {% with src=release.embed_url|player_url %}
-    {% if src %}
-    <iframe src="{{ src }}" title="Player: {{ release.title }}" width="560" height="166" loading="lazy" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-    {% else %}
-    <p><a href="{{ release.embed_url }}" rel="noopener">Listen</a></p>
+    {% with embed=release.embed_url|player %}
+    {% if embed %}
+    <iframe src="{{ embed.src }}" title="Player: {{ release.title }}" width="560" height="{{ embed.height }}" loading="lazy" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    {% elif release.embed_url|web_url %}
+    <p><a href="{{ release.embed_url|web_url }}" rel="noopener">Listen</a></p>
     {% endif %}
     {% endwith %}
   {% endif %}

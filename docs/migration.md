@@ -68,7 +68,7 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 | `/artist/<slug>/releases`, `/artist/<slug>/artist-shows`, `/venue/<slug>/venue-shows`, `/promoter/<slug>/promoter-shows` | Same paths |
 | `/taxonomy/term/<tid>` | 301 → `/genre/<slug>` |
 | `/node/<nid>` | 301 → the item's URL |
-| `?page=N` on listings | Same query parameter |
+| `?page=N` on listings | Same parameter, now counted from 1 (Drupal counted from 0), so old list links land one page off |
 | `/rss.xml` | Site-wide feed (kept). Per-section feeds added |
 | `/sitemap.xml` | Same path |
 | `/sites/default/files/…` | Served by Caddy from the media folder (same layout) |
@@ -80,5 +80,6 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 1. Final Drupal dump → import into prod.
 2. Run the importer's verify step: every migrated Drupal alias returns 200 or 301.
 3. Copy `sites/default/files` into the media folder (`MEDIA_DIR`, default `./data/media`).
+   Then queue the resized copies for the worker: `docker compose exec web python manage.py make_thumbnails`.
 4. Point the public hostname (Cloudflare Tunnel or DNS) at the new production VM.
 5. Keep the Drupal server read-only for a few weeks as a fallback.

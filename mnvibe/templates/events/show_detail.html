@@ -6,7 +6,7 @@
   <h1>{{ event.title }}</h1>
   {% if event.cancelled %}<p><strong>This show is cancelled.</strong></p>{% endif %}
 
-  {% if event.flyer %}<img src="{{ event.flyer.url }}" alt="{{ event.flyer_alt }}">{% endif %}
+  {% if event.flyer %}<img src="{{ event.flyer|thumb:'large' }}" alt="{{ event.flyer_alt }}">{% endif %}
 
   {% if event.venue %}
   <h2>Venue</h2>
@@ -34,7 +34,7 @@
   {% with lineup=event.lineup.all %}{% if lineup %}
   <h2>Artists</h2>
   <ul class="plain">
-    {% for slot in lineup %}<li><a href="{{ slot.artist.get_absolute_url }}">{{ slot.artist }}</a>{% if slot.note %} ({{ slot.note }}){% endif %}</li>{% endfor %}
+    {% for slot in lineup %}<li>{% if slot.artist.image %}<img class="icon" src="{{ slot.artist.image|thumb:'icon' }}" alt="" loading="lazy"> {% endif %}<a href="{{ slot.artist.get_absolute_url }}">{{ slot.artist }}</a>{% if slot.note %} ({{ slot.note }}){% endif %}</li>{% endfor %}
   </ul>
   {% endif %}{% endwith %}
 

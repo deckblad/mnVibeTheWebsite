@@ -4,7 +4,7 @@ from urllib.parse import quote_plus, urlsplit
 
 from django import template
 
-from mnvibe.core import embeds, formatting
+from mnvibe.core import embeds, formatting, thumbnails
 
 register = template.Library()
 
@@ -29,8 +29,22 @@ def price(value):
 
 
 @register.filter
-def player_url(url):
-    return embeds.player_url(url)
+def player(url):
+    """{"src", "height"} for a recording's embed_url, or None."""
+    return embeds.player(url)
+
+
+@register.filter
+def thumb(fieldfile, size):
+    """URL of an image's resized copy ("icon", "small" or "large"), or of
+    the original until the copy exists."""
+    return thumbnails.url(fieldfile, size)
+
+
+@register.filter
+def web_url(url):
+    """``url`` if it's an http(s) address, else "" (never javascript: etc.)."""
+    return url if urlsplit(url or "").scheme in ("http", "https") else ""
 
 
 @register.filter
@@ -49,13 +63,11 @@ def maps_url(venue):
 
 @register.simple_tag(takes_context=True)
 def page_url(context, number):
-    """URL of 1-based page ``number``, keeping other query parameters.
-
-    The URL uses the legacy zero-based ``?page=N`` (omitted for page 1).
-    """
+    """URL of page ``number``, keeping other query parameters (e.g. genre
+    filters). Page 1 has no ``page`` parameter."""
     params = context["request"].GET.copy()
     params.pop("page", None)
     if number > 1:
-        params["page"] = number - 1
+        params["page"] = number
     query = params.urlencode()
     return f"?{query}" if query else context["request"].path

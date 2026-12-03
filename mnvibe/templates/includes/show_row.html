@@ -1,5 +1,5 @@
 {% load mnvibe %}<article>
-  {% if event.flyer %}<a href="{{ event.get_absolute_url }}"><img class="thumb" src="{{ event.flyer.url }}" alt="{{ event.flyer_alt }}" loading="lazy"></a>{% endif %}
+  {% if event.flyer %}<a href="{{ event.get_absolute_url }}"><img class="thumb" src="{{ event.flyer|thumb:'small' }}" alt="{{ event.flyer_alt }}" loading="lazy"></a>{% endif %}
   <h3><a href="{{ event.get_absolute_url }}">{{ event.title }}</a></h3>
   <p>{% if event.cancelled %}<strong>Cancelled:</strong> {% endif %}{% show_dates event True %}</p>
   {% with presenters=event.presenters.all %}{% if presenters %}

@@ -52,7 +52,7 @@ def site():
 
 @pytest.mark.parametrize("url", [
     "/", "/shows", "/shows_upcoming", "/shows-just-announced", "/shows-past",
-    "/mixes", "/releases", "/articles", "/artists", "/artists/d", "/artists/~",
+    "/mixes", "/releases", "/articles", "/artists", "/artists/d", "/artists/%23",
     "/venues", "/promoters", "/labels", "/search", "/search?keys=party",
 ])
 def test_lists_load(client, site, url):
@@ -113,10 +113,11 @@ def test_player_embeds_only_known_hosts(client, site):
     assert "<iframe" not in html and "https://evil.example/page" in html
 
 
-def test_legacy_zero_based_paging(client, site):
-    assert client.get("/shows-past?page=0").status_code == 200
-    assert client.get("/shows-past?page=1").status_code == 404  # only one page of past shows
-    assert client.get("/shows-past?page=x").status_code == 404
+def test_paging_counts_from_one(client, site):
+    assert client.get("/shows-past?page=1").status_code == 200
+    assert client.get("/shows-past?page=2").status_code == 404  # only one page of past shows
+    for bad in ("0", "-1", "x"):
+        assert client.get(f"/shows-past?page={bad}").status_code == 404
 
 
 def test_legacy_search_redirect(client):
@@ -124,10 +125,12 @@ def test_legacy_search_redirect(client):
     assert response.status_code == 301 and response["Location"] == "/search?keys=house"
 
 
-def test_az_other_bucket_uses_tilde(client, site):
+def test_az_other_bucket_is_hash(client, site):
     html = client.get("/artists").content.decode()
-    assert 'href="/artists/~"' in html
-    assert "~~" in client.get("/artists/~").content.decode()
+    assert 'href="/artists/%23"' in html and ">#</a>" in html
+    assert "~~" in client.get("/artists/%23").content.decode()
+    legacy = client.get("/artists/~")  # the old site's URL for it
+    assert legacy.status_code == 301 and legacy["Location"] == "/artists/%23"
 
 
 def test_venue_has_maps_link(client, site):

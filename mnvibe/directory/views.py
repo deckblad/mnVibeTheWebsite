@@ -6,7 +6,7 @@ URLs follow the legacy site: /artists, /artists/b, /artist/<slug>,
 
 from django.db.models import Count, Q
 from django.http import Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from mnvibe.core.pagination import paginate
 from mnvibe.events.models import Event
@@ -26,31 +26,29 @@ LIST_PER_PAGE = 10
 #: Rows shown on a detail page before its "more" link.
 BLOCK = 5
 
-#: Items with no letter or digit file under "#", shown in URLs as "~" (as the
-#: old site did for /artists/~).
-OTHER, OTHER_URL = "#", "~"
-
-
-def letter_to_url(letter):
-    return OTHER_URL if letter == OTHER else letter.lower()
+#: Items with no letter or digit file under "#" (URL: /artists/%23). The old
+#: site used "~", which redirects.
+OTHER, LEGACY_OTHER = "#", "~"
 
 
 def az_index(request, section, letter=None):
+    if letter == LEGACY_OTHER:
+        return redirect(f"{section}-letter", OTHER, permanent=True)
     model, heading = SECTIONS[section]
     entries = model.objects.published()
     glossary = [
-        {"letter": row["index_letter"], "url": letter_to_url(row["index_letter"]), "count": row["n"]}
+        {"letter": row["index_letter"], "url": row["index_letter"].lower(), "count": row["n"]}
         for row in entries.values("index_letter").annotate(n=Count("pk")).order_by("index_letter")
     ]
     if letter is not None:
-        index_letter = OTHER if letter == OTHER_URL else letter.upper()
+        index_letter = letter.upper()
         if len(index_letter) != 1:
             raise Http404
         entries = entries.filter(index_letter=index_letter)
     page = paginate(request, entries.order_by("sort_name", "pk"), AZ_PER_PAGE)
     return render(request, "directory/az_index.html", {
         "section": section, "heading": heading, "glossary": glossary,
-        "letter": letter and (OTHER if letter == OTHER_URL else letter.upper()), "page": page,
+        "letter": letter and letter.upper(), "page": page,
     })
 
 
