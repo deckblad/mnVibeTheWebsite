@@ -4,6 +4,9 @@
 img, iframe, video { max-width: 100%; }
 img { height: auto; }
 
+/* The logo scales down on narrow screens. */
+.logo { width: 440px; }
+
 /* Pictures in lists are thumbnails, not full-size flyers. */
 .thumb { width: 150px; }
 
