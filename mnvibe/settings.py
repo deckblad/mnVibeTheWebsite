@@ -13,9 +13,13 @@ SECRET_KEY = env("DJANGO_SECRET_KEY")
 DEBUG = env("DJANGO_DEBUG")
 #: dev | staging | production. Guards destructive commands (anonymize_users).
 ENVIRONMENT = env("DJANGO_ENV", default="production")
+#: The canonical hostname, used for absolute links (sitemap, feeds, email).
 SITE_DOMAIN = env("SITE_DOMAIN", default="localhost")
-ALLOWED_HOSTS = [SITE_DOMAIN, "localhost", "127.0.0.1", "web"]
-CSRF_TRUSTED_ORIGINS = [f"https://{SITE_DOMAIN}"]
+#: Other hostnames this instance also answers to, e.g. a pre-launch
+#: production.mnvibe.com. They serve the same site; links still use SITE_DOMAIN.
+EXTRA_HOSTS = env.list("EXTRA_HOSTS", default=[])
+ALLOWED_HOSTS = [SITE_DOMAIN, *EXTRA_HOSTS, "localhost", "127.0.0.1", "web"]
+CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in (SITE_DOMAIN, *EXTRA_HOSTS)]
 # Caddy (and Cloudflare in front of it) terminate HTTPS and say so in this header.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG

@@ -234,7 +234,19 @@ container makes an outbound connection to Cloudflare, and visitors to
 `staging.mnvibe.com` reach the VM through it. Cloudflare provides HTTPS.
 
 1. In the Cloudflare dashboard: **Zero Trust → Networks → Tunnels → Create a tunnel** (type *Cloudflared*). Copy the token.
-2. Add a **public hostname**: `staging.mnvibe.com` → service `HTTP` → `caddy:80`.
+2. Tell the tunnel which website it carries and where to deliver it. Cloudflare calls this a **public hostname** (newer dashboards: **published application route**):
+
+   | Field | Value |
+   |---|---|
+   | Subdomain | `staging` |
+   | Domain | `mnvibe.com` |
+   | Path | *(empty)* |
+   | Service type | `HTTP` (if the form has this field) |
+   | URL | `http://caddy:80` (older forms: `caddy:80`) |
+
+   Requests for `staging.mnvibe.com` travel down the tunnel to the `cloudflared` container, which hands them to Caddy on port 80. `caddy` is Caddy's name *inside the Docker stack*, not a LAN address. Don't use `localhost`: inside the `cloudflared` container, `localhost` is that container itself. It's plain `HTTP` because this last hop never leaves the VM. Visitors still get HTTPS, which Cloudflare provides.
+
+   Cloudflare creates the DNS record itself: a **proxied** (orange-cloud) CNAME pointing at the tunnel. It must stay proxied, because the tunnel address only works through Cloudflare. Don't create or change it by hand.
 3. In the staging `.env`:
    ```
    SITE_DOMAIN=staging.mnvibe.com
