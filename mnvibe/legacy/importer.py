@@ -299,6 +299,10 @@ class DrupalImporter:
             if "contributor" in roles and user.trust_level == TrustLevel.NEW:
                 user.trust_level = CONTRIBUTOR_TRUST
             user.save()
+            # The Drupal address becomes the user's only address. On a re-import
+            # this also replaces anonymize_users' placeholder, which would
+            # otherwise be a second primary address (allauth allows one).
+            EmailAddress.objects.filter(user=user).exclude(email__iexact=user.email).delete()
             if user.email:
                 EmailAddress.objects.update_or_create(
                     user=user, email=user.email, defaults={"verified": True, "primary": True}

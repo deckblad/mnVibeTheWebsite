@@ -1,5 +1,15 @@
 # Migrating from Drupal
 
+On a server or in dev, use the wrapper script, which finds the dump, mounts
+it into a container and anonymizes members outside production (see
+[deployment.md](deployment.md#5-load-the-old-drupal-content)):
+
+```sh
+bash scripts/import-legacy.sh [path/to/dump.sql.gz] [--dry-run]
+```
+
+The underlying command:
+
 ```sh
 python manage.py import_drupal path/to/drupal-dump.sql.gz --exclusions path/to/exclusions.toml
 python manage.py import_drupal ... --dry-run   # run everything, then roll back
@@ -77,7 +87,7 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 
 ## Cut-over checklist
 
-1. Final Drupal dump → import into prod.
+1. Final Drupal dump → import into prod: `bash scripts/import-legacy.sh` (production keeps real emails).
 2. Run the importer's verify step: every migrated Drupal alias returns 200 or 301.
 3. Copy `sites/default/files` into the media folder (`MEDIA_DIR`, default `./data/media`).
    Then queue the resized copies for the worker: `docker compose exec web python manage.py make_thumbnails`.

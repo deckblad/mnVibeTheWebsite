@@ -64,11 +64,11 @@ Containers themselves are disposable.
 4. Open http://localhost:8000. Email sent by the app shows up at http://localhost:8025.
 
 Your source folder is mounted into the containers, so saved changes reload
-immediately. To load the legacy content:
+immediately. To load the legacy content (in Git Bash; members are
+anonymized afterwards, as on staging):
 
 ```sh
-docker compose exec web python manage.py import_drupal .ignored/<dump>.sql.gz \
-    --exclusions .ignored/migration-exclusions.toml
+bash scripts/import-legacy.sh .ignored/<dump>.sql.gz
 ```
 
 ### Real images in dev (optional)
@@ -250,6 +250,35 @@ Then create the first admin account:
 ```sh
 docker compose exec web python manage.py createsuperuser
 ```
+
+### 5. Load the old Drupal content
+
+Copy the dump and the private exclusions file from your PC to the VM, then
+import. Re-running is safe: items are matched on their Drupal IDs.
+
+```powershell
+# On your PC (PowerShell, in the repo folder). Uses PuTTY's plink and pscp
+# with your Pageant key. Copies the newest .ignored\*.sql.gz by default;
+# pass -Dump <file> for another. Goes to staging (10.0.0.150) unless you
+# name another server.
+.\scripts\copy-import-files.ps1              # staging
+.\scripts\copy-import-files.ps1 10.0.0.160   # production
+```
+
+If it says it can't write to `~/import`, the folder is owned by root. On the
+VM: `sudo chown deploy:deploy ~/import`.
+
+```sh
+# On the VM
+cd /srv/mnvibe
+bash scripts/import-legacy.sh --dry-run   # optional: run it, then roll back
+bash scripts/import-legacy.sh             # newest dump in ~/import
+rm -r ~/import                            # delete the private copies
+```
+
+Everywhere except production, the script anonymizes members afterwards
+(emails replaced, passwords disabled; staff unchanged). Staging is public,
+so it must not hold members' real logins.
 
 ## Staging through Cloudflare Tunnel
 
