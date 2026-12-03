@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load mnvibe %}
+{% block title %}{{ entry.title }}{% endblock %}
+{% block content %}
+{# Same order as the old site: name, picture, description, address (Google Maps link), shows. #}
+<article>
+  {% include "includes/entry_header.html" %}
+  {% include "includes/links.html" with links=entry.links.all %}
+
+  <h2>Address</h2>
+  <p>{% include "includes/address.html" with venue=entry %}</p>
+  {% with maps=entry|maps_url %}{% if maps %}<p><a href="{{ maps }}" rel="noopener">Map on Google Maps</a></p>{% endif %}{% endwith %}
+
+  {% url 'venue-shows' entry.slug as more_url %}{% include "includes/entry_shows.html" with more_url=more_url %}
+</article>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% if letter %}: {{ letter }}{% endif %}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+
+<nav aria-label="{{ heading }} A to Z">
+  <ul>
+    {% for g in glossary %}
+    <li>{% if g.letter == letter %}<strong>{{ g.letter }}</strong>{% else %}<a href="{% url section|add:'-letter' g.url %}">{{ g.letter }}</a>{% endif %} ({{ g.count }})</li>
+    {% endfor %}
+  </ul>
+</nav>
+
+{% if letter %}<h2>{{ letter }}</h2>{% endif %}
+<ul class="plain">
+  {% for entry in page %}
+  <li>{% if entry.image %}<a href="{{ entry.get_absolute_url }}"><img class="thumb" src="{{ entry.image.url }}" alt="{{ entry.image_alt }}" loading="lazy"></a> {% endif %}<a href="{{ entry.get_absolute_url }}">{{ entry.title }}</a></li>
+  {% empty %}<li>Nothing here yet.</li>
+  {% endfor %}
+</ul>
+{% include "includes/pager.html" %}
+{% endblock %}

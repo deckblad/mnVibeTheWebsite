@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% load mnvibe %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block content %}
+{# Same order as the old site: title, flyer, venue, time, promoter, price, artists, genres, age limit, website/tickets, description. #}
+<article>
+  <h1>{{ event.title }}</h1>
+  {% if event.cancelled %}<p><strong>This show is cancelled.</strong></p>{% endif %}
+
+  {% if event.flyer %}<img src="{{ event.flyer.url }}" alt="{{ event.flyer_alt }}">{% endif %}
+
+  {% if event.venue %}
+  <h2>Venue</h2>
+  <p><a href="{{ event.venue.get_absolute_url }}">{{ event.venue }}</a><br>
+  {% include "includes/address.html" with venue=event.venue %}</p>
+  {% endif %}
+
+  {% if event.starts_at %}
+  <h2>Time</h2>
+  <p><time datetime="{{ event.starts_at|date:'c' }}">{% show_dates event True %}</time></p>
+  {% endif %}
+
+  {% if presenters %}
+  <h2>Promoter</h2>
+  <ul class="plain">
+    {% for p in presenters %}<li><a href="{{ p.entity.get_absolute_url }}">{{ p.entity }}</a></li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if event.price is not None %}
+  <h2>Price</h2>
+  <p>{{ event.price|price }}{% if event.price_note %} ({{ event.price_note }}){% endif %}</p>
+  {% endif %}
+
+  {% with lineup=event.lineup.all %}{% if lineup %}
+  <h2>Artists</h2>
+  <ul class="plain">
+    {% for slot in lineup %}<li><a href="{{ slot.artist.get_absolute_url }}">{{ slot.artist }}</a>{% if slot.note %} ({{ slot.note }}){% endif %}</li>{% endfor %}
+  </ul>
+  {% endif %}{% endwith %}
+
+  {% with genres=event.genres.all %}{% if genres %}
+  <h2>Genres</h2>
+  <ul class="plain">
+    {% for g in genres %}<li><a href="{% url 'genre' g.slug %}">{{ g }}</a></li>{% endfor %}
+  </ul>
+  {% endif %}{% endwith %}
+
+  {% if event.age_limit %}
+  <h2>Age Limit</h2>
+  <p>{{ event.get_age_limit_display }}</p>
+  {% endif %}
+
+  {% include "includes/links.html" with links=event.links.all heading="Website" %}
+
+  {% if event.tickets_url %}
+  <h2>Tickets</h2>
+  <p><a href="{{ event.tickets_url }}" rel="noopener">Get tickets</a></p>
+  {% endif %}
+
+  {{ event.body|safe }}
+</article>
+{% endblock %}

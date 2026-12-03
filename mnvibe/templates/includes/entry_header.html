@@ -1,0 +1,3 @@
+<h1>{{ entry.title }}</h1>
+{% if entry.image %}<img src="{{ entry.image.url }}" alt="{{ entry.image_alt }}">{% endif %}
+{{ entry.body|safe }}

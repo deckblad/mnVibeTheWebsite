@@ -8,8 +8,9 @@ It replaces the site's original Drupal build with a small, self-hosted Django
 application. It is one-way information by design: no comments, likes or
 forums.
 
-> **Status:** early architecture. Models and configuration are being laid
-> out; nothing runs end to end yet.
+> **Status:** in development. The Drupal content imports, and the public
+> pages render as plain, unstyled HTML. Member accounts, editing and
+> moderation come next.
 
 ## Stack
 

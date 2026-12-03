@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block page_title %}mnVibe{% endblock %}
+{% block content %}
+<h1 class="visually-hidden">mnVibe</h1>
+{# Same blocks and order as the old home page. #}
+
+{% if article %}
+<section>
+  <h2>Stuff</h2>
+  {% include "includes/article_teaser.html" %}
+</section>
+{% endif %}
+
+<section>
+  <h2>Shows</h2>
+  {% for event in shows %}{% include "includes/show_row.html" %}{% empty %}<p>No upcoming shows.</p>{% endfor %}
+  <p><a href="{% url 'shows' %}">See more shows</a></p>
+</section>
+
+<section>
+  <h2>Recordings</h2>
+  {% for release in recordings %}{% include "includes/release_row.html" %}{% endfor %}
+  <p><a href="{% url 'mixes' %}">See more mixes</a></p>
+</section>
+
+<section>
+  <h2>Releases</h2>
+  {% for release in releases %}{% include "includes/release_row.html" %}{% endfor %}
+  <p><a href="{% url 'releases' %}">See more releases</a></p>
+</section>
+{% endblock %}

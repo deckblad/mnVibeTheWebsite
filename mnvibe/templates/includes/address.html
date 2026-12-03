@@ -1,0 +1,3 @@
+{% if venue.street %}{{ venue.street }}<br>{% endif %}
+{% if venue.city %}{{ venue.city }}, {% endif %}{{ venue.state }} {{ venue.postal_code }}<br>
+{% if venue.country == "US" %}United States{% else %}{{ venue.country }}{% endif %}

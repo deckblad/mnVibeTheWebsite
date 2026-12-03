@@ -1,0 +1,47 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block page_title %}{% block title %}{% endblock %} | mnVibe{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'css/site.css' %}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<a href="#main">Skip to main content</a>
+
+<header>
+  <p><a href="{% url 'home' %}">mnVibe</a></p>
+  <nav aria-label="Main menu">
+    <ul>
+      <li><a href="{% url 'home' %}">Home</a></li>
+      <li><a href="{% url 'shows' %}">Shows</a></li>
+      <li><a href="{% url 'mixes' %}">Performances</a></li>
+      <li><a href="{% url 'releases' %}">Releases</a></li>
+      <li><a href="{% url 'articles' %}">Stuff</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+
+<footer>
+  <form action="{% url 'search' %}" method="get" role="search">
+    <label for="search-keys">Search</label>
+    <input type="search" id="search-keys" name="keys" value="{{ keys|default:'' }}">
+    <button type="submit">Search</button>
+  </form>
+  <nav aria-label="Footer menu">
+    <ul>
+      <li><a href="{% url 'artists' %}">Artists</a></li>
+      <li><a href="{% url 'labels' %}">Labels</a></li>
+      <li><a href="{% url 'promoters' %}">Promoters</a></li>
+      <li><a href="{% url 'venues' %}">Venues</a></li>
+    </ul>
+  </nav>
+  {% if tagline %}<p>{{ tagline }}</p>{% endif %}
+</footer>
+</body>
+</html>

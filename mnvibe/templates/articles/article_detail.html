@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load mnvibe %}
+{% block title %}{{ article.title }}{% endblock %}
+{% block content %}
+{# Same order as the old site: image, title, byline, date, text. #}
+<article>
+  {% if article.image %}<img src="{{ article.image.url }}" alt="{{ article.image_alt }}">{% endif %}
+  <h1>{{ article.title }}</h1>
+  {% if article.byline %}<p>By {{ article.byline.display_name|default:article.byline.username }}</p>{% endif %}
+  <p><time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|long_datetime }}</time></p>
+  {{ article.body|safe }}
+</article>
+{% endblock %}

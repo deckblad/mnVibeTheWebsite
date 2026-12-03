@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ entry.title }}: all shows{% endblock %}
+{% block content %}
+<h1><a href="{{ entry.get_absolute_url }}">{{ entry.title }}</a>: all shows</h1>
+{% for event in page %}{% include "includes/show_row.html" %}{% empty %}<p>No shows.</p>{% endfor %}
+{% include "includes/pager.html" %}
+{% endblock %}

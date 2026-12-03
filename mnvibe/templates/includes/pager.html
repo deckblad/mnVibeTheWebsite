@@ -1,0 +1,9 @@
+{% load mnvibe %}{% if page.has_other_pages %}
+<nav aria-label="Pagination">
+  <p>
+    {% if page.has_previous %}<a href="{% page_url page.previous_page_number %}" rel="prev">Previous page</a>{% endif %}
+    Page {{ page.number }} of {{ page.paginator.num_pages }}
+    {% if page.has_next %}<a href="{% page_url page.next_page_number %}" rel="next">Next page</a>{% endif %}
+  </p>
+</nav>
+{% endif %}

@@ -14,11 +14,11 @@ urlpatterns = [
     path("accounts/", include("allauth.urls")),  # sign up, login, reset
     path("tinymce/", include("tinymce.urls")),
     # path("my/", include("mnvibe.accounts.urls")),        # member dashboard
-    # path("", include("mnvibe.events.urls")),             # /show/, /shows...
-    # path("", include("mnvibe.releases.urls")),           # /audio/, /mixes, /releases
-    # path("", include("mnvibe.directory.urls")),          # /artist/, /venue/, ...
-    # path("", include("mnvibe.articles.urls")),           # /article/, /articles
-    # path("", include("mnvibe.core.urls")),               # /, /genre/, feeds, sitemap
+    path("", include("mnvibe.events.urls")),  # /show/, /shows...
+    path("", include("mnvibe.releases.urls")),  # /audio/, /mixes, /releases
+    path("", include("mnvibe.directory.urls")),  # /artist/, /venue/, /artists ...
+    path("", include("mnvibe.articles.urls")),  # /article/, /articles
+    path("", include("mnvibe.core.urls")),  # /, /genre/, /search
 ]
 
 # In dev, Django serves uploaded files itself (Caddy does it on servers).

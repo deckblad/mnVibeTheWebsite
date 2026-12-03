@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ entry.title }}{% endblock %}
+{% block content %}
+{# Same order as the old site: name, picture, websites, releases, shows. #}
+<article>
+  {% include "includes/entry_header.html" %}
+  {% include "includes/links.html" with links=entry.links.all %}
+  {% url 'label-releases' entry.slug as more_url %}{% include "includes/entry_releases.html" with more_url=more_url %}
+  {% url 'label-shows' entry.slug as more_url %}{% include "includes/entry_shows.html" with more_url=more_url %}
+</article>
+{% endblock %}

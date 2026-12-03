@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load mnvibe %}
+{% block title %}{{ release.title }}{% endblock %}
+{% block content %}
+{# Same order as the old site: title, cover, by, genre, player. #}
+<article>
+  <h1>{{ release.title }}</h1>
+
+  {% if release.cover %}<img src="{{ release.cover.url }}" alt="{{ release.cover_alt }}">{% endif %}
+
+  {% with credits=release.credits.all %}{% if credits %}
+  <h2>By</h2>
+  <ul class="plain">
+    {% for c in credits %}<li><a href="{{ c.artist.get_absolute_url }}">{{ c.artist }}</a></li>{% endfor %}
+  </ul>
+  {% endif %}{% endwith %}
+
+  {% if release.label %}
+  <h2>Label</h2>
+  <p><a href="{{ release.label.get_absolute_url }}">{{ release.label }}</a></p>
+  {% endif %}
+
+  {% with genres=release.genres.all %}{% if genres %}
+  <h2>Genre</h2>
+  <ul class="plain">
+    {% for g in genres %}<li><a href="{% url 'genre' g.slug %}">{{ g }}</a></li>{% endfor %}
+  </ul>
+  {% endif %}{% endwith %}
+
+  {% if release.embed_url %}
+    {% with src=release.embed_url|player_url %}
+    {% if src %}
+    <iframe src="{{ src }}" title="Player: {{ release.title }}" width="560" height="166" loading="lazy" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    {% else %}
+    <p><a href="{{ release.embed_url }}" rel="noopener">Listen</a></p>
+    {% endif %}
+    {% endwith %}
+  {% endif %}
+  {% if release.audio_file %}<audio controls preload="none" src="{{ release.audio_file.url }}"></audio>{% endif %}
+
+  {{ release.body|safe }}
+
+  {% include "includes/links.html" with links=release.links.all %}
+</article>
+{% endblock %}

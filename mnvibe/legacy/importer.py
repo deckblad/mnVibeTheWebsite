@@ -4,9 +4,11 @@ Run through ``manage.py import_drupal``. Idempotent: rows are matched on their
 legacy ids (legacy_nid / legacy_tid / legacy_uid) and updated in place, and a
 re-run reproduces the same result.
 
-What is imported: published content, genres, taglines, users, authorship.
-What is not: unpublished content, files (a later phase), and anything listed
-in the private exclusions file.
+What is imported: published content, genres, taglines, users, authorship,
+and image references (the files themselves are copied into MEDIA_DIR
+separately, keeping Drupal's YYYY-MM/ layout).
+What is not: unpublished content and anything listed in the private
+exclusions file.
 """
 
 from __future__ import annotations
@@ -41,7 +43,7 @@ FIELD_TABLES = [
     "promoter", "soundcloud", "tickets", "time", "type", "venue", "website",
 ]
 TABLES = [
-    "node_field_data", "path_alias", "taxonomy_term_field_data",
+    "node_field_data", "path_alias", "taxonomy_term_field_data", "file_managed",
     "users_field_data", "user__roles",
     *(f"node__field_{f}" if f != "body" else "node__body" for f in FIELD_TABLES),
 ]
@@ -190,6 +192,7 @@ class DrupalImporter:
             if m:
                 self.aliases[int(m.group(1))] = a["alias"]
         self.terms = {r["tid"]: r for r in t["taxonomy_term_field_data"]}
+        self.files = {r["fid"]: r["uri"] for r in t["file_managed"]}
         self.users = {u["uid"]: u for u in t["users_field_data"] if u["uid"]}
         self.roles = defaultdict(set)
         for r in t["user__roles"]:
@@ -332,6 +335,17 @@ class DrupalImporter:
     def _image_alt(self, nid):
         return (self.one("featured_image_new", nid, "field_featured_image_new_alt") or "")[:255]
 
+    def _image(self, nid) -> str:
+        """Path of the item's featured image relative to MEDIA_DIR, e.g.
+        "2023-10/flyer.jpg" (Drupal's public://2023-10/flyer.jpg)."""
+        uri = self.files.get(self.one("featured_image_new", nid, "field_featured_image_new_target_id"), "")
+        if not uri.startswith("public://"):
+            if uri:
+                self.warnings.append(f"node {nid}: image {uri!r} is not a public file, skipped")
+            return ""
+        self.stats["images linked"] += 1
+        return uri.removeprefix("public://")
+
     def import_directory(self):
         self.dir_objs: dict[int, object] = {}
         for nid, n in sorted(self.keep.items()):
@@ -340,6 +354,7 @@ class DrupalImporter:
                 continue
             obj = self._base(model, nid)
             obj.body = clean_legacy_body(self.one("body", nid, "body_value"))
+            obj.image = self._image(nid)
             obj.image_alt = self._image_alt(nid)
             if nid in self.ex.sort_names:
                 obj.sort_name = self.ex.sort_names[nid]
@@ -377,6 +392,7 @@ class DrupalImporter:
             obj.embed_url = (self.one("soundcloud", nid, "field_soundcloud_url")
                              or self.one("media_embed", nid, "field_media_embed_url") or "")[:1000]
             obj.body = clean_legacy_body(self.one("body", nid, "body_value"))
+            obj.cover = self._image(nid)
             obj.cover_alt = self._image_alt(nid)
             obj.save()
 
@@ -430,6 +446,7 @@ class DrupalImporter:
             if not obj.tickets_url.startswith(("http://", "https://")):
                 obj.tickets_url = ""
             obj.body = clean_legacy_body(self.one("body", nid, "body_value"))
+            obj.flyer = self._image(nid)
             obj.flyer_alt = self._image_alt(nid)
             obj.save()
 
@@ -465,6 +482,7 @@ class DrupalImporter:
             obj.summary = clean_legacy_body(body["body_summary"] if body else "")
             by = self.owner_uid(self.one("by", nid, "field_by_target_id"))
             obj.byline = self.user_map.get(by) or obj.created_by
+            obj.image = self._image(nid)
             obj.image_alt = self._image_alt(nid)
             obj.save()
             self.stats["article"] += 1

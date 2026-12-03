@@ -24,9 +24,9 @@ class Release(Publishable):
     # Player: a SoundCloud/Bandcamp/etc. URL rendered as an embed from an
     # allow-list of providers, or an uploaded audio file.
     embed_url = models.URLField(max_length=1000, blank=True)
-    audio_file = models.FileField(upload_to="%Y-%m/", blank=True)
+    audio_file = models.FileField(upload_to="%Y-%m/", max_length=255, blank=True)
 
-    cover = models.ImageField(upload_to="%Y-%m/", blank=True)
+    cover = models.ImageField(upload_to="%Y-%m/", max_length=255, blank=True)
     cover_alt = models.CharField(max_length=255, blank=True)
     body = models.TextField(blank=True)  # sanitized rich text
     links = GenericRelation("core.Link")

@@ -1,0 +1,8 @@
+{% load mnvibe %}<article>
+  {% if article.image %}<a href="{{ article.get_absolute_url }}"><img class="thumb" src="{{ article.image.url }}" alt="{{ article.image_alt }}" loading="lazy"></a>{% endif %}
+  <h3><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></h3>
+  {% if article.byline %}<p>By {{ article.byline.display_name|default:article.byline.username }}</p>{% endif %}
+  <p><time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|long_datetime }}</time></p>
+  {% if article.summary %}{{ article.summary|safe }}{% else %}{{ article.body|safe|truncatewords_html:40 }}{% endif %}
+  <p><a href="{{ article.get_absolute_url }}">Read more<span class="visually-hidden"> about {{ article.title }}</span></a></p>
+</article>

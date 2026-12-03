@@ -6,10 +6,11 @@ from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from mnvibe.core import slugs
-from mnvibe.core.models import Publishable
+from mnvibe.core.models import Publishable, PublishedQuerySet
 
 
 class AgeLimit(models.TextChoices):
@@ -47,6 +48,33 @@ class EventSeries(models.Model):
         return self.title
 
 
+class EventQuerySet(PublishedQuerySet):
+    """Public show lists. A show counts as upcoming until it has ended."""
+
+    def dated(self):
+        return self.published().filter(starts_at__isnull=False).annotate(
+            finishes_at=Coalesce("ends_at", "starts_at")
+        )
+
+    def upcoming(self):
+        return self.dated().filter(finishes_at__gte=timezone.now()).order_by("starts_at", "pk")
+
+    def past(self):
+        return self.dated().filter(finishes_at__lt=timezone.now()).order_by("-starts_at", "-pk")
+
+    def just_announced(self):
+        return self.upcoming().order_by("-published_at", "-pk")
+
+    def newest_first(self):
+        return self.dated().order_by("-starts_at", "-pk")
+
+    def for_list(self):
+        """Everything a list row shows, fetched in a few queries."""
+        return self.select_related("venue").prefetch_related(
+            "genres", "presenters__promoter", "presenters__artist", "presenters__label"
+        )
+
+
 class Event(Publishable):
     """A show. Public URL: /show/<slug>.
 
@@ -75,10 +103,12 @@ class Event(Publishable):
     price = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
     price_note = models.CharField(max_length=255, blank=True, help_text='e.g. "$15 presale, $20 door".')
     tickets_url = models.URLField(max_length=1000, blank=True)
-    flyer = models.ImageField(upload_to="%Y-%m/", blank=True)
+    flyer = models.ImageField(upload_to="%Y-%m/", max_length=255, blank=True)
     flyer_alt = models.CharField(max_length=255, blank=True)
     body = models.TextField(blank=True)  # sanitized rich text
     links = GenericRelation("core.Link")
+
+    objects = EventQuerySet.as_manager()
 
     class Meta:
         ordering = ["-starts_at"]

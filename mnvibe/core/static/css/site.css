@@ -1,0 +1,18 @@
+/* Essentials only. The visual design comes later. */
+
+/* Pictures and players never overflow the screen. */
+img, iframe, video { max-width: 100%; }
+img { height: auto; }
+
+/* Pictures in lists are thumbnails, not full-size flyers. */
+.thumb { width: 150px; }
+
+/* Lists of links read as lists, without bullets. */
+nav ul, ul.plain { list-style: none; padding-left: 0; }
+nav li { display: inline; margin-right: 1em; }
+
+/* Text for screen readers only (e.g. which article a "Read more" opens). */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}

@@ -18,7 +18,7 @@ class DirectoryEntry(Publishable):
     )
     index_letter = models.CharField(max_length=1, editable=False, db_index=True)
     body = models.TextField(blank=True)  # sanitized rich text
-    image = models.ImageField(upload_to="%Y-%m/", blank=True)
+    image = models.ImageField(upload_to="%Y-%m/", max_length=255, blank=True)
     image_alt = models.CharField(max_length=255, blank=True)
     links = GenericRelation("core.Link")
 

@@ -1,0 +1,7 @@
+{% if shows %}
+<section>
+  <h2>Shows</h2>
+  {% for event in shows %}{% include "includes/show_row.html" %}{% endfor %}
+  {% if more_shows %}<p><a href="{{ more_url }}">All shows</a></p>{% endif %}
+</section>
+{% endif %}
