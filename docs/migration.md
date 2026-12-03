@@ -79,6 +79,6 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 
 1. Final Drupal dump → import into prod.
 2. Run the importer's verify step: every migrated Drupal alias returns 200 or 301.
-3. Copy `sites/default/files` into `./data/media`.
+3. Copy `sites/default/files` into the media folder (`MEDIA_DIR`, default `./data/media`).
 4. Point DNS at the new LXC.
 5. Keep the Drupal server read-only for a few weeks as a fallback.

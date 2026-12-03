@@ -107,9 +107,10 @@ Proxmox advises against for Docker), running the same `docker-compose.yml`
 with a different `.env`. Staging is public through Cloudflare Tunnel and holds
 an anonymized copy of production.
 
-Everything stateful lives in `./data/` plus `.env`. Backups are layered:
-Proxmox VM snapshots, nightly `pg_dump` (`scripts/backup.sh`), and an off-site
-restic/borg copy.
+The site is backed up as files: code in git, nightly `pg_dump`
+(`scripts/backup.sh`), uploaded media, and `.env`. Media and dumps can live
+on a NAS share (`MEDIA_DIR`, `BACKUP_DIR`), so the VM holds nothing that
+can't be rebuilt.
 
 See [deployment.md](deployment.md) for setup, releases, backups and restores.
 

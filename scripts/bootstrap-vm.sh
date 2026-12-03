@@ -2,11 +2,12 @@
 # One-time setup of a fresh Debian 12/13 VM as an mnVibe Docker host.
 # Run as root on the new VM (or once on the Proxmox template VM):
 #
-#   curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/bootstrap-vm.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/deckblad/mnVibeTheWebsite/main/scripts/bootstrap-vm.sh | bash
 #   (or copy the file over and: sudo bash bootstrap-vm.sh)
 #
 # Installs Docker Engine + the Compose plugin from Docker's official apt
-# repository, git, and automatic security updates.
+# repository, git, the QEMU guest agent, CIFS (NAS) mount support and
+# automatic security updates.
 set -euo pipefail
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -15,7 +16,8 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 apt-get update
-apt-get install -y ca-certificates curl git unattended-upgrades
+apt-get install -y ca-certificates curl git unattended-upgrades qemu-guest-agent cifs-utils
+systemctl enable --now qemu-guest-agent || true
 
 # Docker's apt repository (https://docs.docker.com/engine/install/debian/)
 install -m 0755 -d /etc/apt/keyrings

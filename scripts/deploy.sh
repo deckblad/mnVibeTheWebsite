@@ -9,6 +9,7 @@
 # Downtime is a few seconds while containers restart.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/lib.sh
 
 REF="${1:-origin/main}"
 
@@ -32,9 +33,13 @@ export IMAGE_TAG
 echo "    version $IMAGE_TAG"
 
 echo "==> Preparing data folders"
-mkdir -p data/media data/backups
-# The app runs as uid 1000 inside the container and must be able to write uploads.
-chown -R 1000:1000 data/media 2>/dev/null || sudo chown -R 1000:1000 data/media
+MEDIA_DIR="$(env_value MEDIA_DIR ./data/media)"
+mkdir -p data "$MEDIA_DIR"
+# The app runs as uid 1000 inside the container and must be able to write
+# uploads. (A NAS mount sets its owner with mount options, so this is skipped.)
+if [ "$(stat -c %u "$MEDIA_DIR")" != "1000" ]; then
+  chown -R 1000:1000 "$MEDIA_DIR" 2>/dev/null || sudo chown -R 1000:1000 "$MEDIA_DIR"
+fi
 
 echo "==> Building image mnvibe:$IMAGE_TAG"
 docker compose build web

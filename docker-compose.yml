@@ -27,7 +27,7 @@ services:
       db:
         condition: service_healthy
     volumes:
-      - ./data/media:/data/media
+      - ${MEDIA_DIR:-./data/media}:/data/media
       - static:/app/staticfiles
 
   # Background jobs: email, image resizing, recurring-event dates, geocoding.
@@ -40,7 +40,7 @@ services:
       db:
         condition: service_healthy
     volumes:
-      - ./data/media:/data/media
+      - ${MEDIA_DIR:-./data/media}:/data/media
 
   caddy:
     image: caddy:2
@@ -51,7 +51,7 @@ services:
       - "${HTTPS_PORT:-443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./data/media:/srv/media:ro
+      - ${MEDIA_DIR:-./data/media}:/srv/media:ro
       - static:/srv/static:ro
       - ./data/caddy:/data
     depends_on:
@@ -77,5 +77,6 @@ services:
 volumes:
   static:
 
-# Everything worth backing up lives in ./data (postgres, media, caddy certs,
-# backups) plus .env.
+# Everything stateful lives in ./data (postgres, caddy certs) plus .env.
+# Uploaded media and database dumps go to MEDIA_DIR and BACKUP_DIR, which
+# default to ./data/media and ./data/backups and can point at a NAS mount.

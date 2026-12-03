@@ -2,16 +2,17 @@
 # Replace the STAGING database with a production backup, then anonymize it.
 # Run on the staging VM:
 #
-#   scp prod:/srv/mnvibe/data/backups/latest.sql.gz /tmp/prod.sql.gz
+#   scp prod:<prod BACKUP_DIR>/latest.sql.gz /tmp/prod.sql.gz
 #   bash scripts/restore-to-staging.sh /tmp/prod.sql.gz
 #
 # Refuses to run unless .env says DJANGO_ENV=staging (or dev). Data only ever
 # flows prod -> staging, never back.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/lib.sh
 
 DUMP="${1:?usage: restore-to-staging.sh <dump.sql.gz>}"
-DJANGO_ENV="$(grep -E '^DJANGO_ENV=' .env | tail -n1 | cut -d= -f2- | tr -d '"'"'" || true)"
+DJANGO_ENV="$(env_value DJANGO_ENV)"
 
 case "$DJANGO_ENV" in
   staging|dev) ;;

@@ -41,8 +41,10 @@ Two rules keep this trustworthy:
 | `cloudflared` | *Optional* (`COMPOSE_PROFILES=tunnel`): Cloudflare Tunnel connector |
 | `mailpit` | *Optional* (`COMPOSE_PROFILES=mailpit`): catches all outgoing email in a web inbox on port 8025 |
 
-Everything that must survive lives in `./data/` (database, uploads, Caddy
-certificates, backups) and `.env`. Containers themselves are disposable.
+Everything that must survive is the database and Caddy certificates in
+`./data/`, uploaded media (`MEDIA_DIR`), database dumps (`BACKUP_DIR`) and
+`.env`. The last three default to `./data/` too, but can point at a NAS.
+Containers themselves are disposable.
 
 ## Development (your PC)
 
@@ -81,21 +83,134 @@ Useful commands:
 
 ## Creating a server VM (staging or production)
 
+VMs are built from Debian's official **cloud image** rather than the
+installer ISO. It's a ready-made disk, and Proxmox's built-in **cloud-init**
+support sets the hostname, login user, SSH key and IP address of each
+clone, so there is no installer to click through.
+
+Suggested sizes. The app is small, and these leave room to grow:
+
+| VM | vCPU | RAM | Disk | Storage |
+|---|---|---|---|---|
+| Staging | 2 | 2 GB | 32 GB | Local SSD/NVMe (`local-lvm`) |
+| Production | 2 | 4 GB | 32 GB | Local SSD/NVMe (`local-lvm`) |
+
+The VM disk holds the OS, the code and the database, and should be on local
+storage: running a database off a network share makes every write wait on
+the network. Uploaded files and database dumps can live on a NAS instead
+(see [step 3](#3-files-on-a-nas-optional)), which keeps the VM small and
+disposable.
+
+A template made on `local-lvm` belongs to the node it was made on. To create
+VMs on another node in a cluster, make a template there too (or migrate a
+stopped VM afterwards, which takes about a minute).
+
 ### 1. A reusable Proxmox template (once)
 
-1. Create a VM from the Debian 13 (or 12) netinst ISO. 2 vCPU, 2 GB RAM, 32 GB disk is plenty. Enable the QEMU guest agent.
-2. Install Debian with SSH server only, then as root:
-   ```sh
-   apt-get install -y qemu-guest-agent
-   bash bootstrap-vm.sh          # copy scripts/bootstrap-vm.sh over first
-   ```
-3. Shut it down and **Convert to template** in Proxmox.
+On the Proxmox host, as root. Put your PC's SSH **public** key in
+`/root/deploy.pub` first, and pick a free VM ID for the template (9000 here):
 
-Every environment VM is then a **Full Clone** of the template, so they start out identical.
+```sh
+wget -P /root https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
 
-### 2. Per environment
+qm create 9000 --name debian13-docker --ostype l26 \
+  --cores 2 --memory 2048 --cpu x86-64-v2-AES \
+  --net0 virtio,bridge=vmbr0,firewall=1 \
+  --scsihw virtio-scsi-single --agent enabled=1 \
+  --serial0 socket --vga serial0
+qm set 9000 --scsi0 local-lvm:0,import-from=/root/debian-13-genericcloud-amd64.qcow2,iothread=1,discard=on,ssd=1
+qm set 9000 --boot order=scsi0 --ide2 local-lvm:cloudinit
+qm set 9000 --ciuser deploy --sshkeys /root/deploy.pub --ipconfig0 ip=dhcp
+qm resize 9000 scsi0 32G
+qm template 9000
+```
 
-On the cloned VM (give it a hostname such as `mnvibe-staging`):
+- `--cpu x86-64-v2-AES` is a generic CPU model that any modern x86 host supports, so VMs can be live-migrated between cluster nodes with different CPUs. `--cpu host` is slightly faster but ties a running VM to identical hardware.
+- `--vga serial0`: Debian's cloud image prints its console to a serial port. In Proxmox, use **Console → xterm.js**.
+- `deploy` is the login user. It can `sudo` and logs in with your SSH key only (no password).
+
+### 2. A VM from the template
+
+Still on the Proxmox host. Pick an ID and a fixed IP on your LAN that is
+outside your router's DHCP range:
+
+```sh
+qm clone 9000 110 --name mnvibe-staging --full
+qm set 110 --memory 2048 --onboot 1 \
+  --ipconfig0 ip=<static-ip>/24,gw=<router-ip> --nameserver <router-ip>
+qm start 110
+```
+
+For production, use another ID and IP, `--name mnvibe-prod` and `--memory 4096`.
+
+Then from your PC:
+
+```sh
+ssh deploy@<static-ip>
+curl -fsSL https://raw.githubusercontent.com/deckblad/mnVibeTheWebsite/main/scripts/bootstrap-vm.sh -o bootstrap-vm.sh
+sudo bash bootstrap-vm.sh       # Docker, git, guest agent, NAS mount tools, auto security updates
+exit                            # log back in so the docker group applies
+```
+
+### 3. Files on a NAS (optional)
+
+Uploaded images, audio and video, plus the nightly database dumps, can be
+stored on a NAS share instead of the VM's disk. The NAS's own RAID and
+off-site backup then protects them, and the VM holds nothing you can't
+rebuild from git and the latest dump.
+
+Give each environment **its own folder** on the share, so staging can never
+touch production's files. For example, a share `mnvibe-site` with folders
+`prod/` and `staging/`, each with `media/` and `backups/` inside.
+
+On the VM:
+
+```sh
+sudo mkdir -p /mnt/nas
+sudo tee /etc/nas-credentials >/dev/null <<'EOF'
+username=<nas-user>
+password=<nas-password>
+EOF
+sudo chmod 600 /etc/nas-credentials
+```
+
+Add one line to `/etc/fstab` (`sudo nano /etc/fstab`). Use `prod` or
+`staging` to match the VM:
+
+```
+//<nas-ip>/mnvibe-site/prod  /mnt/nas  cifs  credentials=/etc/nas-credentials,uid=1000,gid=1000,file_mode=0664,dir_mode=0775,vers=3.0,_netdev,nofail  0  0
+```
+
+`uid=1000` makes every file appear to belong to the app's user (uid 1000 in
+the container, and the `deploy` login user on the VM).
+
+Docker must not start before the share is mounted. Otherwise uploads land
+on the VM's disk under the empty mount point and seem to vanish once the
+share comes back:
+
+```sh
+sudo mkdir -p /etc/systemd/system/docker.service.d
+printf '[Unit]\nRequiresMountsFor=/mnt/nas\n' | sudo tee /etc/systemd/system/docker.service.d/nas.conf
+sudo systemctl daemon-reload
+sudo mount -a && mkdir -p /mnt/nas/media /mnt/nas/backups && ls -la /mnt/nas
+```
+
+If the NAS is down when the VM boots, Docker waits, so the site stays down
+rather than running without its files.
+
+Then, in step 4, set these in `.env`:
+
+```
+MEDIA_DIR=/mnt/nas/media
+BACKUP_DIR=/mnt/nas/backups
+```
+
+Caddy serves media straight from the share. Over a gigabit LAN that's fine
+for images, audio and video, which are read far more often than written.
+
+### 4. Install the site
+
+On the VM:
 
 ```sh
 sudo mkdir -p /srv/mnvibe && sudo chown "$USER" /srv/mnvibe
@@ -159,7 +274,7 @@ a few seconds of downtime.
 
 **Rolling back:** deploy the previous tag (`bash scripts/deploy.sh v0.2.0`).
 If a migration must be undone, restore the backup `deploy.sh` made just
-before (`data/backups/`).
+before (in `BACKUP_DIR`).
 
 **Later, automated:** a GitHub Actions workflow with a self-hosted runner on
 Proxmox can run the same script automatically: staging on every push to
@@ -167,26 +282,44 @@ Proxmox can run the same script automatically: staging on every push to
 
 ## Backups
 
-| Layer | How | Restores |
+The site is backed up as files, not as VM images. Four things make up
+everything:
+
+| What | Where it lives | Protected by |
 |---|---|---|
-| Whole VM | Proxmox Backup Server or scheduled `vzdump` snapshots | The entire machine, quickly |
-| Database | `scripts/backup.sh`, nightly via cron + before every deploy. Keeps 14 dumps in `data/backups/` | Database onto any machine |
-| Off-site | `restic` (or `borg`) copies `data/backups/` and `data/media/` to another disk or host | Everything after losing the Proxmox box |
+| Code | GitHub | git. Every release is a tag |
+| Database | VM disk; dumped to `BACKUP_DIR` nightly and before every deploy (`scripts/backup.sh`, keeps 14) | The dumps' location (NAS → its own off-site copy) |
+| Uploaded media | `MEDIA_DIR` | Its location (NAS → its own off-site copy) |
+| `.env` (secrets, settings) | VM; copied to `BACKUP_DIR/env.backup` by every backup | Same as the dumps |
 
-Nightly cron on production (`crontab -e`):
+With `MEDIA_DIR` and `BACKUP_DIR` on a NAS, everything except the code is
+on the NAS, and the VM itself needs no backup. If they stay in `./data/`,
+copy `./data/` off the VM yourself (e.g. with `restic` or `rsync`).
+
+`env.backup` contains passwords and keys. Make sure wherever it ends up,
+including any off-site copy, is private or encrypted.
+
+Nightly database dump (`crontab -e` on the VM):
 
 ```
-15 3 * * *  cd /srv/mnvibe && bash scripts/backup.sh >> data/backups/backup.log 2>&1
+15 3 * * *  cd /srv/mnvibe && bash scripts/backup.sh >> /tmp/mnvibe-backup.log 2>&1
 ```
 
-**Restoring on a new machine:** clone the repo, put back `.env` and `data/`,
-then `bash scripts/deploy.sh <tag>`.
+**Rebuilding from nothing:** create a VM ([above](#creating-a-server-vm-staging-or-production)),
+mount the NAS, clone the repo, copy `env.backup` to `.env`, run
+`bash scripts/deploy.sh <tag>`, then load the latest dump:
+
+```sh
+gunzip -c /mnt/nas/backups/latest.sql.gz | docker compose exec -T db \
+  sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+docker compose restart web worker
+```
 
 ## Refreshing staging with production data
 
 ```sh
 # on the staging VM
-scp prod-vm:/srv/mnvibe/data/backups/latest.sql.gz /tmp/prod.sql.gz
+scp prod-vm:/mnt/nas/backups/latest.sql.gz /tmp/prod.sql.gz    # or prod's BACKUP_DIR
 bash scripts/restore-to-staging.sh /tmp/prod.sql.gz
 ```
 
