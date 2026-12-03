@@ -129,10 +129,29 @@ def test_az_other_bucket_is_hash(client, site):
     html = client.get("/artists").content.decode()
     assert 'href="/artists/%23"' in html and ">#</a>" in html
     assert "~~" in client.get("/artists/%23").content.decode()
-    legacy = client.get("/artists/~")  # the old site's URL for it
-    assert legacy.status_code == 301 and legacy["Location"] == "/artists/%23"
+    for old in ("/artists/~", "/artists/7"):  # the old site's URLs for it
+        legacy = client.get(old)
+        assert legacy.status_code == 301 and legacy["Location"] == "/artists/%23"
+
+
+def test_az_digits_file_under_hash(client, site):
+    from mnvibe.directory.models import Artist
+
+    Artist.objects.create(title="747", status=PUBLISHED)
+    html = client.get("/artists").content.decode()
+    assert ">7</a>" not in html  # no per-digit letter in the glossary
+    page = client.get("/artists/%23").content.decode()
+    assert "747" in page and "~~" in page
+
 
 
 def test_venue_has_maps_link(client, site):
     html = client.get(site["venue"].get_absolute_url()).content.decode()
     assert "https://www.google.com/maps/search/?api=1&amp;query=1415+University+Ave+W" in html
+
+
+def test_home_starts_with_shows_and_has_no_article(client, site):
+    html = client.get("/").content.decode()
+    assert "The State of Things" not in html  # articles are under Stuff only
+    assert html.index("<h2>Shows</h2>") < html.index("<h2>Recordings</h2>")
+    assert "img/logo" in html

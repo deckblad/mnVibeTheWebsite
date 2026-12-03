@@ -26,13 +26,14 @@ LIST_PER_PAGE = 10
 #: Rows shown on a detail page before its "more" link.
 BLOCK = 5
 
-#: Items with no letter or digit file under "#" (URL: /artists/%23). The old
-#: site used "~", which redirects.
+#: Items starting with a digit, or with no letter at all, file under "#"
+#: (URL: /artists/%23). The old site's "~" page and its per-digit pages
+#: (/venues/1) redirect there.
 OTHER, LEGACY_OTHER = "#", "~"
 
 
 def az_index(request, section, letter=None):
-    if letter == LEGACY_OTHER:
+    if letter == LEGACY_OTHER or (letter and letter.isdigit()):
         return redirect(f"{section}-letter", OTHER, permanent=True)
     model, heading = SECTIONS[section]
     entries = model.objects.published()

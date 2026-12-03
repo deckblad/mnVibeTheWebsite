@@ -74,7 +74,7 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 | `/audio/<slug>`, `/artist/…`, `/venue/…`, `/promoter/…`, `/label/…`, `/article/…` | Same path |
 | `/shows`, `/shows_upcoming`, `/shows-just-announced`, `/shows-past` | Same paths |
 | `/mixes`, `/releases`, `/articles` | Same paths. `/performances` → 301 `/mixes` |
-| `/artists`, `/artists/<letter>` (also labels, promoters, venues) | Same paths |
+| `/artists`, `/artists/<letter>` (also labels, promoters, venues) | Same paths. Entries starting with a digit, or with no letter, are under `/artists/%23`; the old digit pages (`/venues/1`) and `/artists/~` redirect there |
 | `/artist/<slug>/releases`, `/artist/<slug>/artist-shows`, `/venue/<slug>/venue-shows`, `/promoter/<slug>/promoter-shows` | Same paths |
 | `/taxonomy/term/<tid>` | 301 → `/genre/<slug>` |
 | `/node/<nid>` | 301 → the item's URL |

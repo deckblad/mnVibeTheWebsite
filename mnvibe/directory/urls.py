@@ -16,7 +16,7 @@ urlpatterns = [
     path("label/<str:slug>/label-shows", views.entry_shows, {"model": Label}, name="label-shows"),
 ]
 
-# A-Z indexes: /artists, /artists/b, /venues/1, /artists/~ ...
+# A-Z indexes: /artists, /artists/b, /artists/%23 (legacy /venues/1, /artists/~ redirect)
 for section in views.SECTIONS:
     urlpatterns += [
         path(section, views.az_index, {"section": section}, name=section),

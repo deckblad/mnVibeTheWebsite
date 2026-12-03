@@ -43,14 +43,15 @@ def default_sort_name(title: str, *, is_person: bool = False) -> str:
 
 
 def index_letter(sort_name: str) -> str:
-    """The A-Z bucket for a sort name: the first letter or digit (matching the
-    legacy /artists/b and /venues/1 pages), or '#' if there is none.
-    Leading punctuation is skipped and "$" reads as S.
+    """The A-Z bucket for a sort name: its first letter, or '#' if it starts
+    with a digit or has no letter at all. Leading punctuation is skipped and
+    "$" reads as S. (The legacy site had a page per digit, /venues/1; those
+    now redirect to '#'.)
 
     >>> index_letter("Lofthus, Sam")
     'L'
     >>> index_letter("7th St Entry")
-    '7'
+    '#'
     >>> index_letter("(t)rust")
     'T'
     >>> index_letter("$triptea$")
@@ -62,5 +63,5 @@ def index_letter(sort_name: str) -> str:
 
     for ch in unidecode(sort_name.strip()).replace("$", "S"):
         if ch.isalnum():
-            return ch.upper()
+            return ch.upper() if ch.isalpha() else "#"
     return "#"

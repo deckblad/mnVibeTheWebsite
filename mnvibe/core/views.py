@@ -17,10 +17,8 @@ PER_PAGE = 10
 
 
 def home(request):
-    """Same blocks, same order as the old home page."""
-    articles = Article.objects.published().select_related("byline")
+    """The old home page's blocks, in order, minus the featured article."""
     return render(request, "core/home.html", {
-        "article": articles.order_by("-featured", "-published_at").first(),
         "shows": Event.objects.upcoming().for_list()[:3],
         "recordings": releases_for_list(Release.objects.published().filter(kind=Release.Kind.PERFORMANCE))[:5],
         "releases": releases_for_list(Release.objects.published().filter(kind=Release.Kind.RELEASE))[:4],

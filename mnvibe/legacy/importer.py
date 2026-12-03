@@ -152,7 +152,7 @@ def seed_sort_name(title: str, alpha: str | None) -> tuple[str, bool]:
     if not alpha:
         return default, True
     want = alpha.strip()[:1].upper()
-    want = want if want.isalnum() else "#"
+    want = want if want.isalpha() else "#"
     if index_letter(default) == want:
         return default, True
     words = title.split()
