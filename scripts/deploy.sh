@@ -18,6 +18,12 @@ if [ ! -f .env ]; then
   exit 1
 fi
 
+if ! docker info >/dev/null 2>&1; then
+  echo "Can't talk to Docker. If you just ran bootstrap-vm.sh, log out and back in" >&2
+  echo "so your docker group membership applies (check with: groups)." >&2
+  exit 1
+fi
+
 echo "==> Backing up the database"
 if docker compose ps -q --status running db | grep -q .; then
   bash scripts/backup.sh

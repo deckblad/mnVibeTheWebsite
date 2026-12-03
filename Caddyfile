@@ -18,8 +18,9 @@
 	encode zstd gzip
 	header X-Robots-Tag "{$ROBOTS_TAG:all}"
 
-	# The bare domain redirects to the canonical hostname.
-	@apex host {$SITE_APEX_DOMAIN:apex.invalid}
+	# The bare domain redirects to the canonical hostname. An empty
+	# SITE_APEX_DOMAIN (staging) never matches.
+	@apex expression `{http.request.host} == "{$SITE_APEX_DOMAIN}"`
 	redir @apex https://{$SITE_DOMAIN}{uri} permanent
 
 	handle_path /static/* {
