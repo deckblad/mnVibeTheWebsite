@@ -21,11 +21,20 @@ Clearing up
     once it's more than a day old (tokens expire then, so it can never be
     used): :func:`clear_expired` runs whenever a new upload starts, and as
     ``manage.py clear_pending_uploads``.
+
+Limits
+    Each person's waiting files live in their own folder, pending/<user id>/,
+    and starting an upload is refused (429) when they already have too many
+    or too much waiting, or have started too many in a short time
+    (``UPLOAD_PENDING_MAX_*``, ``UPLOAD_RATE_LIMIT`` in settings). Every
+    upload started is recorded (:class:`~mnvibe.editing.models.Upload`) and
+    logged. Removing is never limited: it frees space.
 """
 
+import logging
 import os
 import posixpath
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from uuid import uuid4
 
 from django.conf import settings
@@ -35,6 +44,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import UploadedFile
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from mnvibe.articles.models import Article
@@ -43,6 +53,10 @@ from mnvibe.core.permissions import can_add
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
 from mnvibe.releases.models import Release
+
+from .models import Upload
+
+log = logging.getLogger(__name__)
 
 PENDING_DIR = "pending"
 SALT = "mnvibe.editing.pending-upload"
@@ -55,10 +69,10 @@ IMAGE_EXTENSIONS = ("jpg", "jpeg", "png", "gif", "webp")
 IMAGE_MODELS = (Event, Artist, Venue, Promoter, Label, Release, Article)
 
 
-def new_path(filename: str) -> str:
-    """A fresh, unused place under pending/ for a file called ``filename``."""
+def new_path(filename: str, user) -> str:
+    """A fresh, unused place in the user's part of pending/ for ``filename``."""
     name = default_storage.get_valid_name(posixpath.basename(filename.replace("\\", "/"))) or "upload"
-    return default_storage.get_available_name(f"{PENDING_DIR}/{uuid4().hex}/{name}")
+    return default_storage.get_available_name(f"{PENDING_DIR}/{user.pk}/{uuid4().hex}/{name}")
 
 
 def token_for(path: str, user) -> str:
@@ -72,7 +86,7 @@ def path_from_token(token: str, user) -> str | None:
     except signing.BadSignature:
         return None
     path = info.get("path", "")
-    if info.get("user") != user.pk or not path.startswith(f"{PENDING_DIR}/") or ".." in path:
+    if info.get("user") != user.pk or not path.startswith(f"{PENDING_DIR}/{user.pk}/") or ".." in path:
         return None
     return path if default_storage.exists(path) else None
 
@@ -86,35 +100,70 @@ def open_file(path: str) -> UploadedFile:
 
 def discard(path: str) -> None:
     default_storage.delete(path)
-    try:  # its folder, pending/<random>/, if now empty
+    try:  # its folder, pending/<user>/<random>/, if now empty
         os.rmdir(os.path.dirname(default_storage.path(path)))
     except OSError:
         pass
 
 
 def clear_expired() -> int:
-    """Delete pending files too old to be used. Returns how many."""
-    if not default_storage.exists(PENDING_DIR):
+    """Delete pending files too old to be used, and upload records over 90
+    days old. Returns how many files were deleted."""
+    Upload.objects.filter(started_at__lt=timezone.now() - timedelta(days=90)).delete()
+    root = default_storage.path(PENDING_DIR)
+    if not os.path.isdir(root):
         return 0
-    cutoff = datetime.now(UTC) - timedelta(seconds=MAX_AGE + 60 * 60)
+    cutoff = (timezone.now() - timedelta(seconds=MAX_AGE + 60 * 60)).timestamp()
     removed = 0
-    folders, _ = default_storage.listdir(PENDING_DIR)
-    for folder in folders:
-        _, files = default_storage.listdir(f"{PENDING_DIR}/{folder}")
+    for folder, subfolders, files in os.walk(root, topdown=False):
         for name in files:
-            path = f"{PENDING_DIR}/{folder}/{name}"
+            path = os.path.join(folder, name)
             try:
-                if default_storage.get_modified_time(path) < cutoff:
-                    discard(path)
+                if os.path.getmtime(path) < cutoff:
+                    os.remove(path)
                     removed += 1
             except OSError:
                 continue
-        if not files:
+        if folder != root:
             try:
-                os.rmdir(default_storage.path(f"{PENDING_DIR}/{folder}"))
+                os.rmdir(folder)  # only if now empty
             except OSError:
                 pass
     return removed
+
+
+def waiting(user) -> tuple[int, int]:
+    """How many files, and bytes, the user has waiting in pending/."""
+    root = default_storage.path(f"{PENDING_DIR}/{user.pk}")
+    count = size = 0
+    for folder, _, files in os.walk(root):
+        for name in files:
+            try:
+                size += os.path.getsize(os.path.join(folder, name))
+                count += 1
+            except OSError:
+                continue
+    return count, size
+
+
+def _refuse_new_upload(user, total) -> JsonResponse | None:
+    """The limits on starting an upload: how many in a short time, and how
+    much can wait unsaved at once. None if it may go ahead."""
+    limit, window = settings.UPLOAD_RATE_LIMIT
+    since = timezone.now() - timedelta(seconds=window)
+    recent = Upload.objects.filter(user=user, started_at__gte=since).order_by("started_at")
+    if recent.count() >= limit:
+        wait = max(1, int((recent.first().started_at - since).total_seconds()))
+        minutes = max(1, round(wait / 60))
+        response = JsonResponse({"error": f"Too many uploads in a short time. Try again in {minutes} minute"
+                                          f"{'s' if minutes != 1 else ''}."}, status=429)
+        response["Retry-After"] = str(wait)
+        return response
+    count, size = waiting(user)
+    if count >= settings.UPLOAD_PENDING_MAX_FILES or size + total > settings.UPLOAD_PENDING_MAX_BYTES:
+        return JsonResponse({"error": "You have too many uploads waiting to be saved. Save or remove some "
+                                      "first (unsaved ones are cleared after a day)."}, status=429)
+    return None
 
 
 @login_required
@@ -205,8 +254,14 @@ def upload_chunk(request):
             clear_expired()
         except OSError:
             pass
-        path = default_storage.save(new_path(filename), ContentFile(b""))
+        refusal = _refuse_new_upload(request.user, total)
+        if refusal is not None:
+            log.warning("upload refused (%s): %s, %s, %s bytes", refusal.status_code, request.user, filename, total)
+            return refusal
+        path = default_storage.save(new_path(filename, request.user), ContentFile(b""))
         token = token_for(path, request.user)
+        Upload.objects.create(user=request.user, kind=kind, filename=filename[:255], size=total)
+        log.info("upload started: %s, %s %s, %s bytes", request.user, kind, filename, total)
 
     local = default_storage.path(path)
     received = os.path.getsize(local)

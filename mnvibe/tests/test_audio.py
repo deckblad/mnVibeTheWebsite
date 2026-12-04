@@ -180,7 +180,7 @@ def test_remove_deletes_the_waiting_picture(client, staff, media):
     assert client.post("/upload/discard", {"token": token}).json() == {"removed": False}  # not theirs
     client.force_login(staff)
     assert client.post("/upload/discard", {"token": token}).json() == {"removed": True}
-    assert not list((media / "pending").rglob("p.png")) and not list((media / "pending").iterdir())
+    assert not [f for f in (media / "pending").rglob("*") if f.is_file()]
 
 
 def test_abandoned_uploads_are_cleared_after_a_day(client, staff, media):
@@ -196,3 +196,43 @@ def test_abandoned_uploads_are_cleared_after_a_day(client, staff, media):
     assert uploads.clear_expired() == 1
     assert not default_storage.exists(old) and default_storage.exists(fresh)
     assert not (media / "pending" / "aaa").exists()
+
+
+def start_upload(client, filename="p.png", content=None):
+    content = content or png_bytes()
+    return client.post("/upload/chunk", {"kind": "image", "filename": filename, "total": len(content), "offset": 0,
+                                         "token": "", "chunk": SimpleUploadedFile("blob", content)})
+
+
+def test_uploads_wait_in_their_own_folder_and_are_recorded(client, staff, media):
+    from mnvibe.editing.models import Upload
+
+    start_upload(client, "mine.png")
+    assert list((media / "pending" / str(staff.pk)).rglob("mine.png"))
+    record = Upload.objects.get()
+    assert (record.user, record.kind, record.filename) == (staff, "image", "mine.png")
+
+
+def test_too_many_uploads_in_a_short_time(client, staff, media, settings):
+    settings.UPLOAD_RATE_LIMIT = (2, 600)
+    assert start_upload(client).status_code == 200
+    assert start_upload(client).status_code == 200
+    refused = start_upload(client)
+    assert refused.status_code == 429 and "Try again in 10 minutes" in refused.json()["error"]
+    assert 590 <= int(refused["Retry-After"]) <= 600
+    # Others aren't affected, and removing is never limited.
+    other = User.objects.create_user("other", "o@example.com", "pw", is_staff=True)
+    client.force_login(other)
+    assert start_upload(client).status_code == 200
+
+
+def test_too_much_waiting_unsaved(client, staff, media, settings):
+    settings.UPLOAD_PENDING_MAX_FILES = 2
+    first = start_upload(client).json()["token"]
+    start_upload(client)
+    assert "too many uploads waiting" in start_upload(client).json()["error"]
+    client.post("/upload/discard", {"token": first})  # Remove frees room
+    assert start_upload(client).status_code == 200
+    settings.UPLOAD_PENDING_MAX_FILES = 100
+    settings.UPLOAD_PENDING_MAX_BYTES = 10
+    assert start_upload(client).status_code == 429

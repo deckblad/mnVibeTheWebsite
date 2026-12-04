@@ -83,6 +83,15 @@ deleted automatically once they're over a day old (their tokens have
 expired by then), whenever someone starts a new upload, or by hand:
 `docker compose exec web python manage.py clear_pending_uploads`.
 
+**Limits on uploading.** Enforced by the server (settings in brackets):
+each person can have at most 20 files or 2 GB waiting unsaved
+(`UPLOAD_PENDING_MAX_FILES`, `UPLOAD_PENDING_MAX_BYTES`), and can start at
+most 30 uploads per 10 minutes (`UPLOAD_RATE_LIMIT`). Past either, new
+uploads are refused with a message until they save or remove some, or the
+time passes. Removing is never limited. Every upload started is listed in
+the back office (**Editing → Uploads**, kept 90 days) and in the web
+container's log.
+
 **Formats.** audiowaveform can't read AAC/M4A, so those aren't accepted.
 Convert them to MP3 first.
 

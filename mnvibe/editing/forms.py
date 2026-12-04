@@ -189,7 +189,7 @@ class ContentForm(forms.ModelForm):
             if not upload or name in self._pending or self.has_error(name):
                 continue
             upload.seek(0)
-            path = default_storage.save(uploads.new_path(upload.name), upload)
+            path = default_storage.save(uploads.new_path(upload.name, self.user), upload)
             self._show_pending(name, path)
             data = data or self.data.copy()
             data[self.add_prefix(f"{name}_pending")] = uploads.token_for(path, self.user)
