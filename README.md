@@ -8,9 +8,10 @@ It replaces the site's original Drupal build with a small, self-hosted Django
 application. It is one-way information by design: no comments, likes or
 forums.
 
-> **Status:** in development. The Drupal content imports, and the public
-> pages render as plain, unstyled HTML. Member accounts, editing and
-> moderation come next.
+> **Status:** in development. The Drupal content imports, the public pages
+> render as plain, unstyled HTML, and staff can add and edit everything
+> with the site's own forms. Member accounts, roles and moderation come
+> next.
 
 ## Stack
 
@@ -37,6 +38,7 @@ Then open http://localhost:8000 (outgoing email is caught at http://localhost:80
 - [Deployment](docs/deployment.md): dev, staging and production; releases; backups
 - [Data model](docs/data-model.md): content types and relationships
 - [Migration](docs/migration.md): importing from Drupal, URL map
+- [Audio](docs/audio.md): uploads, waveforms and the player
 
 ## License
 

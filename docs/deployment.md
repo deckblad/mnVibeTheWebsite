@@ -10,7 +10,7 @@ matters more than separating the database from the web server at this scale.
  ┌───────────────────────┐        ┌──────────────────────┐   ┌──────────────────────┐
  │ DEV                   │  push  │ STAGING VM           │   │ PRODUCTION VM        │
  │ code reloads on save  │ ─────► │ same stack as prod   │──►│ db · web · worker ·  │
- │ db · web · mailpit    │  main  │ anonymized prod copy │tag│ caddy                │
+ │ db·web·worker·mailpit │  main  │ anonymized prod copy │tag│ caddy                │
  └───────────────────────┘        │ via Cloudflare Tunnel│   │                      │
                                   └──────────────────────┘   └──────────────────────┘
 ```
@@ -18,7 +18,7 @@ matters more than separating the database from the web server at this scale.
 | | Dev | Staging | Production |
 |---|---|---|---|
 | Runs on | Your PC (Docker Desktop) | Proxmox VM, 2 vCPU / 2 GB | Proxmox VM, 2 vCPU / 4 GB |
-| Deployed from | Your working copy | `main` | A release tag (`v0.3.0`) |
+| Deployed from | Your working copy | `main` | A release tag (`v0.3.0`); `main` until launch |
 | Data | Fresh Drupal import or a copy | Anonymized copy of production | Live |
 | Email | Mailpit (nothing leaves) | Mailpit (nothing leaves) | Gmail SMTP |
 | Reachable | Your PC only | Internet, through Cloudflare Tunnel | Internet |
@@ -92,7 +92,7 @@ mapping in Windows. Notes:
 - Docker remembers a volume's settings. After changing any `NAS_` value: `docker compose down`, `docker volume rm mnvibethewebsite_nas_media`, then `up -d` again.
 - Never point it at production's media folder. Dev and staging media never go to production.
 - Don't run any "delete unused files" cleanup against a shared folder: each environment would see the other's files as unused.
-- Site design assets (CSS, logos) live in the code under `static/`, never in the media folder.
+- Site design assets (CSS, logos) live in the code (`mnvibe/core/static/`), never in the media folder.
 - Remove `;compose.nas.yml` to go back to the local `./data/media`.
 
 Useful commands:
@@ -315,8 +315,8 @@ Then, on your PC and on each VM, put the key in `.env`:
 GOOGLE_MAPS_EMBED_KEY=AIza...
 ```
 
-and restart the site: `docker compose up -d` on your PC, or `./deploy.sh` on
-a VM. The key is a secret setting like the others: it lives only in `.env`,
+and restart the site: `docker compose up -d` on your PC, or
+`bash scripts/deploy.sh` on a VM. The key is a secret setting like the others: it lives only in `.env`,
 which is never committed.
 
 ## Staging through Cloudflare Tunnel

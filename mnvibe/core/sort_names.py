@@ -9,7 +9,7 @@ import re
 
 # Leading words skipped when filing (case-insensitive).
 SKIP_PREFIXES = ("the", "dj", "dr", "mc", "a", "an")
-_PREFIX_RE = re.compile(r"(?:%s)(?:\.\s*|\s+)" % "|".join(SKIP_PREFIXES), re.IGNORECASE)
+_PREFIX_RE = re.compile(rf"(?:{'|'.join(SKIP_PREFIXES)})(?:\.\s*|\s+)", re.IGNORECASE)
 
 
 def default_sort_name(title: str) -> str:
@@ -64,7 +64,7 @@ def index_letter(sort_name: str) -> str:
 
 def seed_sort_name(title: str, alpha: str | None) -> tuple[str, bool]:
     """Pick a sort_name whose A-Z letter matches the chosen letter (the legacy site's
-    hand-picked one, or the form's Sort By Letter box).
+    hand-picked one, or the form's "Letter to sort by" box).
 
     Returns (sort_name, matched). Tries the smart default first, then files
     the title under the first later word starting with that letter

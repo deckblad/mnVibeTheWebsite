@@ -22,8 +22,9 @@ that checks every imported Drupal URL resolves.
 
 Only **published** content is migrated: content types, fields, taxonomy,
 users and authorship. Unpublished items, Drupal's Views, blocks, menus,
-caches, search index and revisions are not. Uploaded files come in a later
-phase.
+caches, search index and revisions are not. Pictures and audio are linked
+to their items by path; the files themselves are copied into the media
+folder separately (step 3 of the cut-over checklist).
 
 A full run on the 2026-12 dump takes about 5 seconds and imports 3,520
 items, 121 genres and 29 users, with 0 unresolved URLs.
@@ -46,13 +47,13 @@ items, 121 genres and 29 users, with 0 unresolved URLs.
 | `field_label` | `label` |
 | `field_soundcloud` / `field_media_embed` | `embed_url` |
 | `node.type = artist / venue / promoter / label` | `directory.*` |
-| `field_alpha` | seeds `sort_name` so the A–Z letter is unchanged ("Sam Lofthus" + L → "Lofthus, Sam"). 9 legacy letters that look like typos are not reproduced |
+| `field_alpha` | `index_letter`, and seeds `sort_name` so the A–Z letter is unchanged ("Sam Lofthus" + L → "Lofthus, Sam"). 9 legacy letters that look like typos are not reproduced |
 | `field_address` | venue address fields |
 | `field_website` / `field_homepage` | `links` |
 | `node.type = article`, `field_by` | `articles.Article`, `byline` |
 | `body` (+ format) | `body`, sanitized with `nh3`. Facebook emoji pasted as images become emoji characters. YouTube iframes become links. External hot-linked images are dropped |
 | `node.status` | published items only. Unpublished items are not imported |
-| role `administrator` / `contributor` | staff + superuser / trusted member (contributors already published directly) |
+| role `administrator` / `contributor` | staff + superuser (Admin) / trusted member, i.e. Contributor (they already published directly) |
 | `node.uid` | `created_by` + `Membership(role=owner)` |
 | taxonomy `genre` | `core.Genre` (all 121 kept) |
 | taxonomy `random_catch_phrase` | `core.Tagline` |

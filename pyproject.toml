@@ -36,3 +36,8 @@ testpaths = ["mnvibe"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+
+[tool.ruff.lint]
+# RUF012: Django's class attributes (Meta, fields, list_display) are lists by design.
+# EXE002: files look executable when the repo sits on a Windows drive.
+ignore = ["RUF012", "EXE002"]

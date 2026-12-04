@@ -65,7 +65,8 @@ class Venue(DirectoryEntry):
     state = models.CharField(max_length=2, default="MN")
     postal_code = models.CharField(max_length=10, blank=True)
     country = models.CharField(max_length=2, default="US")
-    # Filled by a background geocoding job; used for the map view.
+    # Not filled yet: venue pages ask Google for the map by name and address.
+    # Kept for a future map of upcoming shows (one pin per venue).
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
 

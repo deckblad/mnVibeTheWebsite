@@ -27,10 +27,11 @@ from text_unidecode import unidecode
 SEPARATOR = "-"
 MAX_LENGTH = 100
 
-IGNORE_WORDS = frozenset(
+_IGNORE_TEXT = (
     "a an as at before but by for from is in into like of off on onto per "
-    "since than the this that to up via with".split()
+    "since than the this that to up via with"
 )
+IGNORE_WORDS = frozenset(_IGNORE_TEXT.split())
 
 # Characters kept as-is (pathauto "no action").
 _KEEP = "~"

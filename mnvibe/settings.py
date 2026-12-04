@@ -135,7 +135,8 @@ TINYMCE_DEFAULT_CONFIG = {
     "table_cell_advtab": False,
     "table_row_advtab": False,
     "block_formats": "Paragraph=p; Heading=h3; Subheading=h4",
-    "link_default_target": "_blank",
+    # Plain tags the sanitizer keeps (TinyMCE's own underline is a styled span).
+    "formats": {"underline": {"inline": "u", "exact": True}, "strikethrough": {"inline": "s", "exact": True}},
     "invalid_styles": "color font-size font-family background-color",
 }
 

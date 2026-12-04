@@ -266,7 +266,7 @@ class DrupalImporter:
             pw = u["pass"] or ""
             if user.pk and not user.password.startswith(("drupal_", "!")):
                 pass  # already changed on the new site; never overwrite on re-import
-            elif pw.startswith("$2y$") or pw.startswith("$2b$"):
+            elif pw.startswith(("$2y$", "$2b$")):
                 user.password = "drupal_bcrypt$" + pw
             elif pw.startswith("$S$"):
                 user.password = "drupal_sha512$" + pw

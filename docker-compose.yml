@@ -30,7 +30,7 @@ services:
       - ${MEDIA_DIR:-./data/media}:/data/media
       - static:/app/staticfiles
 
-  # Background jobs: email, image resizing, recurring-event dates, geocoding.
+  # Background jobs: picture resizing and audio waveforms.
   worker:
     image: mnvibe:${IMAGE_TAG:-latest}
     restart: unless-stopped
