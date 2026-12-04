@@ -8,7 +8,9 @@
  * Comma-separated name boxes (genres): suggestions for the name being typed.
  *
  * Web address boxes: "example.com" becomes "https://example.com".
-
+ *
+ * Picture descriptions: when leaving the name box, an empty description
+ * gets the name. Anything already typed there is left alone.
  */
 (function () {
   "use strict";
@@ -244,6 +246,13 @@
       else if (e.key === "Escape") { close(); e.preventDefault(); }
     });
   }
+
+  document.addEventListener("focusout", function (e) {
+    if (!e.target.id) return;
+    document.querySelectorAll('input[data-default-from="' + e.target.id + '"]').forEach(function (box) {
+      if (!box.value.trim()) box.value = e.target.value.trim();
+    });
+  });
 
   // Also for rows added later, hence listening on the whole page.
   document.addEventListener("focusout", function (e) {

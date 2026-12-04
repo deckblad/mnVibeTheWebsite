@@ -148,5 +148,13 @@ USE_TZ = True
 # --- Static and uploaded files ---
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Outside dev, collectstatic gives each file a name with its content hash
+# (rows.5a155b1e3f4b.js). Caddy tells browsers to keep static files for a
+# year, so a changed file must get a new name or browsers keep the old one.
+if ENVIRONMENT != "dev":
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"},
+    }
 MEDIA_URL = "/media/"
 MEDIA_ROOT = env("MEDIA_ROOT", default="/data/media")

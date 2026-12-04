@@ -115,8 +115,10 @@ class ContentForm(forms.ModelForm):
             if image in self.fields:
                 self.fields[image].widget = ImageInput(attrs={"accept": "image/*"})
                 self.fields[alt].label = "Picture description"
-                self.fields[alt].help_text = "What the picture shows, for people who can't see it."
+                self.fields[alt].help_text = "What the picture shows, for people who can't see it. Leave blank to use the name."
                 self.fields[f"{image}_pending"] = forms.CharField(required=False, widget=forms.HiddenInput)
+                if "title" in self.fields:
+                    self.fields[alt].widget.attrs["data-default-from"] = self["title"].auto_id
         #: Image field -> storage path of a picture kept from an earlier try.
         self._pending = {}
         if self.is_bound:
@@ -198,9 +200,9 @@ class ContentForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         for image, alt in IMAGE_ALT.items():
-            # A newly uploaded picture needs a description.
-            if image in self.changed_data and cleaned.get(image) and not cleaned.get(alt):
-                self.add_error(alt, "Describe the new picture.")
+            # A picture without a description is described by the name.
+            if image in self.fields and cleaned.get(image) and not (cleaned.get(alt) or "").strip():
+                cleaned[alt] = (cleaned.get("title") or "")[: self.instance._meta.get_field(alt).max_length]
         return cleaned
 
 
