@@ -37,8 +37,7 @@ audiowaveform is installed **inside the Docker image** (see the
 
 ```sh
 cd /srv/mnvibe
-bash scripts/deploy.sh            # staging: latest main
-bash scripts/deploy.sh <tag>      # production: a release tag (see deployment.md, Releasing)
+bash scripts/deploy.sh   # staging: the staging branch; production: the newest version tag
 ```
 
 `deploy.sh` fetches and checks out the code itself; there's no need to
