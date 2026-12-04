@@ -1,18 +1,42 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from .models import Membership, User
+from . import roles
+from .models import Membership, Notifications, User
+
+
+class NotificationsInline(admin.StackedInline):
+    model = Notifications
+    can_delete = False
 
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    list_display = ["username", "email", "display_name", "trust_level", "is_staff", "last_login"]
-    list_filter = ["trust_level", "is_staff", "is_active"]
+    """Roles: tick User, Trusted, Contributor or Moderator under Groups.
+    Admin is "Superuser status"."""
+
+    list_display = ["username", "email", "display_name", "role_list", "last_login"]
+    list_filter = ["groups", "is_superuser", "is_staff", "is_active"]
     search_fields = ["username", "email", "display_name"]
     fieldsets = [
-        *BaseUserAdmin.fieldsets,
-        ("mnVibe", {"fields": ["display_name", "trust_level", "approved_submissions"]}),
+        (None, {"fields": ["username", "password"]}),
+        ("Personal info", {"fields": ["display_name", "first_name", "last_name", "email"]}),
+        ("Roles", {
+            "fields": ["groups", "is_superuser", "is_staff", "is_active"],
+            "description": "Roles are the groups (User, Trusted, Contributor, Moderator). Superuser status makes "
+                           "an Admin. Staff status opens this back office.",
+        }),
+        ("Important dates", {"fields": ["last_login", "date_joined"]}),
     ]
+    inlines = [NotificationsInline]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("groups")
+
+    @admin.display(description="Roles")
+    def role_list(self, user):
+        names = [g.name for g in user.groups.all() if g.name in roles.GROUPS]
+        return ", ".join([*names, *(["Admin"] if user.is_superuser else [])])
 
 
 @admin.register(Membership)

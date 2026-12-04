@@ -2,22 +2,31 @@
 {% block title %}My page{% endblock %}
 {% block content %}
 <h1>My page</h1>
-<p>Signed in as {{ user }}.</p>
+<p>Signed in as {{ user }} ({{ user.username }}).{% if roles %} Your roles: {{ roles|join:", " }}.{% endif %}</p>
 
 {% if add_links %}
 <section>
   <h2>Add:</h2>
   <ul>{% for link in add_links %}<li><a href="{{ link.url }}">{{ link.text }}</a></li>{% endfor %}</ul>
   <p>To change something, open its page and choose Edit.</p>
+  {% if not publishes_directly %}<p>A moderator reviews what you add before it's public. Until then, only you can see it.</p>{% endif %}
 </section>
 {% else %}
-<p>Adding and editing content isn't open to members yet.</p>
+<p>Your account can't add or change content. If you think that's a mistake, contact us.</p>
+{% endif %}
+
+{% if mine %}
+<section>
+  <h2>Yours</h2>
+  <p>Items you own or help edit, most recently changed first.</p>
+  <ul>{% for row in mine %}<li><a href="{{ row.item.get_absolute_url }}">{{ row.item }}</a> ({{ row.noun }}{% if row.role != "Owner" %}, {{ row.role|lower }}{% endif %}){% if row.item.status and row.item.status != "published" %}: <strong>{{ row.item.get_status_display }}</strong>{% endif %}</li>{% endfor %}</ul>
+</section>
 {% endif %}
 
 {% if unpublished %}
 <section>
   <h2>Not published</h2>
-  <p>Drafts and other items the public can't see, most recently changed first.</p>
+  <p>Drafts, items waiting for review and others the public can't see, most recently changed first.</p>
   <ul>{% for item in unpublished %}<li><a href="{{ item.get_absolute_url }}">{{ item }}</a> ({{ item.get_status_display }})</li>{% endfor %}</ul>
 </section>
 {% endif %}
@@ -25,9 +34,8 @@
 <section>
   <h2>Account</h2>
   <ul>
-    <li><a href="{% url 'account_email' %}">Email addresses</a></li>
-    <li><a href="{% url 'account_change_password' %}">Change password</a></li>
-    {% if user.is_staff %}<li><a href="{% url 'admin:index' %}">Back office</a> (members, genres, taglines, redirects)</li>{% endif %}
+    <li><a href="{% url 'account_settings' %}">Account settings</a> (display name, notifications, email, password)</li>
+    {% if user.is_staff %}<li><a href="{% url 'admin:index' %}">Back office</a> (members and their roles, genres, taglines, redirects, submissions)</li>{% endif %}
   </ul>
 </section>
 {% endblock %}

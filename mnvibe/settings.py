@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "django.contrib.sitemaps",
     "allauth",
     "allauth.account",
+    "allauth.socialaccount",
     "django_tasks",
     "django_tasks_db",
     "tinymce",
@@ -99,10 +100,42 @@ PASSWORD_HASHERS = [
 ACCOUNT_LOGIN_METHODS = {"email", "username"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+ACCOUNT_FORMS = {"signup": "mnvibe.accounts.forms.SignupForm"}
+ACCOUNT_ADAPTER = "mnvibe.accounts.adapters.AccountAdapter"
+# Links in emails and the Google/Facebook return address. Servers are
+# reached over HTTPS through Cloudflare even where Caddy itself sees HTTP.
+ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http" if ENVIRONMENT == "dev" else "https"
 LOGIN_REDIRECT_URL = "/my/"
 
-# Approved submissions before a member may publish without moderation.
-TRUST_THRESHOLD = env.int("TRUST_THRESHOLD", default=5)
+# Cloudflare Turnstile on the sign-up form (mnvibe/accounts/turnstile.py).
+# Blank: no check. Dev uses Cloudflare's test keys, which always pass.
+TURNSTILE_SITE_KEY = env("TURNSTILE_SITE_KEY", default="")
+TURNSTILE_SECRET_KEY = env("TURNSTILE_SECRET_KEY", default="")
+
+# Sign in with Google or Facebook. A provider is switched on only when its
+# keys are in .env (see docs/deployment.md); without them its button
+# doesn't appear.
+SOCIAL_LOGIN_KEYS = {
+    "google": (env("GOOGLE_CLIENT_ID", default=""), env("GOOGLE_CLIENT_SECRET", default="")),
+    "facebook": (env("FACEBOOK_APP_ID", default=""), env("FACEBOOK_APP_SECRET", default="")),
+}
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {"SCOPE": ["profile", "email"]},
+    "facebook": {"SCOPE": ["email", "public_profile"], "METHOD": "oauth2"},
+}
+for _provider, (_id, _secret) in SOCIAL_LOGIN_KEYS.items():
+    if _id and _secret:
+        INSTALLED_APPS.insert(INSTALLED_APPS.index("allauth.socialaccount") + 1, f"allauth.socialaccount.providers.{_provider}")
+        SOCIALACCOUNT_PROVIDERS[_provider]["APPS"] = [{"client_id": _id, "secret": _secret}]
+# New members still choose a username and display name (pre-filled from
+# the provider). An account with the same verified email is signed in to
+# and connected, not duplicated.
+SOCIALACCOUNT_AUTO_SIGNUP = False
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+SOCIALACCOUNT_FORMS = {"signup": "mnvibe.accounts.forms.SocialSignupForm"}
+SOCIALACCOUNT_ADAPTER = "mnvibe.accounts.adapters.SocialAccountAdapter"
+
 
 # --- Email ---
 vars().update(env.email_url("EMAIL_URL", default="consolemail://"))

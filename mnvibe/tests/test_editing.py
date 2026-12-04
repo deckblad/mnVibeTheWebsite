@@ -174,10 +174,10 @@ def test_reserved_slug_is_refused(client, staff, things):
     assert "reserved" in response.content.decode()
 
 
-def test_drafts_are_previewed_by_staff_only(client, staff, things):
+def test_drafts_are_previewed_by_moderators_only(client, staff, things):
     draft = Artist.objects.create(title="Secret Act", status=Status.DRAFT)
     page = client.get(draft.get_absolute_url())
-    assert page.status_code == 200 and "Only staff can see this page" in page.content.decode()
+    assert page.status_code == 200 and "only its team and the moderators can see this page" in page.content.decode()
     client.logout()
     assert client.get(draft.get_absolute_url()).status_code == 404
 
@@ -250,7 +250,7 @@ def test_pending_picture_belongs_to_its_uploader(client, staff, things, media):
     import re
     page = client.post("/show/add", show_data(things, title="", flyer=png(), flyer_alt="x")).content.decode()
     token = re.search(r'name="flyer_pending" value="([^"]+)"', page)[1]
-    other = User.objects.create_user("other", "o@example.com", "pw", is_staff=True)
+    other = User.objects.create_user("other", "o@example.com", "pw", is_staff=True, is_superuser=True)
     client.force_login(other)
     client.post("/show/add", show_data(things, flyer_pending=token))
     assert not Event.objects.get(title="Next Party").flyer

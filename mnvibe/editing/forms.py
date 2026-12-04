@@ -2,7 +2,7 @@
 
 Everyone uses the same form for a given kind of item. What differs by role
 is decided in :mod:`mnvibe.core.permissions` and by ``STAFF_FIELDS`` here:
-fields only staff see.
+fields only Moderators and Admins see.
 """
 
 import posixpath
@@ -18,15 +18,18 @@ from django.contrib.contenttypes.forms import (
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import UploadedFile
 from django.db import models
+from django.db.models import Q
 from django.forms import inlineformset_factory
 from django.urls import reverse
 from django.utils import timezone
 from tinymce.widgets import TinyMCE
 
+from mnvibe.accounts.roles import CONTRIBUTOR
 from mnvibe.articles.models import Article
 from mnvibe.core import embeds, maps, thumbnails, waveforms
 from mnvibe.core.html import clean_html
 from mnvibe.core.models import Genre, Link, Status
+from mnvibe.core.permissions import moderates
 from mnvibe.core.sort_names import seed_sort_name
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events import series
@@ -44,7 +47,7 @@ from .fields import (
     typed_options,
 )
 
-#: Fields only staff see and change.
+#: Fields only Moderators and Admins see and change.
 STAFF_FIELDS = ("status", "slug", "featured", "byline")
 #: Image field -> its description field (alt text).
 IMAGE_ALT = {"image": "image_alt", "flyer": "flyer_alt", "cover": "cover_alt"}
@@ -123,7 +126,7 @@ class ContentForm(forms.ModelForm):
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
-        if not user.is_staff:
+        if not moderates(user):
             for name in STAFF_FIELDS:
                 self.fields.pop(name, None)
         if "body" in self.fields:
@@ -764,9 +767,12 @@ class ArticleForm(ContentForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if "byline" in self.fields:
-            self.fields["byline"].queryset = get_user_model().objects.filter(is_staff=True).order_by("username")
+            writers = Q(is_superuser=True) | Q(groups__name=CONTRIBUTOR) | Q(pk=self.instance.byline_id)
+            self.fields["byline"].queryset = get_user_model().objects.filter(writers).distinct().order_by("username")
             if not self.instance.pk:
                 self.initial.setdefault("byline", self.user.pk)
+        elif not self.instance.pk:
+            self.instance.byline = self.user  # a Contributor's article is under their name
 
 
 class GenreForm(forms.ModelForm):
@@ -782,7 +788,7 @@ class GenreForm(forms.ModelForm):
         self.user = user
         self.fields["slug"].required = False
         self.fields["slug"].help_text = "The last part of /genre/…  Leave blank to make one from the name."
-        if not user.is_staff:
+        if not moderates(user):
             self.fields.pop("slug")
 
     layout = ContentForm.layout

@@ -18,11 +18,17 @@ approves or rejects it as one unit.
   member sees their draft. The public sees the live version. Approving
   applies the change through the same form used for editing.
 
-* **Trusted members** (see ``accounts.User.publishes_directly``) go through
-  the same path, but their submissions are approved automatically. The
-  submission stays as a history record that moderators can review afterwards.
+* **Members who publish directly** (Trusted, Contributor, Moderator; see
+  ``core.permissions.publishes_directly``) go through the same path, but
+  their submissions are approved automatically. The submission stays as a
+  history record that moderators can review afterwards.
 
-Each approval counts towards the submitter's trust (``User.record_approval``).
+Approved and rejected counts per member feed the list of members to
+consider for the Trusted role, which an Admin gives by hand.
+
+Until the review queue is built, saves are recorded by
+:mod:`mnvibe.moderation.records`, and a User's work on a published item
+isn't possible yet (see ``core.permissions.can_edit``).
 """
 
 from django.conf import settings
@@ -43,7 +49,7 @@ class Submission(models.Model):
     state = models.CharField(max_length=10, choices=State.choices, default=State.DRAFT, db_index=True)
     note_to_moderator = models.TextField(blank=True)
     moderator_note = models.TextField(blank=True, help_text="Shown to the submitter.")
-    auto_approved = models.BooleanField(default=False, help_text="Applied immediately (trusted member).")
+    auto_approved = models.BooleanField(default=False, help_text="Applied immediately (a member who publishes directly).")
 
     created_at = models.DateTimeField(auto_now_add=True)
     submitted_at = models.DateTimeField(null=True, blank=True)

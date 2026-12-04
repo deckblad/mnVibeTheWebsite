@@ -29,7 +29,7 @@ def media(settings, tmp_path):
 
 @pytest.fixture
 def staff(client):
-    user = User.objects.create_user("boss", "boss@example.com", "pw", is_staff=True)
+    user = User.objects.create_user("boss", "boss@example.com", "pw", is_staff=True, is_superuser=True)
     client.force_login(user)
     return user
 
@@ -96,7 +96,7 @@ def test_upload_in_pieces_then_save(client, staff, media, settings):
 def test_pieces_belong_to_their_uploader(client, staff, media):
     first = client.post("/upload/chunk", {"filename": "a.mp3", "total": 10, "offset": 0, "token": "",
                                           "chunk": SimpleUploadedFile("blob", b"12345")}).json()
-    client.force_login(User.objects.create_user("other", "o@example.com", "pw", is_staff=True))
+    client.force_login(User.objects.create_user("other", "o@example.com", "pw", is_staff=True, is_superuser=True))
     response = client.post("/upload/chunk", {"filename": "a.mp3", "total": 10, "offset": 5, "token": first["token"],
                                              "chunk": SimpleUploadedFile("blob", b"67890")})
     assert response.status_code == 400 and "expired" in response.json()["error"]
@@ -176,7 +176,7 @@ def test_remove_deletes_the_waiting_picture(client, staff, media):
     token = client.post("/upload/chunk", {"kind": "image", "filename": "p.png", "total": len(picture), "offset": 0,
                                           "token": "", "chunk": SimpleUploadedFile("blob", picture)}).json()["token"]
     assert list((media / "pending").rglob("p.png"))
-    client.force_login(User.objects.create_user("other", "o@example.com", "pw", is_staff=True))
+    client.force_login(User.objects.create_user("other", "o@example.com", "pw", is_staff=True, is_superuser=True))
     assert client.post("/upload/discard", {"token": token}).json() == {"removed": False}  # not theirs
     client.force_login(staff)
     assert client.post("/upload/discard", {"token": token}).json() == {"removed": True}
@@ -221,7 +221,7 @@ def test_too_many_uploads_in_a_short_time(client, staff, media, settings):
     assert refused.status_code == 429 and "Try again in 10 minutes" in refused.json()["error"]
     assert 590 <= int(refused["Retry-After"]) <= 600
     # Others aren't affected, and removing is never limited.
-    other = User.objects.create_user("other", "o@example.com", "pw", is_staff=True)
+    other = User.objects.create_user("other", "o@example.com", "pw", is_staff=True, is_superuser=True)
     client.force_login(other)
     assert start_upload(client).status_code == 200
 

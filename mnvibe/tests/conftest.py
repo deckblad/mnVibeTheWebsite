@@ -11,7 +11,7 @@ PUBLISHED = Status.PUBLISHED
 
 @pytest.fixture
 def staff(client):
-    user = User.objects.create_user("boss", "boss@example.com", "pw", is_staff=True)
+    user = User.objects.create_user("boss", "boss@example.com", "pw", is_staff=True, is_superuser=True)
     client.force_login(user)
     return user
 

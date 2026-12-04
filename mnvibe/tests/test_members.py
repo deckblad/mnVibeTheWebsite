@@ -1,0 +1,237 @@
+"""Members: signing up, roles, what each role may do, account settings."""
+
+import pytest
+from allauth.socialaccount.models import SocialLogin
+from django.test import RequestFactory
+
+from mnvibe.accounts import roles, turnstile
+from mnvibe.accounts.adapters import SocialAccountAdapter
+from mnvibe.accounts.models import Membership, Notifications, Role, User
+from mnvibe.articles.models import Article
+from mnvibe.core import permissions
+from mnvibe.core.models import Genre, Status
+from mnvibe.directory.models import Artist
+from mnvibe.moderation.models import Submission
+
+pytestmark = pytest.mark.django_db
+
+
+def member(name, *role_names, **extra):
+    user = User.objects.create_user(name, f"{name}@example.com", "pw", **extra)
+    roles.give(user, *role_names)
+    return User.objects.get(pk=user.pk)  # no cached roles
+
+
+def on_team(user, item, role=Role.OWNER):
+    Membership.objects.create(user=user, item=item, role=role, state=Membership.State.ACTIVE)
+
+
+def artist_data(title="Night Shift", **extra):
+    return {"title": title, "index_letter": "N", "body": "", "image_alt": "",
+            "links-TOTAL_FORMS": "0", "links-INITIAL_FORMS": "0", **extra}
+
+
+# --- Signing up ----------------------------------------------------------
+SIGNUP = {"email": "ann@example.com", "username": "ann", "display_name": "Ann Example",
+          "password1": "a long Passphrase 42", "password2": "a long Passphrase 42"}
+
+
+@pytest.fixture
+def no_turnstile(settings):
+    settings.TURNSTILE_SITE_KEY = settings.TURNSTILE_SECRET_KEY = ""
+
+
+def test_sign_up_asks_for_a_display_name_and_gives_the_user_role(client, no_turnstile):
+    page = client.get("/accounts/signup/").content.decode()
+    assert "Display name" in page and "Your real name, shown when your name appears on the site." in page
+    missing = client.post("/accounts/signup/", {**SIGNUP, "display_name": ""})
+    assert missing.status_code == 200 and not User.objects.exists()
+    client.post("/accounts/signup/", SIGNUP)
+    ann = User.objects.get(username="ann")
+    assert ann.display_name == "Ann Example" and str(ann) == "Ann Example"
+    assert roles.listed(ann) == ["User"]
+
+
+def test_sign_up_turnstile_check(client, settings, monkeypatch):
+    settings.TURNSTILE_SITE_KEY, settings.TURNSTILE_SECRET_KEY = "site", "secret"
+    assert 'data-sitekey="site"' in client.get("/accounts/signup/").content.decode()
+    tokens = []
+    monkeypatch.setattr(turnstile, "verify", lambda token, remote_ip=None: tokens.append(token) or token == "good")
+    failed = client.post("/accounts/signup/", {**SIGNUP, turnstile.RESPONSE_FIELD: "bad"})
+    assert "couldn&#x27;t confirm you&#x27;re a person" in failed.content.decode() and not User.objects.exists()
+    client.post("/accounts/signup/", {**SIGNUP, turnstile.RESPONSE_FIELD: "good"})
+    assert tokens == ["bad", "good"] and User.objects.filter(username="ann").exists()
+
+
+def test_google_or_facebook_name_becomes_the_suggested_display_name():
+    sociallogin = SocialLogin(user=User())
+    request = RequestFactory().get("/")
+    SocialAccountAdapter().populate_user(request, sociallogin, {"first_name": "Ann", "last_name": "Example",
+                                                                "email": "ann@example.com"})
+    assert sociallogin.user.display_name == "Ann Example"
+    initial = SocialAccountAdapter().get_signup_form_initial_data(sociallogin)
+    assert initial["display_name"] == "Ann Example" and initial["email"] == "ann@example.com"
+
+
+# --- What each role may do -----------------------------------------------
+def test_a_users_work_waits_for_review(client):
+    ann = member("ann", roles.USER)
+    client.force_login(ann)
+    response = client.post("/artist/add", artist_data())
+    act = Artist.objects.get()
+    assert response["Location"] == act.get_absolute_url()
+    assert act.status == Status.PENDING and act.created_by == ann
+    assert Membership.objects.get().role == Role.OWNER
+    submission = Submission.objects.get()
+    assert (submission.submitter, submission.state, submission.auto_approved) == (ann, "pending", False)
+
+    # Only Ann (and moderators) can see it; she can keep changing it.
+    page = client.get(act.get_absolute_url())
+    assert page.status_code == 200 and "Pending review" in page.content.decode()
+    assert "Night Shift" in client.get("/my/").content.decode()
+    client.post(f"/artist/{act.slug}/edit", artist_data("Night Shift Crew", slug=act.slug))
+    act.refresh_from_db()
+    assert act.title == "Night Shift Crew" and act.status == Status.PENDING
+    assert Submission.objects.count() == 1  # the same submission
+    client.logout()
+    assert client.get(act.get_absolute_url()).status_code == 404
+
+    # Once published, Users wait for the review queue to change it.
+    act.status = Status.PUBLISHED
+    act.save()
+    client.force_login(ann)
+    assert client.get(f"/artist/{act.slug}/edit").status_code == 403
+
+
+def test_trusted_members_publish_straight_away(client):
+    tia = member("tia", roles.USER, roles.TRUSTED)
+    client.force_login(tia)
+    client.post("/artist/add", artist_data())
+    act = Artist.objects.get()
+    assert act.status == Status.PUBLISHED
+    assert Submission.objects.get().auto_approved
+    client.post(f"/artist/{act.slug}/edit", artist_data("Night Shift Crew", slug=act.slug))
+    act.refresh_from_db()
+    assert act.title == "Night Shift Crew" and act.status == Status.PUBLISHED
+    # No status or web address boxes for members.
+    form = client.get(f"/artist/{act.slug}/edit").content.decode()
+    assert 'name="status"' not in form and 'name="slug"' not in form
+
+
+def test_only_team_members_edit_and_only_admins_delete(client):
+    owner, editor, stranger = member("own", roles.USER, roles.TRUSTED), member("ed", roles.USER), member("x", roles.USER)
+    act = Artist.objects.create(title="Shared", status=Status.DRAFT)
+    on_team(owner, act)
+    on_team(editor, act, Role.EDITOR)
+    assert permissions.can_edit(owner, act) and permissions.can_edit(editor, act)
+    assert not permissions.can_edit(stranger, act)
+    assert permissions.can_unpublish(owner, act) and not permissions.can_unpublish(editor, act)
+    assert not any(permissions.can_delete(u, act) for u in (owner, editor, stranger))
+    assert permissions.can_delete(member("root", is_superuser=True), act)
+
+
+def test_restricted_members_can_sign_in_but_not_add():
+    nobody = member("quiet")
+    assert not permissions.can_add(nobody, Artist) and not permissions.can_submit(nobody)
+
+
+def test_articles_are_for_contributors_and_admins(client):
+    tia, cora = member("tia", roles.USER, roles.TRUSTED), member("cora", roles.USER, roles.CONTRIBUTOR)
+    assert not permissions.can_add(tia, Article) and permissions.can_add(cora, Article)
+    client.force_login(tia)
+    assert client.get("/article/add").status_code == 403
+    assert "/article/add" not in client.get("/my/").content.decode()
+    client.force_login(cora)
+    client.post("/article/add", {"title": "Scene Report", "summary": "", "body": "<p>Hi</p>", "image_alt": ""})
+    article = Article.objects.get()
+    assert (article.byline, article.status) == (cora, Status.PUBLISHED)
+
+
+def test_moderators_reach_items_with_a_non_admin_on_the_team():
+    root, mod, ann = member("root", is_superuser=True), member("mod", roles.USER, roles.MODERATOR), member("ann", roles.USER)
+    admins_own = Artist.objects.create(title="Imported", status=Status.PUBLISHED)
+    on_team(root, admins_own)
+    shared = Artist.objects.create(title="Shared", status=Status.PUBLISHED)
+    on_team(root, shared)
+    on_team(ann, shared, Role.EDITOR)
+    nobodys = Artist.objects.create(title="No team", status=Status.PUBLISHED)
+    assert not permissions.can_edit(mod, admins_own) and not permissions.can_unpublish(mod, admins_own)
+    assert permissions.can_edit(mod, shared) and permissions.can_unpublish(mod, shared)
+    assert not permissions.can_edit(mod, nobodys)
+    assert not permissions.can_delete(mod, shared)
+    assert permissions.sees_unpublished(mod) and not permissions.sees_unpublished(ann)
+
+
+def test_genres(client):
+    ann, tia = member("ann", roles.USER), member("tia", roles.USER, roles.TRUSTED)
+    mod = member("mod", roles.USER, roles.MODERATOR)
+    techno = Genre.objects.create(name="Techno")
+    assert not permissions.can_add(ann, Genre) and permissions.can_add(tia, Genre)
+    assert not permissions.can_edit(tia, techno) and permissions.can_edit(mod, techno)
+
+
+# --- My page and settings ------------------------------------------------
+def test_my_page_lists_roles_and_my_items(client):
+    ann = member("ann", roles.USER)
+    act = Artist.objects.create(title="Night Shift", status=Status.PENDING)
+    on_team(ann, act)
+    client.force_login(ann)
+    page = client.get("/my/").content.decode()
+    assert "Your roles: User." in page
+    assert "Night Shift</a> (artist): <strong>Pending review</strong>" in page
+    assert "A moderator reviews what you add" in page
+
+
+def test_display_name_can_be_changed(client):
+    ann = member("ann", roles.USER)
+    client.force_login(ann)
+    assert client.post("/my/settings", {"display_name": ""}).status_code == 200
+    client.post("/my/settings", {"display_name": "Ann B. Example"})
+    ann.refresh_from_db()
+    assert ann.display_name == "Ann B. Example"
+
+
+def test_notification_choices(client):
+    ann = member("ann", roles.USER)
+    # Every notification is opt-in.
+    assert not ann.notifications.decisions and ann.notifications.queue == Notifications.Queue.NONE
+    client.force_login(ann)
+    page = client.get("/my/settings/notifications").content.decode()
+    assert "approved or rejected" in page and "waiting for review" not in page
+    client.post("/my/settings/notifications", {"decisions": "on"})
+    assert User.objects.get(pk=ann.pk).notifications.decisions
+    client.post("/my/settings/notifications", {})  # unticked again
+    assert not User.objects.get(pk=ann.pk).notifications.decisions
+
+    mod = member("mod", roles.USER, roles.MODERATOR)
+    client.force_login(mod)
+    assert 'value="none" required id="id_queue_0" checked' in client.get("/my/settings/notifications").content.decode()
+    client.post("/my/settings/notifications", {"decisions": "on", "queue": "each"})
+    assert User.objects.get(pk=mod.pk).notifications.queue == Notifications.Queue.EACH
+
+
+# --- Copies of production ------------------------------------------------
+def test_anonymizing_keeps_names_and_removes_google_and_facebook(settings):
+    from allauth.account.models import EmailAddress
+    from allauth.socialaccount.models import SocialAccount, SocialApp, SocialToken
+    from django.core.management import call_command
+
+    settings.ENVIRONMENT = "staging"
+    ann = member("ann", roles.USER)
+    ann.display_name = "Ann Example"
+    ann.save()
+    EmailAddress.objects.create(user=ann, email=ann.email, verified=True, primary=True)
+    boss = member("boss", is_staff=True, is_superuser=True)
+    app = SocialApp.objects.create(provider="google", name="Google", client_id="id", secret="s")
+    for user in (ann, boss):
+        account = SocialAccount.objects.create(user=user, provider="google", uid=user.username,
+                                               extra_data={"name": "Real Name"})
+        SocialToken.objects.create(account=account, app=app, token="secret")
+    call_command("anonymize_users", yes=True)
+    ann.refresh_from_db()
+    boss.refresh_from_db()
+    assert ann.email.endswith("@example.invalid") and not ann.has_usable_password()
+    assert EmailAddress.objects.get(user=ann).email == ann.email
+    assert ann.display_name == "Ann Example"  # content reads as on production
+    assert boss.email == "boss@example.com" and boss.has_usable_password()
+    assert not SocialAccount.objects.exists() and not SocialToken.objects.exists()

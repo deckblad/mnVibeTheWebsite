@@ -37,7 +37,7 @@ def test_no_map_without_an_address(client, settings):
 
 
 def test_venue_form_previews_the_map(client, venue, settings):
-    client.force_login(User.objects.create_user("boss", "b@example.com", "pw", is_staff=True))
+    client.force_login(User.objects.create_user("boss", "b@example.com", "pw", is_staff=True, is_superuser=True))
     settings.GOOGLE_MAPS_EMBED_KEY = ""
     assert "data-map-from" not in client.get(f"/venue/{venue.slug}/edit").content.decode()
     settings.GOOGLE_MAPS_EMBED_KEY = "test-key"
