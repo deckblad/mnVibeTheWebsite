@@ -23,6 +23,10 @@ services:
     volumes:
       - .:/app
 
+  scheduler:
+    volumes:
+      - .:/app
+
   db:
     ports:
       - "5432:5432"   # reach the dev database from tools on your PC

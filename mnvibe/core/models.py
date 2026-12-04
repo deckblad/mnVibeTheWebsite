@@ -105,8 +105,13 @@ class Publishable(models.Model):
             self.published_at = timezone.now()
         super().save(*args, **kwargs)
 
-    def get_absolute_url(self):
+    def own_url(self):
+        """The item's own address. Usually where it's linked to as well, but
+        a show that follows its series is linked to the series page."""
         return f"/{self.url_prefix}/{self.slug}"
+
+    def get_absolute_url(self):
+        return self.own_url()
 
 
 class Genre(models.Model):

@@ -15,10 +15,13 @@ widely used open-source component with good documentation.
         └──────┬──────┘
                │ :8000
         ┌──────▼──────┐        ┌──────────────┐
-        │ web (Django │        │ worker       │  picture resizing, audio
-        │  + gunicorn)│        │ (db_worker)  │  waveforms; later: email,
-        └──────┬──────┘        └──────┬───────┘  recurring-event dates
-               │                      │
+        │ web (Django │        │ worker       │  picture resizing,
+        │  + gunicorn)│        │ (db_worker)  │  audio waveforms
+        └──────┬──────┘        └──────┬───────┘
+               │               ┌──────┴───────┐
+               │               │ scheduler    │  hourly: next dates of
+               │               │              │  repeating shows,
+               │               └──────┬───────┘  abandoned uploads
         ┌──────▼──────────────────────▼──┐
         │ PostgreSQL 17                  │  data, full-text search,
         │                                │  background job queue
@@ -34,7 +37,7 @@ widely used open-source component with good documentation.
 | Web server | Caddy 2 | Automatic TLS, simple config, serves files |
 | Rich text editor | TinyMCE 7 via `django-tinymce` | Familiar editor, self-hosted (no Tiny Cloud), GPL-compatible. Its toolbar offers only what the sanitizer keeps |
 | HTML sanitizing | `nh3` | Rich-text fields are cleaned on save to the same tags the toolbar offers |
-| Recurrence (planned) | RFC 5545 RRULE via `python-dateutil` | The iCalendar standard. Also feeds iCal export |
+| Recurrence | RFC 5545 RRULE via `python-dateutil`, worked out in Minneapolis clock time | The iCalendar standard. Daylight saving and leap years handled; see `mnvibe/events/series.py` |
 | Audio player | wavesurfer.js + BBC audiowaveform | Waveforms drawn once on the server; see [audio.md](audio.md) |
 | Venue maps | Google Maps Embed API | Google finds the place from the name and address; no coordinates stored. Needs `GOOGLE_MAPS_EMBED_KEY` |
 | Packaging | Docker Compose | `git clone`, configure `.env`, `docker compose up` |
@@ -46,7 +49,7 @@ widely used open-source component with good documentation.
 | `core` | `Publishable` base model (title, slug, status, audit), `Genre`, `Link`, `Tagline`, slug and sort-name helpers, home page, search, thumbnails, waveforms, maps. Feeds and sitemap come later |
 | `accounts` | Custom `User` with trust level, `Membership` (owner/editor of an item), member dashboard |
 | `directory` | `Artist`, `Venue`, `Promoter`, `Label` and their A–Z indexes |
-| `events` | `Event`, `LineupSlot`, `Presenter`, `EventPrice`, `EventSeries` (recurring; model only so far) |
+| `events` | `Event`, `LineupSlot`, `Presenter`, `EventPrice`, `EventSeries` (repeating shows, `series.py`) |
 | `releases` | `Release` (Performance or Release), `ReleaseCredit` |
 | `articles` | `Article` (news / "Stuff") |
 | `moderation` | `Submission` and `Change`: drafts, the review queue, history (models only; Phase B) |

@@ -43,6 +43,10 @@ ol.rows > li.dragging { opacity: 0.5; }
 .errorlist { color: #a00; }
 /* Required fields: a red asterisk to the right of the box. */
 .field.required::after { content: " *"; color: #a00; }
+/* Date + time boxes come as a small group; show it like any other field. */
+.field > fieldset:has(input[type=date]) { display: inline; border: 0; margin: 0; padding: 0; }
+.field > fieldset:has(input[type=date]) > legend { display: inline; float: left; padding: 0; margin-right: 0.3em; }
+.field > fieldset:has(input[type=date]) > div { display: inline; }
 .preview img { display: block; width: 150px; margin: 0.25em 0; }
 .new-preview { display: block; width: 150px; margin: 0.25em 0; }
 /* Remove under a new picture: an action, styled as a link. */

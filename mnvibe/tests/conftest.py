@@ -1,0 +1,28 @@
+"""Fixtures shared by the test modules."""
+
+import pytest
+
+from mnvibe.accounts.models import User
+from mnvibe.core.models import Genre, Status
+from mnvibe.directory.models import Artist, Promoter, Venue
+
+PUBLISHED = Status.PUBLISHED
+
+
+@pytest.fixture
+def staff(client):
+    user = User.objects.create_user("boss", "boss@example.com", "pw", is_staff=True)
+    client.force_login(user)
+    return user
+
+
+@pytest.fixture
+def things():
+    return {
+        "venue": Venue.objects.create(title="Black Hart", status=PUBLISHED),
+        "dj": Artist.objects.create(title="DJ Blue Funk", status=PUBLISHED),
+        "mc": Artist.objects.create(title="MC Two", status=PUBLISHED),
+        "promoter": Promoter.objects.create(title="Jumpsuit", status=PUBLISHED),
+        "techno": Genre.objects.create(name="Techno"),
+        "house": Genre.objects.create(name="House"),
+    }

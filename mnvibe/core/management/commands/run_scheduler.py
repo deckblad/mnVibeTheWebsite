@@ -1,0 +1,34 @@
+"""Run the site's regular jobs, forever. The ``scheduler`` container's command.
+
+    python manage.py run_scheduler
+
+Every hour: create the next dates of repeating shows (``extend_series``)
+and delete abandoned uploads (``clear_pending_uploads``). Each job is safe
+to run at any time, so a missed or repeated hour does no harm.
+"""
+
+import logging
+import time
+
+from django.core.management import call_command
+from django.core.management.base import BaseCommand
+from django.db import close_old_connections
+
+log = logging.getLogger(__name__)
+
+JOBS = ["extend_series", "clear_pending_uploads"]
+EVERY_SECONDS = 60 * 60
+
+
+class Command(BaseCommand):
+    help = "Run the hourly jobs forever (the scheduler container)."
+
+    def handle(self, *args, **options):
+        while True:
+            for job in JOBS:
+                close_old_connections()
+                try:
+                    call_command(job)
+                except Exception:
+                    log.exception("scheduled job %s failed", job)
+            time.sleep(EVERY_SECONDS)

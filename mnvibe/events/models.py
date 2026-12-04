@@ -1,7 +1,5 @@
 """Shows (events), their lineups and presenters, and recurring series."""
 
-from datetime import timedelta
-
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -21,31 +19,60 @@ class AgeLimit(models.TextChoices):
 
 
 class EventSeries(models.Model):
-    """A repeating event, e.g. "every second Saturday".
+    """A repeating show, e.g. "every 2nd Saturday until June".
 
-    The schedule is an RFC 5545 RRULE (the iCalendar standard), expanded with
-    python-dateutil. Each date becomes a real :class:`Event` row, generated a
-    few months ahead by a background job, so every date has its own page and
-    URL (title + date, e.g. /show/second-saturdays-2027-01-09) and can be
-    edited or cancelled on its own. Editing the series updates
-    future dates that haven't been individually changed.
+    Public page: /show/<slug>, listing its dates. Each date is a real
+    :class:`Event` (see :mod:`mnvibe.events.series` for how dates are made,
+    edited and timed).
     """
 
+    url_prefix = "show"
+
     title = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=100, unique=True)
     rrule = models.CharField(
-        max_length=500, help_text='iCalendar rule, e.g. "FREQ=MONTHLY;BYDAY=2SA". Built by the form.'
+        max_length=500, help_text='iCalendar rule, e.g. "FREQ=MONTHLY;BYDAY=+2SA". Built by the form.'
     )
-    first_start = models.DateTimeField(help_text="Date and start time of the first occurrence.")
-    duration = models.DurationField(null=True, blank=True)
-    until = models.DateField(null=True, blank=True, help_text="Last possible date; blank = ongoing.")
-    #: The event used as the template for new dates (venue, lineup, price...).
-    template = models.ForeignKey("Event", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    first_start = models.DateTimeField(help_text="Start of the date the current rule counts from.")
+    #: Clock-time length (10pm-2am is 4 hours, even the night the clocks change).
+    duration = models.DurationField()
+    until = models.DateField(help_text="Last possible date.")
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
 
     class Meta:
         verbose_name_plural = "event series"
 
     def __str__(self):
         return self.title
+
+    def get_absolute_url(self):
+        return f"/show/{self.slug}"
+
+    def describe(self):
+        from .series import describe, wall
+
+        return describe(self.rrule, wall(self.first_start).date())
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugs.slugify(self.title, self.url_prefix) or "untitled"
+            self.slug = slugs.unique_slug(base, lambda c: show_slug_taken(c, series=self))
+        super().save(*args, **kwargs)
+
+
+def show_slug_taken(candidate: str, *, event=None, series=None) -> bool:
+    """Shows and series share /show/<slug>."""
+    from mnvibe.core.models import RESERVED_SLUGS
+
+    if candidate in RESERVED_SLUGS:
+        return True
+    events = Event.objects.filter(slug=candidate)
+    if event is not None and event.pk:
+        events = events.exclude(pk=event.pk)
+    all_series = EventSeries.objects.filter(slug=candidate)
+    if series is not None and series.pk:
+        all_series = all_series.exclude(pk=series.pk)
+    return events.exists() or all_series.exists()
 
 
 class EventQuerySet(PublishedQuerySet):
@@ -70,7 +97,7 @@ class EventQuerySet(PublishedQuerySet):
 
     def for_list(self):
         """Everything a list row shows, fetched in a few queries."""
-        return self.select_related("venue").prefetch_related(
+        return self.select_related("venue", "series").prefetch_related(
             "genres", "presenters__promoter", "presenters__artist", "presenters__label"
         )
 
@@ -91,6 +118,9 @@ class Event(Publishable):
     series = models.ForeignKey(EventSeries, null=True, blank=True, on_delete=models.SET_NULL, related_name="events")
     #: True once this date was edited by hand, so series edits leave it alone.
     detached_from_series = models.BooleanField(default=False)
+    #: The series slot this show was made for (a date). Kept when the show
+    #: is edited or moved on its own, so the slot isn't filled twice.
+    series_date = models.DateField(null=True, blank=True)
     cancelled = models.BooleanField(default=False)
 
     # --- Where / who ---
@@ -118,18 +148,28 @@ class Event(Publishable):
             ),
         ]
 
+    def slug_taken(self, candidate: str) -> bool:
+        return show_slug_taken(candidate, event=self)
+
+    def dated_slug(self) -> str:
+        """A series date's own address, e.g. "second-saturdays-2027-01-09"."""
+        local_day = timezone.localtime(self.starts_at).date().isoformat()
+        base = slugs.slugify(f"{self.title} {local_day}", self.url_prefix)
+        return slugs.unique_slug(base, self.slug_taken)
+
     def save(self, *args, **kwargs):
-        # Dates generated from a series carry the date in their slug,
-        # e.g. "ecstatic-music-second-saturdays-2027-01-09".
         if not self.slug and self.series_id and self.starts_at:
-            local_day = timezone.localtime(self.starts_at).date().isoformat()
-            base = slugs.slugify(f"{self.title} {local_day}", self.url_prefix)
-            self.slug = slugs.unique_slug(base, self.slug_taken)
+            self.slug = self.dated_slug()
         super().save(*args, **kwargs)
 
-    def set_duration(self, duration: timedelta):
-        """Used by the form when the user enters a duration instead of an end time."""
-        self.ends_at = self.starts_at + duration if self.starts_at else None
+    @property
+    def follows_series(self) -> bool:
+        """A series date nobody has edited on its own: it has no page of its
+        own and links to the series page."""
+        return bool(self.series_id) and not self.detached_from_series
+
+    def get_absolute_url(self):
+        return self.series.get_absolute_url() if self.follows_series else self.own_url()
 
 
 class LineupSlot(models.Model):

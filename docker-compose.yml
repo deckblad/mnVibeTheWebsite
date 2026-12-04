@@ -42,6 +42,18 @@ services:
     volumes:
       - ${MEDIA_DIR:-./data/media}:/data/media
 
+  # Hourly jobs: the next dates of repeating shows, abandoned uploads.
+  scheduler:
+    image: mnvibe:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "manage.py", "run_scheduler"]
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ${MEDIA_DIR:-./data/media}:/data/media
+
   caddy:
     image: caddy:2
     restart: unless-stopped

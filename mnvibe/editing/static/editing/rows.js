@@ -11,6 +11,13 @@
  *
  * Venue map preview: redrawn from the name and address as they're typed.
  *
+ * Show times: the end date follows the start date until it's changed by
+ * hand, and an end time earlier than the start time moves it to the next
+ * day (10pm to 2am). The Repeats choices name the start date's day ("Weekly
+ * on Saturday", "Monthly on the 2nd Saturday"), and the repeat boxes only
+ * show when they apply: not for "Doesn't repeat", and not when saving a
+ * repeating show's changes to this date only. The server checks it all too.
+ *
  * Picture descriptions: when leaving the name box, an empty description
  * gets the name. Anything already typed there is left alone.
  *
@@ -452,10 +459,69 @@
     redraw();
   }
 
+  /* --- Show times and repeating (the show form) --- */
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var NTH = ["1st", "2nd", "3rd", "4th", "5th"];
+
+  function parseDay(value) {  // "2027-01-09" -> local Date, or null
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+  }
+
+  function isoDay(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function setupShowTimes() {
+    var startDay = document.getElementById("id_starts_at_0"), startTime = document.getElementById("id_starts_at_1");
+    var endDay = document.getElementById("id_ends_at_0"), endTime = document.getElementById("id_ends_at_1");
+    if (!startDay || !endDay) return;
+    var endDayByHand = !!endDay.value && endDay.value !== startDay.value;
+    endDay.addEventListener("input", function () { endDayByHand = true; });
+
+    function followStart() {
+      if (endDayByHand || !startDay.value) return;
+      var day = parseDay(startDay.value);
+      if (startTime.value && endTime.value && endTime.value <= startTime.value) day.setDate(day.getDate() + 1);
+      endDay.value = isoDay(day);
+    }
+    [startDay, startTime, endTime].forEach(function (el) { el.addEventListener("change", followStart); });
+
+    var repeats = document.getElementById("id_repeats");
+    if (!repeats) return;
+    var boxes = ["id_repeat_every", "id_repeat_until"].map(function (id) {
+      return document.getElementById(id).closest(".field");
+    });
+    var everyBox = boxes[0], repeatsBox = repeats.closest(".field");
+    var applyTo = document.querySelectorAll("input[name=apply_to]");
+
+    function refresh() {
+      var day = parseDay(startDay.value);
+      if (day) {
+        var name = DAYS[day.getDay()], nth = Math.floor((day.getDate() - 1) / 7);
+        var next = new Date(day); next.setDate(day.getDate() + 7);
+        repeats.querySelector("option[value=weekly]").textContent = "Weekly on " + name;
+        repeats.querySelector("option[value=monthly]").textContent =
+          nth === 4 ? "Monthly on the 5th " + name + " (not every month has one)" : "Monthly on the " + NTH[nth] + " " + name;
+        repeats.querySelector("option[value=monthly_last]").textContent =
+          "Monthly on the last " + name + (next.getMonth() === day.getMonth() ? " (the start date isn't one)" : "");
+      }
+      var thisOnly = Array.prototype.some.call(applyTo, function (r) { return r.checked && r.value === "this"; });
+      repeatsBox.hidden = thisOnly;
+      boxes.forEach(function (box) { box.hidden = thisOnly || !repeats.value; });
+      everyBox.hidden = everyBox.hidden || repeats.value !== "weekly";
+    }
+    [startDay, repeats].concat(Array.prototype.slice.call(applyTo)).forEach(function (el) {
+      el.addEventListener("change", refresh);
+    });
+    refresh();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("fieldset[data-rows]").forEach(setupRows);
     document.querySelectorAll("input[data-tokens]").forEach(setupTokens);
     document.querySelectorAll("input[data-upload]").forEach(setupUpload);
     document.querySelectorAll("iframe[data-map-from]").forEach(setupMapPreview);
+    setupShowTimes();
   });
 })();

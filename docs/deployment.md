@@ -10,7 +10,7 @@ matters more than separating the database from the web server at this scale.
  ┌───────────────────────┐        ┌──────────────────────┐   ┌──────────────────────┐
  │ DEV                   │  push  │ STAGING VM           │   │ PRODUCTION VM        │
  │ code reloads on save  │ ─────► │ same stack as prod   │──►│ db · web · worker ·  │
- │ db·web·worker·mailpit │  main  │ anonymized prod copy │tag│ caddy                │
+ │ db·web·worker·mailpit │  main  │ anonymized prod copy │tag│ scheduler · caddy    │
  └───────────────────────┘        │ via Cloudflare Tunnel│   │                      │
                                   └──────────────────────┘   └──────────────────────┘
 ```
@@ -37,6 +37,7 @@ Two rules keep this trustworthy:
 | `db` | PostgreSQL 17. Never exposed outside the stack |
 | `web` | Django + gunicorn |
 | `worker` | Background jobs (`manage.py db_worker`) |
+| `scheduler` | Hourly jobs (`manage.py run_scheduler`): the next dates of repeating shows, deleting abandoned uploads |
 | `caddy` | Serves static and uploaded files, proxies to `web`, and handles HTTPS when the VM faces the internet directly |
 | `cloudflared` | *Optional* (`COMPOSE_PROFILES=tunnel`): Cloudflare Tunnel connector |
 | `mailpit` | *Optional* (`COMPOSE_PROFILES=mailpit`): catches all outgoing email in a web inbox on port 8025 |

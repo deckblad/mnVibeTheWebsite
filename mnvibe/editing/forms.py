@@ -20,6 +20,7 @@ from django.core.files.uploadedfile import UploadedFile
 from django.db import models
 from django.forms import inlineformset_factory
 from django.urls import reverse
+from django.utils import timezone
 from tinymce.widgets import TinyMCE
 
 from mnvibe.articles.models import Article
@@ -28,7 +29,8 @@ from mnvibe.core.html import clean_html
 from mnvibe.core.models import Genre, Link, Status
 from mnvibe.core.sort_names import seed_sort_name
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
-from mnvibe.events.models import Event, EventPrice, LineupSlot, Presenter
+from mnvibe.events import series
+from mnvibe.events.models import Event, EventPrice, EventSeries, LineupSlot, Presenter
 from mnvibe.releases.models import Release, ReleaseCredit
 
 from . import uploads
@@ -63,11 +65,15 @@ def formfield(db_field, **kwargs):
     return db_field.formfield(**kwargs)
 
 
-class DateTimeInput(forms.DateTimeInput):
-    input_type = "datetime-local"
+class DateAndTime(forms.SplitDateTimeWidget):
+    """Separate date and time boxes (the browser's own pickers)."""
 
-    def __init__(self, **kwargs):
-        super().__init__(format="%Y-%m-%dT%H:%M", **kwargs)
+    def __init__(self, label):
+        super().__init__(
+            date_attrs={"type": "date", "aria-label": f"{label} date"},
+            time_attrs={"type": "time", "aria-label": f"{label} time"},
+            date_format="%Y-%m-%d", time_format="%H:%M",
+        )
 
 
 class ImageInput(forms.ClearableFileInput):
@@ -368,9 +374,24 @@ class OrderedRowForm(forms.ModelForm):
 
 # --- Shows ---------------------------------------------------------------
 class EventForm(ContentForm):
-    duration_hours = forms.DecimalField(
-        label="Or length in hours", required=False, min_value=0, max_value=168, decimal_places=2,
-        help_text="Instead of an end time, e.g. 5 or 4.5.",
+    """A show. A show can repeat (see :mod:`mnvibe.events.series`): editing
+    one of its dates asks, like a calendar app, whether the change is for
+    this date only or this and all later dates."""
+
+    starts_at = forms.SplitDateTimeField(label="Starts", widget=DateAndTime("Start"))
+    #: An end time earlier than the start time on the same day means the next day.
+    ends_at = forms.SplitDateTimeField(label="Ends", widget=DateAndTime("End"))
+    apply_to = forms.ChoiceField(
+        label="Save changes to", widget=forms.RadioSelect, initial="this", required=False,
+        choices=[("this", "This date only"), ("later", "This date and all later dates")],
+    )
+    repeats = forms.ChoiceField(label="Repeats", choices=series.REPEAT_CHOICES, required=False)
+    repeat_every = forms.IntegerField(
+        label="Every how many weeks", min_value=1, max_value=12, initial=1, required=False,
+        widget=forms.NumberInput(attrs={"style": "width: 4em"}),
+    )
+    repeat_until = forms.DateField(
+        label="Repeat until", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
     )
     venue = NameChoiceField(Venue, required=False, help_text="Start typing to see suggestions.")
     genres = NameListField(Genre, required=False)
@@ -382,15 +403,12 @@ class EventForm(ContentForm):
             "title", "starts_at", "ends_at", "cancelled", "venue", "genres",
             "age_limit", "tickets_url", "flyer", "flyer_alt", "body", "status", "slug",
         ]
-        labels = {
-            "starts_at": "Starts", "ends_at": "Ends", "cancelled": "This show is cancelled",
-            "tickets_url": "Tickets link", "flyer": "Flyer",
-        }
-        widgets = {"starts_at": DateTimeInput(), "ends_at": DateTimeInput()}
+        labels = {"cancelled": "This show is cancelled", "tickets_url": "Tickets link", "flyer": "Flyer"}
 
     fieldsets = [
+        ("This show repeats", ["apply_to"]),
         ("Show", ["title", "flyer", "flyer_alt"]),
-        ("When", ["starts_at", "ends_at", "duration_hours"]),
+        ("When", ["starts_at", "ends_at", "repeats", "repeat_every", "repeat_until"]),
         ("Where", ["venue"]),
         "prices",
         ("Details", ["age_limit", "tickets_url", "body"]),
@@ -401,21 +419,124 @@ class EventForm(ContentForm):
         ("Publishing", ["cancelled", "status", "slug"]),
     ]
 
+    REPEAT_FIELDS = ("repeats", "repeat_every", "repeat_until")
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["starts_at"].required = True
+        event = self.instance
+        #: The series this date follows, if it hasn't been edited on its own.
+        self.series = event.series if event.pk and event.follows_series else None
+        self.original_start = event.starts_at
+        self.notice = ""
+        if self.series:
+            kind, every = series.parse_rule(self.series.rrule)
+            self.initial.update(repeats=kind, repeat_every=every, repeat_until=self.series.until)
+            self.notice = (f"This date is part of “{self.series}”: {self.series.describe()}, "
+                           f"until {self.series.until:%b %-d %Y}.")
+            if event.ends_at and event.ends_at < timezone.now():
+                # The past is never changed by a series edit.
+                self._drop("apply_to", *self.REPEAT_FIELDS)
+                self.notice += " This date has passed, so changes apply to it alone and it gets its own page."
+        else:
+            self._drop("apply_to")
+            if event.pk and event.series_id:  # edited on its own earlier
+                self._drop(*self.REPEAT_FIELDS)
+                self.notice = (f"This date of “{event.series}” was changed on its own, so changes to the series "
+                               "no longer reach it.")
+
+    def _drop(self, *names):
+        for name in names:
+            self.fields.pop(name, None)
+
+    @property
+    def mode(self):
+        """None (not a series date), "this" or "later"."""
+        if not self.series:
+            return None
+        return self.cleaned_data.get("apply_to") or "this"
 
     def clean(self):
         cleaned = super().clean()
-        starts, ends, hours = cleaned.get("starts_at"), cleaned.get("ends_at"), cleaned.get("duration_hours")
-        if hours is not None:
-            if ends:
-                self.add_error("duration_hours", "Give an end time or a length, not both.")
-            elif starts:
-                cleaned["ends_at"] = starts + timedelta(hours=float(hours))
-        if starts and cleaned.get("ends_at") and cleaned["ends_at"] < starts:
+        starts, ends = cleaned.get("starts_at"), cleaned.get("ends_at")
+        if starts and ends and ends <= starts and ends.date() == starts.date():
+            # 10pm to 2am: the next day, on the clock.
+            ends = series.moment(series.wall(ends) + timedelta(days=1))
+            cleaned["ends_at"] = self.instance.ends_at = ends
+        if starts and ends and ends <= starts:
             self.add_error("ends_at", "The show must end after it starts.")
+        self.repeat = None
+        if self.mode != "this" and starts and "repeats" in self.fields:
+            kind, until = cleaned.get("repeats"), cleaned.get("repeat_until")
+            first_day = series.wall(starts).date()
+            if kind:
+                problem = series.check_start(kind, first_day)
+                if problem:
+                    self.add_error("repeats", problem)
+                if not until:
+                    self.add_error("repeat_until", "Choose the last date it can repeat on.")
+                elif until < first_day:
+                    self.add_error("repeat_until", "The last date can't be before the start date.")
+                self.repeat = (kind, cleaned.get("repeat_every") or 1, until)
         return cleaned
+
+    def after_save(self, event):
+        """Make, change or leave the series once the show and its rows are
+        saved. Returns True when the show's old address now belongs to its
+        series page (no redirect wanted)."""
+        if self.mode == "this":
+            event.detached_from_series = True
+            event.save(update_fields=["detached_from_series", "updated_at"])
+            return False
+        if self.mode == "later":
+            self._change_later(event)
+            return False
+        if self.repeat and "repeats" in self.fields:
+            self._start_series(event)
+            return True
+        return False
+
+    def _series_values(self, event, kind, every, until):
+        return {
+            "title": event.title,
+            "rrule": series.build_rule(kind, every, series.wall(event.starts_at).date()),
+            "first_start": event.starts_at,
+            "duration": series.wall(event.ends_at) - series.wall(event.starts_at),
+            "until": until,
+        }
+
+    def _start_series(self, event):
+        """A new show, or a one-off show, now repeats. The show becomes the
+        first date; the series page takes over its address."""
+        new = EventSeries(slug=event.slug, **self._series_values(event, *self.repeat))
+        new.save()
+        event.series = new
+        event.series_date = series.wall(event.starts_at).date()
+        event.slug = ""
+        event.slug = event.dated_slug()
+        event.save()
+        series.sync(new, source=event)
+
+    def _change_later(self, event):
+        """This date and all later ones change; earlier ones keep their
+        details (they're detached, getting their own pages)."""
+        current = self.series
+        dates = current.events.filter(detached_from_series=False).exclude(pk=event.pk)
+        earliest = min(self.original_start, event.starts_at)
+        dates.filter(starts_at__lt=earliest).update(detached_from_series=True)
+        if event.starts_at > self.original_start:  # moved later: dates it jumped over are replaced
+            dates.filter(starts_at__gt=self.original_start, starts_at__lt=event.starts_at).update(
+                status=Status.ARCHIVED)
+        if self.repeat:
+            values = self._series_values(event, *self.repeat)
+        else:  # "Doesn't repeat": the series ends with this date
+            values = self._series_values(event, *series.parse_rule(current.rrule),
+                                         until=series.wall(event.starts_at).date())
+        for name, value in values.items():
+            setattr(current, name, value)
+        current.save()
+        event.series_date = series.wall(event.starts_at).date()  # the rule counts from here now
+        event.save(update_fields=["series_date", "updated_at"])
+        series.sync(current, source=event, refresh=True)
 
 
 class LineupForm(OrderedRowForm):

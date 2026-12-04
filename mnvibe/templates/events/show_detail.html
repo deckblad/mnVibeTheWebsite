@@ -15,9 +15,25 @@
   {% include "includes/address.html" with venue=event.venue %}</p>
   {% endif %}
 
-  {% if event.starts_at %}
+  {% if series %}
+  <h2>Dates</h2>
+  <p>{{ series.describe }}, until {{ series.until|date:"D, M j Y" }}.</p>
+  {% if upcoming_dates %}
+  <h3>Upcoming</h3>
+  <ul class="plain">
+    {% for d in upcoming_dates %}{% include "events/series_date.html" %}{% endfor %}
+  </ul>
+  {% endif %}
+  {% if past_dates %}
+  <h3>Past</h3>
+  <ul class="plain">
+    {% for d in past_dates %}{% include "events/series_date.html" %}{% endfor %}
+  </ul>
+  {% endif %}
+  {% elif event.starts_at %}
   <h2>Time</h2>
   <p><time datetime="{{ event.starts_at|date:'c' }}">{% show_dates event True %}</time></p>
+  {% if event.series %}<p>One of the dates of <a href="{{ event.series.get_absolute_url }}">{{ event.series }}</a>.</p>{% endif %}
   {% endif %}
 
   {% if presenters %}

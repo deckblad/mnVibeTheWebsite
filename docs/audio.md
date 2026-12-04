@@ -80,7 +80,8 @@ docker compose exec web python manage.py make_waveforms --now --force
 move to their dated folder when the form is saved. Pictures removed with
 their Remove link are deleted at once. Files from abandoned forms are
 deleted automatically once they're over a day old (their tokens have
-expired by then), whenever someone starts a new upload, or by hand:
+expired by then), every hour by the `scheduler` container, whenever
+someone starts a new upload, or by hand:
 `docker compose exec web python manage.py clear_pending_uploads`.
 
 **Limits on uploading.** Enforced by the server (settings in brackets):

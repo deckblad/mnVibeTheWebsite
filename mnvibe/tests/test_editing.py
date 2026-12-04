@@ -5,36 +5,18 @@ from io import BytesIO
 import pytest
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
 from PIL import Image
 
 from mnvibe.accounts.models import User
-from mnvibe.core.models import Genre, Status
-from mnvibe.directory.models import Artist, Label, Promoter, Venue
+from mnvibe.core.models import Status
+from mnvibe.directory.models import Artist, Label
 from mnvibe.events.models import Event
 from mnvibe.legacy.models import LegacyPath
 from mnvibe.releases.models import Release
 
 pytestmark = pytest.mark.django_db
 PUBLISHED = Status.PUBLISHED
-
-
-@pytest.fixture
-def staff(client):
-    user = User.objects.create_user("boss", "boss@example.com", "pw", is_staff=True)
-    client.force_login(user)
-    return user
-
-
-@pytest.fixture
-def things():
-    return {
-        "venue": Venue.objects.create(title="Black Hart", status=PUBLISHED),
-        "dj": Artist.objects.create(title="DJ Blue Funk", status=PUBLISHED),
-        "mc": Artist.objects.create(title="MC Two", status=PUBLISHED),
-        "promoter": Promoter.objects.create(title="Jumpsuit", status=PUBLISHED),
-        "techno": Genre.objects.create(name="Techno"),
-        "house": Genre.objects.create(name="House"),
-    }
 
 
 def management(prefix, total=0, initial=0):
@@ -44,7 +26,8 @@ def management(prefix, total=0, initial=0):
 
 def show_data(things, **extra):
     data = {
-        "title": "Next Party", "starts_at": "2027-01-09T22:00", "duration_hours": "5",
+        "title": "Next Party", "starts_at_0": "2027-01-09", "starts_at_1": "22:00",
+        "ends_at_0": "2027-01-10", "ends_at_1": "03:00",
         "venue": "black hart", "genres": "Techno",
         "status": PUBLISHED, "slug": "",
         **management("prices", 2), **management("lineup", 3), **management("presenters", 1), **management("links", 1),
@@ -153,9 +136,21 @@ def test_unknown_artist_is_an_error_not_a_save(client, staff, things):
     assert not Event.objects.filter(title="Next Party").exists()
 
 
-def test_end_and_length_together_is_an_error(client, staff, things):
-    response = client.post("/show/add", show_data(things, ends_at="2027-01-10T03:00"))
-    assert "not both" in response.content.decode()
+def test_show_times(client, staff, things):
+    # An end time earlier than the start on the same day is the next morning.
+    client.post("/show/add", show_data(things, ends_at_0="2027-01-09", ends_at_1="02:00"))
+    event = Event.objects.get(title="Next Party")
+    assert timezone.localtime(event.ends_at).isoformat() == "2027-01-10T02:00:00-06:00"
+    # Multi-day.
+    client.post("/show/add", show_data(things, title="Festival", ends_at_0="2027-01-11", ends_at_1="23:00"))
+    festival = Event.objects.get(title="Festival")
+    assert festival.ends_at - festival.starts_at == __import__("datetime").timedelta(days=2, hours=1)
+    # The end is required, and must be after the start.
+    missing = client.post("/show/add", show_data(things, title="No End", ends_at_0="", ends_at_1=""))
+    assert "This field is required" in missing.content.decode()
+    before = client.post("/show/add", show_data(things, title="Backwards", ends_at_0="2027-01-08", ends_at_1="23:00"))
+    assert "must end after it starts" in before.content.decode()
+    assert not Event.objects.filter(title__in=["No End", "Backwards"]).exists()
 
 
 def test_rich_text_is_sanitized(client, staff, things):

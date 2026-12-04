@@ -16,6 +16,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from mnvibe.articles.models import Article
+from mnvibe.core import formatting
 from mnvibe.core.models import Genre
 from mnvibe.core.permissions import can_add, can_delete, can_edit
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
@@ -100,7 +101,7 @@ def edit(request, kind, slug=None):
     if not allowed:
         return _deny(request)
 
-    old_url = item.get_absolute_url() if item else None
+    old_url = _own_url(item) if item else None
     data = request.POST if request.method == "POST" else None
     files = request.FILES if request.method == "POST" else None
     form = config.form(data, files, instance=item, user=request.user)
@@ -121,7 +122,9 @@ def edit(request, kind, slug=None):
                 for _, formset in rows:
                     formset.instance = obj
                     formset.save()
-                _keep_old_address(old_url, obj.get_absolute_url())
+                address_moved_on = form.after_save(obj) if hasattr(form, "after_save") else False
+                if not address_moved_on:
+                    _keep_old_address(old_url, _own_url(obj))
             if hasattr(form, "discard_pending"):
                 form.discard_pending()
             messages.success(request, f"Saved {noun(config.model)} “{obj}”.")
@@ -135,7 +138,7 @@ def edit(request, kind, slug=None):
         # links should show it as saved.
         item = config.model.objects.get(pk=item.pk)
     return render(request, "editing/form.html", {
-        "heading": f"Edit {name}: {item}" if item else add_heading(config.model),
+        "heading": f"Edit {name}: {_title(item)}" if item else add_heading(config.model),
         "item": item,
         "kind": kind,
         "noun": name,
@@ -168,6 +171,20 @@ def _datalists(form, rows):
         fields += formset.empty_form.fields.values()
     ids = dict.fromkeys(f.widget.attrs.get("list") for f in fields)
     return [(list_id, forms.DATALISTS[list_id]()) for list_id in ids if list_id]
+
+
+def _title(item) -> str:
+    """The item as named in an Edit heading; a date of a repeating show
+    with its date."""
+    if getattr(item, "series_id", None) and item.starts_at:
+        return f"{item}, {formatting.short_date(item.starts_at)}"
+    return str(item)
+
+
+def _own_url(item):
+    """The item's own address (a show from a series is linked to the
+    series page, but its own address is what a redirect must follow)."""
+    return item.own_url() if hasattr(item, "own_url") else item.get_absolute_url()
 
 
 def _keep_old_address(old_url, new_url):
