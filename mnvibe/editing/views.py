@@ -1,0 +1,177 @@
+"""Add, edit and delete pages for every kind of item.
+
+One generic view per action, configured by ``KINDS``. URLs sit beside the
+public pages: /artist/add, /artist/<slug>/edit, /artist/<slug>/delete.
+Who may do what is decided in :mod:`mnvibe.core.permissions`.
+"""
+
+from dataclasses import dataclass, field
+
+from django.contrib import messages
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.db.models import ProtectedError
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+
+from mnvibe.articles.models import Article
+from mnvibe.core.models import Genre
+from mnvibe.core.permissions import can_add, can_delete, can_edit
+from mnvibe.directory.models import Artist, Label, Promoter, Venue
+from mnvibe.events.models import Event
+from mnvibe.legacy.models import LegacyPath
+from mnvibe.releases.models import Release
+
+from . import forms
+from .fields import datalist_id, datalist_options
+
+
+def _presenter_names():
+    names = set()
+    for model in forms.PresenterForm.KINDS.values():
+        names.update(datalist_options(model))
+    return sorted(names, key=str.lower)
+
+
+#: Shared <datalist> suggestions, by the formset that needs them.
+ARTIST_NAMES = (datalist_id(Artist), lambda: datalist_options(Artist))
+PRESENTER_NAMES = ("presenter-names", _presenter_names)
+
+
+@dataclass
+class Rows:
+    """A list of related rows edited with the item (lineup, links...)."""
+
+    prefix: str
+    formset: type
+    legend: str
+    help: str = ""
+    datalists: tuple = ()
+
+
+LINKS = Rows("links", forms.LinkFormSet, "Links", "Websites, Bandcamp, Instagram and so on.")
+
+
+@dataclass
+class Kind:
+    model: type
+    form: type
+    rows: list = field(default_factory=list)
+    #: URL name of the list to return to after deleting.
+    after_delete: str = "home"
+
+
+KINDS = {
+    "show": Kind(Event, forms.EventForm, [
+        Rows("lineup", forms.LineupFormSet, "Lineup", "Artists in billing order. Start typing a name to see suggestions.",
+             (ARTIST_NAMES,)),
+        Rows("presenters", forms.PresenterFormSet, "Presented by", "Promoters, artists or labels presenting the show.",
+             (PRESENTER_NAMES,)),
+        LINKS,
+    ], "shows"),
+    "artist": Kind(Artist, forms.ArtistForm, [LINKS], "artists"),
+    "venue": Kind(Venue, forms.VenueForm, [LINKS], "venues"),
+    "promoter": Kind(Promoter, forms.PromoterForm, [LINKS], "promoters"),
+    "label": Kind(Label, forms.LabelForm, [LINKS], "labels"),
+    "audio": Kind(Release, forms.ReleaseForm, [
+        Rows("credits", forms.CreditFormSet, "By", "Credited artists, in order.", (ARTIST_NAMES,)),
+        LINKS,
+    ], "releases"),
+    "article": Kind(Article, forms.ArticleForm, [], "articles"),
+    "genre": Kind(Genre, forms.GenreForm, [], "home"),
+}
+
+
+def noun(model) -> str:
+    return "recording" if model is Release else "show" if model is Event else model._meta.verbose_name
+
+
+def _deny(request):
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())
+    raise PermissionDenied
+
+
+def edit(request, kind, slug=None):
+    config = KINDS[kind]
+    item = get_object_or_404(config.model, slug=slug) if slug else None
+    allowed = can_edit(request.user, item) if item else can_add(request.user, config.model)
+    if not allowed:
+        return _deny(request)
+
+    old_url = item.get_absolute_url() if item else None
+    data = request.POST if request.method == "POST" else None
+    files = request.FILES if request.method == "POST" else None
+    form = config.form(data, files, instance=item, user=request.user)
+    rows = [
+        (r, r.formset(data, files, instance=form.instance, prefix=r.prefix))
+        for r in config.rows
+    ]
+
+    if data is not None:
+        valid = [form.is_valid()] + [formset.is_valid() for _, formset in rows]
+        if all(valid):
+            with transaction.atomic():
+                obj = form.save(commit=False)
+                if item is None and hasattr(obj, "created_by"):
+                    obj.created_by = request.user
+                obj.save()
+                form.save_m2m()
+                for _, formset in rows:
+                    formset.instance = obj
+                    formset.save()
+                _keep_old_address(old_url, obj.get_absolute_url())
+            messages.success(request, f"Saved {noun(config.model)} “{obj}”.")
+            return redirect(obj.get_absolute_url())
+
+    datalists = {}
+    for r, _ in rows:
+        for list_id, options in r.datalists:
+            datalists.setdefault(list_id, options)
+    name = noun(config.model)
+    return render(request, "editing/form.html", {
+        "heading": f"Edit {name}: {item}" if item else f"Add a {name}",
+        "item": item,
+        "kind": kind,
+        "noun": name,
+        "form": form,
+        "rows": rows,
+        "datalists": [(list_id, options()) for list_id, options in datalists.items()],
+        "has_errors": data is not None,
+        "can_delete": item is not None and can_delete(request.user, item),
+    })
+
+
+def _keep_old_address(old_url, new_url):
+    """After a web address changes, send the old one to the new one."""
+    if not old_url or old_url == new_url:
+        return
+    LegacyPath.objects.filter(target=old_url).update(target=new_url)
+    LegacyPath.objects.filter(path=new_url).delete()
+    LegacyPath.objects.update_or_create(path=old_url, defaults={"target": new_url, "note": "address changed"})
+
+
+def delete(request, kind, slug):
+    config = KINDS[kind]
+    item = get_object_or_404(config.model, slug=slug)
+    if not can_delete(request.user, item):
+        return _deny(request)
+    blockers = []
+    if request.method == "POST":
+        try:
+            with transaction.atomic():
+                item.delete()
+        except ProtectedError as e:
+            # Name the show or recording, not the lineup row or credit.
+            parents = {getattr(o, "event", None) or getattr(o, "release", None) or o for o in e.protected_objects}
+            blockers = sorted(parents, key=str)
+        else:
+            messages.success(request, f"Deleted {noun(config.model)} “{item}”.")
+            after = config.after_delete
+            if isinstance(item, Release) and item.kind == Release.Kind.PERFORMANCE:
+                after = "mixes"
+            return redirect(reverse(after))
+    return render(request, "editing/delete.html", {
+        "item": item, "kind": kind, "noun": noun(config.model), "blockers": blockers,
+    })

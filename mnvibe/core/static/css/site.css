@@ -22,3 +22,8 @@ nav li { display: inline; margin-right: 1em; }
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap;
 }
+
+/* Editing forms: one field per line; list rows (lineup, links) on one line each. */
+.field { display: block; margin: 0.5em 0; }
+.rows .field { display: inline-block; margin-right: 1em; }
+.errorlist { color: #a00; }

@@ -24,7 +24,7 @@ def genre_filter(request, events):
 
 def show_detail(request, slug):
     event = get_object_or_404(
-        Event.objects.published().select_related("venue").prefetch_related("genres", "links", "lineup__artist"),
+        Event.objects.visible_to(request.user).select_related("venue").prefetch_related("genres", "links", "lineup__artist"),
         slug=slug,
     )
     presenters = event.presenters.select_related("promoter", "artist", "label")

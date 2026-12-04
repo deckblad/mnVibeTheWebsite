@@ -16,7 +16,7 @@ def for_list(queryset):
 
 def release_detail(request, slug):
     release = get_object_or_404(
-        Release.objects.published().select_related("label").prefetch_related("credits__artist", "genres", "links"),
+        Release.objects.visible_to(request.user).select_related("label").prefetch_related("credits__artist", "genres", "links"),
         slug=slug,
     )
     return render(request, "releases/release_detail.html", {"release": release})

@@ -80,12 +80,12 @@ def releases_for(entry):
     return releases_for_list(releases)
 
 
-def _entry(model, slug):
-    return get_object_or_404(model.objects.published().prefetch_related("links"), slug=slug)
+def _entry(request, model, slug):
+    return get_object_or_404(model.objects.visible_to(request.user).prefetch_related("links"), slug=slug)
 
 
 def _detail(request, model, slug, template):
-    entry = _entry(model, slug)
+    entry = _entry(request, model, slug)
     shows = shows_for(entry)
     releases = releases_for(entry)
     return render(request, template, {
@@ -112,12 +112,12 @@ def label_detail(request, slug):
 
 
 def entry_shows(request, model, slug):
-    entry = _entry(model, slug)
+    entry = _entry(request, model, slug)
     page = paginate(request, shows_for(entry), LIST_PER_PAGE)
     return render(request, "directory/entry_shows.html", {"entry": entry, "page": page})
 
 
 def entry_releases(request, model, slug):
-    entry = _entry(model, slug)
+    entry = _entry(request, model, slug)
     page = paginate(request, releases_for(entry), LIST_PER_PAGE)
     return render(request, "directory/entry_releases.html", {"entry": entry, "page": page})

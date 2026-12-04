@@ -26,6 +26,17 @@ class PublishedQuerySet(models.QuerySet):
     def published(self):
         return self.filter(status=Status.PUBLISHED)
 
+    def visible_to(self, user):
+        """Published items, plus unpublished ones for people who may preview
+        them (detail pages only; lists always show published items)."""
+        from .permissions import sees_unpublished
+
+        return self.all() if sees_unpublished(user) else self.published()
+
+
+#: Slugs that would clash with editing URLs such as /artist/add.
+RESERVED_SLUGS = frozenset({"add"})
+
 
 class Publishable(models.Model):
     """Base for every public content type (Event, Artist, Release, ...).
@@ -70,11 +81,15 @@ class Publishable(models.Model):
 
     # --- Slugs -----------------------------------------------------------
     def slug_taken(self, candidate: str) -> bool:
+        if candidate in RESERVED_SLUGS:
+            return True
         qs = type(self)._default_manager.filter(slug=candidate)
         return qs.exclude(pk=self.pk).exists()
 
     def clean(self):
         super().clean()
+        if self.slug in RESERVED_SLUGS:
+            raise ValidationError({"slug": f'"{self.slug}" is reserved; choose another.'})
         if self.slug and self.slug_taken(self.slug):
             raise ValidationError({"slug": "This URL is already used by another item."})
 
@@ -82,6 +97,10 @@ class Publishable(models.Model):
         if not self.slug:
             base = slugs.slugify(self.title, self.url_prefix) or "untitled"
             self.slug = slugs.unique_slug(base, self.slug_taken)
+        if hasattr(self, "body"):
+            from .html import clean_html
+
+            self.body = clean_html(self.body)
         if self.status == Status.PUBLISHED and self.published_at is None:
             self.published_at = timezone.now()
         super().save(*args, **kwargs)
@@ -92,6 +111,8 @@ class Publishable(models.Model):
 
 class Genre(models.Model):
     """Shared by events and releases. Public URL: /genre/<slug>."""
+
+    url_prefix = "genre"
 
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=100, unique=True)
@@ -105,8 +126,21 @@ class Genre(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugs.slugify(self.name, "genre")
+            base = slugs.slugify(self.name, "genre") or "genre"
+            self.slug = slugs.unique_slug(base, self.slug_taken)
         super().save(*args, **kwargs)
+
+    def slug_taken(self, candidate: str) -> bool:
+        if candidate in RESERVED_SLUGS:
+            return True
+        return Genre.objects.filter(slug=candidate).exclude(pk=self.pk).exists()
+
+    def get_absolute_url(self):
+        return reverse("genre", args=[self.slug])
+
+    @property
+    def title(self):
+        return self.name
 
 
 class Link(models.Model):

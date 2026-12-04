@@ -1,7 +1,8 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load mnvibe %}
 {% block title %}{{ genre.name }}{% endblock %}
 {% block content %}
 <h1>{{ genre.name }}</h1>
+{% edit_links genre %}
 {% if has_recordings %}<p><a href="{% url 'mixes' %}?genre={{ genre.slug }}">{{ genre.name }} performances</a> · <a href="{% url 'releases' %}?genre={{ genre.slug }}">{{ genre.name }} releases</a></p>{% endif %}
 {% for event in page %}{% include "includes/show_row.html" %}{% empty %}<p>No shows in this genre.</p>{% endfor %}
 {% include "includes/pager.html" %}

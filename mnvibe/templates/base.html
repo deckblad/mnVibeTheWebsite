@@ -24,6 +24,11 @@
 </header>
 
 <main id="main">
+{% if messages %}
+<div role="status">
+  <ul class="plain">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
 {% block content %}{% endblock %}
 </main>
 
@@ -39,6 +44,16 @@
       <li><a href="{% url 'labels' %}">Labels</a></li>
       <li><a href="{% url 'promoters' %}">Promoters</a></li>
       <li><a href="{% url 'venues' %}">Venues</a></li>
+    </ul>
+  </nav>
+  <nav aria-label="Account">
+    <ul>
+      {% if user.is_authenticated %}
+      <li><a href="{% url 'my' %}">My page</a></li>
+      <li><a href="{% url 'account_logout' %}">Log out</a></li>
+      {% else %}
+      <li><a href="{% url 'account_login' %}">Log in</a></li>
+      {% endif %}
     </ul>
   </nav>
   {% if tagline %}<p>{{ tagline }}</p>{% endif %}

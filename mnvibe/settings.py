@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "mnvibe.releases",
     "mnvibe.articles",
     "mnvibe.moderation",
+    "mnvibe.editing",
     "mnvibe.legacy",
 ]
 

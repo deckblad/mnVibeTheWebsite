@@ -4,6 +4,7 @@
 {# Same order as the old site: title, flyer, venue, time, promoter, price, artists, genres, age limit, website/tickets, description. #}
 <article>
   <h1>{{ event.title }}</h1>
+  {% edit_links event %}
   {% if event.cancelled %}<p><strong>This show is cancelled.</strong></p>{% endif %}
 
   {% if event.flyer %}<img src="{{ event.flyer|thumb:'large' }}" alt="{{ event.flyer_alt }}">{% endif %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}My page{% endblock %}
+{% block content %}
+<h1>My page</h1>
+<p>Signed in as {{ user }}.</p>
+
+{% if add_links %}
+<section>
+  <h2>Add</h2>
+  <ul>{% for link in add_links %}<li><a href="{{ link.url }}">Add a {{ link.noun }}</a></li>{% endfor %}</ul>
+  <p>To change something, open its page and choose Edit.</p>
+</section>
+{% else %}
+<p>Adding and editing content isn't open to members yet.</p>
+{% endif %}
+
+{% if unpublished %}
+<section>
+  <h2>Not published</h2>
+  <p>Drafts and other items the public can't see, most recently changed first.</p>
+  <ul>{% for item in unpublished %}<li><a href="{{ item.get_absolute_url }}">{{ item }}</a> ({{ item.get_status_display }})</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section>
+  <h2>Account</h2>
+  <ul>
+    <li><a href="{% url 'account_email' %}">Email addresses</a></li>
+    <li><a href="{% url 'account_change_password' %}">Change password</a></li>
+    {% if user.is_staff %}<li><a href="{% url 'admin:index' %}">Back office</a> (members, genres, taglines, redirects)</li>{% endif %}
+  </ul>
+</section>
+{% endblock %}

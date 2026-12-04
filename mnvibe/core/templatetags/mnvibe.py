@@ -71,3 +71,19 @@ def page_url(context, number):
         params["page"] = number
     query = params.urlencode()
     return f"?{query}" if query else context["request"].path
+
+
+@register.inclusion_tag("includes/edit_links.html", takes_context=True)
+def edit_links(context, item):
+    """On a public page: an Edit link for people who may edit the item, and
+    a notice when the page is an unpublished preview."""
+    from mnvibe.core.models import Status
+    from mnvibe.core.permissions import can_edit
+
+    user = context["request"].user
+    status = getattr(item, "status", Status.PUBLISHED)
+    return {
+        "edit_url": f"/{item.url_prefix}/{item.slug}/edit" if can_edit(user, item) else "",
+        "unpublished": status != Status.PUBLISHED,
+        "status_label": item.get_status_display() if status != Status.PUBLISHED else "",
+    }

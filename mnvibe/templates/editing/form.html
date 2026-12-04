@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block head %}{{ form.media }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{% if item %}
+<p><a href="{{ item.get_absolute_url }}">View this {{ noun }}</a>{% if can_delete %} · <a href="{% url kind|add:'-delete' item.slug %}">Delete</a>{% endif %}</p>
+{% endif %}
+
+{% if has_errors %}
+<div role="alert">
+  <p><strong>Nothing was saved yet.</strong> Please fix the problems marked below.</p>
+  {{ form.non_field_errors }}
+</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+
+  {% for legend, fields in form.visible_fieldsets %}
+  <fieldset>
+    <legend>{{ legend }}</legend>
+    {% for field in fields %}<div class="field">{{ field.as_field_group }}</div>{% endfor %}
+  </fieldset>
+  {% endfor %}
+
+  {% for rows, formset in rows %}
+  <fieldset>
+    <legend>{{ rows.legend }}</legend>
+    {% if rows.help %}<p>{{ rows.help }}</p>{% endif %}
+    {{ formset.management_form }}
+    {{ formset.non_form_errors }}
+    <ol class="rows">
+      {% for row in formset %}
+      <li>
+        {% for hidden in row.hidden_fields %}{{ hidden }}{% endfor %}
+        {{ row.non_field_errors }}
+        {% for field in row.visible_fields %}
+        <span class="field">{{ field.label_tag }} {{ field }}{{ field.errors }}</span>
+        {% endfor %}
+      </li>
+      {% endfor %}
+    </ol>
+    <p>Need more rows? Save, and empty rows are added again.</p>
+  </fieldset>
+  {% endfor %}
+
+  <p><button type="submit">Save</button></p>
+</form>
+
+{% for list_id, options in datalists %}
+<datalist id="{{ list_id }}">{% for option in options %}<option value="{{ option }}">{% endfor %}</datalist>
+{% endfor %}
+{% endblock %}

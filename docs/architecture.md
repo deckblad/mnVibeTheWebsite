@@ -52,12 +52,29 @@ widely used open-source component with good documentation.
 
 See [data-model.md](data-model.md) for fields and relationships.
 
-## Two front doors, one backend
+## One set of editing forms
 
-- **Django admin** (`/admin/`): the owner and moderators only. Moderation queue, user management, everything.
-- **Member dashboard** (`/my/`): ordinary forms for registered users to create and edit the items they own or edit, see the status of their submissions, and manage their item's team.
+Staff and members edit with the **same forms** (`mnvibe.editing`), next to
+the public pages: `/show/add`, `/artist/<slug>/edit`, `/audio/<slug>/delete`
+and so on. Public pages show an Edit link to anyone allowed to edit.
+What a person may do is decided in one place, `mnvibe.core.permissions`,
+not by which form they use:
 
-Both use the same models and the same permission rules.
+| | Staff | Members (Phase B) |
+|---|---|---|
+| Edit | Any item | Items they own or edit |
+| On save | Published directly | Trusted: published; new members: held for review |
+| Extra fields | Status, web address (slug), featured, byline | Not shown |
+| Delete | Yes | Never; they ask an admin |
+
+Members may also add genres (Phase B), moderated like any new item.
+
+Staff can preview unpublished items at their public URL, with a notice
+that the page isn't public. Changing an item's web address adds a redirect
+from the old one. Rich text is sanitized on every save.
+
+- **`/my/`**: the signed-in person's page: add links, unpublished items (staff), account settings.
+- **Back office** (`/admin/`, staff only): members and trust levels, taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.
 
 ## Permissions and moderation
 

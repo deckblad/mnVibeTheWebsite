@@ -4,6 +4,7 @@
 {# Same order as the old site: title, cover, by, genre, player. #}
 <article>
   <h1>{{ release.title }}</h1>
+  {% edit_links release %}
 
   {% if release.cover %}<img src="{{ release.cover|thumb:'large' }}" alt="{{ release.cover_alt }}">{% endif %}
 

@@ -10,7 +10,7 @@ PER_PAGE = 10
 
 
 def article_detail(request, slug):
-    article = get_object_or_404(Article.objects.published().select_related("byline"), slug=slug)
+    article = get_object_or_404(Article.objects.visible_to(request.user).select_related("byline"), slug=slug)
     return render(request, "articles/article_detail.html", {"article": article})
 
 
