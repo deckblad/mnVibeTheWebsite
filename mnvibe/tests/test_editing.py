@@ -1,10 +1,15 @@
 """The shared editing forms: who may use them, and that saving works."""
 
+from io import BytesIO
+
 import pytest
+from django.core.files.storage import default_storage
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 
 from mnvibe.accounts.models import User
 from mnvibe.core.models import Genre, Status
-from mnvibe.directory.models import Artist, Promoter, Venue
+from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
 from mnvibe.legacy.models import LegacyPath
 from mnvibe.releases.models import Release
@@ -28,6 +33,7 @@ def things():
         "mc": Artist.objects.create(title="MC Two", status=PUBLISHED),
         "promoter": Promoter.objects.create(title="Jumpsuit", status=PUBLISHED),
         "techno": Genre.objects.create(name="Techno"),
+        "house": Genre.objects.create(name="House"),
     }
 
 
@@ -39,13 +45,16 @@ def management(prefix, total=0, initial=0):
 def show_data(things, **extra):
     data = {
         "title": "Next Party", "starts_at": "2027-01-09T22:00", "duration_hours": "5",
-        "venue": things["venue"].pk, "genres": [things["techno"].pk], "price": "15",
+        "venue": "black hart", "genres": "Techno",
         "status": PUBLISHED, "slug": "",
-        **management("lineup", 2), **management("presenters", 1), **management("links", 1),
+        **management("prices", 2), **management("lineup", 3), **management("presenters", 1), **management("links", 1),
+        "prices-0-description": "Day of", "prices-0-amount": "20", "prices-0-order": "2",
+        "prices-1-description": "Presale", "prices-1-amount": "15", "prices-1-order": "1",
         "lineup-0-artist": "mc two", "lineup-0-order": "2",
         "lineup-1-artist": "DJ Blue Funk", "lineup-1-order": "1",
-        "presenters-0-kind": "promoter", "presenters-0-name": "Jumpsuit",
-        "links-0-url": "https://example.com/party",
+        "lineup-2-artist": "", "lineup-2-order": "3",  # an empty row, numbered by the reorder script
+        "presenters-0-name": "Jumpsuit (Promoter)",
+        "links-0-url": "example.com/party",  # https:// is added
     }
     data.update(extra)
     return data
@@ -75,6 +84,66 @@ def test_add_show_with_lineup_presenter_and_link(client, staff, things):
     assert event.presenters.get().promoter == things["promoter"]
     assert event.links.get().url == "https://example.com/party"
     assert list(event.genres.all()) == [things["techno"]]
+    assert event.venue == things["venue"]
+    assert [str(p) for p in event.prices.all()] == ["Presale: $15.00", "Day of: $20.00"]
+    assert "Presale: $15.00" in client.get(event.get_absolute_url()).content.decode()
+
+
+def test_price_unknown_or_free(client, staff, things):
+    client.post("/show/add", show_data(things, **management("prices")))
+    event = Event.objects.get(title="Next Party")
+    assert not event.prices.exists()
+    assert "<h2>Price</h2>" not in client.get(event.get_absolute_url()).content.decode()
+    client.post("/show/add", show_data(things, title="Free Party", **management("prices", 1), **{"prices-0-amount": "0", "prices-0-description": ""}))
+    assert "<li>Free</li>" in client.get(Event.objects.get(title="Free Party").get_absolute_url()).content.decode()
+
+
+@pytest.mark.parametrize("field, value", [
+    ("lineup-2-artist", "DJ BLUE FUNK"),
+    ("presenters-1-name", "jumpsuit"),
+    ("links-1-url", "https://EXAMPLE.com/party"),
+])
+def test_duplicate_rows_are_refused(client, staff, things, field, value):
+    data = show_data(things, **management("presenters", 2), **management("links", 2),
+                     **{"presenters-1-name": "", "links-1-url": ""})
+    data[field] = value
+    response = client.post("/show/add", data)
+    assert "Already in this list" in response.content.decode()
+    assert not Event.objects.filter(title="Next Party").exists()
+
+
+def test_duplicate_price_rows_are_refused(client, staff, things):
+    response = client.post("/show/add", show_data(things, **{"prices-0-description": "presale", "prices-0-amount": "15"}))
+    assert "Already in this list" in response.content.decode()
+
+
+def test_genres_are_typed_with_commas(client, staff, things):
+    client.post("/show/add", show_data(things, genres="house,  TECHNO, house"))
+    assert set(Event.objects.get(title="Next Party").genres.all()) == {things["techno"], things["house"]}
+
+
+def test_unknown_genre_is_an_error(client, staff, things):
+    response = client.post("/show/add", show_data(things, genres="Techno, Polka"))
+    assert "Unknown genre: Polka" in response.content.decode()
+    assert not Event.objects.filter(title="Next Party").exists()
+
+
+def test_presenter_box_finds_any_type(client, staff, things):
+    label = Label.objects.create(title="Jumpsuit", status=PUBLISHED)  # same name as the promoter
+    page = client.get("/show/add").content.decode()
+    assert '<option value="Jumpsuit (Label)">' in page and '<option value="Jumpsuit (Promoter)">' in page
+    assert "More than one" in client.post("/show/add", show_data(things, **{"presenters-0-name": "Jumpsuit"})).content.decode()
+    client.post("/show/add", show_data(things, **{"presenters-0-name": "jumpsuit (label)"}))
+    assert Event.objects.get(title="Next Party").presenters.get().label == label
+    edit = client.get(Event.objects.get().get_absolute_url() + "/edit").content.decode()
+    assert 'value="Jumpsuit (Label)"' in edit
+
+
+def test_web_addresses_get_https(client, staff, things):
+    client.post("/show/add", show_data(things, tickets_url="tickets.example.com/x"))
+    event = Event.objects.get(title="Next Party")
+    assert event.tickets_url == "https://tickets.example.com/x"
+    assert 'type="url"' not in client.get(event.get_absolute_url() + "/edit").content.decode()
 
 
 def test_unknown_artist_is_an_error_not_a_save(client, staff, things):
@@ -97,7 +166,7 @@ def test_rich_text_is_sanitized(client, staff, things):
 def test_changing_the_address_keeps_the_old_one_working(client, staff, things):
     artist = things["dj"]
     old = artist.get_absolute_url()
-    data = {"title": artist.title, "sort_name": artist.sort_name, "status": PUBLISHED,
+    data = {"title": artist.title, "index_letter": artist.index_letter, "status": PUBLISHED,
             "slug": "blue-funk", **management("links")}
     assert client.post(f"/artist/{artist.slug}/edit", data).status_code == 302
     assert LegacyPath.objects.get(path=old).target == "/artist/blue-funk"
@@ -105,7 +174,7 @@ def test_changing_the_address_keeps_the_old_one_working(client, staff, things):
 
 
 def test_reserved_slug_is_refused(client, staff, things):
-    data = {"title": "Add", "sort_name": "", "status": PUBLISHED, "slug": "add", **management("links")}
+    data = {"title": "Add", "index_letter": "A", "status": PUBLISHED, "slug": "add", **management("links")}
     response = client.post(f"/artist/{things['dj'].slug}/edit", data)
     assert "reserved" in response.content.decode()
 
@@ -152,3 +221,55 @@ def test_back_office_sends_content_to_the_shared_form(client, staff, things):
     staff.save()
     response = client.get(f"/admin/directory/artist/{things['dj'].pk}/change/")
     assert response["Location"] == f"/artist/{things['dj'].slug}/edit"
+
+
+@pytest.fixture
+def media(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    settings.TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
+    return tmp_path
+
+
+def png(name="flyer.png"):
+    buffer = BytesIO()
+    Image.new("RGB", (40, 30), "purple").save(buffer, "PNG")
+    return SimpleUploadedFile(name, buffer.getvalue(), "image/png")
+
+
+def test_chosen_flyer_survives_a_form_with_errors(client, staff, things, media):
+    import re
+    bad = show_data(things, title="", flyer=png(), flyer_alt="A purple square")
+    page = client.post("/show/add", bad).content.decode()
+    assert "flyer.png</strong> is ready" in page
+    token = re.search(r'name="flyer_pending" value="([^"]+)"', page)[1]
+    pending = list((media / "pending").rglob("*.png"))
+    assert len(pending) == 1
+
+    client.post("/show/add", show_data(things, flyer_pending=token, flyer_alt="A purple square"))
+    event = Event.objects.get(title="Next Party")
+    assert event.flyer and default_storage.exists(event.flyer.name)
+    assert not pending[0].exists()  # the waiting copy is gone
+
+
+def test_pending_picture_belongs_to_its_uploader(client, staff, things, media):
+    import re
+    page = client.post("/show/add", show_data(things, title="", flyer=png(), flyer_alt="x")).content.decode()
+    token = re.search(r'name="flyer_pending" value="([^"]+)"', page)[1]
+    other = User.objects.create_user("other", "o@example.com", "pw", is_staff=True)
+    client.force_login(other)
+    client.post("/show/add", show_data(things, flyer_pending=token))
+    assert not Event.objects.get(title="Next Party").flyer
+
+
+def test_letter_to_sort_by_is_required(client, staff):
+    data = {"title": "Sam Lofthus", "index_letter": "", "status": PUBLISHED, "slug": "", **management("links")}
+    assert "This field is required" in client.post("/artist/add", data).content.decode()
+    data["index_letter"] = "l"
+    client.post("/artist/add", data)
+    sam = Artist.objects.get(title="Sam Lofthus")
+    assert (sam.index_letter, sam.sort_name) == ("L", "Lofthus, Sam")
+    data.update(title="808 State", index_letter="8", slug="")
+    client.post("/artist/add", data)
+    assert Artist.objects.get(title="808 State").index_letter == "#"
+    data.update(index_letter="?")
+    assert "Use a letter A to Z" in client.post(f"/artist/{sam.slug}/edit", data).content.decode()

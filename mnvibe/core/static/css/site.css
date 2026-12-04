@@ -23,7 +23,22 @@ nav li { display: inline; margin-right: 1em; }
   clip-path: inset(50%); white-space: nowrap;
 }
 
+/* Anything marked hidden stays hidden, whatever other rules say. */
+[hidden] { display: none !important; }
+
 /* Editing forms: one field per line; list rows (lineup, links) on one line each. */
 .field { display: block; margin: 0.5em 0; }
-.rows .field { display: inline-block; margin-right: 1em; }
+ol.rows { list-style: none; padding-left: 0; }
+ol.rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1em;
+  padding: 0.5em 0; border-bottom: 1px solid #ddd; }
+ol.rows > li.dragging { opacity: 0.5; }
+.rows .field { margin: 0; }
+.handle { cursor: grab; }
+/* Suggestions under a comma-separated name box (genres). */
+.token-box { position: relative; display: inline-block; }
+.suggestions { position: absolute; left: 0; right: 0; z-index: 10; margin: 0; padding: 0;
+  list-style: none; max-height: 16em; overflow-y: auto; background: #fff; border: 1px solid #888; }
+.suggestions li { padding: 0.25em 0.5em; cursor: pointer; }
+.suggestions li:hover, .suggestions li[aria-selected="true"] { background: #def; }
 .errorlist { color: #a00; }
+.preview img { display: block; width: 150px; margin: 0.25em 0; }

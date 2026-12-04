@@ -16,7 +16,7 @@ UNPUBLISHED_SHOWN = 50
 @login_required
 def my_page(request):
     add_links = [
-        {"url": f"/{kind}/add", "noun": noun(config.model)}
+        {"url": f"/{kind}/add", "text": noun(config.model).title()}
         for kind, config in KINDS.items()
         if can_add(request.user, config.model)
     ]

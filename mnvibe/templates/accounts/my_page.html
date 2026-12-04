@@ -6,8 +6,8 @@
 
 {% if add_links %}
 <section>
-  <h2>Add</h2>
-  <ul>{% for link in add_links %}<li><a href="{{ link.url }}">Add a {{ link.noun }}</a></li>{% endfor %}</ul>
+  <h2>Add:</h2>
+  <ul>{% for link in add_links %}<li><a href="{{ link.url }}">{{ link.text }}</a></li>{% endfor %}</ul>
   <p>To change something, open its page and choose Edit.</p>
 </section>
 {% else %}

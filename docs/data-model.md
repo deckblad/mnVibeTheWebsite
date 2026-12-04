@@ -42,11 +42,11 @@ Directory entries (`Artist`, `Venue`, `Promoter`, `Label`) add `sort_name` (smar
 
 | Model | URL | Key fields |
 |---|---|---|
-| `Event` | `/show/<slug>` (legacy `/event/<slug>` redirects) | `starts_at`, `ends_at` (form accepts an end time or a duration), `venue`, lineup (ordered artists with optional set time and note), presenters (any number of promoters, artists or labels), `genres`, `age_limit`, `price` + `price_note`, `tickets_url`, `flyer`, `body`, `links`, `series`, `cancelled` |
+| `Event` | `/show/<slug>` (legacy `/event/<slug>` redirects) | `starts_at`, `ends_at` (form accepts an end time or a duration), `venue`, lineup (ordered artists), presenters (any number of promoters, artists or labels), `genres`, `age_limit`, `prices` (lines such as "Presale: $15"; none means free), `tickets_url`, `flyer`, `body`, `links`, `series`, `cancelled` |
 | `EventSeries` | — | `rrule` (iCalendar), `first_start`, `duration`, `until`, `template` event. Dates are generated ahead as real `Event` rows with the date in the slug (`/show/second-saturdays-2027-01-09`). An edited date is detached from the series |
 | `Submission` / `Change` | — | Moderation: everything saved together is reviewed as one unit. New items are unpublished rows. Edits to published items are held as JSON drafts until approved |
 | `Release` | `/audio/<slug>` | `kind` (performance → `/mixes`, release → `/releases`), credited artists (ordered), `label`, `genres`, `embed_url` (SoundCloud, Bandcamp, Traxsource… from an allow-list), `audio_file`, `cover`, `body` |
-| `Artist` | `/artist/<slug>` | `is_person` (sort by surname) |
+| `Artist` | `/artist/<slug>` | (directory fields only) |
 | `Venue` | `/venue/<slug>` | street (or a note such as "DM for address"), city, state, postal code, country, latitude/longitude for the map |
 | `Promoter` | `/promoter/<slug>` | |
 | `Label` | `/label/<slug>` | |
@@ -67,4 +67,4 @@ Directory entries (`Artist`, `Venue`, `Promoter`, `Label`) add `sort_name` (smar
 | `field_soundcloud` + `field_media_embed` | one `embed_url` | One player field, provider detected from the URL |
 | One author (`uid`) per item | `Membership` owners and editors | Bands, venue staff and promoter teams |
 | No recurrence | `EventSeries` | Weekly and monthly nights |
-| Price only | `price` + `price_note` | Presale/door details had been stuffed into the body |
+| Price only | `prices` rows (description + amount) | Presale/door details had been stuffed into the body |

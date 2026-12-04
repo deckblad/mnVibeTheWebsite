@@ -39,7 +39,7 @@ items, 121 genres and 29 users, with 0 unresolved URLs.
 | `field_promoter` → promoter / artist / label | `Presenter` with the matching FK |
 | `field_genre` | `genres` |
 | `field_age_limit` term | `age_limit` (All Ages / 16+ / 18+ / 21+) |
-| `field_price`, `field_tickets`, `field_website` | `price`, `tickets_url`, `links` |
+| `field_price`, `field_tickets`, `field_website` | one `prices` row, `tickets_url`, `links` |
 | `node.type = release` | `releases.Release` |
 | `field_type` term | `kind` (Performance / Release) |
 | `field_artist` ("By") | `ReleaseCredit`. The single promoter credit is dropped (logged) |

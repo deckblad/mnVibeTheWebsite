@@ -21,14 +21,6 @@ def long_datetime(value):
 
 
 @register.filter
-def price(value):
-    """$20.00, or Free."""
-    if value is None:
-        return ""
-    return "Free" if value == 0 else f"${value:,.2f}"
-
-
-@register.filter
 def player(url):
     """{"src", "height"} for a recording's embed_url, or None."""
     return embeds.player(url)

@@ -7,13 +7,16 @@ a few tags found in legacy content.
 import nh3
 
 ALLOWED_TAGS = {
-    "p", "br", "h3", "h4", "strong", "b", "em", "i", "u",
-    "ul", "ol", "li", "a", "blockquote",
+    "p", "br", "h3", "h4", "strong", "b", "em", "i", "u", "s", "sup", "sub",
+    "ul", "ol", "li", "a", "blockquote", "hr",
+    "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td",
     "img",  # legacy only: images uploaded to our own server
 }
 ALLOWED_ATTRIBUTES = {
     "a": {"href", "title"},
     "img": {"src", "alt"},
+    "th": {"colspan", "rowspan", "scope"},
+    "td": {"colspan", "rowspan"},
 }
 
 

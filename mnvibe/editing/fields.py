@@ -90,3 +90,84 @@ class NameChoiceField(forms.Field):
 
     def has_changed(self, initial, data):
         return (self.prepare_value(initial) or "") != (data or "").strip()
+
+
+# --- Several types in one box (show presenters) ---------------------------
+def typed_label(item, duplicates: set[str]) -> str:
+    """ "Name (Promoter)", or "Name (Promoter, web-address)" when names clash."""
+    kind = item._meta.verbose_name.title()
+    if item.title.lower() in duplicates:
+        return f"{item.title} ({kind}, {item.slug})"
+    return f"{item.title} ({kind})"
+
+
+def typed_options(models) -> list[str]:
+    options = []
+    for model in models:
+        duplicates = duplicate_titles(model)
+        options += [typed_label(i, duplicates) for i in model.objects.only("title", "slug")]
+    return sorted(options, key=str.lower)
+
+
+def find_typed(models, text: str):
+    """The promoter, artist or label ``text`` names, with or without its
+    "(Type)" suffix. Raises ValidationError if none or ambiguous."""
+    kinds = {m._meta.verbose_name.lower(): m for m in models}
+    match = re.fullmatch(r"(?P<title>.*\S)\s+\((?P<kind>[\w ]+?)(?:,\s*(?P<slug>[\w-]+))?\)", text)
+    if match and match["kind"].lower() in kinds:
+        model = kinds[match["kind"].lower()]
+        if match["slug"]:
+            item = model.objects.filter(slug=match["slug"]).first()
+            if item is not None:
+                return item
+        return find_by_name(model, match["title"])
+    found = [i for m in models for i in m.objects.filter(title__iexact=text)[:2]]
+    if len(found) == 1:
+        return found[0]
+    names = " or ".join(m._meta.verbose_name for m in models)
+    if found:
+        raise forms.ValidationError(f'More than one {names} is called "{text}". Pick the right one from the suggestions.')
+    raise forms.ValidationError(f'No {names} called "{text}". Check the spelling, or add it first.')
+
+
+# --- Comma-separated names (genres) ---------------------------------------
+class NameListField(forms.Field):
+    """A text box of comma-separated names, e.g. "Techno, House"; resolves
+    to a list of items of ``model`` matched by ``name_field``."""
+
+    def __init__(self, model, name_field="name", **kwargs):
+        self.model, self.name_field = model, name_field
+        list_id = datalist_id(model)
+        kwargs.setdefault("widget", forms.TextInput(attrs={"list": list_id, "autocomplete": "off", "data-tokens": ""}))
+        kwargs.setdefault("help_text", "Separate with commas. Start typing to see suggestions.")
+        super().__init__(**kwargs)
+
+    def options(self) -> list[str]:
+        return list(self.model.objects.order_by(self.name_field).values_list(self.name_field, flat=True))
+
+    def prepare_value(self, value):
+        if isinstance(value, str) or value is None:
+            return value or ""
+        items = [self.model.objects.filter(pk=v).first() if isinstance(v, int) else v for v in value]
+        return ", ".join(getattr(i, self.name_field) for i in items if i is not None)
+
+    def to_python(self, value):
+        names = [n.strip() for n in (value or "").split(",") if n.strip()]
+        found, unknown = [], []
+        for name in dict.fromkeys(names, None):
+            item = self.model.objects.filter(**{f"{self.name_field}__iexact": name}).first()
+            if item is None:
+                unknown.append(name)
+            elif item not in found:
+                found.append(item)
+        if unknown:
+            noun = self.model._meta.verbose_name
+            raise forms.ValidationError(
+                f"Unknown {noun}: {', '.join(unknown)}. Pick from the suggestions, or add the {noun} first."
+            )
+        return found
+
+    def has_changed(self, initial, data):
+        def norm(s):
+            return sorted(n.strip().lower() for n in (s or "").split(",") if n.strip())
+        return norm(self.prepare_value(initial)) != norm(data)

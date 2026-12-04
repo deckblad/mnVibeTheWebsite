@@ -5,7 +5,9 @@ is decided in :mod:`mnvibe.core.permissions` and by ``STAFF_FIELDS`` here:
 fields only staff see.
 """
 
+import posixpath
 from datetime import timedelta
+from uuid import uuid4
 
 from django import forms
 from django.contrib.auth import get_user_model
@@ -13,30 +15,52 @@ from django.contrib.contenttypes.forms import (
     BaseGenericInlineFormSet,
     generic_inlineformset_factory,
 )
+from django.core import signing
+from django.core.files.storage import default_storage
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import models
 from django.forms import inlineformset_factory
 from tinymce.widgets import TinyMCE
 
 from mnvibe.articles.models import Article
-from mnvibe.core import embeds
+from mnvibe.core import embeds, thumbnails
 from mnvibe.core.html import clean_html
 from mnvibe.core.models import Genre, Link, Status
+from mnvibe.core.sort_names import seed_sort_name
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
-from mnvibe.events.models import Event, LineupSlot, Presenter
+from mnvibe.events.models import Event, EventPrice, LineupSlot, Presenter
 from mnvibe.releases.models import Release, ReleaseCredit
 
-from .fields import NameChoiceField, NameWidget, choice_label, find_by_name
+from .fields import (
+    NameChoiceField,
+    NameListField,
+    datalist_id,
+    datalist_options,
+    find_typed,
+    typed_label,
+    typed_options,
+)
 
 #: Fields only staff see and change.
 STAFF_FIELDS = ("status", "slug", "featured", "byline")
 #: Image field -> its description field (alt text).
 IMAGE_ALT = {"image": "image_alt", "flyer": "flyer_alt", "cover": "cover_alt"}
+#: Where pictures chosen on a form that had errors wait for the next try.
+PENDING_DIR = "pending"
+PENDING_SALT = "mnvibe.editing.pending-upload"
+PENDING_MAX_AGE = 24 * 60 * 60
 
 
 def formfield(db_field, **kwargs):
-    """Web addresses typed without http(s):// get https://."""
+    """Web addresses typed without http(s):// get https://.
+
+    A plain text box, not type="url": browsers refuse "example.com" in
+    those before the form is sent. rows.js adds the https:// as you leave
+    the box; the server adds it too.
+    """
     if isinstance(db_field, models.URLField):
         kwargs["assume_scheme"] = "https"
+        kwargs["widget"] = forms.TextInput(attrs={"inputmode": "url", "data-web-address": "", "size": 50})
     return db_field.formfield(**kwargs)
 
 
@@ -47,10 +71,27 @@ class DateTimeInput(forms.DateTimeInput):
         super().__init__(format="%Y-%m-%dT%H:%M", **kwargs)
 
 
+class ImageInput(forms.ClearableFileInput):
+    """File input that shows the current picture as a thumbnail, linking to
+    the original in a new tab."""
+
+    template_name = "editing/widgets/image_input.html"
+    clear_checkbox_label = "Remove this picture"
+    input_text = "Replace with"
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        if context["widget"]["is_initial"]:
+            context["widget"]["thumb_url"] = thumbnails.url(value, "small")
+        context["widget"]["pending"] = getattr(self, "pending", None)
+        return context
+
+
 class ContentForm(forms.ModelForm):
     """Common behaviour: staff-only fields, rich text, picture descriptions."""
 
-    #: [(legend, [field names])]. Fields not listed are not shown.
+    #: The form's sections in order: (legend, [field names]), or the prefix
+    #: of a list of rows (see editing.views.Rows). Fields not listed are not shown.
     fieldsets: list = []
 
     def __init__(self, *args, user, **kwargs):
@@ -72,16 +113,84 @@ class ContentForm(forms.ModelForm):
             )
         for image, alt in IMAGE_ALT.items():
             if image in self.fields:
-                self.fields[image].widget.attrs["accept"] = "image/*"
+                self.fields[image].widget = ImageInput(attrs={"accept": "image/*"})
                 self.fields[alt].label = "Picture description"
                 self.fields[alt].help_text = "What the picture shows, for people who can't see it."
+                self.fields[f"{image}_pending"] = forms.CharField(required=False, widget=forms.HiddenInput)
+        #: Image field -> storage path of a picture kept from an earlier try.
+        self._pending = {}
+        if self.is_bound:
+            self._restore_uploads()
 
-    def visible_fieldsets(self):
-        """(legend, [bound fields]) for the template, skipping removed fields."""
-        for legend, names in self.fieldsets:
+    # --- Pictures survive a form with errors --------------------------------
+    # Browsers can't refill a file box, so a picture chosen on a form that
+    # had errors is stored under PENDING_DIR, and a signed hidden field
+    # brings it back on the next try. It's deleted once the form saves.
+
+    def _image_fields(self):
+        return [image for image in IMAGE_ALT if image in self.fields]
+
+    def _show_pending(self, image, path):
+        self._pending[image] = path
+        self.fields[image].widget.pending = {"url": default_storage.url(path), "name": posixpath.basename(path)}
+
+    def _restore_uploads(self):
+        for image in self._image_fields():
+            token = self.data.get(self.add_prefix(f"{image}_pending"))
+            if not token:
+                continue
+            try:
+                info = signing.loads(token, salt=PENDING_SALT, max_age=PENDING_MAX_AGE)
+            except signing.BadSignature:
+                continue
+            path = info.get("path", "")
+            if info.get("user") != self.user.pk or not path.startswith(f"{PENDING_DIR}/"):
+                continue
+            if not default_storage.exists(path):
+                continue
+            key = self.add_prefix(image)
+            if self.files.get(key):  # a different picture was chosen instead
+                default_storage.delete(path)
+                continue
+            with default_storage.open(path) as f:
+                upload = SimpleUploadedFile(posixpath.basename(path), f.read())
+            self.files = self.files.copy()
+            self.files[key] = upload
+            self._show_pending(image, path)
+
+    def keep_uploads(self):
+        """After errors: store newly chosen pictures for the next try."""
+        data = None
+        for image in self._image_fields():
+            upload = self.files.get(self.add_prefix(image))
+            if not upload or image in self._pending or self.has_error(image):
+                continue
+            upload.seek(0)
+            path = default_storage.save(f"{PENDING_DIR}/{uuid4().hex}/{upload.name}", upload)
+            self._show_pending(image, path)
+            data = data or self.data.copy()
+            data[self.add_prefix(f"{image}_pending")] = signing.dumps(
+                {"path": path, "user": self.user.pk}, salt=PENDING_SALT,
+            )
+        if data is not None:
+            self.data = data
+
+    def discard_pending(self):
+        """After saving: the picture now has its own copy; drop the waiting one."""
+        for path in self._pending.values():
+            default_storage.delete(path)
+
+    def layout(self):
+        """("fields", legend, [bound fields]) or ("rows", prefix), in order,
+        skipping sections whose fields were all removed."""
+        for entry in self.fieldsets:
+            if isinstance(entry, str):
+                yield "rows", entry
+                continue
+            legend, names = entry
             fields = [self[name] for name in names if name in self.fields]
             if fields:
-                yield legend, fields
+                yield "fields", legend, fields
 
     def clean_body(self):
         return clean_html(self.cleaned_data.get("body", ""))
@@ -96,43 +205,81 @@ class ContentForm(forms.ModelForm):
 
 
 # --- Directory -----------------------------------------------------------
-DIRECTORY_FIELDS = ["title", "sort_name", "image", "image_alt", "body"]
+DIRECTORY_FIELDS = ["title", "image", "image_alt", "index_letter", "body"]
+#: Directory entries (artists, venues...) have names, not titles.
+DIRECTORY_LABELS = {"title": "Name", "index_letter": "Letter to sort by"}
+
+
+class DirectoryForm(ContentForm):
+    """Artists, labels, promoters and venues: listed A-Z under a chosen letter."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        field = self.fields["index_letter"]
+        field.required = True
+        field.help_text = ""
+        field.widget.attrs.update({
+            "size": 2, "maxlength": 1, "autocomplete": "off", "style": "text-transform: uppercase",
+        })
+
+    def clean_index_letter(self):
+        letter = (self.cleaned_data.get("index_letter") or "").strip().upper()
+        if letter.isdigit():
+            letter = "#"
+        if letter and not (letter == "#" or "A" <= letter <= "Z"):
+            raise forms.ValidationError("Use a letter A to Z, or # for numbers.")
+        return letter
+
+    def clean(self):
+        cleaned = super().clean()
+        title, letter = cleaned.get("title"), cleaned.get("index_letter")
+        changed = not self.instance.pk or {"title", "index_letter"} & set(self.changed_data)
+        if title and letter and changed:
+            # Order within the letter's page: "Lofthus, Sam" under L.
+            self.instance.sort_name = seed_sort_name(title, letter)[0]
+        return cleaned
+
+
 STATUS_FIELDS = ("Publishing", ["status", "slug"])
 
 
-class ArtistForm(ContentForm):
+class ArtistForm(DirectoryForm):
     class Meta:
         model = Artist
-        fields = ["title", "is_person", "sort_name", "image", "image_alt", "body", "status", "slug"]
+        fields = [*DIRECTORY_FIELDS, "status", "slug"]
+        labels = DIRECTORY_LABELS
 
-    fieldsets = [("Artist", ["title", "is_person", "sort_name", "image", "image_alt", "body"]), STATUS_FIELDS]
+    fieldsets = [("Artist", DIRECTORY_FIELDS), "links", STATUS_FIELDS]
 
 
-class LabelForm(ContentForm):
+class LabelForm(DirectoryForm):
     class Meta:
         model = Label
         fields = [*DIRECTORY_FIELDS, "status", "slug"]
+        labels = DIRECTORY_LABELS
 
-    fieldsets = [("Label", DIRECTORY_FIELDS), STATUS_FIELDS]
+    fieldsets = [("Label", DIRECTORY_FIELDS), "links", STATUS_FIELDS]
 
 
-class PromoterForm(ContentForm):
+class PromoterForm(DirectoryForm):
     class Meta:
         model = Promoter
         fields = [*DIRECTORY_FIELDS, "status", "slug"]
+        labels = DIRECTORY_LABELS
 
-    fieldsets = [("Promoter", DIRECTORY_FIELDS), STATUS_FIELDS]
+    fieldsets = [("Promoter", DIRECTORY_FIELDS), "links", STATUS_FIELDS]
 
 
-class VenueForm(ContentForm):
+class VenueForm(DirectoryForm):
     class Meta:
         model = Venue
         fields = [*DIRECTORY_FIELDS, "street", "city", "state", "postal_code", "status", "slug"]
-        labels = {"postal_code": "ZIP code"}
+        labels = {**DIRECTORY_LABELS, "postal_code": "ZIP code"}
 
     fieldsets = [
         ("Venue", DIRECTORY_FIELDS),
         ("Address", ["street", "city", "state", "postal_code"]),
+        "links",
         STATUS_FIELDS,
     ]
 
@@ -141,6 +288,13 @@ class OrderedRowForm(forms.ModelForm):
     """A row in a list (lineup, credits, links). A blank order goes last."""
 
     LAST = 10_000
+    #: The field that must not repeat within the list, and where the error goes.
+    unique_field = None
+
+    def duplicate_key(self):
+        """What makes two rows the same; None for no check."""
+        value = self.cleaned_data.get(self.unique_field) if self.unique_field else None
+        return value.strip().lower() if isinstance(value, str) else value
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -151,6 +305,11 @@ class OrderedRowForm(forms.ModelForm):
         order = self.cleaned_data.get("order")
         return self.LAST if order is None else order
 
+    def has_changed(self):
+        # Reordering numbers every row, including empty ones; an empty row
+        # with only a number is still empty.
+        return any(name != "order" for name in self.changed_data)
+
 
 # --- Shows ---------------------------------------------------------------
 class EventForm(ContentForm):
@@ -158,38 +317,38 @@ class EventForm(ContentForm):
         label="Or length in hours", required=False, min_value=0, max_value=168, decimal_places=2,
         help_text="Instead of an end time, e.g. 5 or 4.5.",
     )
+    venue = NameChoiceField(Venue, required=False, help_text="Start typing to see suggestions.")
+    genres = NameListField(Genre, required=False)
 
     class Meta:
         formfield_callback = formfield
         model = Event
         fields = [
             "title", "starts_at", "ends_at", "cancelled", "venue", "genres",
-            "price", "price_note", "age_limit", "tickets_url",
-            "flyer", "flyer_alt", "body", "status", "slug",
+            "age_limit", "tickets_url", "flyer", "flyer_alt", "body", "status", "slug",
         ]
         labels = {
             "starts_at": "Starts", "ends_at": "Ends", "cancelled": "This show is cancelled",
-            "price_note": "Price details", "tickets_url": "Tickets link",
+            "tickets_url": "Tickets link", "flyer": "Flyer",
         }
-        widgets = {
-            "starts_at": DateTimeInput(), "ends_at": DateTimeInput(),
-            "genres": forms.CheckboxSelectMultiple,
-        }
+        widgets = {"starts_at": DateTimeInput(), "ends_at": DateTimeInput()}
 
     fieldsets = [
-        ("Show", ["title", "cancelled"]),
+        ("Show", ["title", "flyer", "flyer_alt"]),
         ("When", ["starts_at", "ends_at", "duration_hours"]),
         ("Where", ["venue"]),
-        ("Details", ["price", "price_note", "age_limit", "tickets_url", "flyer", "flyer_alt", "body"]),
+        "prices",
+        ("Details", ["age_limit", "tickets_url", "body"]),
         ("Genres", ["genres"]),
-        STATUS_FIELDS,
+        "lineup",
+        "presenters",
+        "links",
+        ("Publishing", ["cancelled", "status", "slug"]),
     ]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["starts_at"].required = True
-        self.fields["venue"].queryset = Venue.objects.order_by("sort_name")
-        self.fields["price"].help_text = "0 shows as Free. Leave blank if unknown."
 
     def clean(self):
         cleaned = super().clean()
@@ -206,22 +365,53 @@ class EventForm(ContentForm):
 
 class LineupForm(OrderedRowForm):
     artist = NameChoiceField(Artist)
+    unique_field = "artist"
 
     class Meta:
         model = LineupSlot
-        fields = ["order", "artist", "set_time", "note"]
+        fields = ["order", "artist"]
         labels = {"order": "Order"}
-        widgets = {"set_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M")}
+
+
+class PriceForm(OrderedRowForm):
+    class Meta:
+        model = EventPrice
+        fields = ["order", "description", "amount"]
+        labels = {"amount": "Price ($)"}
+        help_texts = {"amount": "0 for free."}
+        widgets = {
+            "description": forms.TextInput(attrs={"placeholder": "e.g. Presale"}),
+            "amount": forms.NumberInput(attrs={"min": 0, "step": "0.01", "style": "width: 7em"}),
+        }
+
+    unique_field = "description"
+
+    def duplicate_key(self):
+        return ((self.cleaned_data.get("description") or "").strip().lower(), self.cleaned_data.get("amount"))
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("amount") is None and not cleaned.get("description"):
+            self.add_error("amount", "Enter a price or a description, or remove the row.")
+        return cleaned
+
+
+#: What a show's "Presented by" rows can name, in the order offered.
+PRESENTER_MODELS = (Promoter, Artist, Label)
 
 
 class PresenterForm(OrderedRowForm):
-    """One presenter: a promoter, an artist or a label, chosen by name."""
+    """One presenter: a promoter, an artist or a label, in one name box."""
 
-    KINDS = {"promoter": Promoter, "artist": Artist, "label": Label}
-    kind = forms.ChoiceField(
-        label="Type", initial="promoter", choices=[(k, m._meta.verbose_name.title()) for k, m in KINDS.items()],
+    unique_field = "name"
+
+    def duplicate_key(self):
+        return self.instance.entity
+
+    name = forms.CharField(
+        label="Name", required=False,
+        widget=forms.TextInput(attrs={"list": "presenter-names", "autocomplete": "off", "size": 40}),
     )
-    name = forms.CharField(label="Name", required=False, widget=NameWidget(Promoter, attrs={"list": "presenter-names"}))
 
     class Meta:
         model = Presenter
@@ -231,23 +421,21 @@ class PresenterForm(OrderedRowForm):
         super().__init__(*args, **kwargs)
         entity = self.instance.entity if self.instance.pk else None
         if entity is not None:
-            self.initial["kind"] = type(entity)._meta.model_name
-            self.initial["name"] = choice_label(entity)
+            self.initial["name"] = typed_label(entity, set())
 
     def clean(self):
         cleaned = super().clean()
         name = (cleaned.get("name") or "").strip()
         if not name:
-            self.add_error("name", "Enter a name, or tick Remove.")
+            self.add_error("name", "Enter a name, or remove the row.")
             return cleaned
-        model = self.KINDS[cleaned.get("kind", "promoter")]
         try:
-            entity = find_by_name(model, name)
+            entity = find_typed(PRESENTER_MODELS, name)
         except forms.ValidationError as e:
             self.add_error("name", e)
             return cleaned
-        for kind in self.KINDS:
-            setattr(self.instance, kind, entity if self.KINDS[kind] is model else None)
+        for model in PRESENTER_MODELS:
+            setattr(self.instance, model._meta.model_name, entity if isinstance(entity, model) else None)
         return cleaned
 
 
@@ -259,6 +447,26 @@ class OrderedRows:
         super().add_fields(form, index)
         if "DELETE" in form.fields:
             form.fields["DELETE"].label = "Remove"
+
+    def clean(self):
+        # Before Django's own uniqueness check, which skips rows marked here
+        # and whose message is less helpful.
+        self._refuse_duplicates()
+        super().clean()
+
+    def _refuse_duplicates(self):
+        seen = set()
+        for form in self.forms:
+            if (not form.has_changed() and not form.instance.pk) or self._should_delete_form(form):
+                continue
+            if not hasattr(form, "cleaned_data") or form.errors:
+                continue
+            key = form.duplicate_key()
+            if key is None or key == "":
+                continue
+            if key in seen:
+                form.add_error(form.unique_field, "Already in this list. Remove one of them.")
+            seen.add(key)
 
     def save(self, commit=True):
         saved = super().save(commit=False)
@@ -277,15 +485,20 @@ class OrderedInlineFormSet(OrderedRows, forms.BaseInlineFormSet):
 
 
 LineupFormSet = inlineformset_factory(
-    Event, LineupSlot, form=LineupForm, formset=OrderedInlineFormSet, extra=3, can_delete=True,
+    Event, LineupSlot, form=LineupForm, formset=OrderedInlineFormSet, extra=1, can_delete=True,
 )
 PresenterFormSet = inlineformset_factory(
-    Event, Presenter, form=PresenterForm, formset=OrderedInlineFormSet, extra=2, can_delete=True,
+    Event, Presenter, form=PresenterForm, formset=OrderedInlineFormSet, extra=1, can_delete=True,
+)
+PriceFormSet = inlineformset_factory(
+    Event, EventPrice, form=PriceForm, formset=OrderedInlineFormSet, extra=0, can_delete=True,
 )
 
 
 # --- Recordings ----------------------------------------------------------
 class ReleaseForm(ContentForm):
+    genres = NameListField(Genre, required=False)
+
     class Meta:
         model = Release
         fields = [
@@ -297,14 +510,15 @@ class ReleaseForm(ContentForm):
             "kind": forms.RadioSelect,
             "released_on": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "embed_url": forms.Textarea(attrs={"rows": 3}),
-            "genres": forms.CheckboxSelectMultiple,
         }
 
     fieldsets = [
-        ("Recording", ["kind", "title", "label", "released_on"]),
+        ("Recording", ["title", "cover", "cover_alt", "kind", "label", "released_on"]),
         ("Player", ["embed_url", "audio_file"]),
-        ("Details", ["cover", "cover_alt", "body"]),
+        "credits",
+        ("Details", ["body"]),
         ("Genres", ["genres"]),
+        "links",
         STATUS_FIELDS,
     ]
 
@@ -329,6 +543,7 @@ class ReleaseForm(ContentForm):
 
 class CreditForm(OrderedRowForm):
     artist = NameChoiceField(Artist)
+    unique_field = "artist"
 
     class Meta:
         model = ReleaseCredit
@@ -336,7 +551,7 @@ class CreditForm(OrderedRowForm):
 
 
 CreditFormSet = inlineformset_factory(
-    Release, ReleaseCredit, form=CreditForm, formset=OrderedInlineFormSet, extra=2, can_delete=True,
+    Release, ReleaseCredit, form=CreditForm, formset=OrderedInlineFormSet, extra=1, can_delete=True,
 )
 
 
@@ -348,7 +563,7 @@ class ArticleForm(ContentForm):
         widgets = {"summary": forms.Textarea(attrs={"rows": 3})}
 
     fieldsets = [
-        ("Article", ["title", "byline", "summary", "image", "image_alt", "body"]),
+        ("Article", ["title", "image", "image_alt", "byline", "summary", "body"]),
         ("Publishing", ["featured", "status", "slug"]),
     ]
 
@@ -376,11 +591,13 @@ class GenreForm(forms.ModelForm):
         if not user.is_staff:
             self.fields.pop("slug")
 
-    visible_fieldsets = ContentForm.visible_fieldsets
+    layout = ContentForm.layout
 
 
 # --- Links (any item) ----------------------------------------------------
 class LinkForm(OrderedRowForm):
+    unique_field = "url"
+
     class Meta:
         formfield_callback = formfield
         model = Link
@@ -393,5 +610,14 @@ class OrderedGenericFormSet(OrderedRows, BaseGenericInlineFormSet):
 
 
 LinkFormSet = generic_inlineformset_factory(
-    Link, form=LinkForm, formset=OrderedGenericFormSet, extra=2, can_delete=True,
+    Link, form=LinkForm, formset=OrderedGenericFormSet, extra=1, can_delete=True,
 )
+
+
+#: Suggestions for name boxes, by the id of the <datalist> they use.
+DATALISTS = {
+    datalist_id(Artist): lambda: datalist_options(Artist),
+    datalist_id(Venue): lambda: datalist_options(Venue),
+    datalist_id(Genre): lambda: NameListField(Genre).options(),
+    "presenter-names": lambda: typed_options(PRESENTER_MODELS),
+}

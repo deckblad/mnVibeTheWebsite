@@ -12,15 +12,13 @@ SKIP_PREFIXES = ("the", "dj", "dr", "mc", "a", "an")
 _PREFIX_RE = re.compile(r"(?:%s)(?:\.\s*|\s+)" % "|".join(SKIP_PREFIXES), re.IGNORECASE)
 
 
-def default_sort_name(title: str, *, is_person: bool = False) -> str:
+def default_sort_name(title: str) -> str:
     """Suggest a sort name.
 
     >>> default_sort_name("The Cellar Fargo")
     'Cellar Fargo'
     >>> default_sort_name("DJ Wirlybird")
     'Wirlybird'
-    >>> default_sort_name("Sam Lofthus", is_person=True)
-    'Lofthus, Sam'
     >>> default_sort_name("Æther Sound")
     'Æther Sound'
     >>> default_sort_name("Dj.Mc")
@@ -36,10 +34,7 @@ def default_sort_name(title: str, *, is_person: bool = False) -> str:
         if not m or not name[m.end():].strip():
             break
         name = name[m.end():].lstrip()
-    words = name.split()
-    if is_person and len(words) == 2:
-        return f"{words[1]}, {words[0]}"
-    return " ".join(words)
+    return " ".join(name.split())
 
 
 def index_letter(sort_name: str) -> str:
@@ -65,3 +60,25 @@ def index_letter(sort_name: str) -> str:
         if ch.isalnum():
             return ch.upper() if ch.isalpha() else "#"
     return "#"
+
+
+def seed_sort_name(title: str, alpha: str | None) -> tuple[str, bool]:
+    """Pick a sort_name whose A-Z letter matches the chosen letter (the legacy site's
+    hand-picked one, or the form's Sort By Letter box).
+
+    Returns (sort_name, matched). Tries the smart default first, then files
+    the title under the first later word starting with that letter
+    ("Sam Lofthus" + L -> "Lofthus, Sam").
+    """
+    default = default_sort_name(title)
+    if not alpha:
+        return default, True
+    want = alpha.strip()[:1].upper()
+    want = want if want.isalpha() else "#"
+    if index_letter(default) == want:
+        return default, True
+    words = title.split()
+    for i in range(1, len(words)):
+        if index_letter(words[i]) == want:
+            return f"{' '.join(words[i:])}, {' '.join(words[:i])}", True
+    return default, False

@@ -1,0 +1,7 @@
+<li>
+  {% for hidden in row.hidden_fields %}{{ hidden }}{% endfor %}
+  {{ row.non_field_errors }}
+  {% for field in row.visible_fields %}
+  <span class="field" data-field="{{ field.name }}">{{ field.label_tag }} {{ field }}{{ field.errors }}</span>
+  {% endfor %}
+</li>

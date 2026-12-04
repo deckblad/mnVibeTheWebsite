@@ -1,0 +1,260 @@
+/* Editing forms, made easier when JavaScript runs (they work without it).
+ *
+ * Lists of rows (lineup, prices, links...): a handle to drag a row to a new
+ * place (or focus it and use the up and down arrow keys), a Remove button,
+ * and an "Add another" button. The row numbers and Remove boxes Django reads
+ * are kept in step and hidden.
+ *
+ * Comma-separated name boxes (genres): suggestions for the name being typed.
+ *
+ * Web address boxes: "example.com" becomes "https://example.com".
+
+ */
+(function () {
+  "use strict";
+
+  function liveRegion() {
+    var el = document.getElementById("rows-status");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "rows-status";
+      el.className = "visually-hidden";
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function setupRows(fieldset) {
+    var prefix = fieldset.dataset.rows;
+    var list = fieldset.querySelector("ol.rows");
+    var template = fieldset.querySelector("template");
+    var total = document.getElementById("id_" + prefix + "-TOTAL_FORMS");
+    var addButton = fieldset.querySelector("[data-add]");
+    var dragging = null;
+
+    function visibleRows() {
+      return Array.prototype.filter.call(list.children, function (li) { return !li.hidden; });
+    }
+
+    function renumber() {
+      visibleRows().forEach(function (li, i) {
+        var order = li.querySelector('[data-field="order"] input');
+        if (order) order.value = i + 1;
+      });
+    }
+
+    function label(li) {
+      var input = li.querySelector('.field:not([hidden]) input:not([type=hidden])');
+      return input && input.value ? input.value : "Empty row";
+    }
+
+    function announce(li) {
+      var rows = visibleRows();
+      liveRegion().textContent = label(li) + ": row " + (rows.indexOf(li) + 1) + " of " + rows.length;
+    }
+
+    function enhance(li) {
+      ["order", "DELETE"].forEach(function (name) {
+        var span = li.querySelector('[data-field="' + name + '"]');
+        if (span) span.hidden = true;
+      });
+
+      var handle = document.createElement("button");
+      handle.type = "button";
+      handle.className = "handle";
+      handle.textContent = "↕";
+      handle.setAttribute("aria-label", "Move row. Use the up and down arrow keys.");
+      handle.title = "Drag to reorder";
+      li.insertBefore(handle, li.firstChild);
+      handle.addEventListener("mousedown", function () { li.draggable = true; });
+      handle.addEventListener("touchstart", function () { li.draggable = true; }, { passive: true });
+      handle.addEventListener("keydown", function (e) {
+        var rows = visibleRows();
+        var i = rows.indexOf(li);
+        if (e.key === "ArrowUp" && i > 0) {
+          list.insertBefore(li, rows[i - 1]);
+        } else if (e.key === "ArrowDown" && i < rows.length - 1) {
+          list.insertBefore(li, rows[i + 1].nextSibling);
+        } else {
+          return;
+        }
+        e.preventDefault();
+        handle.focus();
+        renumber();
+        announce(li);
+      });
+
+      li.addEventListener("dragstart", function (e) {
+        dragging = li;
+        li.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", "");
+      });
+      li.addEventListener("dragend", function () {
+        li.draggable = false;
+        li.classList.remove("dragging");
+        dragging = null;
+        renumber();
+      });
+
+      var remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "remove-row";
+      remove.textContent = "Remove";
+      li.appendChild(remove);
+      remove.addEventListener("click", function () {
+        var box = li.querySelector('[data-field="DELETE"] input');
+        if (box) box.checked = true;
+        var rows = visibleRows();
+        var next = rows[rows.indexOf(li) + 1];
+        li.hidden = true;
+        renumber();
+        liveRegion().textContent = label(li) + " removed. It is deleted when you save.";
+        (next ? next.querySelector("input:not([type=hidden])") : addButton).focus();
+      });
+    }
+
+    list.addEventListener("dragover", function (e) {
+      if (!dragging) return;
+      e.preventDefault();
+      var target = e.target.closest ? e.target.closest("ol.rows > li") : null;
+      if (!target || target === dragging) return;
+      var box = target.getBoundingClientRect();
+      var after = e.clientY > box.top + box.height / 2;
+      list.insertBefore(dragging, after ? target.nextSibling : target);
+    });
+    list.addEventListener("drop", function (e) { e.preventDefault(); });
+
+    Array.prototype.forEach.call(list.children, enhance);
+    renumber();
+
+    addButton.addEventListener("click", function () {
+      var index = parseInt(total.value, 10);
+      var holder = document.createElement("ol");
+      holder.innerHTML = template.innerHTML.replace(/__prefix__/g, index);
+      var li = holder.firstElementChild;
+      list.appendChild(li);
+      total.value = index + 1;
+      enhance(li);
+      renumber();
+      var first = li.querySelector('.field:not([hidden]) input:not([type=hidden]), .field:not([hidden]) select');
+      if (first) first.focus();
+    });
+
+    fieldset.querySelector("[data-no-js]").hidden = true;
+    fieldset.querySelector("[data-js]").hidden = false;
+  }
+
+  /* Comma-separated name boxes: a suggestion list for the name being typed
+   * only, replacing the browser's datalist (which can only offer whole
+   * values). Picking a name completes the current word and adds ", ". */
+  var tokenCount = 0;
+
+  function setupTokens(input) {
+    var datalist = document.getElementById(input.getAttribute("list"));
+    if (!datalist) return;
+    var names = Array.prototype.map.call(datalist.options, function (o) { return o.value; });
+    var id = "suggestions-" + (++tokenCount);
+    var box = document.createElement("ul");
+    box.id = id;
+    box.className = "suggestions";
+    box.setAttribute("role", "listbox");
+    box.hidden = true;
+    var wrap = document.createElement("span");
+    wrap.className = "token-box";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    wrap.appendChild(box);
+    input.removeAttribute("list");
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-autocomplete", "list");
+    input.setAttribute("aria-controls", id);
+    input.setAttribute("aria-expanded", "false");
+    var active = -1;
+
+    function parts() {
+      var value = input.value;
+      var cut = value.lastIndexOf(",");
+      return { before: cut < 0 ? "" : value.slice(0, cut + 1), typed: value.slice(cut + 1).trim() };
+    }
+
+    function close() {
+      box.hidden = true;
+      box.innerHTML = "";
+      active = -1;
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+    }
+
+    function highlight(i) {
+      var items = box.children;
+      if (!items.length) return;
+      active = (i + items.length) % items.length;
+      Array.prototype.forEach.call(items, function (li, j) { li.setAttribute("aria-selected", j === active ? "true" : "false"); });
+      input.setAttribute("aria-activedescendant", items[active].id);
+      items[active].scrollIntoView({ block: "nearest" });
+    }
+
+    function pick(name) {
+      var p = parts();
+      var before = p.before ? p.before.replace(/\s*$/, " ") : "";
+      input.value = before + name + ", ";
+      close();
+      input.focus();
+    }
+
+    function update() {
+      var p = parts();
+      var typed = p.typed.toLowerCase();
+      if (!typed) { close(); return; }
+      var chosen = p.before.split(",").map(function (s) { return s.trim().toLowerCase(); });
+      var matches = names.filter(function (n) {
+        var lower = n.toLowerCase();
+        return chosen.indexOf(lower) < 0 && lower.indexOf(typed) >= 0;
+      });
+      // Names starting with what was typed come first.
+      matches.sort(function (a, b) {
+        return (b.toLowerCase().indexOf(typed) === 0) - (a.toLowerCase().indexOf(typed) === 0);
+      });
+      box.innerHTML = "";
+      matches.slice(0, 15).forEach(function (n, i) {
+        var li = document.createElement("li");
+        li.id = id + "-" + i;
+        li.setAttribute("role", "option");
+        li.textContent = n;
+        li.addEventListener("mousedown", function (e) { e.preventDefault(); pick(n); });
+        box.appendChild(li);
+      });
+      active = -1;
+      box.hidden = !matches.length;
+      input.setAttribute("aria-expanded", matches.length ? "true" : "false");
+    }
+
+    input.addEventListener("input", update);
+    input.addEventListener("blur", close);
+    input.addEventListener("keydown", function (e) {
+      if (box.hidden) {
+        if (e.key === "ArrowDown") { update(); highlight(0); e.preventDefault(); }
+        return;
+      }
+      if (e.key === "ArrowDown") { highlight(active + 1); e.preventDefault(); }
+      else if (e.key === "ArrowUp") { highlight(active - 1); e.preventDefault(); }
+      else if ((e.key === "Enter" || e.key === "Tab") && active >= 0) { pick(box.children[active].textContent); e.preventDefault(); }
+      else if (e.key === "Escape") { close(); e.preventDefault(); }
+    });
+  }
+
+  // Also for rows added later, hence listening on the whole page.
+  document.addEventListener("focusout", function (e) {
+    var input = e.target;
+    if (!input.matches || !input.matches("input[data-web-address]")) return;
+    var value = input.value.trim();
+    if (value && !/^[a-z][a-z0-9+.-]*:/i.test(value)) input.value = "https://" + value.replace(/^\/+/, "");
+  });
+
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("fieldset[data-rows]").forEach(setupRows);
+    document.querySelectorAll("input[data-tokens]").forEach(setupTokens);
+  });
+})();

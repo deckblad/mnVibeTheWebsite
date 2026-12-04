@@ -29,9 +29,9 @@ from mnvibe.articles.models import Article
 from mnvibe.core import slugs
 from mnvibe.core.html import clean_html
 from mnvibe.core.models import Genre, Link, Status, Tagline
-from mnvibe.core.sort_names import default_sort_name, index_letter
+from mnvibe.core.sort_names import index_letter, seed_sort_name
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
-from mnvibe.events.models import AgeLimit, Event, LineupSlot, Presenter
+from mnvibe.events.models import AgeLimit, Event, EventPrice, LineupSlot, Presenter
 from mnvibe.releases.models import Release, ReleaseCredit
 
 from .dump import read_tables
@@ -139,27 +139,6 @@ def clean_legacy_body(html: str | None) -> str:
     html = _FB_EMOJI_RE.sub(emoji, html)
     html = _IFRAME_RE.sub(iframe, html)
     return clean_html(html)
-
-
-def seed_sort_name(title: str, alpha: str | None) -> tuple[str, bool]:
-    """Pick a sort_name whose A-Z letter matches the legacy hand-picked letter.
-
-    Returns (sort_name, matched). Tries the smart default first, then files
-    the title under the first later word starting with that letter
-    ("Sam Lofthus" + L -> "Lofthus, Sam").
-    """
-    default = default_sort_name(title)
-    if not alpha:
-        return default, True
-    want = alpha.strip()[:1].upper()
-    want = want if want.isalpha() else "#"
-    if index_letter(default) == want:
-        return default, True
-    words = title.split()
-    for i in range(1, len(words)):
-        if index_letter(words[i]) == want:
-            return f"{' '.join(words[i:])}, {' '.join(words[:i])}", True
-    return default, False
 
 
 # --------------------------------------------------------------------------
@@ -368,6 +347,7 @@ class DrupalImporter:
                 obj.sort_name = sort_name
                 if not matched:
                     self.stats["sort_name: letter not matched"] += 1
+            obj.index_letter = index_letter(obj.sort_name)
             if model is Venue:
                 a = self.one("address", nid)
                 if a:
@@ -448,7 +428,7 @@ class DrupalImporter:
             obj.venue = venue if isinstance(venue, Venue) else None
             age = self.terms.get(self.one("age_limit", nid, "field_age_limit_target_id"), {}).get("name")
             obj.age_limit = AGE_LIMITS.get(age, "")
-            obj.price = decimal(self.one("price", nid, "field_price_value"))
+            price = decimal(self.one("price", nid, "field_price_value"))
             obj.tickets_url = (self.one("tickets", nid, "field_tickets_uri") or "")[:1000]
             if not obj.tickets_url.startswith(("http://", "https://")):
                 obj.tickets_url = ""
@@ -456,6 +436,10 @@ class DrupalImporter:
             obj.flyer = self._image(nid)
             obj.flyer_alt = self._image_alt(nid)
             obj.save()
+
+            EventPrice.objects.filter(event=obj).delete()
+            if price is not None:
+                EventPrice.objects.create(event=obj, amount=price, order=1)
 
             LineupSlot.objects.filter(event=obj).delete()
             slots, seen = [], set()

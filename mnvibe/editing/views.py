@@ -24,33 +24,21 @@ from mnvibe.legacy.models import LegacyPath
 from mnvibe.releases.models import Release
 
 from . import forms
-from .fields import datalist_id, datalist_options
-
-
-def _presenter_names():
-    names = set()
-    for model in forms.PresenterForm.KINDS.values():
-        names.update(datalist_options(model))
-    return sorted(names, key=str.lower)
-
-
-#: Shared <datalist> suggestions, by the formset that needs them.
-ARTIST_NAMES = (datalist_id(Artist), lambda: datalist_options(Artist))
-PRESENTER_NAMES = ("presenter-names", _presenter_names)
 
 
 @dataclass
 class Rows:
-    """A list of related rows edited with the item (lineup, links...)."""
+    """A list of related rows edited with the item (lineup, links...).
+    Where it appears is set by the form's ``fieldsets``."""
 
     prefix: str
     formset: type
     legend: str
     help: str = ""
-    datalists: tuple = ()
+    add_label: str = "Add another"
 
 
-LINKS = Rows("links", forms.LinkFormSet, "Links", "Websites, Bandcamp, Instagram and so on.")
+LINKS = Rows("links", forms.LinkFormSet, "Links", "Websites, Bandcamp, Instagram and so on.", "Add another link")
 
 
 @dataclass
@@ -64,10 +52,12 @@ class Kind:
 
 KINDS = {
     "show": Kind(Event, forms.EventForm, [
+        Rows("prices", forms.PriceFormSet, "Price", "Enter 0 for a free show. Leave empty if the price isn't known.", "Add price entry"),
         Rows("lineup", forms.LineupFormSet, "Lineup", "Artists in billing order. Start typing a name to see suggestions.",
-             (ARTIST_NAMES,)),
-        Rows("presenters", forms.PresenterFormSet, "Presented by", "Promoters, artists or labels presenting the show.",
-             (PRESENTER_NAMES,)),
+             "Add another artist"),
+        Rows("presenters", forms.PresenterFormSet, "Presented by",
+             "Promoters, artists or labels presenting the show. Start typing a name to see suggestions.",
+             "Add another presenter"),
         LINKS,
     ], "shows"),
     "artist": Kind(Artist, forms.ArtistForm, [LINKS], "artists"),
@@ -75,7 +65,7 @@ KINDS = {
     "promoter": Kind(Promoter, forms.PromoterForm, [LINKS], "promoters"),
     "label": Kind(Label, forms.LabelForm, [LINKS], "labels"),
     "audio": Kind(Release, forms.ReleaseForm, [
-        Rows("credits", forms.CreditFormSet, "By", "Credited artists, in order.", (ARTIST_NAMES,)),
+        Rows("credits", forms.CreditFormSet, "By", "Credited artists, in order.", "Add another artist"),
         LINKS,
     ], "releases"),
     "article": Kind(Article, forms.ArticleForm, [], "articles"),
@@ -85,6 +75,16 @@ KINDS = {
 
 def noun(model) -> str:
     return "recording" if model is Release else "show" if model is Event else model._meta.verbose_name
+
+
+def add_heading(model) -> str:
+    """ "Add a Show", "Add an Artist".
+
+    >>> add_heading(Artist), add_heading(Event)
+    ('Add an Artist', 'Add a Show')
+    """
+    name = noun(model).title()
+    return f"Add {'an' if name[0] in 'AEIOU' else 'a'} {name}"
 
 
 def _deny(request):
@@ -122,25 +122,52 @@ def edit(request, kind, slug=None):
                     formset.instance = obj
                     formset.save()
                 _keep_old_address(old_url, obj.get_absolute_url())
+            if hasattr(form, "discard_pending"):
+                form.discard_pending()
             messages.success(request, f"Saved {noun(config.model)} “{obj}”.")
             return redirect(obj.get_absolute_url())
+        if hasattr(form, "keep_uploads"):
+            form.keep_uploads()
 
-    datalists = {}
-    for r, _ in rows:
-        for list_id, options in r.datalists:
-            datalists.setdefault(list_id, options)
     name = noun(config.model)
+    if item is not None and data is not None:
+        # Validation copied the typed values onto the item; the heading and
+        # links should show it as saved.
+        item = config.model.objects.get(pk=item.pk)
     return render(request, "editing/form.html", {
-        "heading": f"Edit {name}: {item}" if item else f"Add a {name}",
+        "heading": f"Edit {name}: {item}" if item else add_heading(config.model),
         "item": item,
         "kind": kind,
         "noun": name,
         "form": form,
-        "rows": rows,
-        "datalists": [(list_id, options()) for list_id, options in datalists.items()],
+        "sections": _sections(form, rows),
+        "datalists": _datalists(form, rows),
         "has_errors": data is not None,
         "can_delete": item is not None and can_delete(request.user, item),
     })
+
+
+def _sections(form, rows):
+    """The form's fieldsets and lists of rows, in the form's order."""
+    by_prefix = {r.prefix: (r, formset) for r, formset in rows}
+    sections = []
+    for kind, *rest in form.layout():
+        if kind == "rows":
+            r, formset = by_prefix.pop(rest[0])
+            sections.append({"rows": r, "formset": formset})
+        else:
+            sections.append({"legend": rest[0], "fields": rest[1]})
+    assert not by_prefix, f"{type(form).__name__}.fieldsets does not place {list(by_prefix)}"
+    return sections
+
+
+def _datalists(form, rows):
+    """[(id, names)] for every name box on the page, each list sent once."""
+    fields = list(form.fields.values())
+    for _, formset in rows:
+        fields += formset.empty_form.fields.values()
+    ids = dict.fromkeys(f.widget.attrs.get("list") for f in fields)
+    return [(list_id, forms.DATALISTS[list_id]()) for list_id in ids if list_id]
 
 
 def _keep_old_address(old_url, new_url):

@@ -100,8 +100,6 @@ class Event(Publishable):
 
     # --- Details ---
     age_limit = models.CharField(max_length=3, choices=AgeLimit.choices, blank=True)
-    price = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
-    price_note = models.CharField(max_length=255, blank=True, help_text='e.g. "$15 presale, $20 door".')
     tickets_url = models.URLField(max_length=1000, blank=True)
     flyer = models.ImageField(upload_to="%Y-%m/", max_length=255, blank=True)
     flyer_alt = models.CharField(max_length=255, blank=True)
@@ -140,12 +138,27 @@ class LineupSlot(models.Model):
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="lineup")
     artist = models.ForeignKey("directory.Artist", on_delete=models.PROTECT)
     order = models.PositiveSmallIntegerField(default=0)
-    set_time = models.TimeField(null=True, blank=True)
-    note = models.CharField(max_length=100, blank=True, help_text='e.g. "b2b", "live PA".')
 
     class Meta:
         ordering = ["order"]
         constraints = [models.UniqueConstraint(fields=["event", "artist"], name="artist_once_per_event")]
+
+
+class EventPrice(models.Model):
+    """One line of a show's prices, e.g. "Presale: $15"; $0 reads "Free".
+    A show with none shows no price (unknown)."""
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="prices")
+    order = models.PositiveSmallIntegerField(default=0)
+    amount = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    description = models.CharField(max_length=100, blank=True, help_text='e.g. "Presale", "Day of".')
+
+    class Meta:
+        ordering = ["order"]
+
+    def __str__(self):
+        amount = "" if self.amount is None else "Free" if self.amount == 0 else f"${self.amount:,.2f}"
+        return ": ".join(part for part in (self.description, amount) if part)
 
 
 class Presenter(models.Model):

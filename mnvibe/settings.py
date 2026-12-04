@@ -120,8 +120,20 @@ TINYMCE_DEFAULT_CONFIG = {
     "branding": False,
     "menubar": False,
     "height": 360,
-    "plugins": "autolink link lists",
-    "toolbar": "undo redo | blocks | bold italic | bullist numlist | link | removeformat",
+    # Only tools whose output survives the sanitizer (mnvibe.core.html).
+    "plugins": "autolink link lists table charmap emoticons searchreplace visualblocks code preview fullscreen wordcount",
+    "toolbar": (
+        "undo redo | blocks | bold italic underline strikethrough superscript subscript | "
+        "bullist numlist blockquote hr | link unlink | table | charmap emoticons | "
+        "searchreplace removeformat | visualblocks code preview fullscreen"
+    ),
+    "toolbar_mode": "wrap",
+    "table_default_attributes": {},
+    "table_default_styles": {},
+    "table_appearance_options": False,
+    "table_advtab": False,
+    "table_cell_advtab": False,
+    "table_row_advtab": False,
     "block_formats": "Paragraph=p; Heading=h3; Subheading=h4",
     "link_default_target": "_blank",
     "invalid_styles": "color font-size font-family background-color",

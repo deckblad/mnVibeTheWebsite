@@ -27,15 +27,15 @@
   </ul>
   {% endif %}
 
-  {% if event.price is not None %}
+  {% with prices=event.prices.all %}{% if prices %}
   <h2>Price</h2>
-  <p>{{ event.price|price }}{% if event.price_note %} ({{ event.price_note }}){% endif %}</p>
-  {% endif %}
+  <ul class="plain">{% for p in prices %}<li>{{ p }}</li>{% endfor %}</ul>
+  {% endif %}{% endwith %}
 
   {% with lineup=event.lineup.all %}{% if lineup %}
   <h2>Artists</h2>
   <ul class="plain">
-    {% for slot in lineup %}<li>{% if slot.artist.image %}<img class="icon" src="{{ slot.artist.image|thumb:'icon' }}" alt="" loading="lazy"> {% endif %}<a href="{{ slot.artist.get_absolute_url }}">{{ slot.artist }}</a>{% if slot.note %} ({{ slot.note }}){% endif %}</li>{% endfor %}
+    {% for slot in lineup %}<li>{% if slot.artist.image %}<img class="icon" src="{{ slot.artist.image|thumb:'icon' }}" alt="" loading="lazy"> {% endif %}<a href="{{ slot.artist.get_absolute_url }}">{{ slot.artist }}</a></li>{% endfor %}
   </ul>
   {% endif %}{% endwith %}
 
