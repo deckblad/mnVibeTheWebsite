@@ -8,17 +8,22 @@ matters more than separating the database from the web server at this scale.
 ```
  Developer PC (Docker Desktop)     Proxmox
  ┌───────────────────────┐        ┌──────────────────────┐   ┌──────────────────────┐
- │ DEV                   │  push  │ STAGING VM           │   │ PRODUCTION VM        │
- │ code reloads on save  │ ─────► │ same stack as prod   │──►│ db · web · worker ·  │
- │ db·web·worker·mailpit │  main  │ anonymized prod copy │tag│ scheduler · caddy    │
- └───────────────────────┘        │ via Cloudflare Tunnel│   │                      │
-                                  └──────────────────────┘   └──────────────────────┘
+ │ DEV                   │staging │ STAGING VM           │   │ PRODUCTION VM        │
+ │ feature branches      │ ─────► │ same stack as prod   │   │ db · web · worker ·  │
+ │ db·web·worker·mailpit │ branch │ anonymized prod copy │   │ scheduler · caddy    │
+ └───────────┬───────────┘        │ via Cloudflare Tunnel│   └──────────▲───────────┘
+             │                    └──────────────────────┘              │
+             └─────────────────── main + version tag ───────────────────┘
 ```
+
+Features go from dev to staging to be tried out, and separately from dev
+to `main` (production) when released; see [Branches and
+releases](#branches-and-releases).
 
 | | Dev | Staging | Production |
 |---|---|---|---|
 | Runs on | Your PC (Docker Desktop) | Proxmox VM, 2 vCPU / 2 GB | Proxmox VM, 2 vCPU / 4 GB |
-| Deployed from | Your working copy | `main` | A release tag (`v0.3.0`); `main` until launch |
+| Deployed from | Your working copy (a `feature/` branch) | The `staging` branch | The newest version tag on `main` (`v0.2.0`) |
 | Data | Fresh Drupal import or a copy | Anonymized copy of production | Live |
 | Email | Mailpit (nothing leaves) | Mailpit (nothing leaves) | Gmail SMTP |
 | Reachable | Your PC only | Internet, through Cloudflare Tunnel | Internet |
@@ -243,7 +248,7 @@ git clone https://github.com/deckblad/mnVibeTheWebsite /srv/mnvibe
 cd /srv/mnvibe
 cp .env.example .env
 nano .env                       # STAGING or PRODUCTION values, new secrets
-bash scripts/deploy.sh          # staging: latest main
+bash scripts/deploy.sh          # staging: the staging branch; production: the newest version tag
 ```
 
 Then create the first admin account:
@@ -358,32 +363,91 @@ Production can use a tunnel the same way (`SITE_ADDRESS=:80`,
 `COMPOSE_PROFILES=tunnel`), or face the internet directly on ports 80/443
 with Caddy's automatic HTTPS.
 
-## Releasing
+## Branches and releases
+
+| Branch | What it is | Deployed to |
+|---|---|---|
+| `main` | **Production.** Only released features reach it; new work starts from it | Production, as version tags (`v0.2.0`) |
+| `feature/<name>` | One feature in progress, branched from `main` | Dev (your PC) |
+| `staging` | Features being tried out (user testing and deploy testing). **Never merged into `main`** | Staging |
 
 ```
-work on main ──push──► deploy to staging ──check it──► tag vX.Y.Z ──► deploy tag to production
+            ┌──merge──► staging ──deploy──► staging VM (try it out)
+feature/x ──┤
+            └──merge──► main ──tag v0.2.0──► production VM
 ```
 
-1. Push to `main`.
-2. On the staging VM: `cd /srv/mnvibe && bash scripts/deploy.sh`
-3. Check staging.
-4. Tag the release (on your PC):
-   ```sh
-   git tag -a v0.3.0 -m "v0.3.0" && git push origin v0.3.0
-   ```
-5. On the production VM: `cd /srv/mnvibe && bash scripts/deploy.sh v0.3.0`
+Several features can be on staging at once, and one can be released while
+others are still being tested, or abandoned. Releasing merges the feature
+branch itself into `main`, never `staging`.
 
-`deploy.sh` backs up the database, checks out the version, builds the image,
-runs migrations, collects static files and restarts the containers. Expect
-a few seconds of downtime.
+**Start a feature** (on your PC):
 
-**Rolling back:** deploy the previous tag (`bash scripts/deploy.sh v0.2.0`).
+```sh
+git switch main && git pull
+git switch -c feature/member-signup
+# work, commit, push as usual: git push -u origin feature/member-signup
+```
+
+**Try it on staging:**
+
+```sh
+git switch staging && git pull
+git merge --no-ff feature/member-signup && git push
+```
+
+Then on the staging VM: `cd /srv/mnvibe && bash scripts/deploy.sh`.
+
+**Abandon it:** take its merge back out of `staging`. The feature branch is
+kept in case it's picked up again.
+
+```sh
+git switch staging && git pull
+git revert -m 1 <the merge commit> && git push
+```
+
+**Release it:**
+
+```sh
+git switch main && git pull
+git merge --no-ff feature/member-signup
+git tag -a v0.2.0 -m "Member sign-up"
+git push && git push origin v0.2.0
+```
+
+Then on the production VM: `cd /srv/mnvibe && bash scripts/deploy.sh`, which
+deploys the newest tag.
+
+**Version numbers.** `v0.MINOR.PATCH` until launch, which is `v1.0.0`. A
+release with new features raises the middle number (`v0.2.0` → `v0.3.0`);
+a release of fixes only raises the last (`v0.3.0` → `v0.3.1`).
+
+**Refreshing staging.** Reverted and abandoned features pile up on
+`staging`. Every so often, rebuild it from `main` plus the features still
+being tested. This rewrites the branch, so it's done on request only:
+
+```sh
+git switch staging
+git reset --hard origin/main
+git merge --no-ff feature/still-testing-1 feature/still-testing-2   # one at a time if they conflict
+git push --force-with-lease
+```
+
+(This is the code. Staging's *data* is refreshed separately, with
+`refresh-from-prod.sh`; see below.)
+
+**Deploying.** `deploy.sh` reads `DJANGO_ENV` from `.env`: staging deploys
+the `staging` branch, production the newest version tag. It backs up the
+database, checks out the code, builds the image, runs migrations, collects
+static files and restarts the containers. Expect a few seconds of downtime.
+
+**Rolling back:** deploy the previous version (`bash scripts/deploy.sh v0.1.0`).
 If a migration must be undone, restore the backup `deploy.sh` made just
 before (in `BACKUP_DIR`).
 
-**Later, automated:** a GitHub Actions workflow with a self-hosted runner on
-Proxmox can run the same script automatically: staging on every push to
-`main`, production on a tag after manual approval. The script stays the same.
+**Later:** pull requests into `main` (planned closer to launch), release
+branches, and a GitHub Actions runner on Proxmox that deploys
+automatically. `deploy.sh` stays the same.
 
 ## Backups
 

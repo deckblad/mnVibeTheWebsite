@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Deploy a version of mnVibe on this VM (staging or production).
 #
-#   bash scripts/deploy.sh            # latest main (staging)
-#   bash scripts/deploy.sh v0.3.0     # a release tag (production)
+#   bash scripts/deploy.sh            # staging: the staging branch;
+#                                     # production: the newest release tag
+#   bash scripts/deploy.sh v0.3.0     # a particular version (e.g. to roll back)
+#
+# Which one this VM is comes from DJANGO_ENV in .env. See "Branches and
+# releases" in docs/deployment.md.
 #
 # Steps: back up the database, check out the version, build the image,
 # run migrations, collect static files, restart the containers.
@@ -10,8 +14,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
-
-REF="${1:-origin/main}"
 
 if [ ! -f .env ]; then
   echo "No .env here. Copy .env.example to .env and fill it in first." >&2
@@ -31,12 +33,37 @@ else
   echo "    (database not running yet, skipping backup)"
 fi
 
-echo "==> Checking out $REF"
-git fetch --tags --prune origin
+echo "==> Fetching the code"
+git fetch --tags --prune --force origin
+DJANGO_ENV="$(env_value DJANGO_ENV production)"
+if [ -n "${1:-}" ]; then
+  REF="$1"
+elif [ "$DJANGO_ENV" = "production" ]; then
+  REF="$(git tag --list 'v*' --sort=-v:refname | head -n1)"
+  if [ -z "$REF" ]; then
+    echo "No release tags yet (v0.1.0...). Tag a release first; see docs/deployment.md." >&2
+    exit 1
+  fi
+else
+  REF="origin/staging"
+fi
+echo "==> Checking out $REF ($DJANGO_ENV)"
 git checkout --detach "$REF"
 IMAGE_TAG="$(git describe --tags --always)"
 export IMAGE_TAG
-echo "    version $IMAGE_TAG"
+if git show-ref --verify --quiet "refs/tags/$REF"; then
+  WHAT="version tag $REF"
+elif git show-ref --verify --quiet "refs/remotes/$REF"; then
+  WHAT="branch ${REF#origin/}"
+else
+  WHAT="$REF"
+fi
+echo
+echo "    Environment: $DJANGO_ENV (DJANGO_ENV in .env)"
+echo "    Deploying:   $WHAT"
+echo "    Version:     $IMAGE_TAG"
+echo "    Commit:      $(git log -1 --format='%h %s (%ad)' --date=short)"
+echo
 
 echo "==> Preparing data folders"
 MEDIA_DIR="$(env_value MEDIA_DIR ./data/media)"
@@ -72,4 +99,4 @@ docker compose exec -T web python manage.py make_waveforms
 echo "==> Cleaning up old images"
 docker image prune -f >/dev/null
 
-echo "Deployed $IMAGE_TAG."
+echo "Deployed $WHAT ($IMAGE_TAG) to $DJANGO_ENV."
