@@ -31,10 +31,13 @@ audiowaveform is installed **inside the Docker image** (see the
 `Dockerfile`), so the VMs need nothing extra. Deploy as usual:
 
 ```sh
-cd ~/mnvibe
-git pull
-bash scripts/deploy.sh
+cd /srv/mnvibe
+bash scripts/deploy.sh            # staging: latest main
+bash scripts/deploy.sh v0.4.0     # production: a release tag
 ```
+
+`deploy.sh` fetches and checks out the code itself; there's no need to
+`git pull` first.
 
 The build downloads the audiowaveform package from GitHub, so the VM needs
 internet access while building. The build checks the package's SHA-256
