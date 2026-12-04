@@ -10,6 +10,7 @@ from . import uploads, views
 
 urlpatterns = [
     path("upload/chunk", uploads.upload_chunk, name="upload-chunk"),
+    path("upload/discard", uploads.discard_upload, name="upload-discard"),
 ]
 for kind in views.KINDS:
     urlpatterns += [

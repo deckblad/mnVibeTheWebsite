@@ -14,6 +14,11 @@ recording's page plays it in a waveform player, like the old site's.
 | Background job | Saving a recording with audio queues the waveform job for the `worker` container. A 90-minute MP3 takes about 10 seconds. | `make_waveform` task |
 | Player | [wavesurfer.js](https://wavesurfer.xyz) 8.1.1 (BSD-3-Clause, kept in the repo, no CDN) draws the waveform, in its default colours, and plays the file as it streams. | `releases/static/releases/player.js` |
 
+Pictures use the same upload path: they're sent the moment they're chosen
+or pasted with Ctrl+V, up to 20 MB
+(`IMAGE_UPLOAD_MAX_BYTES`), and previewed while the rest of the form is
+filled in.
+
 Until a file's waveform exists, its page shows the browser's own audio
 player, so nothing breaks while the worker catches up.
 
@@ -72,9 +77,11 @@ docker compose exec web python manage.py make_waveforms --now --force
 ```
 
 **Disk space.** Uploads arrive in the media folder's `pending/` folder and
-move to their dated folder when the form is saved. A file whose form was
-abandoned stays in `pending/`. It's safe to delete anything in `pending/`
-older than a day: tokens expire after 24 hours.
+move to their dated folder when the form is saved. Pictures removed with
+their Remove link are deleted at once. Files from abandoned forms are
+deleted automatically once they're over a day old (their tokens have
+expired by then), whenever someone starts a new upload, or by hand:
+`docker compose exec web python manage.py clear_pending_uploads`.
 
 **Formats.** audiowaveform can't read AAC/M4A, so those aren't accepted.
 Convert them to MP3 first.

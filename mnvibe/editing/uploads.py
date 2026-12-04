@@ -6,16 +6,26 @@ Pending uploads
     "token") brings it back on the next try. It's deleted once the form
     saves. Tokens name the uploader and expire after a day.
 
-Pieces
-    Cloudflare, in front of the site, refuses any single request over
-    100 MB, and audio files may be up to 1 GB. So rows.js sends a chosen
-    audio file to :func:`upload_chunk` in 8 MB pieces as soon as it's
-    picked, and puts the finished file's token in the form instead of the
-    file itself. Without JavaScript the file is sent with the form as usual.
+Sent as soon as chosen
+    rows.js sends a chosen (or pasted) picture or audio file to
+    :func:`upload_chunk` straight away, so pictures can be previewed while
+    the rest of the form is filled in, and puts the finished file's token
+    in the form instead of the file. Big files go in 8 MB pieces: Cloudflare,
+    in front of the site, refuses any single request over 100 MB, and audio
+    files may be up to 1 GB. Without JavaScript the file is sent with the
+    form as usual.
+
+Clearing up
+    A file is deleted from pending/ when its form saves, when its Remove
+    link is used (:func:`discard_upload`), or, if the form is abandoned,
+    once it's more than a day old (tokens expire then, so it can never be
+    used): :func:`clear_expired` runs whenever a new upload starts, and as
+    ``manage.py clear_pending_uploads``.
 """
 
 import os
 import posixpath
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from django.conf import settings
@@ -27,8 +37,11 @@ from django.core.files.uploadedfile import UploadedFile
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
+from mnvibe.articles.models import Article
 from mnvibe.core import waveforms
 from mnvibe.core.permissions import can_add
+from mnvibe.directory.models import Artist, Label, Promoter, Venue
+from mnvibe.events.models import Event
 from mnvibe.releases.models import Release
 
 PENDING_DIR = "pending"
@@ -36,6 +49,10 @@ SALT = "mnvibe.editing.pending-upload"
 MAX_AGE = 24 * 60 * 60
 #: Size of each piece rows.js sends (well under Cloudflare's 100 MB).
 CHUNK_BYTES = 8 * 1024 * 1024
+#: Picture types accepted, by file extension.
+IMAGE_EXTENSIONS = ("jpg", "jpeg", "png", "gif", "webp")
+#: Items with pictures, and the item with audio: who may add one may upload.
+IMAGE_MODELS = (Event, Artist, Venue, Promoter, Label, Release, Article)
 
 
 def new_path(filename: str) -> str:
@@ -75,16 +92,74 @@ def discard(path: str) -> None:
         pass
 
 
+def clear_expired() -> int:
+    """Delete pending files too old to be used. Returns how many."""
+    if not default_storage.exists(PENDING_DIR):
+        return 0
+    cutoff = datetime.now(UTC) - timedelta(seconds=MAX_AGE + 60 * 60)
+    removed = 0
+    folders, _ = default_storage.listdir(PENDING_DIR)
+    for folder in folders:
+        _, files = default_storage.listdir(f"{PENDING_DIR}/{folder}")
+        for name in files:
+            path = f"{PENDING_DIR}/{folder}/{name}"
+            try:
+                if default_storage.get_modified_time(path) < cutoff:
+                    discard(path)
+                    removed += 1
+            except OSError:
+                continue
+        if not files:
+            try:
+                os.rmdir(default_storage.path(f"{PENDING_DIR}/{folder}"))
+            except OSError:
+                pass
+    return removed
+
+
+@login_required
+@require_POST
+def discard_upload(request):
+    """The Remove link under a just-uploaded picture: delete the waiting file."""
+    path = path_from_token(request.POST.get("token", ""), request.user)
+    if path is not None:
+        discard(path)
+    return JsonResponse({"removed": path is not None})
+
+
+def _extension(filename: str) -> str:
+    return posixpath.splitext(filename)[1].lower().lstrip(".")
+
+
 def audio_extension_ok(filename: str) -> bool:
-    return posixpath.splitext(filename)[1].lower().lstrip(".") in waveforms.AUDIO_EXTENSIONS
+    return _extension(filename) in waveforms.AUDIO_EXTENSIONS
 
 
-def too_big_message() -> str:
+def image_extension_ok(filename: str) -> bool:
+    return _extension(filename) in IMAGE_EXTENSIONS
+
+
+def too_big_message(kind: str = "audio") -> str:
+    if kind == "image":
+        return f"Pictures can be up to {settings.IMAGE_UPLOAD_MAX_BYTES // 1024 ** 2:,} MB."
     return f"Audio files can be up to {settings.AUDIO_UPLOAD_MAX_BYTES // 1024 ** 2:,} MB."
 
 
-def wrong_type_message() -> str:
+def wrong_type_message(kind: str = "audio") -> str:
+    if kind == "image":
+        return "Use a picture of one of these types: " + ", ".join(e.upper() for e in IMAGE_EXTENSIONS) + "."
     return "Use an audio file of one of these types: " + ", ".join(e.upper() for e in waveforms.AUDIO_EXTENSIONS) + "."
+
+
+def _is_picture(path: str) -> bool:
+    from PIL import Image, UnidentifiedImageError
+
+    try:
+        with default_storage.open(path, "rb") as f:
+            Image.open(f).verify()
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+        return False
+    return True
 
 
 @login_required
@@ -92,14 +167,17 @@ def wrong_type_message() -> str:
 def upload_chunk(request):
     """Receive one piece of an audio file.
 
-    POST fields: ``filename``, ``total`` (the whole file's size in bytes),
-    ``offset`` (where this piece starts), ``chunk`` (the piece) and, after
-    the first piece, ``token``. Answers JSON: ``token``, ``received`` (bytes
-    so far) and ``done``; or ``error``. A piece sent twice (a retry) gets a
-    409 with ``received``, so the browser can carry on from there.
+    POST fields: ``kind`` ("image" or "audio"), ``filename``, ``total``
+    (the whole file's size in bytes), ``offset`` (where this piece starts),
+    ``chunk`` (the piece) and, after the first piece, ``token``. Answers
+    JSON: ``token``, ``received`` (bytes so far) and ``done``; or ``error``.
+    A piece sent twice (a retry) gets a 409 with ``received``, so the
+    browser can carry on from there.
     """
-    if not can_add(request.user, Release):
-        return JsonResponse({"error": "You can't upload audio."}, status=403)
+    kind = request.POST.get("kind", "audio")
+    allowed = can_add(request.user, Release) if kind == "audio" else any(can_add(request.user, m) for m in IMAGE_MODELS)
+    if kind not in ("audio", "image") or not allowed:
+        return JsonResponse({"error": "You can't upload files."}, status=403)
     filename = request.POST.get("filename", "")
     chunk = request.FILES.get("chunk")
     try:
@@ -108,10 +186,12 @@ def upload_chunk(request):
         return JsonResponse({"error": "Missing size."}, status=400)
     if chunk is None or total <= 0 or offset < 0:
         return JsonResponse({"error": "Missing piece."}, status=400)
-    if not audio_extension_ok(filename):
-        return JsonResponse({"error": wrong_type_message()}, status=400)
-    if total > settings.AUDIO_UPLOAD_MAX_BYTES:
-        return JsonResponse({"error": too_big_message()}, status=400)
+    extension_ok = image_extension_ok if kind == "image" else audio_extension_ok
+    if not extension_ok(filename):
+        return JsonResponse({"error": wrong_type_message(kind)}, status=400)
+    limit = settings.IMAGE_UPLOAD_MAX_BYTES if kind == "image" else settings.AUDIO_UPLOAD_MAX_BYTES
+    if total > limit:
+        return JsonResponse({"error": too_big_message(kind)}, status=400)
 
     token = request.POST.get("token", "")
     if token:
@@ -121,6 +201,10 @@ def upload_chunk(request):
     else:
         if offset != 0:
             return JsonResponse({"error": "Missing upload."}, status=400)
+        try:
+            clear_expired()
+        except OSError:
+            pass
         path = default_storage.save(new_path(filename), ContentFile(b""))
         token = token_for(path, request.user)
 
@@ -134,4 +218,7 @@ def upload_chunk(request):
     with open(local, "ab") as f:
         f.writelines(chunk.chunks())
     received += chunk.size
+    if received == total and kind == "image" and not _is_picture(path):
+        discard(path)
+        return JsonResponse({"error": "That file isn't a picture this site can read."}, status=400)
     return JsonResponse({"token": token, "received": received, "done": received == total})

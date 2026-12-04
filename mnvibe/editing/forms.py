@@ -133,19 +133,32 @@ class ContentForm(forms.ModelForm):
             )
         for image, alt in IMAGE_ALT.items():
             if image in self.fields:
-                self.fields[image].widget = ImageInput(attrs={"accept": "image/*"})
+                self.fields[image].widget = ImageInput(
+                    attrs={"accept": ",".join(f".{e}" for e in uploads.IMAGE_EXTENSIONS) + ",image/*"})
                 self.fields[alt].label = "Alt Text"
                 self.fields[alt].help_text = ""
                 if "title" in self.fields:
                     self.fields[alt].widget.attrs["data-default-from"] = self["title"].auto_id
         for name in self._upload_fields():
             self.fields[f"{name}_pending"] = forms.CharField(required=False, widget=forms.HiddenInput)
+        for image in IMAGE_ALT:
+            if image in self.fields:
+                self.fields[image].widget.attrs.update(self._upload_attrs(image, "image"))
         #: File field -> storage path of a file kept from an earlier try.
         self._pending = {}
         if self.is_bound:
             self._restore_uploads()
 
     # --- Uploads survive a form with errors (see uploads.py) ----------------
+
+    def _upload_attrs(self, name, kind):
+        """Hooks for rows.js, which sends the file as soon as it's chosen."""
+        limit = settings.IMAGE_UPLOAD_MAX_BYTES if kind == "image" else settings.AUDIO_UPLOAD_MAX_BYTES
+        return {
+            "data-upload": reverse("upload-chunk"), "data-discard": reverse("upload-discard"), "data-kind": kind,
+            "data-pending": self[f"{name}_pending"].auto_id,
+            "data-chunk-bytes": uploads.CHUNK_BYTES, "data-max-bytes": limit,
+        }
 
     def _upload_fields(self):
         return [name for name in UPLOAD_FIELDS if name in self.fields]
@@ -209,6 +222,9 @@ class ContentForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         for image, alt in IMAGE_ALT.items():
+            upload = cleaned.get(image)
+            if isinstance(upload, UploadedFile) and upload.size > settings.IMAGE_UPLOAD_MAX_BYTES:
+                self.add_error(image, uploads.too_big_message("image"))
             # A picture without alt text is described by the name.
             if image in self.fields and cleaned.get(image) and not (cleaned.get(alt) or "").strip():
                 cleaned[alt] = (cleaned.get("title") or "")[: self.instance._meta.get_field(alt).max_length]
@@ -544,10 +560,7 @@ class ReleaseForm(ContentForm):
             )
             self.fields["audio_file"].widget = AudioInput(attrs={
                 "accept": ",".join(f".{e}" for e in waveforms.AUDIO_EXTENSIONS) + ",audio/*",
-                "data-chunked": reverse("upload-chunk"),
-                "data-pending": self["audio_file_pending"].auto_id,
-                "data-chunk-bytes": uploads.CHUNK_BYTES,
-                "data-max-bytes": settings.AUDIO_UPLOAD_MAX_BYTES,
+                **self._upload_attrs("audio_file", "audio"),
             })
         self.fields["embed_url"].help_text = (
             "Paste the link to the track, mix or video (SoundCloud, Bandcamp, Mixcloud, YouTube…), "

@@ -139,3 +139,60 @@ def test_player_waits_for_the_waveform(client, media):
     default_storage.save(waveforms.waveform_name(name), ContentFile(b"{}"))
     page = client.get(release.get_absolute_url()).content.decode()
     assert 'data-peaks="/media/waveforms/2026-12/set.mp3.json"' in page
+
+
+def png_bytes():
+    from PIL import Image
+
+    buffer = BytesIO()
+    Image.new("RGB", (40, 30), "purple").save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+def test_picture_uploads_straight_away_then_saves(client, staff, media):
+    picture = png_bytes()
+    response = client.post("/upload/chunk", {"kind": "image", "filename": "pasted-20261204.png", "total": len(picture),
+                                             "offset": 0, "token": "", "chunk": SimpleUploadedFile("blob", picture)})
+    assert response.status_code == 200 and response.json()["done"]
+    data = release_data(cover_pending=response.json()["token"], cover_alt="")
+    assert client.post("/audio/add", data).status_code == 302
+    release = Release.objects.get(title="Live Set")
+    assert release.cover.name.endswith("pasted-20261204.png") and release.cover_alt == "Live Set"
+
+
+def test_picture_uploads_are_checked(client, staff, media, settings):
+    def send(filename, content):
+        return client.post("/upload/chunk", {"kind": "image", "filename": filename, "total": len(content),
+                                             "offset": 0, "token": "", "chunk": SimpleUploadedFile("blob", content)})
+    assert "isn't a picture" in send("fake.png", b"not a picture at all").json()["error"]
+    assert "PNG" in send("notes.txt", b"hi").json()["error"]
+    settings.IMAGE_UPLOAD_MAX_BYTES = 10
+    assert "Pictures can be up to" in send("big.png", png_bytes()).json()["error"]
+    assert not list((media / "pending").rglob("*.png"))
+
+
+def test_remove_deletes_the_waiting_picture(client, staff, media):
+    picture = png_bytes()
+    token = client.post("/upload/chunk", {"kind": "image", "filename": "p.png", "total": len(picture), "offset": 0,
+                                          "token": "", "chunk": SimpleUploadedFile("blob", picture)}).json()["token"]
+    assert list((media / "pending").rglob("p.png"))
+    client.force_login(User.objects.create_user("other", "o@example.com", "pw", is_staff=True))
+    assert client.post("/upload/discard", {"token": token}).json() == {"removed": False}  # not theirs
+    client.force_login(staff)
+    assert client.post("/upload/discard", {"token": token}).json() == {"removed": True}
+    assert not list((media / "pending").rglob("p.png")) and not list((media / "pending").iterdir())
+
+
+def test_abandoned_uploads_are_cleared_after_a_day(client, staff, media):
+    import os
+    import time
+
+    from mnvibe.editing import uploads
+
+    old = default_storage.save("pending/aaa/old.png", ContentFile(b"x"))
+    fresh = default_storage.save("pending/bbb/fresh.png", ContentFile(b"x"))
+    two_days_ago = time.time() - 2 * 24 * 60 * 60
+    os.utime(default_storage.path(old), (two_days_ago, two_days_ago))
+    assert uploads.clear_expired() == 1
+    assert not default_storage.exists(old) and default_storage.exists(fresh)
+    assert not (media / "pending" / "aaa").exists()

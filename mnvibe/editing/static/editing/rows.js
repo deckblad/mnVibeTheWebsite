@@ -12,8 +12,9 @@
  * Picture descriptions: when leaving the name box, an empty description
  * gets the name. Anything already typed there is left alone.
  *
- * Audio files: sent to the server in pieces as soon as they're chosen, with
- * progress shown; the form then carries a token for the finished file
+ * Pictures and audio files: sent to the server as soon as they're chosen
+ * (or, for pictures, pasted), in pieces, with progress shown and a preview
+ * for pictures; the form then carries a token for the finished file
  * instead of the file (see mnvibe/editing/uploads.py).
  */
 (function () {
@@ -266,12 +267,20 @@
     if (value && !/^[a-z][a-z0-9+.-]*:/i.test(value)) input.value = "https://" + value.replace(/^\/+/, "");
   });
 
-  /* Big audio files, sent in pieces (Cloudflare refuses requests over
-   * 100 MB). Saving waits until the upload has finished. */
-  function setupChunkedUpload(input) {
+  /* Pictures and audio files are sent as soon as they're chosen or
+   * pasted, in pieces (Cloudflare refuses requests over 100 MB). Pictures
+   * show a preview at once. Saving waits until uploads have finished. */
+  var uploading = 0;
+
+  function setupUpload(input) {
     var form = input.form;
-    var status = input.parentNode.querySelector(".upload-status");
+    var holder = input.parentNode;
+    var status = holder.querySelector(".upload-status");
+    var preview = holder.querySelector(".new-preview");
+    var newUpload = holder.querySelector(".new-upload");
     var pending = document.getElementById(input.dataset.pending);
+    var kind = input.dataset.kind;
+    var noun = kind === "image" ? "picture" : "audio file";
     var chunkBytes = parseInt(input.dataset.chunkBytes, 10);
     var maxBytes = parseInt(input.dataset.maxBytes, 10);
     var csrf = form.querySelector("input[name=csrfmiddlewaretoken]").value;
@@ -281,31 +290,38 @@
 
     function say(text) { if (status) status.textContent = text; }
     function setBusy(value) {
+      if (value !== busy) uploading += value ? 1 : -1;
       busy = value;
-      form.querySelectorAll("button[type=submit]").forEach(function (b) { b.disabled = value; });
+      form.querySelectorAll("button[type=submit]").forEach(function (b) { b.disabled = uploading > 0; });
     }
-    function mb(bytes) { return Math.round(bytes / 1048576).toLocaleString() + " MB"; }
+    function mb(bytes) { return (bytes < 1048576 ? (bytes / 1048576).toFixed(1) : Math.round(bytes / 1048576).toLocaleString()) + " MB"; }
+    function showPreview(file) {
+      if (!preview) return;
+      if (preview.src) URL.revokeObjectURL(preview.src);
+      preview.src = URL.createObjectURL(file);
+      newUpload.hidden = false;
+      holder.querySelectorAll("a.preview").forEach(function (a) { a.hidden = true; });  // the old picture
+    }
 
     form.addEventListener("submit", function (e) {
-      if (busy) { e.preventDefault(); say("Please wait: the audio file is still uploading."); }
+      if (busy) { e.preventDefault(); say("Please wait: the " + noun + " is still uploading."); }
     });
 
-    input.addEventListener("change", function () {
-      var file = input.files[0];
+    function upload(file) {
       var mine = ++run;
-      if (!file) return;
       var dot = file.name.lastIndexOf(".");
       var ext = dot < 0 ? "" : file.name.slice(dot).toLowerCase();
       if (allowed.length && allowed.indexOf(ext) < 0) {
         input.value = "";
-        say("That isn't an audio file this site can play (" + allowed.join(", ") + ").");
+        say("That isn't a " + noun + " this site can use (" + allowed.join(", ") + ").");
         return;
       }
       if (file.size > maxBytes) {
         input.value = "";
-        say(file.name + " is " + mb(file.size) + "; audio files can be up to " + mb(maxBytes) + ".");
+        say(file.name + " is " + mb(file.size) + "; " + noun + "s can be up to " + mb(maxBytes) + ".");
         return;
       }
+      if (kind === "image") showPreview(file);
       pending.value = "";
       setBusy(true);
       var token = "", offset = 0, failures = 0, lastShown = -1;
@@ -314,6 +330,7 @@
         if (mine !== run) return;
         setBusy(false);
         input.value = "";
+        if (newUpload) newUpload.hidden = true;
         say("Upload failed: " + text + " Choose the file again to retry.");
       }
 
@@ -329,12 +346,13 @@
         var percent = Math.floor(100 * offset / file.size);
         if (percent !== lastShown && percent % 5 === 0) { say("Uploading " + file.name + ": " + percent + "%"); lastShown = percent; }
         var body = new FormData();
+        body.append("kind", kind);
         body.append("filename", file.name);
         body.append("total", file.size);
         body.append("offset", offset);
         body.append("token", token);
         body.append("chunk", file.slice(offset, offset + chunkBytes), file.name);
-        fetch(input.dataset.chunked, {
+        fetch(input.dataset.upload, {
           method: "POST", body: body, credentials: "same-origin", headers: { "X-CSRFToken": csrf }
         }).then(function (response) {
           return response.json().catch(function () { return {}; }).then(function (data) {
@@ -356,12 +374,67 @@
         });
       }
       next();
+    }
+
+    input.addEventListener("change", function () {
+      if (input.files[0]) upload(input.files[0]);
+    });
+    input.uploadFile = upload;  // for pasting
+
+    // Remove: drop a just-uploaded (or kept-from-last-try) picture before saving.
+    function remove() {
+      run++;  // stops an upload still in progress
+      setBusy(false);
+      if (pending.value) {
+        var body = new FormData();
+        body.append("token", pending.value);
+        fetch(input.dataset.discard, { method: "POST", body: body, credentials: "same-origin", headers: { "X-CSRFToken": csrf } });
+      }
+      pending.value = "";
+      input.value = "";
+      if (newUpload) newUpload.hidden = true;
+      holder.querySelectorAll("p.pending").forEach(function (p) { p.hidden = true; });
+      holder.querySelectorAll("a.preview").forEach(function (a) { if (!a.closest("p.pending")) a.hidden = false; });
+      say("Picture removed.");
+      input.focus();
+    }
+    holder.querySelectorAll(".remove-upload").forEach(function (button) {
+      button.hidden = false;
+      button.addEventListener("click", remove);
     });
   }
+
+  /* A pasted picture has no name; give it one from its type. */
+  function pastedFile(blob) {
+    var ext = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp" }[blob.type] || "png";
+    var stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
+    return new File([blob], "pasted-" + stamp + "." + ext, { type: blob.type });
+  }
+
+  /* Ctrl+V with a picture on the clipboard: it goes to the picture box that
+   * has focus (or contains it), or to the only picture box on the page.
+   * Pasting into a text box is left alone. */
+  document.addEventListener("paste", function (e) {
+    var files = Array.prototype.filter.call((e.clipboardData && e.clipboardData.files) || [], function (f) {
+      return f.type.indexOf("image/") === 0;
+    });
+    if (!files.length) return;
+    var target = e.target;
+    var inPictureBox = target.closest && target.closest(".field");
+    var box = inPictureBox && inPictureBox.querySelector('input[data-kind="image"]');
+    if (!box) {
+      var typing = target.matches && target.matches("input:not([type=file]), textarea, [contenteditable]");
+      var all = document.querySelectorAll('input[data-kind="image"]');
+      if (typing || all.length !== 1) return;
+      box = all[0];
+    }
+    e.preventDefault();
+    box.uploadFile(pastedFile(files[0]));
+  });
 
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("fieldset[data-rows]").forEach(setupRows);
     document.querySelectorAll("input[data-tokens]").forEach(setupTokens);
-    document.querySelectorAll("input[data-chunked]").forEach(setupChunkedUpload);
+    document.querySelectorAll("input[data-upload]").forEach(setupUpload);
   });
 })();
