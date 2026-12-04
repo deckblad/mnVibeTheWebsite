@@ -44,3 +44,11 @@ ol.rows > li.dragging { opacity: 0.5; }
 /* Required fields: a red asterisk to the right of the box. */
 .field.required::after { content: " *"; color: #a00; }
 .preview img { display: block; width: 150px; margin: 0.25em 0; }
+
+/* Audio player: Play button, time and volume above the waveform. */
+.player { max-width: 800px; margin: 1em 0; }
+.player audio { width: 100%; }
+.player-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1em; margin-bottom: 0.5em; }
+.player .time { font-variant-numeric: tabular-nums; }
+.player .waveform { cursor: pointer; }
+.player .file-name { margin-top: 0.25em; }

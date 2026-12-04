@@ -4,7 +4,7 @@ from urllib.parse import quote_plus, urlsplit
 
 from django import template
 
-from mnvibe.core import embeds, formatting, thumbnails
+from mnvibe.core import embeds, formatting, thumbnails, waveforms
 
 register = template.Library()
 
@@ -31,6 +31,18 @@ def thumb(fieldfile, size):
     """URL of an image's resized copy ("icon", "small" or "large"), or of
     the original until the copy exists."""
     return thumbnails.url(fieldfile, size)
+
+
+@register.filter
+def waveform(fieldfile):
+    """URL of an audio file's waveform data, or "" until it's been made."""
+    return waveforms.url(fieldfile)
+
+
+@register.filter
+def filename(fieldfile):
+    """The file's name without its folder, e.g. "live-set.mp3"."""
+    return fieldfile.name.rsplit("/", 1)[-1] if fieldfile else ""
 
 
 @register.filter

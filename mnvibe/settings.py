@@ -162,4 +162,7 @@ else:
         "staticfiles": {"BACKEND": "mnvibe.core.storage.DevStaticStorage"},
     }
 MEDIA_URL = "/media/"
+# Largest audio file that can be uploaded. Files already on the server may
+# be bigger. Uploads are sent in 8 MB pieces (mnvibe/editing/uploads.py).
+AUDIO_UPLOAD_MAX_BYTES = 1024 ** 3  # 1 GB
 MEDIA_ROOT = env("MEDIA_ROOT", default="/data/media")

@@ -7,23 +7,23 @@ fields only staff see.
 
 import posixpath
 from datetime import timedelta
-from uuid import uuid4
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.forms import (
     BaseGenericInlineFormSet,
     generic_inlineformset_factory,
 )
-from django.core import signing
 from django.core.files.storage import default_storage
-from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.files.uploadedfile import UploadedFile
 from django.db import models
 from django.forms import inlineformset_factory
+from django.urls import reverse
 from tinymce.widgets import TinyMCE
 
 from mnvibe.articles.models import Article
-from mnvibe.core import embeds, thumbnails
+from mnvibe.core import embeds, thumbnails, waveforms
 from mnvibe.core.html import clean_html
 from mnvibe.core.models import Genre, Link, Status
 from mnvibe.core.sort_names import seed_sort_name
@@ -31,6 +31,7 @@ from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event, EventPrice, LineupSlot, Presenter
 from mnvibe.releases.models import Release, ReleaseCredit
 
+from . import uploads
 from .fields import (
     NameChoiceField,
     NameListField,
@@ -45,10 +46,8 @@ from .fields import (
 STAFF_FIELDS = ("status", "slug", "featured", "byline")
 #: Image field -> its description field (alt text).
 IMAGE_ALT = {"image": "image_alt", "flyer": "flyer_alt", "cover": "cover_alt"}
-#: Where pictures chosen on a form that had errors wait for the next try.
-PENDING_DIR = "pending"
-PENDING_SALT = "mnvibe.editing.pending-upload"
-PENDING_MAX_AGE = 24 * 60 * 60
+#: File fields whose uploads survive a form with errors (see uploads.py).
+UPLOAD_FIELDS = (*IMAGE_ALT, "audio_file")
 
 
 def formfield(db_field, **kwargs):
@@ -87,6 +86,27 @@ class ImageInput(forms.ClearableFileInput):
         return context
 
 
+class AudioInput(forms.ClearableFileInput):
+    """File input for audio: names the current file, and (with rows.js)
+    sends a newly chosen one to the server in pieces, with progress."""
+
+    template_name = "editing/widgets/audio_input.html"
+    clear_checkbox_label = "Remove this audio file"
+    input_text = "Replace with"
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        widget = context["widget"]
+        widget["pending"] = getattr(self, "pending", None)
+        if widget["is_initial"]:
+            widget["file_name"] = posixpath.basename(value.name)
+            try:
+                widget["file_mb"] = round(value.size / 1024 ** 2)
+            except OSError:  # file missing (e.g. dev without media)
+                widget["file_mb"] = None
+        return context
+
+
 class ContentForm(forms.ModelForm):
     """Common behaviour: staff-only fields, rich text, picture descriptions."""
 
@@ -116,71 +136,60 @@ class ContentForm(forms.ModelForm):
                 self.fields[image].widget = ImageInput(attrs={"accept": "image/*"})
                 self.fields[alt].label = "Alt Text"
                 self.fields[alt].help_text = ""
-                self.fields[f"{image}_pending"] = forms.CharField(required=False, widget=forms.HiddenInput)
                 if "title" in self.fields:
                     self.fields[alt].widget.attrs["data-default-from"] = self["title"].auto_id
-        #: Image field -> storage path of a picture kept from an earlier try.
+        for name in self._upload_fields():
+            self.fields[f"{name}_pending"] = forms.CharField(required=False, widget=forms.HiddenInput)
+        #: File field -> storage path of a file kept from an earlier try.
         self._pending = {}
         if self.is_bound:
             self._restore_uploads()
 
-    # --- Pictures survive a form with errors --------------------------------
-    # Browsers can't refill a file box, so a picture chosen on a form that
-    # had errors is stored under PENDING_DIR, and a signed hidden field
-    # brings it back on the next try. It's deleted once the form saves.
+    # --- Uploads survive a form with errors (see uploads.py) ----------------
 
-    def _image_fields(self):
-        return [image for image in IMAGE_ALT if image in self.fields]
+    def _upload_fields(self):
+        return [name for name in UPLOAD_FIELDS if name in self.fields]
 
-    def _show_pending(self, image, path):
-        self._pending[image] = path
-        self.fields[image].widget.pending = {"url": default_storage.url(path), "name": posixpath.basename(path)}
+    def _show_pending(self, name, path):
+        self._pending[name] = path
+        self.fields[name].widget.pending = {"url": default_storage.url(path), "name": posixpath.basename(path)}
 
     def _restore_uploads(self):
-        for image in self._image_fields():
-            token = self.data.get(self.add_prefix(f"{image}_pending"))
-            if not token:
+        for name in self._upload_fields():
+            token = self.data.get(self.add_prefix(f"{name}_pending"))
+            path = uploads.path_from_token(token, self.user) if token else None
+            if path is None:
                 continue
-            try:
-                info = signing.loads(token, salt=PENDING_SALT, max_age=PENDING_MAX_AGE)
-            except signing.BadSignature:
+            key = self.add_prefix(name)
+            if self.files.get(key):  # a different file was chosen instead
+                uploads.discard(path)
                 continue
-            path = info.get("path", "")
-            if info.get("user") != self.user.pk or not path.startswith(f"{PENDING_DIR}/"):
-                continue
-            if not default_storage.exists(path):
-                continue
-            key = self.add_prefix(image)
-            if self.files.get(key):  # a different picture was chosen instead
-                default_storage.delete(path)
-                continue
-            with default_storage.open(path) as f:
-                upload = SimpleUploadedFile(posixpath.basename(path), f.read())
             self.files = self.files.copy()
-            self.files[key] = upload
-            self._show_pending(image, path)
+            self.files[key] = uploads.open_file(path)
+            self._show_pending(name, path)
 
     def keep_uploads(self):
-        """After errors: store newly chosen pictures for the next try."""
+        """After errors: store newly chosen files for the next try."""
         data = None
-        for image in self._image_fields():
-            upload = self.files.get(self.add_prefix(image))
-            if not upload or image in self._pending or self.has_error(image):
+        for name in self._upload_fields():
+            upload = self.files.get(self.add_prefix(name))
+            if not upload or name in self._pending or self.has_error(name):
                 continue
             upload.seek(0)
-            path = default_storage.save(f"{PENDING_DIR}/{uuid4().hex}/{upload.name}", upload)
-            self._show_pending(image, path)
+            path = default_storage.save(uploads.new_path(upload.name), upload)
+            self._show_pending(name, path)
             data = data or self.data.copy()
-            data[self.add_prefix(f"{image}_pending")] = signing.dumps(
-                {"path": path, "user": self.user.pk}, salt=PENDING_SALT,
-            )
+            data[self.add_prefix(f"{name}_pending")] = uploads.token_for(path, self.user)
         if data is not None:
             self.data = data
 
     def discard_pending(self):
-        """After saving: the picture now has its own copy; drop the waiting one."""
-        for path in self._pending.values():
-            default_storage.delete(path)
+        """After saving: the file now has its own copy; drop the waiting one."""
+        for name, path in self._pending.items():
+            upload = self.files.get(self.add_prefix(name))
+            if upload is not None:
+                upload.close()
+            uploads.discard(path)
 
     def layout(self):
         """("fields", legend, [bound fields]) or ("rows", prefix), in order,
@@ -528,10 +537,32 @@ class ReleaseForm(ContentForm):
         super().__init__(*args, **kwargs)
         self.fields["kind"].help_text = "Performance: a DJ mix or live set. Release: a record, EP or track."
         self.fields["label"].queryset = Label.objects.order_by("sort_name")
+        if "audio_file" in self.fields:
+            self.fields["audio_file"].label = "Audio file"
+            self.fields["audio_file"].help_text = (
+                f"{', '.join(e.upper() for e in waveforms.AUDIO_EXTENSIONS)}, up to "
+                f"{settings.AUDIO_UPLOAD_MAX_BYTES // 1024 ** 2:,} MB. Plays here with a waveform."
+            )
+            self.fields["audio_file"].widget = AudioInput(attrs={
+                "accept": ",".join(f".{e}" for e in waveforms.AUDIO_EXTENSIONS) + ",audio/*",
+                "data-chunked": reverse("upload-chunk"),
+                "data-pending": self["audio_file_pending"].auto_id,
+                "data-chunk-bytes": uploads.CHUNK_BYTES,
+                "data-max-bytes": settings.AUDIO_UPLOAD_MAX_BYTES,
+            })
         self.fields["embed_url"].help_text = (
             "Paste the link to the track, mix or video (SoundCloud, Bandcamp, Mixcloud, YouTube…), "
             "or the site's embed code."
         )
+
+    def clean_audio_file(self):
+        audio = self.cleaned_data.get("audio_file")
+        if isinstance(audio, UploadedFile):  # newly chosen; files already here may be bigger
+            if not uploads.audio_extension_ok(audio.name):
+                raise forms.ValidationError(uploads.wrong_type_message())
+            if audio.size > settings.AUDIO_UPLOAD_MAX_BYTES:
+                raise forms.ValidationError(uploads.too_big_message())
+        return audio
 
     def clean_embed_url(self):
         value = embeds.normalize(self.cleaned_data.get("embed_url", ""))

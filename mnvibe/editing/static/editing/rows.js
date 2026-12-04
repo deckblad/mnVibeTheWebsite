@@ -11,6 +11,10 @@
  *
  * Picture descriptions: when leaving the name box, an empty description
  * gets the name. Anything already typed there is left alone.
+ *
+ * Audio files: sent to the server in pieces as soon as they're chosen, with
+ * progress shown; the form then carries a token for the finished file
+ * instead of the file (see mnvibe/editing/uploads.py).
  */
 (function () {
   "use strict";
@@ -262,8 +266,102 @@
     if (value && !/^[a-z][a-z0-9+.-]*:/i.test(value)) input.value = "https://" + value.replace(/^\/+/, "");
   });
 
+  /* Big audio files, sent in pieces (Cloudflare refuses requests over
+   * 100 MB). Saving waits until the upload has finished. */
+  function setupChunkedUpload(input) {
+    var form = input.form;
+    var status = input.parentNode.querySelector(".upload-status");
+    var pending = document.getElementById(input.dataset.pending);
+    var chunkBytes = parseInt(input.dataset.chunkBytes, 10);
+    var maxBytes = parseInt(input.dataset.maxBytes, 10);
+    var csrf = form.querySelector("input[name=csrfmiddlewaretoken]").value;
+    var allowed = (input.getAttribute("accept") || "").split(",").filter(function (a) { return a[0] === "."; });
+    var run = 0;  // a newer choice stops an older upload
+    var busy = false;
+
+    function say(text) { if (status) status.textContent = text; }
+    function setBusy(value) {
+      busy = value;
+      form.querySelectorAll("button[type=submit]").forEach(function (b) { b.disabled = value; });
+    }
+    function mb(bytes) { return Math.round(bytes / 1048576).toLocaleString() + " MB"; }
+
+    form.addEventListener("submit", function (e) {
+      if (busy) { e.preventDefault(); say("Please wait: the audio file is still uploading."); }
+    });
+
+    input.addEventListener("change", function () {
+      var file = input.files[0];
+      var mine = ++run;
+      if (!file) return;
+      var dot = file.name.lastIndexOf(".");
+      var ext = dot < 0 ? "" : file.name.slice(dot).toLowerCase();
+      if (allowed.length && allowed.indexOf(ext) < 0) {
+        input.value = "";
+        say("That isn't an audio file this site can play (" + allowed.join(", ") + ").");
+        return;
+      }
+      if (file.size > maxBytes) {
+        input.value = "";
+        say(file.name + " is " + mb(file.size) + "; audio files can be up to " + mb(maxBytes) + ".");
+        return;
+      }
+      pending.value = "";
+      setBusy(true);
+      var token = "", offset = 0, failures = 0, lastShown = -1;
+
+      function fail(text) {
+        if (mine !== run) return;
+        setBusy(false);
+        input.value = "";
+        say("Upload failed: " + text + " Choose the file again to retry.");
+      }
+
+      function next() {
+        if (mine !== run) return;
+        if (offset >= file.size) {
+          pending.value = token;
+          input.value = "";  // the token stands in for the file now
+          setBusy(false);
+          say(file.name + " is uploaded and will be saved with the form.");
+          return;
+        }
+        var percent = Math.floor(100 * offset / file.size);
+        if (percent !== lastShown && percent % 5 === 0) { say("Uploading " + file.name + ": " + percent + "%"); lastShown = percent; }
+        var body = new FormData();
+        body.append("filename", file.name);
+        body.append("total", file.size);
+        body.append("offset", offset);
+        body.append("token", token);
+        body.append("chunk", file.slice(offset, offset + chunkBytes), file.name);
+        fetch(input.dataset.chunked, {
+          method: "POST", body: body, credentials: "same-origin", headers: { "X-CSRFToken": csrf }
+        }).then(function (response) {
+          return response.json().catch(function () { return {}; }).then(function (data) {
+            if (response.ok || response.status === 409) {
+              token = data.token || token;
+              offset = data.received;
+              failures = 0;
+              next();
+            } else if (data.error) {
+              fail(data.error);
+            } else {
+              throw new Error(response.status);
+            }
+          });
+        }).catch(function () {
+          if (++failures > 5) { fail("the connection kept dropping."); return; }
+          say("Connection trouble, retrying… (" + Math.floor(100 * offset / file.size) + "% sent)");
+          setTimeout(next, 2000 * failures);
+        });
+      }
+      next();
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("fieldset[data-rows]").forEach(setupRows);
     document.querySelectorAll("input[data-tokens]").forEach(setupTokens);
+    document.querySelectorAll("input[data-chunked]").forEach(setupChunkedUpload);
   });
 })();

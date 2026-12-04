@@ -76,5 +76,7 @@ fi
 
 echo "==> Queueing any missing thumbnails"
 docker compose exec -T web python manage.py make_thumbnails
+echo "==> Queueing any missing audio waveforms"
+docker compose exec -T web python manage.py make_waveforms
 
 echo "Done. Delete the private copies when finished: rm -r $(dirname "$DUMP")"

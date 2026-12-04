@@ -280,6 +280,12 @@ Everywhere except production, the script anonymizes members afterwards
 (emails replaced, passwords disabled; staff unchanged). Staging is public,
 so it must not hold members' real logins.
 
+### 6. Audio files and waveforms
+
+Uploaded audio plays in a waveform player. Nothing needs installing on the
+VM: the waveform program comes inside the Docker image. See
+[audio.md](audio.md) for how it works and what to check.
+
 ## Staging through Cloudflare Tunnel
 
 Cloudflare Tunnel needs **no open ports on your router**. The `cloudflared`

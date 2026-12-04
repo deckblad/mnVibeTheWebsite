@@ -38,7 +38,7 @@ from .dump import read_tables
 from .models import LegacyPath
 
 FIELD_TABLES = [
-    "body", "address", "age_limit", "alpha", "artist", "artists", "by",
+    "body", "address", "age_limit", "alpha", "artist", "artists", "audio", "by",
     "featured_image_new", "genre", "homepage", "label", "media_embed", "price",
     "promoter", "soundcloud", "tickets", "time", "type", "venue", "website",
 ]
@@ -321,12 +321,15 @@ class DrupalImporter:
     def _image(self, nid) -> str:
         """Path of the item's featured image relative to MEDIA_DIR, e.g.
         "2023-10/flyer.jpg" (Drupal's public://2023-10/flyer.jpg)."""
-        uri = self.files.get(self.one("featured_image_new", nid, "field_featured_image_new_target_id"), "")
+        return self._public_file(nid, "featured_image_new", "image")
+
+    def _public_file(self, nid, field_name, noun) -> str:
+        uri = self.files.get(self.one(field_name, nid, f"field_{field_name}_target_id"), "")
         if not uri.startswith("public://"):
             if uri:
-                self.warnings.append(f"node {nid}: image {uri!r} is not a public file, skipped")
+                self.warnings.append(f"node {nid}: {noun} {uri!r} is not a public file, skipped")
             return ""
-        self.stats["images linked"] += 1
+        self.stats[f"{noun}s linked"] += 1
         return uri.removeprefix("public://")
 
     def import_directory(self):
@@ -381,6 +384,7 @@ class DrupalImporter:
             obj.body = clean_legacy_body(self.one("body", nid, "body_value"))
             obj.cover = self._image(nid)
             obj.cover_alt = self._image_alt(nid)
+            obj.audio_file = self._public_file(nid, "audio", "audio file")
             obj.save()
 
             ReleaseCredit.objects.filter(release=obj).delete()

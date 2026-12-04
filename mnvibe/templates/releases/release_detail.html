@@ -1,5 +1,9 @@
-{% extends "base.html" %}{% load mnvibe %}
+{% extends "base.html" %}{% load mnvibe static %}
 {% block title %}{{ release.title }}{% endblock %}
+{% block head %}{% if release.audio_file %}
+<script src="{% static 'vendor/wavesurfer/wavesurfer.min.js' %}" defer></script>
+<script src="{% static 'releases/player.js' %}" defer></script>
+{% endif %}{% endblock %}
 {% block content %}
 {# Same order as the old site: title, cover, by, genre, player. #}
 <article>
@@ -36,7 +40,18 @@
     {% endif %}
     {% endwith %}
   {% endif %}
-  {% if release.audio_file %}<audio controls preload="none" src="{{ release.audio_file.url }}"></audio>{% endif %}
+  {% if release.audio_file %}
+  <div class="player" data-peaks="{{ release.audio_file|waveform }}">
+    <audio controls preload="none" src="{{ release.audio_file.url }}"></audio>
+    <div class="player-controls" hidden>
+      <button type="button" class="playpause">Play</button>
+      <span class="time" aria-live="off"></span>
+      <label>Volume <input type="range" class="volume" min="0" max="1" step="0.05" value="0.8"></label>
+    </div>
+    <div class="waveform" hidden tabindex="0" role="slider" aria-label="Position in {{ release.audio_file|filename }}" aria-valuemin="0"></div>
+    <p class="file-name">{{ release.audio_file|filename }}</p>
+  </div>
+  {% endif %}
 
   {{ release.body|safe }}
 

@@ -22,6 +22,9 @@ urlpatterns = [
     path("", include("mnvibe.core.urls")),  # /, /genre/, /search
 ]
 
-# In dev, Django serves uploaded files itself (Caddy does it on servers).
+# In dev, Django serves uploaded files itself (Caddy does it on servers),
+# including partial requests so the audio player can jump around.
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    from mnvibe.core import dev_media
+
+    urlpatterns += static(settings.MEDIA_URL, view=dev_media.serve, document_root=settings.MEDIA_ROOT)

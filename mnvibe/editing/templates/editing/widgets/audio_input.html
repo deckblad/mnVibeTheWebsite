@@ -1,0 +1,7 @@
+{% if widget.pending %}<p class="pending"><strong>{{ widget.pending.name }}</strong> is ready and will be saved with the form. Choose another file to replace it.</p>
+{% elif widget.is_initial %}<p>Current file: <a href="{{ widget.value.url }}" target="_blank" rel="noopener">{{ widget.file_name }}</a>{% if widget.file_mb is not None %} ({{ widget.file_mb }} MB){% endif %}</p>{% if not widget.required %}
+<input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"{% if widget.attrs.disabled %} disabled{% endif %}{% if widget.attrs.checked %} checked{% endif %}>
+<label for="{{ widget.checkbox_id }}">{{ widget.clear_checkbox_label }}</label>{% endif %}<br>
+{{ widget.input_text }}:{% endif %}
+<input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+<span class="upload-status" role="status"></span>

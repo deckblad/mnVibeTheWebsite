@@ -65,6 +65,10 @@ docker compose run --rm web python manage.py collectstatic --noinput
 echo "==> Restarting services"
 docker compose up -d --remove-orphans
 
+# Quick when there's nothing to do: files that already have them are skipped.
+echo "==> Queueing any missing audio waveforms"
+docker compose exec -T web python manage.py make_waveforms
+
 echo "==> Cleaning up old images"
 docker image prune -f >/dev/null
 

@@ -6,9 +6,11 @@ called "add" ("add" is a reserved slug).
 
 from django.urls import path
 
-from . import views
+from . import uploads, views
 
-urlpatterns = []
+urlpatterns = [
+    path("upload/chunk", uploads.upload_chunk, name="upload-chunk"),
+]
 for kind in views.KINDS:
     urlpatterns += [
         path(f"{kind}/add", views.edit, {"kind": kind}, name=f"{kind}-add"),
