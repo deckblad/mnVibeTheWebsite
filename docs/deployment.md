@@ -286,6 +286,39 @@ Uploaded audio plays in a waveform player. Nothing needs installing on the
 VM: the waveform program comes inside the Docker image. See
 [audio.md](audio.md) for how it works and what to check.
 
+### 7. Venue maps (Google Maps)
+
+Venue pages, and the venue form, show a Google map of the venue. Google
+places the pin itself from the venue's name and address; nothing is stored.
+It needs a Google "Maps Embed API" key. One key can serve every copy of the
+site (dev, staging, production). Without a key, venue pages show only the
+"Map on Google Maps" link.
+
+Getting the key (once):
+
+1. Go to <https://console.cloud.google.com/>, and create a project (e.g.
+   "mnVibe website"). Google asks for a billing account on the project; the
+   Maps Embed API itself is free, with no usage limit.
+2. **APIs & Services → Library**: find **Maps Embed API** and click **Enable**.
+3. **APIs & Services → Credentials → Create credentials → API key**.
+4. Click the new key to restrict it. Anyone can read the key in a page's
+   source, so restrict it to this site:
+   - **Application restrictions**: *Websites*, and add
+     `https://mnvibe.com/*`, `https://www.mnvibe.com/*`,
+     `https://staging.mnvibe.com/*` and `http://localhost:8000/*`.
+   - **API restrictions**: *Restrict key*, and tick only **Maps Embed API**.
+   - Save. Changes can take a few minutes to start working.
+
+Then, on your PC and on each VM, put the key in `.env`:
+
+```sh
+GOOGLE_MAPS_EMBED_KEY=AIza...
+```
+
+and restart the site: `docker compose up -d` on your PC, or `./deploy.sh` on
+a VM. The key is a secret setting like the others: it lives only in `.env`,
+which is never committed.
+
 ## Staging through Cloudflare Tunnel
 
 Cloudflare Tunnel needs **no open ports on your router**. The `cloudflared`

@@ -23,7 +23,7 @@ from django.urls import reverse
 from tinymce.widgets import TinyMCE
 
 from mnvibe.articles.models import Article
-from mnvibe.core import embeds, thumbnails, waveforms
+from mnvibe.core import embeds, maps, thumbnails, waveforms
 from mnvibe.core.html import clean_html
 from mnvibe.core.models import Genre, Link, Status
 from mnvibe.core.sort_names import seed_sort_name
@@ -297,7 +297,25 @@ class PromoterForm(DirectoryForm):
     fieldsets = [("Promoter", DIRECTORY_FIELDS), "links", STATUS_FIELDS]
 
 
+class MapPreview(forms.Widget):
+    """A Google map of the venue, redrawn by rows.js as the name and address
+    are typed. Nothing is submitted: Google finds the place itself."""
+
+    template_name = "editing/widgets/map_preview.html"
+    base = src = sources = ""
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        context["widget"].update(base=self.base, src=self.src, sources=self.sources)
+        return context
+
+    def id_for_label(self, id_):
+        return ""  # the label names the map; it can't point at a frame
+
+
 class VenueForm(DirectoryForm):
+    map = forms.Field(label="Map", required=False, disabled=True, widget=MapPreview)
+
     class Meta:
         model = Venue
         fields = [*DIRECTORY_FIELDS, "street", "city", "state", "postal_code", "status", "slug"]
@@ -305,10 +323,20 @@ class VenueForm(DirectoryForm):
 
     fieldsets = [
         ("Venue", DIRECTORY_FIELDS),
-        ("Address", ["street", "city", "state", "postal_code"]),
+        ("Address", ["street", "city", "state", "postal_code", "map"]),
         "links",
         STATUS_FIELDS,
     ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not maps.embed_base():
+            del self.fields["map"]  # no API key
+            return
+        widget = self.fields["map"].widget
+        widget.base = maps.embed_base()
+        widget.src = maps.embed_url(self.instance) if self.instance.pk else ""
+        widget.sources = " ".join(self[f].auto_id for f in maps.QUERY_FIELDS)
 
 
 class OrderedRowForm(forms.ModelForm):

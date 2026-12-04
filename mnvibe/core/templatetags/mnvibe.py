@@ -4,7 +4,7 @@ from urllib.parse import quote_plus, urlsplit
 
 from django import template
 
-from mnvibe.core import embeds, formatting, thumbnails, waveforms
+from mnvibe.core import embeds, formatting, maps, thumbnails, waveforms
 
 register = template.Library()
 
@@ -63,6 +63,12 @@ def maps_url(venue):
     parts = [venue.street, venue.city, venue.state, venue.postal_code, venue.country]
     query = " ".join(p for p in parts if p)
     return f"https://www.google.com/maps/search/?api=1&query={quote_plus(query)}" if query else ""
+
+
+@register.filter
+def map_embed_url(venue):
+    """Google map of a venue (Maps Embed API), or "" without a key or address."""
+    return maps.embed_url(venue)
 
 
 @register.simple_tag(takes_context=True)

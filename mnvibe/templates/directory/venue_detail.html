@@ -8,6 +8,9 @@
 
   <h2>Address</h2>
   <p>{% include "includes/address.html" with venue=entry %}</p>
+  {% with embed=entry|map_embed_url %}{% if embed %}
+  <iframe class="map" src="{{ embed }}" title="Map: {{ entry.title }}" width="600" height="400" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  {% endif %}{% endwith %}
   {% with maps=entry|maps_url %}{% if maps %}<p><a href="{{ maps }}" rel="noopener">Map on Google Maps</a></p>{% endif %}{% endwith %}
 
   {% url 'venue-shows' entry.slug as more_url %}{% include "includes/entry_shows.html" with more_url=more_url %}

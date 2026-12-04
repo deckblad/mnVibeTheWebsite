@@ -1,0 +1,2 @@
+<iframe class="map" id="{{ widget.attrs.id }}" data-map-base="{{ widget.base }}" data-map-from="{{ widget.sources }}" src="{{ widget.src }}" title="Map preview" width="600" height="300" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"{% if not widget.src %} hidden{% endif %}></iframe>
+<span class="map-empty"{% if widget.src %} hidden{% endif %}>The map appears once there's an address.</span>

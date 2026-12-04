@@ -56,3 +56,6 @@ ol.rows > li.dragging { opacity: 0.5; }
 .player .time { font-variant-numeric: tabular-nums; }
 .player .waveform { cursor: pointer; }
 .player .file-name { margin-top: 0.25em; }
+
+/* Venue maps (Google Maps Embed). */
+iframe.map { border: 0; max-width: 100%; display: block; }

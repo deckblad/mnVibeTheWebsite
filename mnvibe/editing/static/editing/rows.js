@@ -9,6 +9,8 @@
  *
  * Web address boxes: "example.com" becomes "https://example.com".
  *
+ * Venue map preview: redrawn from the name and address as they're typed.
+ *
  * Picture descriptions: when leaving the name box, an empty description
  * gets the name. Anything already typed there is left alone.
  *
@@ -432,9 +434,28 @@
     box.uploadFile(pastedFile(files[0]));
   });
 
+  /* Venue form: the map preview follows the name and address as they're
+   * typed (redrawn on leaving a box). Google finds the place itself. */
+  function setupMapPreview(frame) {
+    var sources = frame.dataset.mapFrom.split(" ").map(function (id) { return document.getElementById(id); });
+    var empty = frame.parentNode.querySelector(".map-empty");
+    function redraw() {
+      var values = sources.map(function (box) { return box ? box.value.trim() : ""; });
+      var hasAddress = values[1] || values[2];  // street or city
+      if (!hasAddress) { frame.hidden = true; if (empty) empty.hidden = false; return; }
+      var src = frame.dataset.mapBase + "&q=" + encodeURIComponent(values.filter(Boolean).join(", "));
+      if (frame.src !== src) frame.src = src;
+      frame.hidden = false;
+      if (empty) empty.hidden = true;
+    }
+    sources.forEach(function (box) { if (box) box.addEventListener("change", redraw); });
+    redraw();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("fieldset[data-rows]").forEach(setupRows);
     document.querySelectorAll("input[data-tokens]").forEach(setupTokens);
     document.querySelectorAll("input[data-upload]").forEach(setupUpload);
+    document.querySelectorAll("iframe[data-map-from]").forEach(setupMapPreview);
   });
 })();
