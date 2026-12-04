@@ -509,6 +509,7 @@ PriceFormSet = inlineformset_factory(
 # --- Recordings ----------------------------------------------------------
 class ReleaseForm(ContentForm):
     genres = NameListField(Genre, required=False)
+    label = NameChoiceField(Label, required=False)
 
     class Meta:
         model = Release
@@ -518,7 +519,6 @@ class ReleaseForm(ContentForm):
         ]
         labels = {"kind": "Type", "released_on": "Release date", "embed_url": "Player link"}
         widgets = {
-            "kind": forms.RadioSelect,
             "released_on": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "embed_url": forms.Textarea(attrs={"rows": 3}),
         }
@@ -535,8 +535,7 @@ class ReleaseForm(ContentForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["kind"].help_text = "Performance: a DJ mix or live set. Release: a record, EP or track."
-        self.fields["label"].queryset = Label.objects.order_by("sort_name")
+        self.fields["kind"].choices = [("", ""), *Release.Kind.choices]
         if "audio_file" in self.fields:
             self.fields["audio_file"].label = "Audio file"
             self.fields["audio_file"].help_text = (
@@ -651,6 +650,7 @@ LinkFormSet = generic_inlineformset_factory(
 DATALISTS = {
     datalist_id(Artist): lambda: datalist_options(Artist),
     datalist_id(Venue): lambda: datalist_options(Venue),
+    datalist_id(Label): lambda: datalist_options(Label),
     datalist_id(Genre): lambda: NameListField(Genre).options(),
     "presenter-names": lambda: typed_options(PRESENTER_MODELS),
 }

@@ -282,3 +282,15 @@ def test_alt_text_defaults_to_the_name(client, staff, things, media):
     assert Event.objects.get(title="Other Party").flyer_alt == "Purple flyer"
     page = client.get("/show/add").content.decode()
     assert "Alt Text:" in page and "see it" not in page
+
+
+def test_recording_type_and_label_by_name(client, staff):
+    label = Label.objects.create(title="Æther Sound", status=PUBLISHED)
+    data = {"kind": "", "title": "EP", "label": "æther sound", "status": PUBLISHED, "slug": "",
+            **management("credits"), **management("links")}
+    page = client.post("/audio/add", data).content.decode()
+    assert '<option value="" selected></option>' in page and not Release.objects.exists()  # Type is required
+    data["kind"] = "release"
+    assert client.post("/audio/add", data).status_code == 302
+    assert Release.objects.get(title="EP").label == label
+    assert "No label called" in client.post("/audio/add", {**data, "title": "EP2", "label": "Nobody"}).content.decode()
