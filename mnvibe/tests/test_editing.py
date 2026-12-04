@@ -275,8 +275,10 @@ def test_letter_to_sort_by_is_required(client, staff):
     assert "Use a letter A to Z" in client.post(f"/artist/{sam.slug}/edit", data).content.decode()
 
 
-def test_picture_description_defaults_to_the_name(client, staff, things, media):
+def test_alt_text_defaults_to_the_name(client, staff, things, media):
     client.post("/show/add", show_data(things, flyer=png(), flyer_alt=""))
     assert Event.objects.get(title="Next Party").flyer_alt == "Next Party"
     client.post("/show/add", show_data(things, title="Other Party", flyer=png(), flyer_alt="Purple flyer"))
     assert Event.objects.get(title="Other Party").flyer_alt == "Purple flyer"
+    page = client.get("/show/add").content.decode()
+    assert "Alt Text:" in page and "see it" not in page

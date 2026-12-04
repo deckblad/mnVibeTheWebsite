@@ -156,5 +156,10 @@ if ENVIRONMENT != "dev":
         "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"},
     }
+else:
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "mnvibe.core.storage.DevStaticStorage"},
+    }
 MEDIA_URL = "/media/"
 MEDIA_ROOT = env("MEDIA_ROOT", default="/data/media")

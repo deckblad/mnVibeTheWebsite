@@ -114,8 +114,8 @@ class ContentForm(forms.ModelForm):
         for image, alt in IMAGE_ALT.items():
             if image in self.fields:
                 self.fields[image].widget = ImageInput(attrs={"accept": "image/*"})
-                self.fields[alt].label = "Picture description"
-                self.fields[alt].help_text = "What the picture shows, for people who can't see it. Leave blank to use the name."
+                self.fields[alt].label = "Alt Text"
+                self.fields[alt].help_text = ""
                 self.fields[f"{image}_pending"] = forms.CharField(required=False, widget=forms.HiddenInput)
                 if "title" in self.fields:
                     self.fields[alt].widget.attrs["data-default-from"] = self["title"].auto_id
@@ -200,14 +200,14 @@ class ContentForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         for image, alt in IMAGE_ALT.items():
-            # A picture without a description is described by the name.
+            # A picture without alt text is described by the name.
             if image in self.fields and cleaned.get(image) and not (cleaned.get(alt) or "").strip():
                 cleaned[alt] = (cleaned.get("title") or "")[: self.instance._meta.get_field(alt).max_length]
         return cleaned
 
 
 # --- Directory -----------------------------------------------------------
-DIRECTORY_FIELDS = ["title", "image", "image_alt", "index_letter", "body"]
+DIRECTORY_FIELDS = ["title", "index_letter", "image", "image_alt", "body"]
 #: Directory entries (artists, venues...) have names, not titles.
 DIRECTORY_LABELS = {"title": "Name", "index_letter": "Letter to sort by"}
 
@@ -411,7 +411,7 @@ class PresenterForm(OrderedRowForm):
         return self.instance.entity
 
     name = forms.CharField(
-        label="Name", required=False,
+        label="Name",
         widget=forms.TextInput(attrs={"list": "presenter-names", "autocomplete": "off", "size": 40}),
     )
 

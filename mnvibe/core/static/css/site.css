@@ -41,4 +41,6 @@ ol.rows > li.dragging { opacity: 0.5; }
 .suggestions li { padding: 0.25em 0.5em; cursor: pointer; }
 .suggestions li:hover, .suggestions li[aria-selected="true"] { background: #def; }
 .errorlist { color: #a00; }
+/* Required fields: a red asterisk to the right of the box. */
+.field.required::after { content: " *"; color: #a00; }
 .preview img { display: block; width: 150px; margin: 0.25em 0; }

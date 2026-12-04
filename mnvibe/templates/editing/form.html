@@ -36,7 +36,7 @@
   {% endwith %}{% else %}
   <fieldset>
     <legend>{{ section.legend }}</legend>
-    {% for field in section.fields %}<div class="field">{{ field.as_field_group }}</div>{% endfor %}
+    {% for field in section.fields %}<div class="field{% if field.field.required %} required{% endif %}">{{ field.as_field_group }}</div>{% endfor %}
   </fieldset>
   {% endif %}
   {% endfor %}
