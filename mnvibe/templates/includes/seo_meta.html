@@ -1,0 +1,10 @@
+<meta name="description" content="{{ description }}">
+<link rel="canonical" href="{{ canonical }}">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta property="og:type" content="{{ type }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:image" content="{{ image }}">
+<meta name="twitter:card" content="{% if large_image %}summary_large_image{% else %}summary{% endif %}">
+{% if data %}<script type="application/ld+json">{{ data }}</script>{% endif %}

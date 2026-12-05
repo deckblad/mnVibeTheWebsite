@@ -22,7 +22,7 @@ def release_detail(request, slug):
     return render(request, "releases/release_detail.html", {"release": release})
 
 
-def _kind_list(request, kind, heading):
+def _kind_list(request, kind, heading, feed):
     releases = Release.objects.published().filter(kind=kind)
     choices = Genre.objects.filter(releases__in=releases.values("pk")).distinct()
     selected = request.GET.getlist("genre")
@@ -30,13 +30,13 @@ def _kind_list(request, kind, heading):
         releases = releases.filter(genres__slug__in=selected).distinct()
     page = paginate(request, for_list(releases), PER_PAGE)
     return render(request, "releases/release_list.html", {
-        "heading": heading, "page": page, "genre_choices": choices, "genres_selected": selected,
+        "heading": heading, "page": page, "genre_choices": choices, "genres_selected": selected, "feed": feed,
     })
 
 
 def mixes(request):
-    return _kind_list(request, Release.Kind.PERFORMANCE, "New Performances")
+    return _kind_list(request, Release.Kind.PERFORMANCE, "New Performances", feed="feed-mixes")
 
 
 def releases(request):
-    return _kind_list(request, Release.Kind.RELEASE, "New Releases")
+    return _kind_list(request, Release.Kind.RELEASE, "New Releases", feed="feed-releases")

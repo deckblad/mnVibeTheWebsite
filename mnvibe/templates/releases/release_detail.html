@@ -1,4 +1,5 @@
 {% extends "base.html" %}{% load mnvibe static %}
+{% load seo %}{% block meta %}{% seo_meta release %}{% endblock %}
 {% block title %}{{ release.title }}{% endblock %}
 {% block head %}{% if release.audio_file %}
 <script src="{% static 'vendor/wavesurfer/wavesurfer.min.js' %}" defer></script>
