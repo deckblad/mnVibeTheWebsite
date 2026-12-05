@@ -13,6 +13,7 @@ The underlying command:
 ```sh
 python manage.py import_drupal path/to/drupal-dump.sql.gz --exclusions path/to/exclusions.toml
 python manage.py import_drupal ... --dry-run   # run everything, then roll back
+python manage.py check_urls path/to/drupal-dump.sql.gz path/to/old-sitemap.xml   # after the import: old addresses open the same pages
 ```
 
 The importer reads a `mysqldump` file directly (plain or gzipped), so no
@@ -71,7 +72,7 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 | Legacy path | New behaviour |
 |---|---|
 | `/show/<slug>` | Event page |
-| `/event/<slug>` (18 events from before ~2022) | 301 → `/show/<slug>` by prefix rule. The one clash, `/event/decadance`, was re-slugged `decadance-11` and has its own 301 |
+| `/event/<slug>` (18 events from before ~2022) | 301 → `/show/<slug>` by prefix rule (the owner's choice: shows live under /show/). The one clash, `/event/decadance`, was re-slugged `decadance-11` and has its own 301 |
 | `/audio/<slug>`, `/artist/…`, `/venue/…`, `/promoter/…`, `/label/…`, `/article/…` | Same path |
 | `/shows`, `/shows_upcoming`, `/shows-just-announced`, `/shows-past` | Same paths |
 | `/mixes`, `/releases`, `/articles` | Same paths. `/performances` → 301 `/mixes` |
@@ -90,6 +91,7 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 
 1. Final Drupal dump → import into prod: `bash scripts/import-legacy.sh` (production keeps real emails).
 2. Run the importer's verify step: every migrated Drupal alias returns 200 or 301.
+   Then save the old site's `/sitemap.xml` and run `check_urls` (above): every old address should be "served" (opens at the same address) or "event → show" (the old `/event/` addresses, redirected by design); anything else needs a look, apart from items deliberately not migrated. Content added to the old site after the dump is ignored.
 3. Copy `sites/default/files` into the media folder (`MEDIA_DIR`, default `./data/media`).
    Then queue the resized copies for the worker: `docker compose exec web python manage.py make_thumbnails`.
 4. Point the public hostname (Cloudflare Tunnel or DNS) at the new production VM.
