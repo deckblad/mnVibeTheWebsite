@@ -129,7 +129,8 @@ def edit(request, kind, slug=None):
                 for _, formset in rows:
                     formset.instance = obj
                     formset.save()
-                address_moved_on = form.after_save(obj) if hasattr(form, "after_save") else False
+                rows_changed = any(formset.has_changed() for _, formset in rows)
+                address_moved_on = form.after_save(obj, rows_changed=rows_changed) if hasattr(form, "after_save") else False
                 if not address_moved_on:
                     _keep_old_address(old_url, _own_url(obj))
                 records.record(request.user, obj, was_published=was_published)

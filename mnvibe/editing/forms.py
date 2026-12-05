@@ -439,6 +439,7 @@ class EventForm(ContentForm):
         #: The series this date follows, if it hasn't been edited on its own.
         self.series = event.series if event.pk and event.follows_series else None
         self.original_start = event.starts_at
+        self.original_status = event.status
         self.notice = ""
         if self.series:
             kind, every = series.parse_rule(self.series.rrule)
@@ -491,13 +492,22 @@ class EventForm(ContentForm):
                 self.repeat = (kind, cleaned.get("repeat_every") or 1, until)
         return cleaned
 
-    def after_save(self, event):
+    def after_save(self, event, *, rows_changed=False):
         """Make, change or leave the series once the show and its rows are
         saved. Returns True when the show's old address now belongs to its
-        series page (no redirect wanted)."""
+        series page (no redirect wanted).
+
+        A new status (say, Published) always reaches every current and
+        future date of the series, whichever choice was made, and on its
+        own doesn't detach the date."""
+        if self.series and event.status != self.original_status:
+            self.series.events.filter(detached_from_series=False, ends_at__gte=timezone.now()).exclude(
+                pk=event.pk).exclude(status=Status.ARCHIVED).update(status=event.status, updated_at=timezone.now())
         if self.mode == "this":
-            event.detached_from_series = True
-            event.save(update_fields=["detached_from_series", "updated_at"])
+            # The repeat boxes don't apply to "this date only".
+            if rows_changed or set(self.changed_data) - {"status", "apply_to", *self.REPEAT_FIELDS}:
+                event.detached_from_series = True
+                event.save(update_fields=["detached_from_series", "updated_at"])
             return False
         if self.mode == "later":
             self._change_later(event)

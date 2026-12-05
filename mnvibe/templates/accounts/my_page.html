@@ -19,15 +19,15 @@
 <section>
   <h2>Yours</h2>
   <p>Items you own or help edit, most recently changed first.</p>
-  <ul>{% for row in mine %}<li><a href="{{ row.item.get_absolute_url }}">{{ row.item }}</a> ({{ row.noun }}{% if row.role != "Owner" %}, {{ row.role|lower }}{% endif %}){% if row.item.status and row.item.status != "published" %}: <strong>{{ row.item.get_status_display }}</strong>{% endif %}</li>{% endfor %}</ul>
+  <ul>{% for row in mine %}<li><a href="{{ row.item.get_absolute_url }}">{{ row.item }}</a> ({{ row.noun }}{% if row.role != "Owner" %}, {{ row.role|lower }}{% endif %}{% if row.dates %}, repeating: {{ row.dates }} date{{ row.dates|pluralize }}{% endif %}){% if row.item.status and row.item.status != "published" %}: <strong>{{ row.item.get_status_display }}</strong>{% endif %}</li>{% endfor %}</ul>
 </section>
 {% endif %}
 
 {% if unpublished %}
 <section>
-  <h2>Not published</h2>
+  <h2>Moderation Queue</h2>
   <p>Drafts, items waiting for review and others the public can't see, most recently changed first.</p>
-  <ul>{% for item in unpublished %}<li><a href="{{ item.get_absolute_url }}">{{ item }}</a> ({{ item.get_status_display }})</li>{% endfor %}</ul>
+  <ul>{% for row in unpublished %}<li><a href="{{ row.item.get_absolute_url }}">{{ row.item }}</a> ({{ row.noun }}{% if row.dates %}, repeating: {{ row.dates }} date{{ row.dates|pluralize }}{% endif %}): {{ row.item.get_status_display }}</li>{% endfor %}</ul>
 </section>
 {% endif %}
 

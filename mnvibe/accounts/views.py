@@ -30,14 +30,43 @@ def my_page(request):
     if sees_unpublished(user):
         for config in KINDS.values():
             if hasattr(config.model, "status"):
-                unpublished += config.model.objects.exclude(status=Status.PUBLISHED).order_by("-updated_at")[:SHOWN]
-        unpublished.sort(key=lambda item: item.updated_at, reverse=True)
+                unpublished += [
+                    {"item": item, "noun": noun(config.model)}
+                    for item in config.model.objects.exclude(status=Status.PUBLISHED).order_by("-updated_at")[:SHOWN]
+                ]
     return render(request, "accounts/my_page.html", {
         "add_links": add_links,
         "publishes_directly": publishes_directly(user),
-        "mine": _mine(user),
-        "unpublished": list(islice(unpublished, SHOWN)),
+        "mine": _one_per_series(_mine(user))[:SHOWN],
+        "unpublished": list(islice(_one_per_series(unpublished), SHOWN)),
     })
+
+
+def _one_per_series(rows):
+    """Rows ({"item": ...}) most recently changed first, with the dates of a
+    repeating show that still follow it folded into one row: its next date
+    (or its last, once all are past), with ``dates`` saying how many there are."""
+    from django.utils import timezone
+
+    now = timezone.now()
+    grouped, out = {}, []
+    for row in rows:
+        item = row["item"]
+        if getattr(item, "follows_series", False):
+            if item.series_id not in grouped:
+                grouped[item.series_id] = {**row, "dates": []}
+                out.append(grouped[item.series_id])
+            grouped[item.series_id]["dates"].append(item)
+        else:
+            out.append(row)
+    for row in grouped.values():
+        dates = sorted(row["dates"], key=lambda e: e.starts_at)
+        upcoming = [e for e in dates if (e.ends_at or e.starts_at) >= now]
+        row["item"] = upcoming[0] if upcoming else dates[-1]
+        row["updated_at"] = max(e.updated_at for e in dates)
+        row["dates"] = len(dates)
+    out.sort(key=lambda row: row.get("updated_at") or row["item"].updated_at, reverse=True)
+    return out
 
 
 def _mine(user):
@@ -50,8 +79,7 @@ def _mine(user):
         model = ContentType.objects.get_for_id(type_id).model_class()
         for item in model.objects.filter(pk__in=roles_by_pk).order_by("-updated_at")[:SHOWN]:
             items.append({"item": item, "role": roles_by_pk[item.pk], "noun": noun(model)})
-    items.sort(key=lambda row: row["item"].updated_at, reverse=True)
-    return items[:SHOWN]
+    return items
 
 
 @login_required

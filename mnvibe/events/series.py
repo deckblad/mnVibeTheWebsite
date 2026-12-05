@@ -14,6 +14,9 @@ Dates and the series page
     a calendar app: "this date only" detaches it (it gets its own page and
     is left alone from then on); "this and later dates" changes it and every
     later date, and detaches the earlier ones so the past is never changed.
+    A change of status (e.g. publishing) is the exception: it reaches every
+    current and future date at once, whichever is chosen, and doesn't
+    detach the date. Past dates keep theirs.
 
 Clock time, not elapsed time
     Dates and lengths are worked out in Minneapolis wall-clock time, then
@@ -38,7 +41,7 @@ def ahead_note() -> str:
     """How the dates of a repeating show are created, for the show form.
     Follows AHEAD, so it can't go out of date."""
     return (f"Only {AHEAD} current or future events will be active at any one time. "
-            "Later ones will be created automatically.")
+            "Later ones are created automatically.")
 
 WEEKDAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
 DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
