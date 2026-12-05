@@ -153,6 +153,7 @@
       list.appendChild(li);
       total.value = index + 1;
       enhance(li);
+      li.querySelectorAll("input[list]").forEach(setupTokens);
       renumber();
       var first = li.querySelector('.field:not([hidden]) input:not([type=hidden]), .field:not([hidden]) select');
       if (first) first.focus();
@@ -162,14 +163,20 @@
     fieldset.querySelector("[data-js]").hidden = false;
   }
 
-  /* Comma-separated name boxes: a suggestion list for the name being typed
-   * only, replacing the browser's datalist (which can only offer whole
-   * values). Picking a name completes the current word and adds ", ". */
+  /* Name boxes: our own suggestion list instead of the browser's datalist.
+   * Nothing shows until something is typed, and only while the box has
+   * focus (browsers show the whole list on a click into an empty box).
+   * Comma-separated boxes (data-tokens, e.g. genres) suggest for the name
+   * being typed: picking one completes it and adds ", ". Other boxes hold
+   * one name: picking it fills the box. Without JavaScript the datalist
+   * still works. */
   var tokenCount = 0;
 
   function setupTokens(input) {
+    var several = input.hasAttribute("data-tokens");
     var datalist = document.getElementById(input.getAttribute("list"));
-    if (!datalist) return;
+    if (!datalist || input.dataset.suggesting) return;
+    input.dataset.suggesting = "1";
     var names = Array.prototype.map.call(datalist.options, function (o) { return o.value; });
     var id = "suggestions-" + (++tokenCount);
     var box = document.createElement("ul");
@@ -191,6 +198,7 @@
 
     function parts() {
       var value = input.value;
+      if (!several) return { before: "", typed: value.trim() };
       var cut = value.lastIndexOf(",");
       return { before: cut < 0 ? "" : value.slice(0, cut + 1), typed: value.slice(cut + 1).trim() };
     }
@@ -215,7 +223,7 @@
     function pick(name) {
       var p = parts();
       var before = p.before ? p.before.replace(/\s*$/, " ") : "";
-      input.value = before + name + ", ";
+      input.value = several ? before + name + ", " : name;
       close();
       input.focus();
     }
@@ -248,6 +256,7 @@
     }
 
     input.addEventListener("input", update);
+    input.addEventListener("focus", update);  // shows matches again only if something is typed
     input.addEventListener("blur", close);
     input.addEventListener("keydown", function (e) {
       if (box.hidden) {
@@ -308,6 +317,8 @@
       if (!preview) return;
       if (preview.src) URL.revokeObjectURL(preview.src);
       preview.src = URL.createObjectURL(file);
+      var link = holder.querySelector(".new-preview-link");
+      if (link) link.href = preview.src;  // the full picture, in a new tab
       newUpload.hidden = false;
       holder.querySelectorAll("a.preview").forEach(function (a) { a.hidden = true; });  // the old picture
     }
@@ -517,11 +528,40 @@
     refresh();
   }
 
+  /* Cancel: leave without saving. If anything was changed since the page
+   * opened (a box, a row, a picture), or the form came back with problems
+   * (so what's in it was never saved), ask first. Without JavaScript it's a
+   * plain link. */
+  function setupCancel(link) {
+    var form = link.closest("form");
+    function editors() { return (window.tinymce && window.tinymce.get ? window.tinymce.get() : []) || []; }
+    // Rich text boxes (TinyMCE tidies their HTML as it starts) are asked separately.
+    var rich = Array.prototype.map.call(form.querySelectorAll("textarea[data-mce-conf]"), function (t) { return t.name; });
+    function snapshot() {
+      var parts = [];
+      new FormData(form).forEach(function (value, name) {
+        if (name === "csrfmiddlewaretoken" || typeof value !== "string" || rich.indexOf(name) >= 0) return;
+        parts.push(name + "=" + value);
+      });
+      Array.prototype.forEach.call(form.querySelectorAll("input[type=file]"), function (f) {
+        if (f.files && f.files.length) parts.push(f.name + "=(file)");
+      });
+      return parts.join("&");
+    }
+    var start = snapshot();
+    link.addEventListener("click", function (e) {
+      var changed = link.hasAttribute("data-unsaved") || snapshot() !== start || uploading > 0 ||
+        editors().some(function (ed) { return ed.isDirty(); });
+      if (changed && !window.confirm("Leave without saving? Your changes will be lost.")) e.preventDefault();
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("fieldset[data-rows]").forEach(setupRows);
-    document.querySelectorAll("input[data-tokens]").forEach(setupTokens);
+    document.querySelectorAll("input[list]").forEach(setupTokens);
     document.querySelectorAll("input[data-upload]").forEach(setupUpload);
     document.querySelectorAll("iframe[data-map-from]").forEach(setupMapPreview);
     setupShowTimes();
+    document.querySelectorAll("a[data-cancel]").forEach(setupCancel);
   });
 })();

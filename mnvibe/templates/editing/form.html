@@ -44,7 +44,7 @@
   {% endif %}
   {% endfor %}
 
-  <p><button type="submit">Save</button></p>
+  <p><button type="submit">Save</button> <a href="{% if item %}{{ item.get_absolute_url }}{% else %}{% url 'my' %}{% endif %}" class="cancel" data-cancel{% if has_errors %} data-unsaved{% endif %}>Cancel</a></p>
 </form>
 
 {% for list_id, options in datalists %}

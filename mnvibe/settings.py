@@ -106,6 +106,9 @@ ACCOUNT_ADAPTER = "mnvibe.accounts.adapters.AccountAdapter"
 # reached over HTTPS through Cloudflare even where Caddy itself sees HTTP.
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http" if ENVIRONMENT == "dev" else "https"
 LOGIN_REDIRECT_URL = "/my/"
+# Log out is a button in the footer (a form, so other sites can't log
+# members out), so there's no "are you sure?" page. Then the log-in page.
+ACCOUNT_LOGOUT_REDIRECT_URL = "account_login"
 
 # Cloudflare Turnstile on the sign-up form (mnvibe/accounts/turnstile.py).
 # Blank: no check. Dev uses Cloudflare's test keys, which always pass.
