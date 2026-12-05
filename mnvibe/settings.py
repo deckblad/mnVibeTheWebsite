@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.sitemaps",
+    "django.contrib.postgres",  # site search (mnvibe.core.search)
     "allauth",
     "allauth.account",
     "allauth.socialaccount",

@@ -1,15 +1,13 @@
 """Home page, genre pages and search."""
 
-from django.db.models import Q
 from django.http import HttpResponsePermanentRedirect
 from django.shortcuts import get_object_or_404, render
 
-from mnvibe.articles.models import Article
-from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
 from mnvibe.releases.models import Release
 from mnvibe.releases.views import for_list as releases_for_list
 
+from . import search as site_search
 from .models import Genre
 from .pagination import paginate
 
@@ -32,29 +30,22 @@ def genre_detail(request, slug):
     return render(request, "core/genre_detail.html", {"genre": genre, "page": page, "has_recordings": has_recordings})
 
 
-#: What search looks through, in the order results are shown.
-SEARCH_SECTIONS = [
-    ("Shows", lambda: Event.objects.published().order_by("-starts_at")),
-    ("Artists", lambda: Artist.objects.published()),
-    ("Recordings", lambda: Release.objects.published()),
-    ("Venues", lambda: Venue.objects.published()),
-    ("Promoters", lambda: Promoter.objects.published()),
-    ("Labels", lambda: Label.objects.published()),
-    ("Stuff", lambda: Article.objects.published()),
-]
-SEARCH_LIMIT = 20
+#: Search results per page.
+SEARCH_PER_PAGE = 25
 
 
 def search(request):
-    """Simple title search for now. Full-text search comes later."""
+    """One list, best match first, with a Type filter. See mnvibe.core.search."""
     keys = request.GET.get("keys", "").strip()
-    results = []
-    if keys:
-        for heading, queryset in SEARCH_SECTIONS:
-            matches = queryset().filter(Q(title__icontains=keys))[:SEARCH_LIMIT]
-            if matches:
-                results.append((heading, matches))
-    return render(request, "core/search.html", {"keys": keys, "results": results})
+    kind = request.GET.get("type", "")
+    if kind not in site_search.TYPES:
+        kind = ""
+    page = paginate(request, site_search.search(keys, kind) if keys else [], SEARCH_PER_PAGE)
+    for row in page:
+        row["detail"] = site_search.describe(row)
+    return render(request, "core/search.html", {
+        "keys": keys, "kind": kind, "types": site_search.TYPES, "page": page,
+    })
 
 
 def legacy_search(request):

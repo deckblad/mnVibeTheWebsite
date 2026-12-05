@@ -16,6 +16,13 @@ img { height: auto; }
 /* Lists of links read as lists, without bullets. */
 nav ul, ul.plain { list-style: none; padding-left: 0; }
 nav li { display: inline; margin-right: 1em; }
+/* The main menu on one row, with search at its far right. */
+header nav ul { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 0; }
+header nav .menu-search { margin-left: auto; margin-right: 0; }
+/* Search results: one list, each row labelled with its type. */
+.search-results li { margin-bottom: 0.75em; }
+.result-type { display: inline-block; min-width: 7em; font-size: 0.85em; }
+.result-detail { margin-left: 7.6em; font-size: 0.9em; }
 
 /* Actions styled as links (Log out, Remove). */
 form.inline { display: inline; }

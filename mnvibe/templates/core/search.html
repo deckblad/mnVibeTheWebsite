@@ -2,22 +2,27 @@
 {% block title %}Search{% if keys %}: {{ keys }}{% endif %}{% endblock %}
 {% block content %}
 <h1>Search</h1>
-<form method="get" role="search">
+<form method="get" role="search" class="bulk-controls">
   <label for="search-page-keys">Search for</label>
   <input type="search" id="search-page-keys" name="keys" value="{{ keys }}">
+  <label for="search-page-type">Type</label>
+  <select name="type" id="search-page-type">
+    {% for value, label in types.items %}<option value="{{ value }}"{% if value == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
   <button type="submit">Search</button>
 </form>
 
 {% if keys %}
-  {% for heading, matches in results %}
-  <section>
-    <h2>{{ heading }}</h2>
-    <ul class="plain">
-      {% for item in matches %}<li><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></li>{% endfor %}
-    </ul>
-  </section>
+<ul class="plain search-results">
+  {% for row in page %}
+  <li>
+    <span class="result-type">{{ row.label }}</span>
+    <a href="{{ row.url }}">{{ row.item }}</a>{% if row.detail %}<br><span class="result-detail">{{ row.detail }}</span>{% endif %}
+  </li>
   {% empty %}
-  <p>Nothing matched “{{ keys }}”.</p>
+  <li>Nothing matched “{{ keys }}”.</li>
   {% endfor %}
+</ul>
+{% include "includes/pager.html" %}
 {% endif %}
 {% endblock %}

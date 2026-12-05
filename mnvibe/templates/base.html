@@ -32,6 +32,13 @@
       <li><a href="{% url 'account_login' %}">Log in</a></li>
       <li><a href="{% url 'account_signup' %}">Sign up</a></li>
       {% endif %}
+      <li class="menu-search">
+        <form action="{% url 'search' %}" method="get" role="search">
+          <label for="search-keys" class="visually-hidden">Search</label>
+          <input type="search" id="search-keys" name="keys" value="{{ keys|default:'' }}">
+          <button type="submit">Search</button>
+        </form>
+      </li>
     </ul>
   </nav>
 </header>
@@ -46,11 +53,6 @@
 </main>
 
 <footer>
-  <form action="{% url 'search' %}" method="get" role="search">
-    <label for="search-keys">Search</label>
-    <input type="search" id="search-keys" name="keys" value="{{ keys|default:'' }}">
-    <button type="submit">Search</button>
-  </form>
   <nav aria-label="Footer menu">
     <ul>
       <li><a href="{% url 'artists' %}">Artists</a></li>
