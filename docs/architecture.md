@@ -137,7 +137,7 @@ else's is recorded as approved straight away and kept as history.
 
 - **New items** a User adds (the event, plus any new artist or venue created along the way) are real rows with status `pending`. They can be linked to straight away, but only the User and moderators can see them. Approval publishes them.
 - **Edits to published items** will never touch the live page: the proposed values are stored as a draft **Change**, so the member sees their version and the public sees the current one until it's approved. If the live item changed in the meantime, the moderator is warned about the conflict. Until the review queue (`/moderation/`) is built, a User can't edit a published item.
-- **Notifications** are all opt-in: each is a choice in the Notifications panel, off until the member turns it on. Submitters can be emailed when their work is approved or rejected; Moderators and Admins can get new submissions as each one arrives or as a daily summary. Only account emails (confirming an address, resetting a password) are always sent. The choices are saved now; the emails come with the review queue.
+- **Notifications** are all opt-in: each is a choice in the Notifications panel, off until the member turns it on. Submitters can be emailed when their work is published or rejected; Moderators and Admins can get new submissions as each one arrives or as a daily summary. Only account emails (confirming an address, resetting a password) are always sent. The choices are saved now; the emails come with the review queue.
 
 **Content status** of the live row: `draft`, `pending`, `published`, `rejected` (new item declined, with a note) and `archived` (taken down, URL returns 404).
 

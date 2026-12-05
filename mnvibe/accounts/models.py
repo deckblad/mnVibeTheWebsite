@@ -42,9 +42,9 @@ class Notifications(models.Model):
         DAILY = "daily", "A daily summary"
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notification_settings")
-    #: Email me when a moderator approves or rejects my submission.
+    #: Email me when a moderator publishes or rejects my submission.
     decisions = models.BooleanField(
-        "Email me when my submissions are approved or rejected", default=False)
+        "Email me when what I submit is published or rejected", default=False)
     #: Moderators and admins: new submissions waiting for review.
     queue = models.CharField(
         "New submissions waiting for review", max_length=5, choices=Queue.choices, default=Queue.NONE)

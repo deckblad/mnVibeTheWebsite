@@ -198,7 +198,7 @@ def test_notification_choices(client):
     assert not ann.notifications.decisions and ann.notifications.queue == Notifications.Queue.NONE
     client.force_login(ann)
     page = client.get("/my/settings/notifications").content.decode()
-    assert "approved or rejected" in page and "waiting for review" not in page
+    assert "is published or rejected" in page and "approved" not in page and "waiting for review" not in page
     client.post("/my/settings/notifications", {"decisions": "on"})
     assert User.objects.get(pk=ann.pk).notifications.decisions
     client.post("/my/settings/notifications", {})  # unticked again
@@ -245,3 +245,16 @@ def test_publication_status_hidden_once_published(client):
     client.force_login(ann)
     page = client.get(act.get_absolute_url()).content.decode()
     assert "Publication Status" not in page and ">Edit</a>" in page
+
+
+def test_publishing_a_members_item_approves_their_submission(client):
+    ann, mod = member("ann", roles.USER), member("mod", roles.USER, roles.MODERATOR)
+    client.force_login(ann)
+    client.post("/artist/add", artist_data())
+    act = Artist.objects.get()
+    client.force_login(mod)
+    client.post(f"/artist/{act.slug}/edit", {**artist_data(slug=act.slug), "status": Status.PUBLISHED})
+    act.refresh_from_db()
+    assert act.status == Status.PUBLISHED
+    theirs = Submission.objects.get(submitter=ann)
+    assert (theirs.state, theirs.reviewed_by, theirs.auto_approved) == ("approved", mod, False)
