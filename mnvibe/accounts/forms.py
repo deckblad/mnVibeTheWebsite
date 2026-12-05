@@ -58,7 +58,7 @@ class NotificationsForm(forms.ModelForm):
 
     class Meta:
         model = Notifications
-        fields = ["published", "rejected", "queue"]
+        fields = ["published", "rejected", "invitations", "answers", "queue"]
         widgets = {"queue": forms.RadioSelect}
 
     def __init__(self, *args, moderator: bool, **kwargs):

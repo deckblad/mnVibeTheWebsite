@@ -528,12 +528,14 @@
     refresh();
   }
 
-  /* Cancel: leave without saving. If anything was changed since the page
-   * opened (a box, a row, a picture), or the form came back with problems
-   * (so what's in it was never saved), ask first. Without JavaScript it's a
-   * plain link. */
-  function setupCancel(link) {
-    var form = link.closest("form");
+  /* Leaving without saving. If anything was changed since the page opened
+   * (a box, a row, a picture), or the form came back with problems (so what's
+   * in it was never saved), ask first: on Cancel and the Authors Edit link
+   * (links marked data-cancel or data-leave), and when going anywhere else
+   * (Back, another link, closing the tab), where the browser asks in its own
+   * words. Saving never asks. Without JavaScript nothing asks. */
+  function setupLeaving(form) {
+    var cancel = form.querySelector("a[data-cancel]");
     function editors() { return (window.tinymce && window.tinymce.get ? window.tinymce.get() : []) || []; }
     // Rich text boxes (TinyMCE tidies their HTML as it starts) are asked separately.
     var rich = Array.prototype.map.call(form.querySelectorAll("textarea[data-mce-conf]"), function (t) { return t.name; });
@@ -549,10 +551,23 @@
       return parts.join("&");
     }
     var start = snapshot();
-    link.addEventListener("click", function (e) {
-      var changed = link.hasAttribute("data-unsaved") || snapshot() !== start || uploading > 0 ||
+    var leaving = false;  // saving, or already said yes
+    function changed() {
+      return (cancel && cancel.hasAttribute("data-unsaved")) || snapshot() !== start || uploading > 0 ||
         editors().some(function (ed) { return ed.isDirty(); });
-      if (changed && !window.confirm("Leave without saving? Your changes will be lost.")) e.preventDefault();
+    }
+    form.querySelectorAll("a[data-cancel], a[data-leave]").forEach(function (link) {
+      link.addEventListener("click", function (e) {
+        if (!changed()) return;
+        if (window.confirm("Leave without saving? Your changes will be lost.")) leaving = true;
+        else e.preventDefault();
+      });
+    });
+    form.addEventListener("submit", function () { leaving = true; });
+    window.addEventListener("beforeunload", function (e) {
+      if (leaving || !changed()) return;
+      e.preventDefault();
+      e.returnValue = "";
     });
   }
 
@@ -562,6 +577,6 @@
     document.querySelectorAll("input[data-upload]").forEach(setupUpload);
     document.querySelectorAll("iframe[data-map-from]").forEach(setupMapPreview);
     setupShowTimes();
-    document.querySelectorAll("a[data-cancel]").forEach(setupCancel);
+    document.querySelectorAll("a[data-cancel]").forEach(function (link) { setupLeaving(link.closest("form")); });
   });
 })();

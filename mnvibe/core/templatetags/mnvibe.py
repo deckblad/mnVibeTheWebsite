@@ -98,13 +98,24 @@ def edit_links(context, item):
     status = getattr(item, "status", Status.PUBLISHED)
     editable = can_edit(user, item)
     note = getattr(item, "moderation_note", "") if status == Status.REJECTED else ""
+    base = f"/{item.url_prefix}/{item.slug}"
     return {
-        "edit_url": f"/{item.url_prefix}/{item.slug}/edit" if editable else "",
+        "csrf_token": context.get("csrf_token"),
+        "edit_url": f"{base}/edit" if editable else "",
         "status_label": item.get_status_display() if status != Status.PUBLISHED else "",
         "rejection_note": note,
         "waiting": editable and held.waiting_change(user, item) is not None,
         "returned": held.returned_change(user, item) if editable else None,
     }
+
+
+@register.simple_tag
+def invites_count(user):
+    """How many invitations wait for the member (the Invites (N) tab), one
+    per repeating show."""
+    from mnvibe.accounts.views import _one_per_series, pending_invites
+
+    return len(_one_per_series(pending_invites(user))) if user.is_authenticated else 0
 
 
 @register.simple_tag

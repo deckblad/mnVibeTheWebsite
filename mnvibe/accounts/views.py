@@ -33,9 +33,36 @@ def my_page(request, tab="my"):
             if can_add(user, config.model)
         ]
         context["mine"] = _yours(user)
+    elif tab == "my_invites":
+        if request.method == "POST":
+            return _answer(request)
+        context["invites"] = _one_per_series(pending_invites(user))
     elif tab == "my_rejected":
         context["rejections"] = [{"submission": s, "rows": notify.describe(s)} for s in recent_rejections(user)[:SHOWN]]
     return render(request, "accounts/my_page.html", context)
+
+
+def pending_invites(user) -> list:
+    """[{"item", "membership", "noun"}] for invitations waiting for ``user``."""
+    rows = []
+    for m in user.memberships.filter(state=Membership.State.PENDING).select_related("invited_by", "content_type"):
+        item = m.item
+        if item is not None:
+            rows.append({"item": item, "membership": m, "noun": noun(type(item)), "role": m.get_role_display()})
+    return rows
+
+
+def _answer(request):
+    from . import authors
+
+    membership = request.user.memberships.filter(
+        pk=request.POST.get("membership") or 0, state=Membership.State.PENDING).first()
+    if membership is not None and membership.item is not None:
+        accept = request.POST.get("answer") == "accept"
+        authors.answer(membership, accept)
+        verb = "You're now an author of" if accept else "Declined the invitation to"
+        messages.success(request, f"{verb} “{membership.item}”.")
+    return redirect("my_invites")
 
 
 def recent_rejections(user):

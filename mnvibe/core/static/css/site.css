@@ -77,6 +77,7 @@ iframe.map { border: 0; max-width: 100%; display: block; }
 /* Moderation Queue: the action list with its buttons on one line; a table of submissions. */
 .bulk-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
 .queue-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 2em; }
+.queue-controls .queue-filter { margin-left: auto; }
 table.listing { border-collapse: collapse; }
 table.listing th, table.listing td { text-align: left; padding: 0.25em 0.75em 0.25em 0; border-bottom: 1px solid #ddd; }
 table.listing tbody th { font-weight: normal; }

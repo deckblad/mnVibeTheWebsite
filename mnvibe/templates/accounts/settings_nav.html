@@ -1,9 +1,10 @@
-{% load socialaccount mnvibe %}{% get_providers as providers %}{% rejected_count user as rejected %}{% with here=request.resolver_match.url_name %}
+{% load socialaccount mnvibe %}{% get_providers as providers %}{% invites_count user as invites %}{% rejected_count user as rejected %}{% with here=request.resolver_match.url_name %}
 <p>Signed in as {{ user }} ({{ user.username }}).</p>
 <nav aria-label="Account settings">
   <ul>
     <li><a href="{% url 'my' %}"{% if here == "my" %} aria-current="page"{% endif %}>Submissions</a></li>
     <li><a href="{% url 'my_rejected' %}"{% if here == "my_rejected" %} aria-current="page"{% endif %}>Rejected ({{ rejected }})</a></li>
+    <li><a href="{% url 'my_invites' %}"{% if here == "my_invites" %} aria-current="page"{% endif %}>Invites ({{ invites }})</a></li>
     <li><a href="{% url 'account_settings' %}"{% if here == "account_settings" %} aria-current="page"{% endif %}>Display name</a></li>
     <li><a href="{% url 'account_notifications' %}"{% if here == "account_notifications" %} aria-current="page"{% endif %}>Notifications</a></li>
     <li><a href="{% url 'account_email' %}"{% if here == "account_email" %} aria-current="page"{% endif %}>Email address</a></li>

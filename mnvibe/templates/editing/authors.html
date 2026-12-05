@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Authors: {{ item }}{% endblock %}
+{% block content %}
+<h1>Authors: <a href="{{ item.get_absolute_url }}">{{ item }}</a></h1>
+
+<table class="listing">
+  <caption class="visually-hidden">Authors of {{ item }}</caption>
+  <thead>
+    <tr>
+      <th scope="col">Name</th>
+      <th scope="col">Role</th>
+      {% if managing %}<th scope="col"><span class="visually-hidden">Change</span></th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for m in authors %}
+    <tr>
+      <th scope="row">{{ m.user }} ({{ m.user.username }})</th>
+      <td>{{ m.get_role_display }}{% if m.state == "pending" %}, invited{% endif %}</td>
+      {% if managing %}
+      <td>
+        <form method="post" class="inline">
+          {% csrf_token %}
+          <input type="hidden" name="member" value="{{ m.user.pk }}">
+          <label for="role-{{ m.user.pk }}" class="visually-hidden">Role for {{ m.user }}</label>
+          <select name="role" id="role-{{ m.user.pk }}">
+            {% for value, label in roles %}<option value="{{ value }}"{% if value == m.role %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <button type="submit" name="action" value="role">Change role</button>
+          <button type="submit" name="action" value="remove">{% if m.state == "pending" %}Withdraw invitation{% else %}Remove{% endif %}</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+    {% empty %}
+    <tr><td colspan="{% if managing %}3{% else %}2{% endif %}">None</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if inviting %}
+<form method="post">
+  {% csrf_token %}
+  <fieldset>
+    <legend>Invite an author</legend>
+    <div class="field required">
+      <label for="id_username">Username</label>
+      <input type="text" name="username" id="id_username" required autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="id_role">Role</label>
+      <select name="role" id="id_role">
+        {% for value, label in roles %}<option value="{{ value }}"{% if value == "editor" %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+  </fieldset>
+  <p><button type="submit" name="action" value="invite">Invite</button></p>
+</form>
+{% endif %}
+
+{% if on_team %}
+<form method="post">
+  {% csrf_token %}
+  <p><button type="submit" name="action" value="leave">Stop being an author</button></p>
+</form>
+{% endif %}
+{% endblock %}

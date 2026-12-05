@@ -128,6 +128,12 @@ class ContentForm(forms.ModelForm):
         self.user = user
         if not moderates(user):
             for name in STAFF_FIELDS:
+                if name == "status" and self._owner_may_unpublish(user):
+                    self.fields["status"].choices = [(Status.PUBLISHED, Status.PUBLISHED.label),
+                                                     (Status.DRAFT, Status.DRAFT.label)]
+                    # Changes saved without it (say, before owners had it) keep the status.
+                    self.fields["status"].required = False
+                    continue
                 self.fields.pop(name, None)
         if "body" in self.fields:
             self.fields["body"].widget = TinyMCE()
@@ -212,6 +218,18 @@ class ContentForm(forms.ModelForm):
             if upload is not None:
                 upload.close()
             uploads.discard(path)
+
+    def clean_status(self):
+        return self.cleaned_data.get("status") or self.instance.status
+
+    def _owner_may_unpublish(self, user) -> bool:
+        """Owners choose Published or Draft for their published or draft
+        item (Moderators and Admins get every status)."""
+        from mnvibe.core.permissions import can_unpublish
+
+        instance = self.instance
+        return (instance.pk is not None and getattr(instance, "status", None) in (Status.PUBLISHED, Status.DRAFT)
+                and can_unpublish(user, instance))
 
     def layout(self):
         """("fields", legend, [bound fields], note) or ("rows", prefix), in

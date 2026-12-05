@@ -114,9 +114,10 @@ def test_trusted_members_publish_straight_away(client):
     client.post(f"/artist/{act.slug}/edit", artist_data("Night Shift Crew", slug=act.slug))
     act.refresh_from_db()
     assert act.title == "Night Shift Crew" and act.status == Status.PUBLISHED
-    # No status or web address boxes for members.
+    # No web address box for members; owners get only Published or Draft.
     form = client.get(f"/artist/{act.slug}/edit").content.decode()
-    assert 'name="status"' not in form and 'name="slug"' not in form
+    assert 'name="slug"' not in form
+    assert 'value="pending"' not in form.split('name="status"')[1].split("</select>")[0]
 
 
 def test_only_team_members_edit_and_only_admins_delete(client):
@@ -307,3 +308,11 @@ def test_one_email_address_per_account(client, settings):
     client.post(f"/accounts/confirm-email/{EmailConfirmationHMAC(new).key}/")
     left = EmailAddress.objects.get(user=ann)
     assert (left.email, left.verified, left.primary) == ("ann.new@example.com", True, True)
+
+
+
+def test_all_off_is_on_the_email_panel(client):
+    client.force_login(member("ann", roles.USER))
+    page = client.get("/account/settings/notifications").content.decode()
+    assert '<button type="button" class="link" data-all-off hidden>All Off</button>' in page
+    assert "accounts/notifications.js" in page

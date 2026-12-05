@@ -58,6 +58,14 @@
   {% endif %}
   {% endfor %}
 
+  {% if authors is not None %}
+  <fieldset class="authors">
+    <legend>Authors</legend>
+    <ul>{% for m in authors %}<li>{{ m.user }}: {{ m.get_role_display }}{% if m.state == "pending" %}, invited{% endif %}</li>{% empty %}<li>None</li>{% endfor %}</ul>
+    <p><a href="{% url kind|add:'-authors' item.slug %}" data-leave>Edit</a></p>
+  </fieldset>
+  {% endif %}
+
   <p><button type="submit">Save</button> <a href="{% if item %}{{ item.get_absolute_url }}{% else %}{% url 'my' %}{% endif %}" class="cancel" data-cancel{% if has_errors %} data-unsaved{% endif %}>Cancel</a></p>
 </form>
 
