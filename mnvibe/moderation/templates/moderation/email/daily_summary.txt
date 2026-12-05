@@ -1,0 +1,11 @@
+{% autoescape off %}Hi {{ user }},
+
+{{ waiting|length }} submission{{ waiting|length|pluralize }} waiting for review:
+{% for entry in waiting %}
+- {% for row in entry.rows %}{{ row.what }}: {{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %} (from {{ entry.submission.submitter }}, {{ entry.submission.submitted_at|date:"M j" }}){% endfor %}
+
+Open the queue:
+{{ queue_url }}
+
+You get this email because you chose a morning summary of the moderation queue. To change that: {{ site }}/my/settings/notifications
+{% endautoescape %}

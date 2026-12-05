@@ -100,6 +100,10 @@ PASSWORD_HASHERS = [
 ACCOUNT_LOGIN_METHODS = {"email", "username"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+# One email address per account. Changing it adds the new address, and the
+# old one is removed once the new one is confirmed; until then the old one
+# still works.
+ACCOUNT_CHANGE_EMAIL = True
 ACCOUNT_FORMS = {"signup": "mnvibe.accounts.forms.SignupForm"}
 ACCOUNT_ADAPTER = "mnvibe.accounts.adapters.AccountAdapter"
 # Links in emails and the Google/Facebook return address. Servers are

@@ -208,9 +208,8 @@ def test_my_page_lists_a_repeating_show_once(client, staff, things):
     client.post("/show/add", repeating(things, status=Status.PENDING))
     assert Event.objects.filter(status=Status.PENDING).count() == series.AHEAD
     page = client.get("/my/").content.decode()
-    assert "Moderation Queue" in page and "Not published" not in page
-    assert page.count('href="/show/next-party"') == 2  # once under Yours, once in the queue
-    assert f"(show, repeating: {series.AHEAD} dates): Pending review" in page
+    assert page.count('href="/show/next-party"') == 1
+    assert f"(show, repeating: {series.AHEAD} dates): <strong>Pending review</strong>" in page
 
 
 def test_publishing_one_date_publishes_the_whole_series(client, staff, things):

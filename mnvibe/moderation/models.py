@@ -26,9 +26,11 @@ approves or rejects it as one unit.
 Approved and rejected counts per member feed the list of members to
 consider for the Trusted role, which an Admin gives by hand.
 
-Until the review queue is built, saves are recorded by
-:mod:`mnvibe.moderation.records`, and a User's work on a published item
-isn't possible yet (see ``core.permissions.can_edit``).
+Saves are recorded by :mod:`mnvibe.moderation.records`; held changes to
+published items live in :mod:`mnvibe.moderation.held`; approving and
+rejecting are in :mod:`mnvibe.moderation.actions`; the emails in
+:mod:`mnvibe.moderation.notify`; the queue pages in
+:mod:`mnvibe.moderation.views`.
 """
 
 from django.conf import settings

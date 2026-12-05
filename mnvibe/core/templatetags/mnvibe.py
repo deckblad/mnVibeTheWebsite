@@ -85,15 +85,23 @@ def page_url(context, number):
 
 @register.inclusion_tag("includes/edit_links.html", takes_context=True)
 def edit_links(context, item):
-    """On a public page: an Edit link for people who may edit the item, and
-    its publication status when it isn't published (only people allowed to
-    preview it can reach the page then)."""
+    """On a public page: an Edit link for people who may edit the item; its
+    publication status when it isn't published (only people allowed to
+    preview it can reach the page then), with the moderator's note if it
+    was rejected; and, for a member with changes waiting for review, a
+    notice saying so."""
     from mnvibe.core.models import Status
     from mnvibe.core.permissions import can_edit
+    from mnvibe.moderation import held
 
     user = context["request"].user
     status = getattr(item, "status", Status.PUBLISHED)
+    editable = can_edit(user, item)
+    note = getattr(item, "moderation_note", "") if status == Status.REJECTED else ""
     return {
-        "edit_url": f"/{item.url_prefix}/{item.slug}/edit" if can_edit(user, item) else "",
+        "edit_url": f"/{item.url_prefix}/{item.slug}/edit" if editable else "",
         "status_label": item.get_status_display() if status != Status.PUBLISHED else "",
+        "rejection_note": note,
+        "waiting": editable and held.waiting_change(user, item) is not None,
+        "returned": held.returned_change(user, item) if editable else None,
     }

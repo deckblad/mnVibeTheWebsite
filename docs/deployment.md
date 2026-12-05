@@ -42,7 +42,7 @@ Two rules keep this trustworthy:
 | `db` | PostgreSQL 17. Never exposed outside the stack |
 | `web` | Django + gunicorn |
 | `worker` | Background jobs (`manage.py db_worker`) |
-| `scheduler` | Hourly jobs (`manage.py run_scheduler`): the next dates of repeating shows, deleting abandoned uploads |
+| `scheduler` | Hourly jobs (`manage.py run_scheduler`): the next dates of repeating shows, deleting abandoned uploads, the daily review-queue summary email (sent once, after 8am) |
 | `caddy` | Serves static and uploaded files, proxies to `web`, and handles HTTPS when the VM faces the internet directly |
 | `cloudflared` | *Optional* (`COMPOSE_PROFILES=tunnel`): Cloudflare Tunnel connector |
 | `mailpit` | *Optional* (`COMPOSE_PROFILES=mailpit`): catches all outgoing email in a web inbox on port 8025 |

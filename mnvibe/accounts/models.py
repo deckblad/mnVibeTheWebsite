@@ -37,17 +37,19 @@ class Notifications(models.Model):
     review queue (mnvibe.moderation)."""
 
     class Queue(models.TextChoices):
-        NONE = "none", "No emails"
-        EACH = "each", "An email for each new submission"
-        DAILY = "daily", "A daily summary"
+        NONE = "none", "None"
+        EACH = "each", "Live"
+        DAILY = "daily", "Digest"
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notification_settings")
-    #: Email me when a moderator publishes or rejects my submission.
-    decisions = models.BooleanField(
-        "Email me when what I submit is published or rejected", default=False)
-    #: Moderators and admins: new submissions waiting for review.
-    queue = models.CharField(
-        "New submissions waiting for review", max_length=5, choices=Queue.choices, default=Queue.NONE)
+    #: What the member sent in was published.
+    published = models.BooleanField("Published", default=False)
+    #: What the member sent in was rejected (sent back to them, with any note).
+    rejected = models.BooleanField("Rejected", default=False)
+    #: Moderators and admins: submissions waiting in the moderation queue.
+    queue = models.CharField("Moderation queue", max_length=5, choices=Queue.choices, default=Queue.NONE)
+    #: The day the last daily summary was considered (so it goes once a day).
+    summary_sent_on = models.DateField(null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name_plural = "notifications"

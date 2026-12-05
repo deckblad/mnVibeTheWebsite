@@ -19,15 +19,22 @@
 <section>
   <h2>Yours</h2>
   <p>Items you own or help edit, most recently changed first.</p>
-  <ul>{% for row in mine %}<li><a href="{{ row.item.get_absolute_url }}">{{ row.item }}</a> ({{ row.noun }}{% if row.role != "Owner" %}, {{ row.role|lower }}{% endif %}{% if row.dates %}, repeating: {{ row.dates }} date{{ row.dates|pluralize }}{% endif %}){% if row.item.status and row.item.status != "published" %}: <strong>{{ row.item.get_status_display }}</strong>{% endif %}</li>{% endfor %}</ul>
+  <ul>{% for row in mine %}<li><a href="{{ row.item.get_absolute_url }}">{{ row.item }}</a> ({{ row.noun }}{% if row.role != "Owner" %}, {{ row.role|lower }}{% endif %}{% if row.dates %}, repeating: {{ row.dates }} date{{ row.dates|pluralize }}{% endif %}){% if row.item.status and row.item.status != "published" %}: <strong>{{ row.item.get_status_display }}</strong>{% endif %}{% if row.waiting %}: <strong>your changes are waiting for review</strong>{% elif row.returned %}: <strong>your changes were sent back to you</strong>{% endif %}</li>{% endfor %}</ul>
 </section>
 {% endif %}
 
-{% if unpublished %}
+{% if rejections %}
+<section>
+  <h2>Rejected</h2>
+  <p>What the moderators turned down in the last 30 days, with their notes.</p>
+  <ul>{% for entry in rejections %}<li>{% for row in entry.rows %}{{ row.what }}: <a href="{{ row.url }}">{{ row.item }}</a>{% if not forloop.last %}; {% endif %}{% endfor %} ({{ entry.submission.reviewed_at|date:"M j" }}){% if entry.submission.moderator_note %}. Note: {{ entry.submission.moderator_note }}{% endif %}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if queue_count is not None %}
 <section>
   <h2>Moderation Queue</h2>
-  <p>Drafts, items waiting for review and others the public can't see, most recently changed first.</p>
-  <ul>{% for row in unpublished %}<li><a href="{{ row.item.get_absolute_url }}">{{ row.item }}</a> ({{ row.noun }}{% if row.dates %}, repeating: {{ row.dates }} date{{ row.dates|pluralize }}{% endif %}): {{ row.item.get_status_display }}</li>{% endfor %}</ul>
+  <p><a href="{% url 'moderation:queue' %}">{% if queue_count %}{{ queue_count }} waiting for review{% else %}Nothing waiting for review{% endif %}</a></p>
 </section>
 {% endif %}
 

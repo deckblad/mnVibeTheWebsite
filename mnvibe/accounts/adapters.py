@@ -1,6 +1,7 @@
 """allauth hooks: what happens when someone signs up."""
 
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.account.models import EmailAddress
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 
 from . import roles
@@ -18,6 +19,14 @@ class AccountAdapter(DefaultAccountAdapter):
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
+    def save_user(self, request, sociallogin, form=None):
+        """A new member who signed up with Google or Facebook keeps one email
+        address: the one on the sign-up form (allauth would also keep the
+        provider's, if different). Accounts have one address each."""
+        user = super().save_user(request, sociallogin, form)
+        EmailAddress.objects.filter(user=user, primary=False).delete()
+        return user
+
     def populate_user(self, request, sociallogin, data):
         """The name Google or Facebook gives becomes the suggested display name."""
         user = super().populate_user(request, sociallogin, data)

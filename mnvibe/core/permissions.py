@@ -5,9 +5,10 @@ rules live in one place. The roles are described in
 :mod:`mnvibe.accounts.roles`; in short:
 
 * Members with the User role add items and edit the items they're on the
-  team of (owner or editor). Their work is saved as "Pending review" and
-  hidden until a moderator approves it. Until the review queue can hold
-  changes to a published item, they can't edit one that's published.
+  team of (owner or editor). New items wait as "Pending review", hidden
+  until a moderator publishes them; changes to a published item are held
+  for review while the public keeps seeing it as it was
+  (:mod:`mnvibe.moderation.held`).
 * Trusted members, Contributors and Moderators publish straight away.
 * Only Contributors and Admins write articles; only Admins delete.
 * Moderators edit and un-publish any item that has a non-admin on its
@@ -92,8 +93,6 @@ def can_add(user, model) -> bool:
 
 def can_edit(user, item) -> bool:
     """May ``user`` edit ``item``?"""
-    from mnvibe.core.models import Status
-
     if is_admin(user):
         return True
     if not can_submit(user):
@@ -104,10 +103,8 @@ def can_edit(user, item) -> bool:
         return True
     if user not in team(item):
         return False
-    if _is_article(item) and not has_role(user, CONTRIBUTOR):
-        return False
-    # Held changes to published items come with the review queue.
-    return publishes_directly(user) or item.status in (Status.DRAFT, Status.PENDING, Status.REJECTED)
+    # Only Contributors (and Admins) write articles.
+    return not (_is_article(item) and not has_role(user, CONTRIBUTOR))
 
 
 def can_unpublish(user, item) -> bool:

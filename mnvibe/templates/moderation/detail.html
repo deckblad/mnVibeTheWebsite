@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Review: {{ rows.0.item }}{% endblock %}
+{% block content %}
+<h1>{% for row in rows %}{{ row.what }}: {{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %}</h1>
+<p>From {{ submission.submitter }} ({{ submission.submitter.username }}), {{ submission.submitted_at|date:"M j Y, g:i a" }}.
+{% if not pending %}<strong>{% if submission.state == "approved" %}Published{% else %}{{ submission.get_state_display }}{% endif %}</strong>{% if submission.reviewed_by %} by {{ submission.reviewed_by }}{% endif %}.{% endif %}</p>
+{% if submission.note_to_moderator %}<p><strong>Their note:</strong> {{ submission.note_to_moderator }}</p>{% endif %}
+
+{% if problems %}
+<div role="alert">
+  <p><strong>These changes can't be published as they are.</strong> The page may have changed since they were made. Reject them with a note, or ask the member to edit again.</p>
+  <ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% for row in rows %}
+<section>
+  <h2>{{ row.what }}: <a href="{{ row.url }}">{{ row.item }}</a></h2>
+  {% if row.diff %}
+    {% if row.diff.conflict %}<p role="status"><strong>The published page was changed on {{ row.diff.conflict|date:"M j, g:i a" }}, after these changes were started.</strong> Publishing them replaces it with this version.</p>{% endif %}
+    {% for note in row.diff.notes %}<p>{{ note }}</p>{% endfor %}
+    {% if row.diff.errors %}<div role="alert"><p>These changes no longer fit the page:</p><ul>{% for e in row.diff.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if row.diff.fields %}
+    <table>
+      <thead><tr><th scope="col">Field</th><th scope="col">Published now</th><th scope="col">Proposed</th></tr></thead>
+      <tbody>{% for f in row.diff.fields %}<tr><th scope="row">{{ f.label }}</th><td>{{ f.before|linebreaksbr }}</td><td>{{ f.after|linebreaksbr }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p>These changes don't change anything visible.</p>{% endif %}
+  {% elif pending %}
+    <p><a href="{{ row.url }}">Preview the page</a> · <a href="/{{ row.item.url_prefix }}/{{ row.item.slug }}/edit">Edit it first</a> (fix small things yourself before publishing)</p>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if pending %}
+<form method="post">
+  {% csrf_token %}
+  <p><button type="submit" name="decision" value="approve">Approve</button></p>
+  <div class="field">
+    <label for="id_note">Note to the member (optional)</label>
+    <textarea name="note" id="id_note" rows="3" cols="60" aria-describedby="note_help"></textarea>
+    <p id="note_help">Shown with a rejection, and in their email if they get them.</p>
+  </div>
+  <p><button type="submit" name="decision" value="reject">Reject</button></p>
+</form>
+{% endif %}
+<p><a href="{% url 'moderation:queue' %}">Back to the queue</a></p>
+{% endblock %}

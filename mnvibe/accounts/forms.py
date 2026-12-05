@@ -58,11 +58,11 @@ class NotificationsForm(forms.ModelForm):
 
     class Meta:
         model = Notifications
-        fields = ["decisions", "queue"]
+        fields = ["published", "rejected", "queue"]
         widgets = {"queue": forms.RadioSelect}
 
     def __init__(self, *args, moderator: bool, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["decisions"].help_text = "From the moderators, with any note they leave."
+        self.label_suffix = ""
         if not moderator:
             del self.fields["queue"]

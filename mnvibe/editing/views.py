@@ -19,11 +19,11 @@ from mnvibe.accounts.models import Membership, Role
 from mnvibe.articles.models import Article
 from mnvibe.core import formatting
 from mnvibe.core.models import Genre, Status
-from mnvibe.core.permissions import can_add, can_delete, can_edit, moderates
+from mnvibe.core.permissions import can_add, can_delete, can_edit, moderates, publishes_directly
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
 from mnvibe.legacy.models import LegacyPath
-from mnvibe.moderation import records
+from mnvibe.moderation import held, records
 from mnvibe.releases.models import Release
 
 from . import forms
@@ -90,6 +90,50 @@ def add_heading(model) -> str:
     return f"Add {'an' if name[0] in 'AEIOU' else 'a'} {name}"
 
 
+def kind_of(model) -> str:
+    """The KINDS key for a model ("show" for Event)."""
+    return next(key for key, config in KINDS.items() if config.model is model)
+
+
+def build(config, item, data, files, user):
+    """The item's form and its lists of rows, bound to ``data`` if given."""
+    form = config.form(data, files, instance=item, user=user)
+    rows = [(r, r.formset(data, files, instance=form.instance, prefix=r.prefix)) for r in config.rows]
+    return form, rows
+
+
+def apply(form, rows, user, item, old_url, *, new_status=True):
+    """Save a valid form and its rows: the item, its team, its series and
+    its old address (``old_url``, noted before the form was checked, since
+    checking updates the item). ``user`` is whose work it is. With
+    ``new_status`` False the item keeps its status (held changes being
+    published)."""
+    obj = form.save(commit=False)
+    if item is None and hasattr(obj, "created_by"):
+        obj.created_by = user
+    if new_status and hasattr(obj, "status") and "status" not in form.fields:
+        obj.status = records.status_for(user, obj)
+    obj.save()
+    if item is None and hasattr(obj, "memberships"):
+        obj.memberships.create(user=user, role=Role.OWNER, state=Membership.State.ACTIVE)
+    form.save_m2m()
+    for _, formset in rows:
+        formset.instance = obj
+        formset.save()
+    rows_changed = any(formset.has_changed() for _, formset in rows)
+    address_moved_on = form.after_save(obj, rows_changed=rows_changed) if hasattr(form, "after_save") else False
+    if not address_moved_on:
+        _keep_old_address(old_url, _own_url(obj))
+    return obj
+
+
+def holds_changes(user, item) -> bool:
+    """Are ``user``'s edits to ``item`` held for review instead of saved?
+    (A member whose work is reviewed, editing something published.)"""
+    return (item is not None and getattr(item, "status", None) == Status.PUBLISHED
+            and not publishes_directly(user))
+
+
 def _deny(request):
     if not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path())
@@ -104,35 +148,31 @@ def edit(request, kind, slug=None):
         return _deny(request)
 
     old_url = _own_url(item) if item else None
-    data = request.POST if request.method == "POST" else None
-    files = request.FILES if request.method == "POST" else None
-    form = config.form(data, files, instance=item, user=request.user)
-    rows = [
-        (r, r.formset(data, files, instance=form.instance, prefix=r.prefix))
-        for r in config.rows
-    ]
+    holding = holds_changes(request.user, item)
+    waiting = held.waiting_change(request.user, item) if holding else None
+    returned = held.returned_change(request.user, item) if holding and waiting is None else None
+    posted = request.method == "POST"
+    if posted:
+        data, files = request.POST, request.FILES
+    elif waiting or returned:  # carry on with the changes waiting, or sent back
+        data, files = held.reopen(waiting or returned, request.user)
+    else:
+        data = files = None
+    form, rows = build(config, item, data, files, request.user)
 
-    if data is not None:
+    if posted:
         valid = [form.is_valid()] + [formset.is_valid() for _, formset in rows]
+        if all(valid) and holding:
+            with transaction.atomic():
+                held.hold(request.user, item, form, request.POST)
+            form.discard_pending()
+            messages.success(request, f"Saved your changes to “{item}”. A moderator will review them; until "
+                                      "they're published, everyone else still sees the page as it was.")
+            return redirect(item.get_absolute_url())
         if all(valid):
             was_published = item is not None and getattr(item, "status", None) == Status.PUBLISHED
             with transaction.atomic():
-                obj = form.save(commit=False)
-                if item is None and hasattr(obj, "created_by"):
-                    obj.created_by = request.user
-                if hasattr(obj, "status") and "status" not in form.fields:
-                    obj.status = records.status_for(request.user, obj)
-                obj.save()
-                if item is None and hasattr(obj, "memberships"):
-                    obj.memberships.create(user=request.user, role=Role.OWNER, state=Membership.State.ACTIVE)
-                form.save_m2m()
-                for _, formset in rows:
-                    formset.instance = obj
-                    formset.save()
-                rows_changed = any(formset.has_changed() for _, formset in rows)
-                address_moved_on = form.after_save(obj, rows_changed=rows_changed) if hasattr(form, "after_save") else False
-                if not address_moved_on:
-                    _keep_old_address(old_url, _own_url(obj))
+                obj = apply(form, rows, request.user, item, old_url)
                 records.record(request.user, obj, was_published=was_published)
             if hasattr(form, "discard_pending"):
                 form.discard_pending()
@@ -146,7 +186,7 @@ def edit(request, kind, slug=None):
             form.keep_uploads()
 
     name = noun(config.model)
-    if item is not None and data is not None:
+    if item is not None and posted:
         # Validation copied the typed values onto the item; the heading and
         # links should show it as saved.
         item = config.model.objects.get(pk=item.pk)
@@ -158,9 +198,26 @@ def edit(request, kind, slug=None):
         "form": form,
         "sections": _sections(form, rows),
         "datalists": _datalists(form, rows),
-        "has_errors": data is not None,
+        "has_errors": posted,
         "can_delete": item is not None and can_delete(request.user, item),
+        "holding": holding,
+        "waiting": waiting,
+        "returned": returned,
     })
+
+
+def discard(request, kind, slug):
+    """Throw away the member's changes waiting for review, or sent back
+    (POST only)."""
+    config = KINDS[kind]
+    item = get_object_or_404(config.model, slug=slug)
+    if not request.user.is_authenticated:
+        return _deny(request)
+    waiting = held.open_change(request.user, item)
+    if request.method == "POST" and waiting is not None:
+        held.withdraw(waiting)
+        messages.success(request, f"Discarded your changes to “{item}”. Nothing was published.")
+    return redirect(item.get_absolute_url())
 
 
 def _sections(form, rows):

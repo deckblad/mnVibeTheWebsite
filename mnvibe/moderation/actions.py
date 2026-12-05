@@ -1,0 +1,115 @@
+"""Approving and rejecting submissions.
+
+Approving publishes: new items go live (every current and future date, for
+a repeating show), and held changes are applied to the live item. On the
+site this is only ever called "published"; "Approve" is just the button.
+
+Rejecting sends the work back to the member: new items stay, marked
+Rejected, and held changes are kept for them to fix (see
+:mod:`mnvibe.moderation.held`). Saving either sends it for review again.
+The live item never changes on a rejection.
+"""
+
+from django.db import transaction
+from django.utils import timezone
+
+from mnvibe.core.models import Status
+
+from . import held, notify
+from .models import Change, Submission
+
+
+class CannotApply(Exception):
+    """Held changes no longer fit the live item (say, an artist in the
+    lineup was deleted since). ``errors`` says why."""
+
+    def __init__(self, errors):
+        super().__init__("; ".join(errors))
+        self.errors = errors
+
+
+def _set_status(item, status, note="") -> None:
+    """Give a new item ``status`` (and the moderator's note, shown on its
+    page while it's rejected); for a date of a repeating show, its current
+    and future dates too (as an edit of its status would)."""
+    item.status = status
+    item.moderation_note = note
+    item.save(update_fields=["status", "moderation_note", "updated_at"])
+    if getattr(item, "follows_series", False):
+        item.series.events.filter(detached_from_series=False, ends_at__gte=timezone.now()).exclude(
+            status=Status.ARCHIVED).exclude(pk=item.pk).update(
+            status=status, moderation_note=note, updated_at=timezone.now())
+
+
+def approve(submission, moderator) -> None:
+    """Publish everything in ``submission``. Raises CannotApply (and changes
+    nothing) if held changes can't be applied any more."""
+    now = timezone.now()
+    with transaction.atomic():
+        for change in submission.changes.select_related("content_type"):
+            item = change.item
+            if item is None:
+                continue
+            if change.action == Change.Action.UPDATE:
+                _, _, errors = held.replay(change, commit=True)
+                if errors:
+                    raise CannotApply(errors)
+            elif getattr(item, "status", None) != Status.PUBLISHED:
+                _set_status(item, Status.PUBLISHED)
+            change.applied_at = now
+            change.save(update_fields=["applied_at"])
+        _decide(submission, moderator, Submission.State.APPROVED, "")
+    for change in submission.changes.filter(action=Change.Action.UPDATE):
+        held.delete_files(change)
+    notify.decision(submission)
+
+
+def reject(submission, moderator, note: str = "") -> None:
+    """Turn ``submission`` down, with an optional note for the member."""
+    with transaction.atomic():
+        for change in submission.changes.select_related("content_type"):
+            item = change.item
+            if item is None:
+                continue
+            if change.action == Change.Action.CREATE and getattr(item, "status", None) != Status.PUBLISHED:
+                _set_status(item, Status.REJECTED, note.strip())
+        _decide(submission, moderator, Submission.State.REJECTED, note)
+    notify.decision(submission)
+
+
+def _decide(submission, moderator, state, note) -> None:
+    submission.state = state
+    submission.moderator_note = note.strip()
+    submission.reviewed_by = moderator
+    submission.reviewed_at = timezone.now()
+    submission.save(update_fields=["state", "moderator_note", "reviewed_by", "reviewed_at"])
+
+
+def delete(submission) -> list[str]:
+    """Admins only: remove ``submission`` and what it added (say, spam). New
+    items are deleted (for a repeating show, its unpublished dates and, if
+    nothing is left, the series); held changes are thrown away. Published
+    items are never deleted here. Returns why anything couldn't be deleted;
+    if so, nothing is."""
+    from django.db.models import ProtectedError
+
+    try:
+        with transaction.atomic():
+            for change in submission.changes.select_related("content_type"):
+                item = change.item
+                if change.action == Change.Action.UPDATE or item is None:
+                    continue
+                if getattr(item, "status", None) == Status.PUBLISHED:
+                    continue
+                series = item.series if getattr(item, "follows_series", False) else None
+                item.delete()
+                if series is not None:
+                    series.events.exclude(status=Status.PUBLISHED).delete()
+                    if not series.events.exists():
+                        series.delete()
+            for change in submission.changes.filter(action=Change.Action.UPDATE):
+                held.delete_files(change)
+            submission.delete()
+    except ProtectedError as e:
+        return [f"{submission}: still used by {', '.join(sorted({str(o) for o in e.protected_objects}))}"]
+    return []

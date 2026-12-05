@@ -11,10 +11,21 @@ from mnvibe.directory.models import Artist
 pytestmark = pytest.mark.django_db
 
 
-def test_footer_log_out_is_a_button_that_posts(client, staff):
+def test_log_out_is_a_button_that_posts(client, staff):
     page = client.get(reverse("home")).content.decode()
     assert f'<form method="post" action="{reverse("account_logout")}" class="inline">' in page
     assert '<button type="submit" class="link">Log out</button>' in page
+
+
+def test_my_page_and_log_out_are_in_the_top_menu_after_stuff(client, staff):
+    page = client.get(reverse("home")).content.decode()
+    menu = page.split('aria-label="Main menu"')[1].split("</nav>")[0]
+    assert menu.index(">Stuff<") < menu.index(">My page<") < menu.index(">Log out<")
+    footer = page.split("<footer>")[1]
+    assert ">My page<" not in footer and ">Log out<" not in footer
+    client.logout()
+    page = client.get(reverse("home")).content.decode()
+    assert ">My page<" not in page and ">Log in<" in page.split("<footer>")[1]
 
 
 def test_log_out_signs_out_and_shows_the_log_in_page(client, staff):
