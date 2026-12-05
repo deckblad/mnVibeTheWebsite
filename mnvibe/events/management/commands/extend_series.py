@@ -12,7 +12,7 @@ from mnvibe.events import series
 
 
 class Command(BaseCommand):
-    help = f"Create the next {series.AHEAD} dates of every repeating show that hasn't ended."
+    help = "Create the next dates (Site settings) of every repeating show that hasn't ended."
 
     def handle(self, *args, **options):
         self.stdout.write(f"Checked {series.extend_all()} repeating shows.")

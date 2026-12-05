@@ -206,12 +206,9 @@ else:
 MEDIA_URL = "/media/"
 # Largest audio file that can be uploaded. Files already on the server may
 # be bigger. Uploads are sent in 8 MB pieces (mnvibe/editing/uploads.py).
-AUDIO_UPLOAD_MAX_BYTES = 1024 ** 3  # 1 GB
-IMAGE_UPLOAD_MAX_BYTES = 20 * 1024 ** 2  # 20 MB
 # Google Maps Embed API key for venue maps (mnvibe/core/maps.py). Blank: no maps.
 GOOGLE_MAPS_EMBED_KEY = env("GOOGLE_MAPS_EMBED_KEY", default="")
 # Per person: files waiting unsaved at once, and uploads started per window.
 UPLOAD_PENDING_MAX_FILES = 20
 UPLOAD_PENDING_MAX_BYTES = 2 * 1024 ** 3  # 2 GB
-UPLOAD_RATE_LIMIT = (30, 10 * 60)  # 30 uploads per 10 minutes
 MEDIA_ROOT = env("MEDIA_ROOT", default="/data/media")

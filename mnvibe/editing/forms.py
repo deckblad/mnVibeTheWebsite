@@ -9,7 +9,6 @@ import posixpath
 from datetime import timedelta
 
 from django import forms
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.forms import (
     BaseGenericInlineFormSet,
@@ -28,7 +27,7 @@ from mnvibe.accounts.roles import CONTRIBUTOR
 from mnvibe.articles.models import Article
 from mnvibe.core import embeds, maps, thumbnails, waveforms
 from mnvibe.core.html import clean_html
-from mnvibe.core.models import Genre, Link, Status
+from mnvibe.core.models import Genre, Link, Status, site_settings
 from mnvibe.core.permissions import moderates
 from mnvibe.core.sort_names import seed_sort_name
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
@@ -168,7 +167,7 @@ class ContentForm(forms.ModelForm):
 
     def _upload_attrs(self, name, kind):
         """Hooks for rows.js, which sends the file as soon as it's chosen."""
-        limit = settings.IMAGE_UPLOAD_MAX_BYTES if kind == "image" else settings.AUDIO_UPLOAD_MAX_BYTES
+        limit = site_settings().image_max_bytes if kind == "image" else site_settings().audio_max_bytes
         return {
             "data-upload": reverse("upload-chunk"), "data-discard": reverse("upload-discard"), "data-kind": kind,
             "data-pending": self[f"{name}_pending"].auto_id,
@@ -254,7 +253,7 @@ class ContentForm(forms.ModelForm):
         cleaned = super().clean()
         for image, alt in IMAGE_ALT.items():
             upload = cleaned.get(image)
-            if isinstance(upload, UploadedFile) and upload.size > settings.IMAGE_UPLOAD_MAX_BYTES:
+            if isinstance(upload, UploadedFile) and upload.size > site_settings().image_max_bytes:
                 self.add_error(image, uploads.too_big_message("image"))
             # A picture without alt text is described by the name.
             if image in self.fields and cleaned.get(image) and not (cleaned.get(alt) or "").strip():
@@ -745,7 +744,7 @@ class ReleaseForm(ContentForm):
             self.fields["audio_file"].label = "Audio file"
             self.fields["audio_file"].help_text = (
                 f"{', '.join(e.upper() for e in waveforms.AUDIO_EXTENSIONS)}, up to "
-                f"{settings.AUDIO_UPLOAD_MAX_BYTES // 1024 ** 2:,} MB. Plays here with a waveform."
+                f"{site_settings().audio_max_mb:,} MB. Plays here with a waveform."
             )
             self.fields["audio_file"].widget = AudioInput(attrs={
                 "accept": ",".join(f".{e}" for e in waveforms.AUDIO_EXTENSIONS) + ",audio/*",
@@ -761,7 +760,7 @@ class ReleaseForm(ContentForm):
         if isinstance(audio, UploadedFile):  # newly chosen; files already here may be bigger
             if not uploads.audio_extension_ok(audio.name):
                 raise forms.ValidationError(uploads.wrong_type_message())
-            if audio.size > settings.AUDIO_UPLOAD_MAX_BYTES:
+            if audio.size > site_settings().audio_max_bytes:
                 raise forms.ValidationError(uploads.too_big_message())
         return audio
 

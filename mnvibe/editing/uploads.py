@@ -26,7 +26,7 @@ Limits
     Each person's waiting files live in their own folder, pending/<user id>/,
     and starting an upload is refused (429) when they already have too many
     or too much waiting, or have started too many in a short time
-    (``UPLOAD_PENDING_MAX_*``, ``UPLOAD_RATE_LIMIT`` in settings). Every
+    (``UPLOAD_PENDING_MAX_*`` in settings; the rate limit in Site settings). Every
     upload started is recorded (:class:`~mnvibe.editing.models.Upload`) and
     logged. Removing is never limited: it frees space.
 """
@@ -49,6 +49,7 @@ from django.views.decorators.http import require_POST
 
 from mnvibe.articles.models import Article
 from mnvibe.core import waveforms
+from mnvibe.core.models import site_settings
 from mnvibe.core.permissions import can_add
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
@@ -149,7 +150,8 @@ def waiting(user) -> tuple[int, int]:
 def _refuse_new_upload(user, total) -> JsonResponse | None:
     """The limits on starting an upload: how many in a short time, and how
     much can wait unsaved at once. None if it may go ahead."""
-    limit, window = settings.UPLOAD_RATE_LIMIT
+    limits = site_settings()
+    limit, window = limits.uploads_per_window, limits.upload_window_minutes * 60
     since = timezone.now() - timedelta(seconds=window)
     recent = Upload.objects.filter(user=user, started_at__gte=since).order_by("started_at")
     if recent.count() >= limit:
@@ -190,8 +192,8 @@ def image_extension_ok(filename: str) -> bool:
 
 def too_big_message(kind: str = "audio") -> str:
     if kind == "image":
-        return f"Pictures can be up to {settings.IMAGE_UPLOAD_MAX_BYTES // 1024 ** 2:,} MB."
-    return f"Audio files can be up to {settings.AUDIO_UPLOAD_MAX_BYTES // 1024 ** 2:,} MB."
+        return f"Pictures can be up to {site_settings().image_max_mb:,} MB."
+    return f"Audio files can be up to {site_settings().audio_max_mb:,} MB."
 
 
 def wrong_type_message(kind: str = "audio") -> str:
@@ -238,7 +240,7 @@ def upload_chunk(request):
     extension_ok = image_extension_ok if kind == "image" else audio_extension_ok
     if not extension_ok(filename):
         return JsonResponse({"error": wrong_type_message(kind)}, status=400)
-    limit = settings.IMAGE_UPLOAD_MAX_BYTES if kind == "image" else settings.AUDIO_UPLOAD_MAX_BYTES
+    limit = site_settings().image_max_bytes if kind == "image" else site_settings().audio_max_bytes
     if total > limit:
         return JsonResponse({"error": too_big_message(kind)}, status=400)
 

@@ -8,6 +8,7 @@ from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
+from mnvibe.core.models import site_settings
 from mnvibe.core.pagination import paginate
 from mnvibe.events.models import Event
 from mnvibe.releases.views import for_list as releases_for_list
@@ -21,8 +22,6 @@ SECTIONS = {
     "promoters": (Promoter, "Promoters"),
     "venues": (Venue, "Venues"),
 }
-AZ_PER_PAGE = 50
-LIST_PER_PAGE = 10
 #: Rows shown on a detail page before its "more" link.
 BLOCK = 5
 
@@ -46,7 +45,7 @@ def az_index(request, section, letter=None):
         if len(index_letter) != 1:
             raise Http404
         entries = entries.filter(index_letter=index_letter)
-    page = paginate(request, entries.order_by("sort_name", "pk"), AZ_PER_PAGE)
+    page = paginate(request, entries.order_by("sort_name", "pk"), site_settings().az_per_page)
     return render(request, "directory/az_index.html", {
         "section": section, "heading": heading, "glossary": glossary,
         "letter": letter and letter.upper(), "page": page,
@@ -113,11 +112,11 @@ def label_detail(request, slug):
 
 def entry_shows(request, model, slug):
     entry = _entry(request, model, slug)
-    page = paginate(request, shows_for(entry), LIST_PER_PAGE)
+    page = paginate(request, shows_for(entry), site_settings().per_page)
     return render(request, "directory/entry_shows.html", {"entry": entry, "page": page})
 
 
 def entry_releases(request, model, slug):
     entry = _entry(request, model, slug)
-    page = paginate(request, releases_for(entry), LIST_PER_PAGE)
+    page = paginate(request, releases_for(entry), site_settings().per_page)
     return render(request, "directory/entry_releases.html", {"entry": entry, "page": page})

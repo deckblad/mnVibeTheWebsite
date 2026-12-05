@@ -167,7 +167,7 @@ def test_past_dates_change_on_their_own(client, staff, things):
     first = Event.objects.create(title="Old Night", venue=venue, starts_at=start, ends_at=start + timedelta(hours=4),
                                  series=run, status=Status.PUBLISHED)
     series.sync(run, source=first)
-    assert run.events.filter(ends_at__gte=timezone.now()).count() == series.AHEAD
+    assert run.events.filter(ends_at__gte=timezone.now()).count() == series.ahead()
     form = client.get(f"/show/{first.slug}/edit").content.decode()
     assert "This date only" not in form and "has passed" in form
     when = timezone.localtime(start)
@@ -198,18 +198,20 @@ def test_dates_are_created_as_time_passes(staff, things):
 
 def test_the_when_section_explains_how_dates_are_created(client, staff, monkeypatch):
     page = client.get("/show/add").content.decode()
-    assert f"Only {series.AHEAD} current or future events will be active at any one time." in page
+    assert f"Only {series.ahead()} current or future events will be active at any one time." in page
     assert "Later ones are created automatically." in page
-    monkeypatch.setattr(series, "AHEAD", 6)
+    from mnvibe.core.models import SiteSettings, site_settings
+
+    SiteSettings.objects.filter(pk=site_settings().pk).update(series_ahead=6)
     assert "Only 6 current or future events" in client.get("/show/add").content.decode()
 
 
 def test_my_page_lists_a_repeating_show_once(client, staff, things):
     client.post("/show/add", repeating(things, status=Status.PENDING))
-    assert Event.objects.filter(status=Status.PENDING).count() == series.AHEAD
+    assert Event.objects.filter(status=Status.PENDING).count() == series.ahead()
     page = client.get("/account/").content.decode()
     assert page.count('href="/show/next-party"') == 1
-    assert f"<td>Show, repeating: {series.AHEAD} dates</td>" in page and "<strong>Pending review</strong>" in page
+    assert f"<td>Show, repeating: {series.ahead()} dates</td>" in page and "<strong>Pending review</strong>" in page
 
 
 def test_publishing_one_date_publishes_the_whole_series(client, staff, things):

@@ -5,8 +5,8 @@ or are waiting. Tick members, then Make Trusted or Remove Trust.
 Listed: active members with the User role (banned members have lost it)
 who aren't Admins, Contributors or Moderators (those already publish
 straight away). "Past Threshold" (the default) lists members who aren't
-Trusted and have at least ModerationSettings.trusted_threshold published
-submissions (set in the back office); "Not Trusted" lists those who have
+Trusted and have at least the Past Threshold of published submissions
+(back office: Site settings); "Not Trusted" lists those who have
 submitted anything; "Trusted" lists every Trusted member.
 """
 
@@ -17,8 +17,9 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from mnvibe.accounts import roles
+from mnvibe.core.models import site_settings
 
-from .models import ModerationSettings, Submission
+from .models import Submission
 from .views import _check, _ids
 
 #: The Role filter. Past Threshold is the default.
@@ -46,7 +47,7 @@ def listed(show):
     )
     sent = Q(published__gt=0) | Q(rejected__gt=0) | Q(pending__gt=0)
     if show == DEFAULT:
-        found = found.filter(trusted=False, published__gte=max(1, ModerationSettings.load().trusted_threshold))
+        found = found.filter(trusted=False, published__gte=max(1, site_settings().trusted_threshold))
     elif show == "not":
         found = found.filter(sent, trusted=False)
     elif show == "trusted":

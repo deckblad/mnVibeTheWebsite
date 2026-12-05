@@ -2,11 +2,10 @@
 
 from django.shortcuts import get_object_or_404, render
 
+from mnvibe.core.models import site_settings
 from mnvibe.core.pagination import paginate
 
 from .models import Article
-
-PER_PAGE = 10
 
 
 def article_detail(request, slug):
@@ -15,5 +14,5 @@ def article_detail(request, slug):
 
 
 def articles(request):
-    page = paginate(request, Article.objects.published().select_related("byline").order_by("-published_at"), PER_PAGE)
+    page = paginate(request, Article.objects.published().select_related("byline").order_by("-published_at"), site_settings().per_page)
     return render(request, "articles/article_list.html", {"page": page})

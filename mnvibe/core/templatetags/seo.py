@@ -9,6 +9,7 @@ from django.utils.html import conditional_escape
 from django.utils.safestring import mark_safe
 
 from mnvibe.core import seo
+from mnvibe.core.models import site_settings
 
 register = template.Library()
 
@@ -61,7 +62,7 @@ def seo_meta(context, item=None, title=""):
         path = f"{path}?page={page}"
     return {
         "title": title or (str(item) if item is not None else page_title(context)),
-        "description": (seo.description(item) if item is not None else "") or seo.SITE_DESCRIPTION,
+        "description": (seo.description(item) if item is not None else "") or site_settings().site_description,
         "canonical": seo.absolute(path),
         "image": picture or seo.default_image(),
         "large_image": bool(picture),

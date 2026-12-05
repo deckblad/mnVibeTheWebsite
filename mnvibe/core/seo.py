@@ -18,8 +18,6 @@ from django.utils.text import Truncator
 #: Longest description, in characters (what search results show).
 DESCRIPTION_LENGTH = 200
 SITE_NAME = "mnVibe"
-#: For pages without their own text. To move to back-office settings later.
-SITE_DESCRIPTION = "Minnesota electronic music: shows, artists, venues, mixes, releases and stories."
 
 
 def absolute(path: str) -> str:

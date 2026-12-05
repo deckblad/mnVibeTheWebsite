@@ -7,7 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from mnvibe.core.models import Status
+from mnvibe.core.models import Status, site_settings
 from mnvibe.core.permissions import can_edit, is_admin, moderates
 
 from . import actions, notify, review
@@ -33,8 +33,6 @@ def bulk_actions(user) -> dict:
 #: The queue's Status filter: All, then each publishing status. Pending
 #: review (what's waiting) is the default.
 FILTERS = {"all": "All", **dict(Status.choices)}
-#: How many submissions a filter other than Pending review lists, newest first.
-SHOWN = 200
 
 
 def status_of(submission, item) -> str:
@@ -71,7 +69,7 @@ def queue(request):
         found = Submission.objects.exclude(state__in=[Submission.State.DRAFT, Submission.State.PENDING]
                                            if show != "all" else [Submission.State.DRAFT])
         shown = notify.reviewable_by(request.user, found.filter(auto_approved=False).order_by("-submitted_at"),
-                                     limit=SHOWN if show == "all" else None)
+                                     limit=site_settings().queue_rows if show == "all" else None)
     entries = []
     for submission in shown:
         rows = notify.describe(submission)
@@ -81,7 +79,7 @@ def queue(request):
         entries.append({"submission": submission, "rows": rows,
                         "status": status_label(submission)})
     return render(request, "moderation/queue.html", {
-        "show": show, "show_label": FILTERS[show], "filters": FILTERS, "entries": entries[:SHOWN],
+        "show": show, "show_label": FILTERS[show], "filters": FILTERS, "entries": entries[:site_settings().queue_rows],
         "actions": bulk_actions(request.user),
     })
 

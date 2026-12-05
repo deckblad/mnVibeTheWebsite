@@ -8,30 +8,28 @@ from mnvibe.releases.models import Release
 from mnvibe.releases.views import for_list as releases_for_list
 
 from . import search as site_search
-from .models import Genre
+from .models import Genre, site_settings
 from .pagination import paginate
-
-PER_PAGE = 10
 
 
 def home(request):
-    """The old home page's blocks, in order, minus the featured article."""
+    """The old home page's blocks, in order, minus the featured article.
+    How many of each: Site settings."""
+    counts = site_settings()
     return render(request, "core/home.html", {
-        "shows": Event.objects.upcoming().for_list()[:3],
-        "recordings": releases_for_list(Release.objects.published().filter(kind=Release.Kind.PERFORMANCE))[:5],
-        "releases": releases_for_list(Release.objects.published().filter(kind=Release.Kind.RELEASE))[:4],
+        "shows": Event.objects.upcoming().for_list()[:counts.home_shows],
+        "recordings": releases_for_list(Release.objects.published().filter(kind=Release.Kind.PERFORMANCE))[:counts.home_performances],
+        "releases": releases_for_list(Release.objects.published().filter(kind=Release.Kind.RELEASE))[:counts.home_releases],
     })
 
 
 def genre_detail(request, slug):
     genre = get_object_or_404(Genre, slug=slug)
-    page = paginate(request, Event.objects.newest_first().filter(genres=genre).for_list(), PER_PAGE)
+    page = paginate(request, Event.objects.newest_first().filter(genres=genre).for_list(), site_settings().per_page)
     has_recordings = Release.objects.published().filter(genres=genre).exists()
     return render(request, "core/genre_detail.html", {"genre": genre, "page": page, "has_recordings": has_recordings})
 
 
-#: Search results per page.
-SEARCH_PER_PAGE = 25
 
 
 def search(request):
@@ -40,7 +38,7 @@ def search(request):
     kind = request.GET.get("type", "")
     if kind not in site_search.TYPES:
         kind = ""
-    page = paginate(request, site_search.search(keys, kind) if keys else [], SEARCH_PER_PAGE)
+    page = paginate(request, site_search.search(keys, kind) if keys else [], site_settings().search_per_page)
     for row in page:
         row["detail"] = site_search.describe(row)
     return render(request, "core/search.html", {

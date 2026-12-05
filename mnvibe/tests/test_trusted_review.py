@@ -6,7 +6,8 @@ import pytest
 
 from mnvibe.accounts import roles
 from mnvibe.accounts.models import Notifications
-from mnvibe.moderation.models import ModerationSettings, Submission
+from mnvibe.core.models import site_settings
+from mnvibe.moderation.models import Submission
 
 from .test_members import member
 
@@ -71,10 +72,7 @@ def test_past_threshold_is_the_default_and_set_in_the_back_office(client):
     assert '<a href="/moderation/">Moderation (1)</a>' in page
 
     client.force_login(member("boss", is_superuser=True, is_staff=True))
-    assert client.get("/admin/moderation/moderationsettings/").status_code == 302
-    url = f"/admin/moderation/moderationsettings/{ModerationSettings.load().pk}/change/"
-    client.post(url, {"trusted_threshold": "9"})
-    assert ModerationSettings.load().trusted_threshold == 9
+    site_settings().__class__.objects.update(trusted_threshold=9)
     client.force_login(mod)
     assert names(client.get("/moderation/members").content.decode()) == ["ann (ann)", "bob (bob)"]
 

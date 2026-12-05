@@ -8,6 +8,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from mnvibe.core.models import site_settings
 from mnvibe.core.permissions import can_add, can_edit, moderates, publishes_directly
 from mnvibe.editing.views import KINDS, noun
 from mnvibe.moderation import notify
@@ -19,7 +20,6 @@ from .models import Membership
 #: How many items to list in each section.
 SHOWN = 50
 #: How long rejections (and the moderators' notes) stay listed in Account.
-NOTES_DAYS = 30
 
 
 @login_required
@@ -66,10 +66,10 @@ def _answer(request):
 
 
 def recent_rejections(user):
-    """The member's submissions turned down in the last NOTES_DAYS, newest first."""
+    """The member's submissions turned down in the last few days (Site settings), newest first."""
     return Submission.objects.filter(
         submitter=user, state=Submission.State.REJECTED,
-        reviewed_at__gte=timezone.now() - timedelta(days=NOTES_DAYS),
+        reviewed_at__gte=timezone.now() - timedelta(days=site_settings().rejected_days),
     ).order_by("-reviewed_at")
 
 
