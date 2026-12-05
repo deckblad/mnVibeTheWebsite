@@ -46,7 +46,7 @@ widely used open-source component with good documentation.
 
 | App | Contents |
 |---|---|
-| `core` | `Publishable` base model (title, slug, status, audit), `Genre`, `Link`, `Tagline`, slug and sort-name helpers, home page, search, thumbnails, waveforms, maps. Feeds and sitemap come later |
+| `core` | `Publishable` base model (title, slug, status, audit), `Genre`, `Link`, `Tagline`, slug and sort-name helpers, home page, search, thumbnails, waveforms, maps, feeds, sitemap, robots.txt and page metadata (`seo.py`) |
 | `accounts` | Custom `User` (display name), roles, notification choices, `Membership` (owner/editor of an item), sign-up, My page and account settings |
 | `directory` | `Artist`, `Venue`, `Promoter`, `Label` and their A–Z indexes |
 | `events` | `Event`, `LineupSlot`, `Presenter`, `EventPrice`, `EventSeries` (repeating shows, `series.py`) |
@@ -154,6 +154,14 @@ else's is recorded as approved straight away and kept as history.
 - Public URLs match the legacy site exactly, e.g. `/show/<slug>`, `/artist/<slug>`, `/audio/<slug>`. See [migration.md](migration.md#url-map).
 - Slugs are generated with the legacy Drupal rules (`mnvibe/core/slugs.py`), which reproduce 3,545 of 3,546 existing URLs.
 - Any slug can be set by hand. Uniqueness is validated per URL prefix.
+
+## Search engines, feeds and link previews
+
+- **Sitemap** (`/sitemap.xml`, `mnvibe/core/sitemaps.py`): every published item page (shows with a page of their own, series pages, articles, releases and performances, artists, venues, promoters, labels), genres, and the home and list pages. Drafts, pending items and member pages aren't in it.
+- **Feeds** (RSS 2.0, `mnvibe/core/feeds.py`, 30 items each): `/rss.xml` (the old site's address) has the newest articles, shows, performances and releases together. Sections: `/articles/rss.xml`, `/mixes/rss.xml`, `/releases/rss.xml` (newest first) and `/shows/rss.xml` (upcoming shows, soonest first). Pages link to the site feed, and list pages to their section's, so browsers and feed readers find them.
+- **robots.txt** (`mnvibe/core/robots.py`): on production it keeps search engines out of member, moderation, editing and search pages and points to the sitemap. On staging and dev it blocks everything (as well as Caddy's `X-Robots-Tag`).
+- **Every page's head** (`{% seo_meta %}`, `mnvibe/core/seo.py`): a plain-text description (an article's summary, a show's date and venue, a venue's address, or the opening text), the canonical address on SITE_DOMAIN, and Open Graph / Twitter card tags so shared links show the title, description and the item's picture (the mn logo when it has none). Shows carry schema.org `MusicEvent` data (dates, venue and address, lineup, tickets, cancelled) and articles `Article` data, for rich search results.
+- **Favicon**: the old site's mn logo (`static/img/`), also the default link-preview picture.
 
 ## Environments and backups
 

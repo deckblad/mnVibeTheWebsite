@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block feeds %}<link rel="alternate" type="application/rss+xml" title="mnVibe: Upcoming Shows" href="{% url 'feed-shows' %}">{% endblock %}
 {% block title %}Shows{% endblock %}
 {% block content %}
 <h1>Shows</h1>
