@@ -155,6 +155,15 @@ else's is recorded as approved straight away and kept as history.
 - Slugs are generated with the legacy Drupal rules (`mnvibe/core/slugs.py`), which reproduce 3,545 of 3,546 existing URLs.
 - Any slug can be set by hand. Uniqueness is validated per URL prefix.
 
+## Site search
+
+`/search?keys=…&type=…` (`mnvibe/core/search.py`), with the search box at the far right of the main menu. One list, best match first, each row labelled with its type (and a show's date and venue, a release's artists, a venue's city); the **Type** filter narrows it to Shows, Artists, Venues, Promoters, Labels, Performances, Releases, Stuff or Genres. 25 per page.
+
+- PostgreSQL text search, nothing extra to run: the `pg_trgm` and `unaccent` extensions are turned on by a migration (`core/0002`).
+- Searches titles, text, and connected names: a show by its venue, lineup, city and genres; a release by its artists, label and genres; a venue by its city; an article by its summary.
+- Matches word forms ("remixes" finds "remix"), the start of words ("techn"), close spellings of titles, and ignores accents and case. Every word must match.
+- Ranked by where it matched (title, then connected names, then text). Among equally good matches: directory pages (the hub for that name) first, then upcoming shows, then the newest. A series' dates appear once, as the series page. Only published items.
+
 ## Search engines, feeds and link previews
 
 - **Sitemap** (`/sitemap.xml`, `mnvibe/core/sitemaps.py`): every published item page (shows with a page of their own, series pages, articles, releases and performances, artists, venues, promoters, labels), genres, and the home and list pages. Drafts, pending items and member pages aren't in it.
