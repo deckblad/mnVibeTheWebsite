@@ -23,6 +23,9 @@
       {% if moderates %}<li><a href="{% url 'moderation:queue' %}">Moderation Queue ({{ queue_count }})</a></li>{% endif %}
       <li><a href="{% url 'my' %}">Account</a></li>
       <li><form method="post" action="{% url 'account_logout' %}" class="inline">{% csrf_token %}<button type="submit" class="link">Log out</button></form></li>
+      {% else %}
+      <li><a href="{% url 'account_login' %}">Log in</a></li>
+      <li><a href="{% url 'account_signup' %}">Sign up</a></li>
       {% endif %}
     </ul>
   </nav>
@@ -51,14 +54,6 @@
       <li><a href="{% url 'venues' %}">Venues</a></li>
     </ul>
   </nav>
-  {% if not user.is_authenticated %}
-  <nav aria-label="Account">
-    <ul>
-      <li><a href="{% url 'account_login' %}">Log in</a></li>
-      <li><a href="{% url 'account_signup' %}">Sign up</a></li>
-    </ul>
-  </nav>
-  {% endif %}
   {% if tagline %}<p>{{ tagline }}</p>{% endif %}
 </footer>
 </body>
