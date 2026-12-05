@@ -20,7 +20,8 @@
       <li><a href="{% url 'releases' %}">Releases</a></li>
       <li><a href="{% url 'articles' %}">Stuff</a></li>
       {% if user.is_authenticated %}
-      <li><a href="{% url 'my' %}">My page</a></li>
+      {% if moderates %}<li><a href="{% url 'moderation:queue' %}">Moderation Queue ({{ queue_count }})</a></li>{% endif %}
+      <li><a href="{% url 'my' %}">Account</a></li>
       <li><form method="post" action="{% url 'account_logout' %}" class="inline">{% csrf_token %}<button type="submit" class="link">Log out</button></form></li>
       {% endif %}
     </ul>

@@ -13,7 +13,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),  # staff only: owner and moderators
     path("accounts/", include("allauth.urls")),  # sign up, login, reset
     path("tinymce/", include("tinymce.urls")),
-    path("my/", include("mnvibe.accounts.urls")),  # the signed-in member's page
+    path("account/", include("mnvibe.accounts.urls")),  # the signed-in member's Account pages
     path("moderation/", include("mnvibe.moderation.urls")),  # the review queue
     path("", include("mnvibe.editing.urls")),  # /show/add, /artist/<slug>/edit ... (before public URLs)
     path("", include("mnvibe.events.urls")),  # /show/, /shows...

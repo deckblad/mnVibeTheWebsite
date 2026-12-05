@@ -7,5 +7,5 @@
 Open the queue:
 {{ queue_url }}
 
-You get this email because you chose a morning summary of the moderation queue. To change that: {{ site }}/my/settings/notifications
+You get this email because you chose a morning summary of the moderation queue. To change that: {{ site }}{% url 'account_notifications' %}
 {% endautoescape %}

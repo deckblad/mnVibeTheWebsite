@@ -12,5 +12,5 @@ Note from the moderator:
 {% endif %}{% if not published %}
 {% if rows.0.change.action == "create" %}You can still see it, marked Rejected. If you edit it, it goes back for review.{% else %}The page stays as it was, and your changes are kept for you: choose Edit on the page to fix them and send them again, or to discard them.{% endif %}
 {% endif %}
-You get this email because you asked to be emailed when something you submitted is {% if published %}published{% else %}rejected{% endif %}. To change that: {{ site }}/my/settings/notifications
+You get this email because you asked to be emailed when something you submitted is {% if published %}published{% else %}rejected{% endif %}. To change that: {{ site }}{% url 'account_notifications' %}
 {% endautoescape %}

@@ -106,16 +106,24 @@ def decision(submission) -> None:
 
 def waiting_for(person) -> list:
     """Submissions waiting that ``person`` may review, oldest first."""
-    from mnvibe.core.permissions import can_edit
-
     from .models import Submission
 
-    waiting = []
-    for submission in Submission.objects.filter(state=Submission.State.PENDING).exclude(submitter=person):
+    return reviewable_by(person, Submission.objects.filter(state=Submission.State.PENDING).order_by("submitted_at"))
+
+
+def reviewable_by(person, submissions, limit=None) -> list:
+    """Those of ``submissions`` that ``person`` may review: not their own,
+    and about items (still there) they may edit. At most ``limit``."""
+    from mnvibe.core.permissions import can_edit
+
+    found = []
+    for submission in submissions.exclude(submitter=person).select_related("submitter"):
         items = [row["item"] for row in describe(submission)]
         if items and all(can_edit(person, i) for i in items):
-            waiting.append(submission)
-    return waiting
+            found.append(submission)
+            if limit and len(found) >= limit:
+                break
+    return found
 
 
 def send_daily_summaries(now=None) -> int:

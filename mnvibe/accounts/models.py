@@ -30,8 +30,8 @@ class User(AbstractUser):
 
 
 class Notifications(models.Model):
-    """What a member wants to be emailed about. Set on My page ->
-    Account settings -> Notifications. Every one of these is opt-in: off
+    """What a member wants to be emailed about. Set in Account ->
+    Notifications. Every one of these is opt-in: off
     until the member turns it on. Only account emails (confirming an
     address, resetting a password) are always sent. Emails are sent by the
     review queue (mnvibe.moderation)."""

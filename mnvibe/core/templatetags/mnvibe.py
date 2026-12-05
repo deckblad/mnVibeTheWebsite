@@ -105,3 +105,12 @@ def edit_links(context, item):
         "waiting": editable and held.waiting_change(user, item) is not None,
         "returned": held.returned_change(user, item) if editable else None,
     }
+
+
+@register.simple_tag
+def rejected_count(user):
+    """How many of the member's submissions were rejected lately (the
+    Rejected (N) tab in Account settings)."""
+    from mnvibe.accounts.views import recent_rejections
+
+    return recent_rejections(user).count() if user.is_authenticated else 0

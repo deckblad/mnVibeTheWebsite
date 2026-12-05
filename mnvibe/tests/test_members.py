@@ -89,7 +89,7 @@ def test_a_users_work_waits_for_review(client):
     page = client.get(act.get_absolute_url())
     assert page.status_code == 200
     assert "<strong>Publication Status:</strong> Pending review" in page.content.decode()
-    assert "Night Shift" in client.get("/my/").content.decode()
+    assert "Night Shift" in client.get("/account/").content.decode()
     client.post(f"/artist/{act.slug}/edit", artist_data("Night Shift Crew", slug=act.slug))
     act.refresh_from_db()
     assert act.title == "Night Shift Crew" and act.status == Status.PENDING
@@ -141,7 +141,7 @@ def test_articles_are_for_contributors_and_admins(client):
     assert not permissions.can_add(tia, Article) and permissions.can_add(cora, Article)
     client.force_login(tia)
     assert client.get("/article/add").status_code == 403
-    assert "/article/add" not in client.get("/my/").content.decode()
+    assert "/article/add" not in client.get("/account/").content.decode()
     client.force_login(cora)
     client.post("/article/add", {"title": "Scene Report", "summary": "", "body": "<p>Hi</p>", "image_alt": ""})
     article = Article.objects.get()
@@ -177,17 +177,33 @@ def test_my_page_lists_my_items_but_not_roles(client):
     act = Artist.objects.create(title="Night Shift", status=Status.PENDING)
     on_team(ann, act)
     client.force_login(ann)
-    page = client.get("/my/").content.decode()
+    page = client.get("/account/").content.decode()
     assert "roles" not in page.lower()
-    assert "Night Shift</a> (artist): <strong>Pending review</strong>" in page
-    assert "A moderator reviews what you add" in page
+    assert '<table class="listing">' in page and "<td>Artist</td>" in page
+    assert ">Night Shift</a></th>" in page and "<td><strong>Pending review</strong></td>" in page
+    assert f'<a href="/artist/{act.slug}/edit" aria-label="Edit Night Shift">edit</a>' in page
+    assert "open its page and choose Edit" not in page
+    assert "A moderator reviews what you add" in client.get("/account/").content.decode()
+
+
+def test_submissions_and_rejected_are_the_first_account_tabs(client):
+    ann = member("ann", roles.USER)
+    client.force_login(ann)
+    for url, label, legend in (("/account/", "Submissions", "Submissions"), ("/account/rejected", "Rejected (0)", "Rejected")):
+        page = client.get(url).content.decode()
+        assert page.index("<h1>Account settings</h1>") < page.index("Signed in as ann (ann).")
+        menu = page.split('<nav aria-label="Account settings">')[1].split("</nav>")[0]
+        assert f'<a href="{url}" aria-current="page">{label}</a>' in menu
+        assert menu.index(">Submissions<") < menu.index(">Rejected (0)<") < menu.index(">Display name<")
+        assert f"<legend>{legend}</legend>" in page and page.count("<fieldset>") == 1
+    assert "Moderation Queue" not in client.get("/account/").content.decode()  # members don't moderate
 
 
 def test_display_name_can_be_changed(client):
     ann = member("ann", roles.USER)
     client.force_login(ann)
-    assert client.post("/my/settings", {"display_name": ""}).status_code == 200
-    client.post("/my/settings", {"display_name": "Ann B. Example"})
+    assert client.post("/account/settings", {"display_name": ""}).status_code == 200
+    client.post("/account/settings", {"display_name": "Ann B. Example"})
     ann.refresh_from_db()
     assert ann.display_name == "Ann B. Example"
 
@@ -198,20 +214,20 @@ def test_notification_choices(client):
     choices = ann.notifications
     assert not choices.published and not choices.rejected and choices.queue == Notifications.Queue.NONE
     client.force_login(ann)
-    page = client.get("/my/settings/notifications").content.decode()
+    page = client.get("/account/settings/notifications").content.decode()
     assert "<h2>Email</h2>" in page and "<legend>Submissions</legend>" in page and "Email me" not in page
     assert '<label for="id_published">Published</label>' in page and '<label for="id_rejected">Rejected</label>' in page
     assert "approved" not in page and "moderation queue" not in page
-    client.post("/my/settings/notifications", {"rejected": "on"})
+    client.post("/account/settings/notifications", {"rejected": "on"})
     saved = User.objects.get(pk=ann.pk).notifications
     assert saved.rejected and not saved.published
-    client.post("/my/settings/notifications", {})  # unticked again
+    client.post("/account/settings/notifications", {})  # unticked again
     assert not User.objects.get(pk=ann.pk).notifications.rejected
 
     mod = member("mod", roles.USER, roles.MODERATOR)
     client.force_login(mod)
-    assert 'value="none" required id="id_queue_0" checked' in client.get("/my/settings/notifications").content.decode()
-    client.post("/my/settings/notifications", {"published": "on", "queue": "each"})
+    assert 'value="none" required id="id_queue_0" checked' in client.get("/account/settings/notifications").content.decode()
+    client.post("/account/settings/notifications", {"published": "on", "queue": "each"})
     assert User.objects.get(pk=mod.pk).notifications.queue == Notifications.Queue.EACH
 
 
@@ -273,9 +289,9 @@ def test_one_email_address_per_account(client, settings):
     page = client.get("/accounts/email/").content.decode()
     assert "Make Primary" not in page and "Add Email" not in page
     assert ann.email in page and 'name="email"' in page  # one box: change it
-    assert ">Email address</a>" in client.get("/my/settings").content.decode()
+    assert ">Email address</a>" in client.get("/account/settings").content.decode()
     # All four settings pages: "Account settings", then the settings menu.
-    for url, current in (("/my/settings", "Display name"), ("/my/settings/notifications", "Notifications"),
+    for url, current in (("/account/settings", "Display name"), ("/account/settings/notifications", "Notifications"),
                          ("/accounts/email/", "Email address"), ("/accounts/password/change/", "Password")):
         html = client.get(url).content.decode()
         assert html.count("<h1>") == 1

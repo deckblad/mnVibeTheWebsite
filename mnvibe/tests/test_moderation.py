@@ -69,7 +69,8 @@ def test_new_item_waits_in_the_queue_and_approving_publishes_it(client, people, 
     queue = client.get("/moderation/").content.decode()
     assert f'<a href="/moderation/{submission.pk}/">Night Shift</a>' in queue
     assert "<td>Artist</td>" in queue and "<td>Pending review</td>" in queue and "<td>ann (ann)</td>" in queue
-    assert "1 waiting for review" in client.get("/my/").content.decode()
+    menu = client.get("/account/").content.decode().split('aria-label="Main menu"')[1].split("</nav>")[0]
+    assert menu.index('<a href="/moderation/">Moderation Queue (1)</a>') < menu.index('<a href="/account/">Account</a>')         < menu.index(">Log out<")
     page = client.get(f"/moderation/{submission.pk}/").content.decode()
     assert "Preview the page" in page and ">Approve</button>" in page
 
@@ -112,8 +113,8 @@ def test_rejecting_keeps_the_item_with_the_note(client, people, mailoutbox, djan
     client.force_login(ann)
     page = client.get(act.get_absolute_url()).content.decode()
     assert "<strong>Publication Status:</strong> Rejected" in page and "Add a photo." in page
-    my = client.get("/my/").content.decode()
-    assert "<h2>Rejected</h2>" in my and "Note: Add a photo." in my
+    my = client.get("/account/rejected").content.decode()
+    assert "<legend>Rejected</legend>" in my and "Note: Add a photo." in my and ">Rejected (1)</a>" in my
 
     # Fixing it sends it back for review.
     client.post(f"/artist/{act.slug}/edit", edit_data(act, body="<p>Now with more.</p>"))
@@ -138,7 +139,7 @@ def test_changes_to_a_published_item_are_held(client, people):
 
     page = client.get(act.get_absolute_url()).content.decode()
     assert "Your changes to this page are waiting for review" in page
-    assert "your changes are waiting for review" in client.get("/my/").content.decode()
+    assert "your changes are waiting for review" in client.get("/account/").content.decode()
     again = client.get(f"/artist/{act.slug}/edit").content.decode()
     assert 'value="Night Shift Crew"' in again and "Discard my changes" in again
 
@@ -182,7 +183,7 @@ def test_rejected_changes_go_back_to_the_member(client, people, django_capture_o
     # Ann sees them sent back, with the note, and can fix and send them again.
     client.force_login(ann)
     assert "sent your changes to this page back to you" in client.get(act.get_absolute_url()).content.decode()
-    assert "your changes were sent back to you" in client.get("/my/").content.decode()
+    assert "your changes were sent back to you" in client.get("/account/").content.decode()
     form = client.get(f"/artist/{act.slug}/edit").content.decode()
     assert 'value="Wrong Name"' in form and "not their name." in form and "Discard my changes" in form
     client.post(f"/artist/{act.slug}/edit", edit_data(act, title="Night Shift Crew"))
@@ -378,3 +379,62 @@ def test_deleting_held_changes_keeps_the_published_page(client, staff, people):
     client.post("/moderation/", {"action": "delete", "selected": [Submission.objects.get().pk]})
     act.refresh_from_db()
     assert act.title == "Night Shift" and act.status == Status.PUBLISHED and not Submission.objects.exists()
+
+
+def test_queue_status_filter_defaults_to_pending_review(client, people):
+    ann, mod = people
+    tia = member("tia", roles.USER, roles.TRUSTED)
+    client.force_login(ann)
+    client.post("/artist/add", artist_data("Night Shift"))
+    client.post("/artist/add", artist_data("Day Job"))
+    client.force_login(tia)
+    client.post("/artist/add", artist_data("Swing Shift"))  # published straight away: not for review
+    rejected, waiting = Submission.objects.filter(submitter=ann).order_by("pk")
+    client.force_login(mod)
+    client.post(f"/moderation/{rejected.pk}/", {"decision": "reject"})
+
+    page = client.get("/moderation/").content.decode()
+    assert '<label for="id_status">Status</label>' in page
+    assert '<select name="status" id="id_status" form="queue-filter">' in page  # in the row with the actions
+    assert "oldest first" not in page and "tick several" not in page
+    options = re.findall(r'<option value="(\w+)"', page.split('id="id_status"')[1].split("</select>")[0])
+    assert options == ["all", "draft", "pending", "published", "rejected", "archived"]
+    assert '<option value="pending" selected>Pending review</option>' in page
+    assert ">Day Job</a>" in page and ">Night Shift</a>" not in page
+
+    page = client.get("/moderation/?status=all").content.decode()
+    assert '<option value="all" selected>All</option>' in page
+    assert ">Day Job</a>" in page and ">Night Shift</a>" in page and "Swing Shift" not in page
+    assert "<td>Rejected</td>" in page and "<td>Pending review</td>" in page
+    assert f'value="{waiting.pk}"' in page and f'value="{rejected.pk}"' in page and 'id="id_action"' in page
+    assert page.index(">Day Job</a>") < page.index(">Night Shift</a>")  # newest first
+
+    page = client.get("/moderation/?status=rejected").content.decode()
+    assert ">Night Shift</a>" in page and ">Day Job</a>" not in page
+
+    response = client.post("/moderation/?status=all", {"action": "approve", "selected": [waiting.pk]})
+    assert response.url == "/moderation/?status=all"
+    page = client.get("/moderation/?status=published").content.decode()
+    assert ">Day Job</a>" in page and "<td>Published</td>" in page and ">Night Shift</a>" not in page
+    assert "No submissions to show." in client.get("/moderation/?status=archived").content.decode()
+
+
+def test_bulk_actions_on_decided_submissions(client, people):
+    ann, mod = people
+    client.force_login(ann)
+    client.post("/artist/add", artist_data("Night Shift"))
+    client.post("/artist/add", artist_data("Day Job"))
+    first, second = Submission.objects.order_by("pk")
+    client.force_login(mod)
+    client.post("/moderation/", {"action": "reject", "selected": [first.pk]})
+    client.post("/moderation/", {"action": "approve", "selected": [second.pk]})
+
+    # Rejecting what's already decided is refused, with the reason.
+    page = client.post("/moderation/?status=all", {"action": "reject", "selected": [second.pk]}, follow=True)
+    assert "Not done. Day Job: it isn&#x27;t waiting for review (it&#x27;s published)." in page.content.decode()
+    # Approving a rejected one publishes it after all; approving it again is refused.
+    page = client.post("/moderation/?status=rejected", {"action": "approve", "selected": [first.pk]}, follow=True)
+    assert "Published: 1 submission." in page.content.decode()
+    assert Artist.objects.get(title="Night Shift").status == Status.PUBLISHED
+    page = client.post("/moderation/?status=all", {"action": "approve", "selected": [first.pk]}, follow=True)
+    assert "Night Shift: it&#x27;s already published." in page.content.decode()

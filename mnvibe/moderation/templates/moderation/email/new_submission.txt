@@ -7,5 +7,5 @@
 Review it here:
 {{ review_url }}
 
-You get this email because you chose to hear each time something new is waiting in the moderation queue. To change that: {{ site }}/my/settings/notifications
+You get this email because you chose to hear each time something new is waiting in the moderation queue. To change that: {{ site }}{% url 'account_notifications' %}
 {% endautoescape %}
