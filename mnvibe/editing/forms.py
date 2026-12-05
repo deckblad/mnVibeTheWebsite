@@ -2,7 +2,7 @@
 
 Everyone uses the same form for a given kind of item. What differs by role
 is decided in :mod:`mnvibe.core.permissions` and by ``STAFF_FIELDS`` here:
-fields only staff see.
+fields only Moderators and Admins see.
 """
 
 import posixpath
@@ -18,15 +18,18 @@ from django.contrib.contenttypes.forms import (
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import UploadedFile
 from django.db import models
+from django.db.models import Q
 from django.forms import inlineformset_factory
 from django.urls import reverse
 from django.utils import timezone
 from tinymce.widgets import TinyMCE
 
+from mnvibe.accounts.roles import CONTRIBUTOR
 from mnvibe.articles.models import Article
 from mnvibe.core import embeds, maps, thumbnails, waveforms
 from mnvibe.core.html import clean_html
 from mnvibe.core.models import Genre, Link, Status
+from mnvibe.core.permissions import moderates
 from mnvibe.core.sort_names import seed_sort_name
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events import series
@@ -44,7 +47,7 @@ from .fields import (
     typed_options,
 )
 
-#: Fields only staff see and change.
+#: Fields only Moderators and Admins see and change.
 STAFF_FIELDS = ("status", "slug", "featured", "byline")
 #: Image field -> its description field (alt text).
 IMAGE_ALT = {"image": "image_alt", "flyer": "flyer_alt", "cover": "cover_alt"}
@@ -123,7 +126,7 @@ class ContentForm(forms.ModelForm):
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
-        if not user.is_staff:
+        if not moderates(user):
             for name in STAFF_FIELDS:
                 self.fields.pop(name, None)
         if "body" in self.fields:
@@ -211,8 +214,8 @@ class ContentForm(forms.ModelForm):
             uploads.discard(path)
 
     def layout(self):
-        """("fields", legend, [bound fields]) or ("rows", prefix), in order,
-        skipping sections whose fields were all removed."""
+        """("fields", legend, [bound fields], note) or ("rows", prefix), in
+        order, skipping sections whose fields were all removed."""
         for entry in self.fieldsets:
             if isinstance(entry, str):
                 yield "rows", entry
@@ -220,7 +223,11 @@ class ContentForm(forms.ModelForm):
             legend, names = entry
             fields = [self[name] for name in names if name in self.fields]
             if fields:
-                yield "fields", legend, fields
+                yield "fields", legend, fields, self.section_note(legend)
+
+    def section_note(self, legend) -> str:
+        """Text shown at the bottom of a section, if any."""
+        return ""
 
     def clean_body(self):
         return clean_html(self.cleaned_data.get("body", ""))
@@ -421,12 +428,18 @@ class EventForm(ContentForm):
 
     REPEAT_FIELDS = ("repeats", "repeat_every", "repeat_until")
 
+    def section_note(self, legend) -> str:
+        if legend != "When" or "repeats" not in self.fields:
+            return ""
+        return series.ahead_note()
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         event = self.instance
         #: The series this date follows, if it hasn't been edited on its own.
         self.series = event.series if event.pk and event.follows_series else None
         self.original_start = event.starts_at
+        self.original_status = event.status
         self.notice = ""
         if self.series:
             kind, every = series.parse_rule(self.series.rrule)
@@ -479,13 +492,22 @@ class EventForm(ContentForm):
                 self.repeat = (kind, cleaned.get("repeat_every") or 1, until)
         return cleaned
 
-    def after_save(self, event):
+    def after_save(self, event, *, rows_changed=False):
         """Make, change or leave the series once the show and its rows are
         saved. Returns True when the show's old address now belongs to its
-        series page (no redirect wanted)."""
+        series page (no redirect wanted).
+
+        A new status (say, Published) always reaches every current and
+        future date of the series, whichever choice was made, and on its
+        own doesn't detach the date."""
+        if self.series and event.status != self.original_status:
+            self.series.events.filter(detached_from_series=False, ends_at__gte=timezone.now()).exclude(
+                pk=event.pk).exclude(status=Status.ARCHIVED).update(status=event.status, updated_at=timezone.now())
         if self.mode == "this":
-            event.detached_from_series = True
-            event.save(update_fields=["detached_from_series", "updated_at"])
+            # The repeat boxes don't apply to "this date only".
+            if rows_changed or set(self.changed_data) - {"status", "apply_to", *self.REPEAT_FIELDS}:
+                event.detached_from_series = True
+                event.save(update_fields=["detached_from_series", "updated_at"])
             return False
         if self.mode == "later":
             self._change_later(event)
@@ -764,9 +786,12 @@ class ArticleForm(ContentForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if "byline" in self.fields:
-            self.fields["byline"].queryset = get_user_model().objects.filter(is_staff=True).order_by("username")
+            writers = Q(is_superuser=True) | Q(groups__name=CONTRIBUTOR) | Q(pk=self.instance.byline_id)
+            self.fields["byline"].queryset = get_user_model().objects.filter(writers).distinct().order_by("username")
             if not self.instance.pk:
                 self.initial.setdefault("byline", self.user.pk)
+        elif not self.instance.pk:
+            self.instance.byline = self.user  # a Contributor's article is under their name
 
 
 class GenreForm(forms.ModelForm):
@@ -782,7 +807,7 @@ class GenreForm(forms.ModelForm):
         self.user = user
         self.fields["slug"].required = False
         self.fields["slug"].help_text = "The last part of /genre/…  Leave blank to make one from the name."
-        if not user.is_staff:
+        if not moderates(user):
             self.fields.pop("slug")
 
     layout = ContentForm.layout

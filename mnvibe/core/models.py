@@ -28,10 +28,20 @@ class PublishedQuerySet(models.QuerySet):
 
     def visible_to(self, user):
         """Published items, plus unpublished ones for people who may preview
-        them (detail pages only; lists always show published items)."""
+        them: Moderators and Admins, and members on the item's team
+        (detail pages only; lists always show published items)."""
+        from mnvibe.accounts.models import Membership
+
         from .permissions import sees_unpublished
 
-        return self.all() if sees_unpublished(user) else self.published()
+        if sees_unpublished(user):
+            return self.all()
+        if not (user and user.is_authenticated):
+            return self.published()
+        theirs = Membership.objects.filter(
+            user=user, content_type=ContentType.objects.get_for_model(self.model), state=Membership.State.ACTIVE,
+        ).values("object_id")
+        return self.filter(models.Q(status=Status.PUBLISHED) | models.Q(pk__in=theirs))
 
 
 #: Slugs that would clash with editing URLs such as /artist/add.

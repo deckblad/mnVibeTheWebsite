@@ -194,3 +194,57 @@ def test_dates_are_created_as_time_passes(staff, things):
         series.extend_all()
     assert days(run.events.filter(starts_at__gt=later)) == ["2027-02-20", "2027-02-27", "2027-03-06", "2027-03-13"]
     assert run.events.count() == 8  # dates that passed while it wasn't running aren't made
+
+
+def test_the_when_section_explains_how_dates_are_created(client, staff, monkeypatch):
+    page = client.get("/show/add").content.decode()
+    assert f"Only {series.AHEAD} current or future events will be active at any one time." in page
+    assert "Later ones are created automatically." in page
+    monkeypatch.setattr(series, "AHEAD", 6)
+    assert "Only 6 current or future events" in client.get("/show/add").content.decode()
+
+
+def test_my_page_lists_a_repeating_show_once(client, staff, things):
+    client.post("/show/add", repeating(things, status=Status.PENDING))
+    assert Event.objects.filter(status=Status.PENDING).count() == series.AHEAD
+    page = client.get("/my/").content.decode()
+    assert "Moderation Queue" in page and "Not published" not in page
+    assert page.count('href="/show/next-party"') == 2  # once under Yours, once in the queue
+    assert f"(show, repeating: {series.AHEAD} dates): Pending review" in page
+
+
+def test_publishing_one_date_publishes_the_whole_series(client, staff, things):
+    client.post("/show/add", repeating(things, status=Status.PENDING))
+    run = EventSeries.objects.get()
+    # "This date only", changing nothing but the status: no date is split off.
+    client.post("/show/next-party-2027-02-13/edit", edit_data(
+        things, "next-party-2027-02-13", starts_at_0="2027-02-13", ends_at_0="2027-02-14",
+        status=Status.PUBLISHED, apply_to="this"))
+    assert set(run.events.values_list("status", flat=True)) == {Status.PUBLISHED}
+    assert not run.events.filter(detached_from_series=True).exists()
+
+
+def test_a_status_change_with_other_changes_still_reaches_every_date(client, staff, things):
+    client.post("/show/add", repeating(things, status=Status.PENDING))
+    run = EventSeries.objects.get()
+    client.post("/show/next-party-2027-02-13/edit", edit_data(
+        things, "next-party-2027-02-13", title="Next Party: Valentine's", starts_at_0="2027-02-13",
+        ends_at_0="2027-02-14", status=Status.PUBLISHED, apply_to="this"))
+    feb = Event.objects.get(slug="next-party-2027-02-13")
+    assert feb.detached_from_series and feb.title == "Next Party: Valentine's"
+    assert set(run.events.values_list("status", flat=True)) == {Status.PUBLISHED}
+    assert set(run.events.exclude(pk=feb.pk).values_list("title", flat=True)) == {"Next Party"}
+
+
+def test_a_status_change_leaves_past_dates_alone(client, staff, things):
+    client.post("/show/add", repeating(things, status=Status.PENDING))
+    run = EventSeries.objects.get()
+    jan = run.events.get(series_date=date(2027, 1, 9))
+    jan.starts_at, jan.ends_at = timezone.now() - timedelta(days=2), timezone.now() - timedelta(days=1)  # over
+    jan.save()
+    client.post("/show/next-party-2027-02-13/edit", edit_data(
+        things, "next-party-2027-02-13", starts_at_0="2027-02-13", ends_at_0="2027-02-14",
+        status=Status.PUBLISHED, apply_to="this"))
+    jan.refresh_from_db()
+    assert jan.status == Status.PENDING
+    assert set(run.events.exclude(pk=jan.pk).values_list("status", flat=True)) == {Status.PUBLISHED}

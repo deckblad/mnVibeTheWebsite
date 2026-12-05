@@ -89,7 +89,17 @@ class NameChoiceField(forms.Field):
         return find_by_name(self.model, text)
 
     def has_changed(self, initial, data):
-        return (self.prepare_value(initial) or "") != (data or "").strip()
+        """Changed only if the text now names a different item (typing
+        "black hart" for Black Hart is no change)."""
+        before, text = self.prepare_value(initial) or "", (data or "").strip()
+        if before.casefold() == text.casefold():
+            return False
+        try:
+            item = self.to_python(text)
+        except forms.ValidationError:
+            return True
+        initial_pk = initial.pk if isinstance(initial, self.model) else initial
+        return getattr(item, "pk", None) != initial_pk
 
 
 # --- Several types in one box (show presenters) ---------------------------

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load socialaccount %}
+{% block title %}Account settings{% endblock %}
+{% block content %}
+<h1>Account settings</h1>
+{% get_providers as providers %}
+<nav aria-label="Account settings">
+  <ul>
+    <li><a href="{% url 'account_settings' %}"{% if panel == "profile" %} aria-current="page"{% endif %}>Display name</a></li>
+    <li><a href="{% url 'account_notifications' %}"{% if panel == "notifications" %} aria-current="page"{% endif %}>Notifications</a></li>
+    <li><a href="{% url 'account_email' %}">Email addresses</a></li>
+    <li><a href="{% url 'account_change_password' %}">Password</a></li>
+    {% if providers %}<li><a href="{% url 'socialaccount_connections' %}">Google and Facebook sign-in</a></li>{% endif %}
+  </ul>
+</nav>
+
+{% if form.errors %}
+<div role="alert"><p><strong>Nothing was saved yet.</strong> Please fix the problems marked below.</p></div>
+{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+  {% if panel == "notifications" %}
+  <fieldset>
+    <legend>Notifications</legend>
+    <p>Choose what we email you about. More choices will be added here.</p>
+    {% for field in form %}<div class="field">{{ field.as_field_group }}</div>{% endfor %}
+  </fieldset>
+  {% else %}
+  <fieldset>
+    <legend>Display name</legend>
+    {% for field in form %}<div class="field required">{{ field.as_field_group }}</div>{% endfor %}
+  </fieldset>
+  {% endif %}
+  <p><button type="submit">Save</button></p>
+</form>
+<p><a href="{% url 'my' %}">Back to My page</a></p>
+{% endblock %}

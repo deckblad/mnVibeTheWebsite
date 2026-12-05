@@ -9,9 +9,9 @@ application. It is one-way information by design: no comments, likes or
 forums.
 
 > **Status:** in development. The Drupal content imports, the public pages
-> render as plain, unstyled HTML, and staff can add and edit everything
-> with the site's own forms. Member accounts, roles and moderation come
-> next.
+> render as plain, unstyled HTML, and everything is added and edited with
+> the site's own forms. Members can sign up and add content; the review
+> queue for new members' work comes next.
 
 ## Stack
 

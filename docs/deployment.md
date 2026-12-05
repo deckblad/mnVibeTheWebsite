@@ -283,7 +283,8 @@ rm -r ~/import                            # delete the private copies
 ```
 
 Everywhere except production, the script anonymizes members afterwards
-(emails replaced, passwords disabled; staff unchanged). Staging is public,
+(emails replaced, passwords disabled, Google/Facebook connections removed;
+staff keep their email and password; names are kept). Staging is public,
 so it must not hold members' real logins.
 
 ### 6. Audio files and waveforms
@@ -324,6 +325,89 @@ GOOGLE_MAPS_EMBED_KEY=AIza...
 and restart the site: `docker compose up -d` on your PC, or
 `bash scripts/deploy.sh` on a VM. The key is a secret setting like the others: it lives only in `.env`,
 which is never committed.
+
+### 8. Sign-up check and Google/Facebook sign-in
+
+Each of these is switched on by a pair of keys in `.env`. Without its keys,
+the feature simply isn't there: no check on the sign-up form, no "Google"
+or "Facebook" button. Like every key, they live only in `.env`. After
+adding keys, restart: `docker compose up -d` on your PC, or
+`bash scripts/deploy.sh` on a VM.
+
+The return addresses below are for www.mnvibe.com, staging.mnvibe.com and
+your PC. If production is also reached at another name before launch
+(`EXTRA_HOSTS`, e.g. production.mnvibe.com), add that one too.
+
+**Cloudflare Turnstile** (the "are you a person?" check on sign-up):
+
+1. In the Cloudflare dashboard, open **Turnstile** and choose **Add widget**.
+2. Name it "mnVibe". Under hostnames, add `mnvibe.com` (it covers
+   www.mnvibe.com and staging.mnvibe.com). Widget mode: **Managed**.
+3. Create it, and copy the **Site Key** and **Secret Key** into `.env` on
+   staging and production:
+
+   ```sh
+   TURNSTILE_SITE_KEY=0x4AAA...
+   TURNSTILE_SECRET_KEY=0x4AAA...
+   ```
+
+On your PC, use Cloudflare's test keys instead. They always pass, and
+show "For testing only" in the box:
+`TURNSTILE_SITE_KEY=1x00000000000000000000AA` and
+`TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA`.
+
+**Google sign-in:**
+
+1. Go to <https://console.cloud.google.com/> and pick the project that
+   holds the Maps key.
+2. **APIs & Services → OAuth consent screen** (Google may call it **Google
+   Auth Platform**). Choose **External**. App name "mnVibe", your support
+   email, and `mnvibe.com` as the authorized domain. The default "email"
+   and "profile" scopes are all the site needs.
+3. **Credentials → Create credentials → OAuth client ID**, type **Web
+   application**. Under **Authorized redirect URIs**, add:
+   - `https://www.mnvibe.com/accounts/google/login/callback/`
+   - `https://staging.mnvibe.com/accounts/google/login/callback/`
+   - `http://localhost:8000/accounts/google/login/callback/`
+4. Copy the **Client ID** and **Client secret** into `.env`:
+
+   ```sh
+   GOOGLE_CLIENT_ID=1234-abc.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=GOCSPX-...
+   ```
+
+5. While the consent screen is in **Testing**, only the test users you list
+   there can sign in. Choose **Publish app** to open it to everyone.
+
+**Facebook sign-in:**
+
+1. Go to <https://developers.facebook.com/>, **My Apps → Create app**. Pick
+   the use case **Authenticate and request data from users with Facebook
+   Login**, and name it "mnVibe".
+2. Under the Facebook Login use case, add the **email** permission
+   (public_profile is already there).
+3. **Facebook Login → Settings → Valid OAuth Redirect URIs**, add:
+   - `https://www.mnvibe.com/accounts/facebook/login/callback/`
+   - `https://staging.mnvibe.com/accounts/facebook/login/callback/`
+
+   (In development mode, Facebook allows `localhost` without listing it.)
+4. **App settings → Basic**: add `mnvibe.com` under **App domains**, and copy
+   the **App ID** and **App secret** into `.env`:
+
+   ```sh
+   FACEBOOK_APP_ID=1234567890
+   FACEBOOK_APP_SECRET=abc123...
+   ```
+
+5. While the app is in **Development** mode, only people you add under
+   **App roles** can sign in. Switching it to **Live** needs a privacy
+   policy address (and a way to ask for data deletion), which the site
+   doesn't have a page for yet.
+
+Google and Facebook sign-ins work like this: the provider's name
+pre-fills the display name, and the member chooses a username. If someone
+already has an account with the same (verified) email, signing in with
+Google or Facebook signs in to that account and connects it.
 
 ## Staging through Cloudflare Tunnel
 
@@ -494,7 +578,7 @@ bash scripts/refresh-from-prod.sh            # database only
 bash scripts/refresh-from-prod.sh --media    # database + media
 ```
 
-- **Database:** loads production's newest nightly dump (`latest.sql.gz` in `PROD_BACKUP_DIR`), applies newer migrations, then runs `anonymize_users`: every member's email becomes a placeholder and their password is disabled. Staff accounts are left unchanged. Staging is public, so it must not hold members' real logins.
+- **Database:** loads production's newest nightly dump (`latest.sql.gz` in `PROD_BACKUP_DIR`), applies newer migrations, then runs `anonymize_users`: every member's email becomes a placeholder (so test environments never email real people) and their password is disabled. Staff accounts keep their email and password. Every Google and Facebook connection is removed, staff's included; staff are connected again by email when they next sign in with one. Names, display names included, are kept, so content reads the same as on production. Staging is public, so it must not hold members' real logins.
 - **Media (`--media`, staging only):** makes the media folder an exact copy of production's. Anything added in dev or staging is **deleted**. Dev and staging share one media folder, so this refreshes dev's media too.
 - Missing thumbnails are queued afterwards.
 - The script refuses to run unless `.env` says `DJANGO_ENV=staging` or `dev`.

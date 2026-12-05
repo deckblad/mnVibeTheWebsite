@@ -1,8 +1,16 @@
 """Strip personal data from member accounts on a copy of production.
 
 Used by scripts/refresh-from-prod.sh. Staging is reachable from the
-internet, so it must not hold members' real email addresses or working
-password hashes. Staff accounts are left alone so the team can still log in.
+internet, so it must not hold members' real email addresses (and must
+never email them) or working password hashes. Staff accounts keep their
+email and password so the team can still log in.
+
+Names are kept, so content reads the same as on production.
+
+Every Google and Facebook connection is removed, staff's included: they
+hold sign-in tokens and the provider's copy of the person's details. Staff
+signing in with Google or Facebook on staging are connected again by their
+(unchanged) email.
 
 Refuses to run when DJANGO_ENV is "production".
 """
@@ -26,6 +34,7 @@ class Command(BaseCommand):
             raise CommandError("Cancelled.")
 
         from allauth.account.models import EmailAddress
+        from allauth.socialaccount.models import SocialAccount, SocialToken
 
         members = User.objects.filter(is_staff=False)
         count = 0
@@ -36,4 +45,8 @@ class Command(BaseCommand):
             user.save(update_fields=["email", "password"])
             EmailAddress.objects.filter(user=user).update(email=placeholder)
             count += 1
-        self.stdout.write(self.style.SUCCESS(f"Anonymized {count} member accounts; staff accounts unchanged."))
+        SocialToken.objects.all().delete()
+        connections, _ = SocialAccount.objects.all().delete()
+        self.stdout.write(self.style.SUCCESS(
+            f"Anonymized {count} member accounts; staff accounts unchanged. "
+            f"Removed {connections} Google/Facebook connection records."))

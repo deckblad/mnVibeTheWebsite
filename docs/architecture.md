@@ -33,7 +33,7 @@ widely used open-source component with good documentation.
 | Framework | Django 5.2 LTS | Admin, auth, ORM, forms, feeds and sitemaps built in |
 | Database | PostgreSQL 17 | Relational content; built-in full-text search |
 | Background jobs | `django-tasks` (database backend) | Postgres-backed queue, so no Redis |
-| Accounts | `django-allauth` | Registration, email verification, password reset |
+| Accounts | `django-allauth` | Registration, email verification, password reset, Google and Facebook sign-in |
 | Web server | Caddy 2 | Automatic TLS, simple config, serves files |
 | Rich text editor | TinyMCE 7 via `django-tinymce` | Familiar editor, self-hosted (no Tiny Cloud), GPL-compatible. Its toolbar offers only what the sanitizer keeps |
 | HTML sanitizing | `nh3` | Rich-text fields are cleaned on save to the same tags the toolbar offers |
@@ -47,7 +47,7 @@ widely used open-source component with good documentation.
 | App | Contents |
 |---|---|
 | `core` | `Publishable` base model (title, slug, status, audit), `Genre`, `Link`, `Tagline`, slug and sort-name helpers, home page, search, thumbnails, waveforms, maps. Feeds and sitemap come later |
-| `accounts` | Custom `User` with trust level, `Membership` (owner/editor of an item), member dashboard |
+| `accounts` | Custom `User` (display name), roles, notification choices, `Membership` (owner/editor of an item), sign-up, My page and account settings |
 | `directory` | `Artist`, `Venue`, `Promoter`, `Label` and their A–Z indexes |
 | `events` | `Event`, `LineupSlot`, `Presenter`, `EventPrice`, `EventSeries` (repeating shows, `series.py`) |
 | `releases` | `Release` (Performance or Release), `ReleaseCredit` |
@@ -60,47 +60,63 @@ See [data-model.md](data-model.md) for fields and relationships.
 
 ## One set of editing forms
 
-Staff and members edit with the **same forms** (`mnvibe.editing`), next to
+Everyone edits with the **same forms** (`mnvibe.editing`), next to
 the public pages: `/show/add`, `/artist/<slug>/edit`, `/audio/<slug>/delete`
 and so on. Public pages show an Edit link to anyone allowed to edit.
 What a person may do is decided in one place, `mnvibe.core.permissions`,
-not by which form they use:
+not by which form they use. Moderators and Admins also see the status,
+web address (slug), featured and byline boxes; members don't.
 
-| | Staff | Members (Phase B) |
-|---|---|---|
-| Edit | Any item | Items they own or edit |
-| On save | Published directly | Contributors: published; Users: held for review |
-| Extra fields | Status, web address (slug), featured, byline | Not shown |
-| Delete | Admins only | Never; they ask an admin |
+Moderators, Admins and an item's own team can preview unpublished items
+at their public URL, with "Publication Status:" and its status above the
+page. Published pages don't show it. Changing an
+item's web address adds a redirect from the old one. Rich text is
+sanitized on every save.
 
-Phase A (now) lets every staff account add, edit and delete; the
-Admin-only delete rule arrives with the roles in Phase B.
+- **`/my/`**: the signed-in member's page: add links, the items they own or help edit (with their status), unpublished items (Moderators and Admins), and account settings.
+- **`/my/settings`**: display name, and the **Notifications** panel (`/my/settings/notifications`) where every email is a choice. Links to allauth's email address, password and Google/Facebook pages.
+- **Back office** (`/admin/`, staff status only): members and their roles, submissions (read-only), taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.
 
-Members may also add genres (Phase B), moderated like any new item.
+## Members and sign-up
 
-Staff can preview unpublished items at their public URL, with a notice
-that the page isn't public. Changing an item's web address adds a redirect
-from the old one. Rich text is sanitized on every save.
+Sign-up (allauth, `/accounts/signup/`) asks for an email, a username, a
+**display name** ("Your real name, shown when your name appears on the
+site"; changeable in account settings) and a password, plus a Cloudflare
+**Turnstile** check when its keys are set. The email address must be
+confirmed. New members get the User role.
 
-- **`/my/`**: the signed-in person's page: add links, unpublished items (staff), account settings.
-- **Back office** (`/admin/`, staff only): members and trust levels, taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.
+Members can also sign up and sign in with **Google** or **Facebook**
+(each switched on by its keys in `.env`). The provider's name pre-fills the
+display name and the member still chooses a username. If an account with
+the same verified email already exists, it's signed in to and connected
+rather than duplicated.
 
 ## Permissions and moderation
 
-**Site-wide roles** (Phase B; visitors only read published content)
+**Site-wide roles** (`mnvibe.accounts.roles`). A member can hold several;
+each adds abilities. User, Trusted, Contributor and Moderator are Django
+groups, given in the back office; Admin is the superuser flag. Visitors
+only read published content.
 
-| Role | Add | Edit | Un-publish | Delete | Held for review |
+| Role | Adds | Edits | Publishes without review | Un-publishes | Deletes |
 |---|---|---|---|---|---|
-| Admin (`is_superuser`, back office) | Anything | Anything | Anything | **Yes, the only role that may** | No |
-| Moderator | Anything | Anything | Anything | No | No |
-| Contributor | Any type | Their own | Their own | No | No |
-| User (self-registered, email verified) | Any type except Article | Their own | Their own | No | **Yes**: new items and edits wait for a moderator |
+| User | Anything but articles | Their own items | No: waits for a moderator | Items they own | No |
+| Trusted | Anything but articles | Their own items | Yes | Items they own | No |
+| Contributor | Anything, articles too | Their own items | Yes | Items they own | No |
+| Moderator | Anything but articles | Anything with a non-admin on its team | Yes | The same | No |
+| Admin | Anything | Anything | Yes | Anything | **Yes, the only role that may** |
 
-"Their own" means items they created plus items they've been made an
-owner of. Staff can promote a User to Contributor. Migrated Drupal
-contributors start as Contributors. Still to decide: whether Users are
-promoted automatically (e.g. after `TRUST_THRESHOLD` approved submissions)
-or keep a separate new/trusted moderation flag.
+- "Their own items" are the ones they're on the team of (owner or editor).
+- Items whose team is only Admins stay **Admin-only**. That's most of the
+  imported site, which the original admins created.
+- Only Contributors and Admins write articles. A Contributor's article
+  is under their name; Moderators and Admins can change the byline.
+- Genres are shared: members who publish directly may add one;
+  Moderators and Admins edit them.
+- A member with no role (a restricted account) can sign in but not add or edit.
+- New sign-ups get **User**. **Trusted** is given by hand; a list of
+  members to consider, with their approved and rejected counts, is planned.
+  Every imported Drupal account is User + Trusted.
 
 **Per-item roles** (`Membership`): several people per item.
 
@@ -109,17 +125,19 @@ or keep a separate new/trusted moderation flag.
 | Owner | Edit. Invite or remove editors and owners. Un-publish |
 | Editor | Edit only (can't un-publish) |
 
-- A member who creates an item becomes its owner.
-- An item with no owner can be **claimed** by a member. The claim is a pending membership that a moderator approves, unless the member is a Contributor.
+- Whoever adds an item becomes its owner; every item has one. Imported
+  items keep their Drupal author as owner.
+- An item with no owner can be **claimed** by a member. The claim is a pending membership that a moderator approves, unless the member publishes directly.
 
 **Drafts and the review queue** (`mnvibe/moderation`)
 
-A User (a new member) can do the whole job in one go: create an event, add artists to the lineup, pick or create the venue and promoters, and submit. Everything saved together forms one **Submission**, which a moderator approves or rejects as a unit.
+Every add or edit by a non-Admin is recorded as a **Submission**
+(`mnvibe/moderation/records.py`). A User's waits for review; everyone
+else's is recorded as approved straight away and kept as history.
 
-- **New items** (the event, plus any new artist or venue created along the way) are real rows with status `draft` → `pending`. They can be linked to straight away, but nothing unpublished is shown publicly. Approval publishes them all.
-- **Edits to published items** never touch the live page. The proposed values are stored as a draft **Change**, so the member sees their version and the public sees the current one until it's approved. If the live item changed in the meantime, the moderator is warned about the conflict.
-- **Contributors** use the same path, but their submissions are approved automatically and kept as history.
-- Each approval counts towards the submitter becoming a Contributor.
+- **New items** a User adds (the event, plus any new artist or venue created along the way) are real rows with status `pending`. They can be linked to straight away, but only the User and moderators can see them. Approval publishes them.
+- **Edits to published items** will never touch the live page: the proposed values are stored as a draft **Change**, so the member sees their version and the public sees the current one until it's approved. If the live item changed in the meantime, the moderator is warned about the conflict. Until the review queue (`/moderation/`) is built, a User can't edit a published item.
+- **Notifications** are all opt-in: each is a choice in the Notifications panel, off until the member turns it on. Submitters can be emailed when their work is published or rejected; Moderators and Admins can get new submissions as each one arrives or as a daily summary. Only account emails (confirming an address, resetting a password) are always sent. The choices are saved now; the emails come with the review queue.
 
 **Content status** of the live row: `draft`, `pending`, `published`, `rejected` (new item declined, with a note) and `archived` (taken down, URL returns 404).
 

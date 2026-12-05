@@ -24,7 +24,8 @@ from pathlib import Path
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 
-from mnvibe.accounts.models import Membership, Role, TrustLevel, User
+from mnvibe.accounts import roles
+from mnvibe.accounts.models import Membership, Role, User
 from mnvibe.articles.models import Article
 from mnvibe.core import slugs
 from mnvibe.core.html import clean_html
@@ -52,9 +53,9 @@ DIRECTORY_MODELS = {"artist": Artist, "venue": Venue, "promoter": Promoter, "lab
 AGE_LIMITS = {"All Ages": AgeLimit.ALL_AGES, "16+": AgeLimit.SIXTEEN, "18+": AgeLimit.EIGHTEEN, "21+": AgeLimit.TWENTY_ONE}
 RELEASE_KINDS = {"Performance": Release.Kind.PERFORMANCE, "Release": Release.Kind.RELEASE}
 
-#: Accounts with the Drupal "contributor" role already publish directly today,
-#: so they keep that ability as trusted members.
-CONTRIBUTOR_TRUST = TrustLevel.TRUSTED
+#: Every imported account published directly on the old site, so keeps
+#: doing so here. Drupal administrators become Admins (superusers).
+IMPORTED_ROLES = (roles.USER, roles.TRUSTED)
 
 
 # --------------------------------------------------------------------------
@@ -273,11 +274,10 @@ class DrupalImporter:
             else:
                 user.set_unusable_password()
                 self.warnings.append(f"user {u['name']}: unrecognised password hash, set unusable")
-            roles = self.roles[uid]
-            user.is_staff = user.is_superuser = "administrator" in roles
-            if "contributor" in roles and user.trust_level == TrustLevel.NEW:
-                user.trust_level = CONTRIBUTOR_TRUST
+            drupal_roles = self.roles[uid]
+            user.is_staff = user.is_superuser = "administrator" in drupal_roles
             user.save()
+            roles.give(user, *IMPORTED_ROLES)
             # The Drupal address becomes the user's only address. On a re-import
             # this also replaces anonymize_users' placeholder, which would
             # otherwise be a second primary address (allauth allows one).

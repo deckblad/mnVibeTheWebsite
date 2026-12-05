@@ -1,0 +1,54 @@
+"""Site-wide roles.
+
+A member can hold several roles at once; each adds abilities:
+
+* **User**: may add and edit their own items. Their work waits for review.
+* **Trusted**: publishes straight away, without review.
+* **Contributor**: may write articles (and publishes straight away).
+* **Moderator**: may edit and un-publish anything with a non-admin on its
+  team, and sees unpublished items.
+* **Admin**: everything, including deleting. This is Django's superuser
+  flag, not a group.
+
+User, Trusted, Contributor and Moderator are Django groups, given in the
+back office (Members -> a member -> Groups). New members get User when they
+sign up. What each role may do is decided in :mod:`mnvibe.core.permissions`.
+"""
+
+from django.contrib.auth.models import Group
+
+USER, TRUSTED, CONTRIBUTOR, MODERATOR, ADMIN = "User", "Trusted", "Contributor", "Moderator", "Admin"
+#: The roles that are groups, in the order they're listed.
+GROUPS = (USER, TRUSTED, CONTRIBUTOR, MODERATOR)
+
+
+def roles(user) -> frozenset[str]:
+    """The user's role names, Admin included. Kept on the user object for
+    the rest of the request."""
+    if not (user and user.is_authenticated and user.is_active):
+        return frozenset()
+    cached = getattr(user, "_mnvibe_roles", None)
+    if cached is None:
+        cached = frozenset(user.groups.filter(name__in=GROUPS).values_list("name", flat=True))
+        if user.is_superuser:
+            cached |= {ADMIN}
+        user._mnvibe_roles = cached
+    return cached
+
+
+def has_role(user, *names: str) -> bool:
+    """Does ``user`` hold any of the roles ``names``?"""
+    return not roles(user).isdisjoint(names)
+
+
+def listed(user) -> list[str]:
+    """The user's roles in display order, e.g. ["User", "Trusted"]."""
+    held = roles(user)
+    return [name for name in (*GROUPS, ADMIN) if name in held]
+
+
+def give(user, *names: str) -> None:
+    """Add ``user`` to the role groups ``names``."""
+    for name in names:
+        user.groups.add(Group.objects.get_or_create(name=name)[0])
+    user.__dict__.pop("_mnvibe_roles", None)

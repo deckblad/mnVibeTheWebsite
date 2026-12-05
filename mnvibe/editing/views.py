@@ -15,13 +15,15 @@ from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from mnvibe.accounts.models import Membership, Role
 from mnvibe.articles.models import Article
 from mnvibe.core import formatting
-from mnvibe.core.models import Genre
-from mnvibe.core.permissions import can_add, can_delete, can_edit
+from mnvibe.core.models import Genre, Status
+from mnvibe.core.permissions import can_add, can_delete, can_edit, moderates
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
 from mnvibe.legacy.models import LegacyPath
+from mnvibe.moderation import records
 from mnvibe.releases.models import Release
 
 from . import forms
@@ -113,21 +115,32 @@ def edit(request, kind, slug=None):
     if data is not None:
         valid = [form.is_valid()] + [formset.is_valid() for _, formset in rows]
         if all(valid):
+            was_published = item is not None and getattr(item, "status", None) == Status.PUBLISHED
             with transaction.atomic():
                 obj = form.save(commit=False)
                 if item is None and hasattr(obj, "created_by"):
                     obj.created_by = request.user
+                if hasattr(obj, "status") and "status" not in form.fields:
+                    obj.status = records.status_for(request.user, obj)
                 obj.save()
+                if item is None and hasattr(obj, "memberships"):
+                    obj.memberships.create(user=request.user, role=Role.OWNER, state=Membership.State.ACTIVE)
                 form.save_m2m()
                 for _, formset in rows:
                     formset.instance = obj
                     formset.save()
-                address_moved_on = form.after_save(obj) if hasattr(form, "after_save") else False
+                rows_changed = any(formset.has_changed() for _, formset in rows)
+                address_moved_on = form.after_save(obj, rows_changed=rows_changed) if hasattr(form, "after_save") else False
                 if not address_moved_on:
                     _keep_old_address(old_url, _own_url(obj))
+                records.record(request.user, obj, was_published=was_published)
             if hasattr(form, "discard_pending"):
                 form.discard_pending()
-            messages.success(request, f"Saved {noun(config.model)} “{obj}”.")
+            if getattr(obj, "status", None) == Status.PENDING and not moderates(request.user):
+                messages.success(request, f"Saved {noun(config.model)} “{obj}”. A moderator will review it "
+                                          "before it's public; until then only you can see it.")
+            else:
+                messages.success(request, f"Saved {noun(config.model)} “{obj}”.")
             return redirect(obj.get_absolute_url())
         if hasattr(form, "keep_uploads"):
             form.keep_uploads()
@@ -159,7 +172,8 @@ def _sections(form, rows):
             r, formset = by_prefix.pop(rest[0])
             sections.append({"rows": r, "formset": formset})
         else:
-            sections.append({"legend": rest[0], "fields": rest[1]})
+            legend, fields, note = rest
+            sections.append({"legend": legend, "fields": fields, "note": note})
     assert not by_prefix, f"{type(form).__name__}.fieldsets does not place {list(by_prefix)}"
     return sections
 
