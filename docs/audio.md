@@ -67,7 +67,7 @@ are drawn into `waveforms/`.
 ## Day-to-day
 
 ```sh
-# Draw any missing waveforms (queued for the worker):
+# Draw any missing waveforms (queued for the worker; deploy.sh runs this too):
 docker compose exec web python manage.py make_waveforms
 
 # Draw them here and now, with progress; --force redraws existing ones:

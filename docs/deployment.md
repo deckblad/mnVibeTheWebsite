@@ -249,6 +249,7 @@ cd /srv/mnvibe
 cp .env.example .env
 nano .env                       # STAGING or PRODUCTION values, new secrets
 bash scripts/deploy.sh          # staging: the staging branch; production: the newest version tag
+bash scripts/deploy.sh --version   # which version is running here (changes nothing)
 ```
 
 Then create the first admin account:
