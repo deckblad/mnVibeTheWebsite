@@ -72,6 +72,9 @@ def record(user, item, *, was_published: bool) -> Submission | None:
             return waiting
         submission = Submission.objects.create(submitter=user, state=Submission.State.PENDING, submitted_at=now)
         submission.changes.create(content_type=content_type, object_id=item.pk, action=action)
+        from . import notify
+
+        notify.new_submission(submission)
         return submission
     # Their own earlier work on it, from before they published directly, is published now too.
     Submission.objects.filter(

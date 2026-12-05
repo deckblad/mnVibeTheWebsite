@@ -100,12 +100,16 @@ PASSWORD_HASHERS = [
 ACCOUNT_LOGIN_METHODS = {"email", "username"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+# One email address per account. Changing it adds the new address, and the
+# old one is removed once the new one is confirmed; until then the old one
+# still works.
+ACCOUNT_CHANGE_EMAIL = True
 ACCOUNT_FORMS = {"signup": "mnvibe.accounts.forms.SignupForm"}
 ACCOUNT_ADAPTER = "mnvibe.accounts.adapters.AccountAdapter"
 # Links in emails and the Google/Facebook return address. Servers are
 # reached over HTTPS through Cloudflare even where Caddy itself sees HTTP.
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http" if ENVIRONMENT == "dev" else "https"
-LOGIN_REDIRECT_URL = "/my/"
+LOGIN_REDIRECT_URL = "/account/"
 # Log out is a button in the footer (a form, so other sites can't log
 # members out), so there's no "are you sure?" page. Then the log-in page.
 ACCOUNT_LOGOUT_REDIRECT_URL = "account_login"

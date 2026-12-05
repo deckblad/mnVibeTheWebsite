@@ -5,7 +5,7 @@ from .models import Genre, Tagline
 
 admin.site.site_header = admin.site.site_title = "mnVibe back office"
 admin.site.index_title = "Back office"
-admin.site.site_url = "/my/"
+admin.site.site_url = "/account/"
 
 
 @admin.register(Genre)

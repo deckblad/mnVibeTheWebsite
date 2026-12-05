@@ -20,8 +20,8 @@ widely used open-source component with good documentation.
         └──────┬──────┘        └──────┬───────┘
                │               ┌──────┴───────┐
                │               │ scheduler    │  hourly: next dates of
-               │               │              │  repeating shows,
-               │               └──────┬───────┘  abandoned uploads
+               │               │              │  repeating shows, abandoned
+               │               └──────┬───────┘  uploads, daily queue email
         ┌──────▼──────────────────────▼──┐
         │ PostgreSQL 17                  │  data, full-text search,
         │                                │  background job queue
@@ -52,7 +52,7 @@ widely used open-source component with good documentation.
 | `events` | `Event`, `LineupSlot`, `Presenter`, `EventPrice`, `EventSeries` (repeating shows, `series.py`) |
 | `releases` | `Release` (Performance or Release), `ReleaseCredit` |
 | `articles` | `Article` (news / "Stuff") |
-| `moderation` | `Submission` and `Change`: drafts, the review queue, history (models only; Phase B) |
+| `moderation` | `Submission` and `Change`; the review queue at `/moderation/`; held changes to published items; the notification emails |
 | `editing` | The shared add/edit/delete forms, uploads (`uploads.py`), `Upload` log |
 | `legacy` | `LegacyPath` redirects, Drupal password hashers, `import_drupal` command |
 
@@ -73,8 +73,7 @@ page. Published pages don't show it. Changing an
 item's web address adds a redirect from the old one. Rich text is
 sanitized on every save.
 
-- **`/my/`**: the signed-in member's page: add links, the items they own or help edit (with their status), unpublished items (Moderators and Admins), and account settings.
-- **`/my/settings`**: display name, and the **Notifications** panel (`/my/settings/notifications`) where every email is a choice. Links to allauth's email address, password and Google/Facebook pages.
+- **Account** (top menu, `/account/`): account settings, in tabs: **Submissions** (`/account/`: add links, then a table of the items the member owns or helps edit, with their status and an edit link), **Rejected (N)** (`/account/rejected`, the last 30 days, with the moderators' notes), **Display name** (`/account/settings`), **Notifications** (`/account/settings/notifications`, where every email is a choice), **Email address**, **Password** and Google/Facebook sign-in (allauth's pages), and **Back office** for staff. The top menu also has Moderation Queue with the number waiting (Moderators and Admins) and Log out.
 - **Back office** (`/admin/`, staff status only): members and their roles, submissions (read-only), taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.
 
 ## Members and sign-up
@@ -84,6 +83,10 @@ Sign-up (allauth, `/accounts/signup/`) asks for an email, a username, a
 site"; changeable in account settings) and a password, plus a Cloudflare
 **Turnstile** check when its keys are set. The email address must be
 confirmed. New members get the User role.
+
+Each account has **one email address** (`ACCOUNT_CHANGE_EMAIL`). Account
+settings → Email address changes it: the new address must be confirmed,
+and then it replaces the old one (which keeps working until then).
 
 Members can also sign up and sign in with **Google** or **Facebook**
 (each switched on by its keys in `.env`). The provider's name pre-fills the
@@ -135,9 +138,10 @@ Every add or edit by a non-Admin is recorded as a **Submission**
 (`mnvibe/moderation/records.py`). A User's waits for review; everyone
 else's is recorded as approved straight away and kept as history.
 
-- **New items** a User adds (the event, plus any new artist or venue created along the way) are real rows with status `pending`. They can be linked to straight away, but only the User and moderators can see them. Approval publishes them.
-- **Edits to published items** will never touch the live page: the proposed values are stored as a draft **Change**, so the member sees their version and the public sees the current one until it's approved. If the live item changed in the meantime, the moderator is warned about the conflict. Until the review queue (`/moderation/`) is built, a User can't edit a published item.
-- **Notifications** are all opt-in: each is a choice in the Notifications panel, off until the member turns it on. Submitters can be emailed when their work is published or rejected; Moderators and Admins can get new submissions as each one arrives or as a daily summary. Only account emails (confirming an address, resetting a password) are always sent. The choices are saved now; the emails come with the review queue.
+- **New items** a User adds (the event, plus any new artist or venue created along the way) are real rows with status `pending`. They can be linked to straight away, but only the User and moderators can see them. Approving publishes them (every current and future date, for a repeating show). Rejecting keeps them, marked `rejected` with the moderator's note; editing one sends it back for review.
+- **Edits to published items** never touch the live page (`mnvibe/moderation/held.py`). The submitted form is kept in a **Change**, with any new picture or audio copied to `held/` so the upload clean-up can't remove it. The public keeps seeing the published version; the member sees a notice, and Edit reopens their held version. **Discard my changes** withdraws it. Approving replays the stored form against the live item as the member, through the same save code as the edit form; if the live item changed in the meantime the moderator is warned, and approving replaces it with the member's version. Rejecting sends the changes back to the member: the page tells them (with the moderator's note), Edit reopens their version, saving sends it for review again, and Discard drops it. The rejection stays on record.
+- **The queue** (Moderators and Admins) (`/moderation/`) has a **Status** filter: **All**, then each publishing status. **Pending review** (what's waiting, oldest first) is the default; the others list newest first. A rejected submission counts as Rejected; other decided ones go by their item's status now. Edits published without review aren't listed. Moderators only see ones about items they may edit, never their own. Every list has a checkbox on each row and the Action menu: **Approve** works on waiting or rejected submissions (unless the member has since resent or discarded their changes), **Reject** on waiting ones, and **Delete** (Admins) on any; anything that can't be done is skipped with the reason. Each opens a review page: new items link to their preview, held changes show each changed field as *published now → proposed*. **Approve** publishes; **Reject** takes an optional note for the member. On the site, approved is always called "published"; "Approve" is only the button.
+- **Notifications** are all opt-in: each is a choice in the Notifications panel, off until the member turns it on. Submitters can be emailed when their work is published, and separately when it's rejected (with the note); Moderators and Admins can get an email for each new submission they can review, or a daily summary after 8am Central on days with something waiting (`send_moderation_summaries`, run hourly by the scheduler). Emails are sent by the worker; subjects start with the site's address. Only account emails (confirming an address, resetting a password) are always sent.
 
 **Content status** of the live row: `draft`, `pending`, `published`, `rejected` (new item declined, with a note) and `archived` (taken down, URL returns 404).
 

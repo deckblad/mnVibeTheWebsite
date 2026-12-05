@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Moderation Queue{% endblock %}
+{% block head %}<script src="{% static 'moderation/queue.js' %}" defer></script>{% endblock %}
+{% block content %}
+<h1>Moderation Queue</h1>
+{# The Status filter is its own GET form; its controls sit in the table's top row, with the bulk actions. #}
+<form method="get" id="queue-filter"></form>
+<form method="post" class="bulk" data-bulk>
+  {% csrf_token %}
+  <table class="listing">
+    <caption class="visually-hidden">Submissions: {{ show_label }}</caption>
+    <thead>
+      <tr class="controls">
+        <td colspan="6">
+          <div class="queue-controls">
+            <div class="bulk-controls">
+              <label for="id_status">Status</label>
+              <select name="status" id="id_status" form="queue-filter">
+                {% for value, label in filters.items %}<option value="{{ value }}"{% if value == show %} selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+              <button type="submit" form="queue-filter">Filter</button>
+            </div>
+            {% if entries %}
+            <div class="bulk-controls">
+              <label for="id_action">Action</label>
+              <select name="action" id="id_action">
+                <option value="">Choose…</option>
+                {% for value, label in actions.items %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+              </select>
+              <button type="submit">Submit</button>
+              <button type="reset">Reset</button>
+            </div>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <th scope="col"><span class="visually-hidden">Select</span></th>
+        <th scope="col">Content type</th>
+        <th scope="col">Name</th>
+        <th scope="col">Status</th>
+        <th scope="col">Author</th>
+        <th scope="col">Date created</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in entries %}{% with pk=entry.submission.pk %}
+      <tr>
+        <td><input type="checkbox" name="selected" value="{{ pk }}" id="pick-{{ pk }}" aria-labelledby="name-{{ pk }}"></td>
+        <td>{% for row in entry.rows %}{{ row.kind }}{% if not forloop.last %}; {% endif %}{% endfor %}</td>
+        <th scope="row" id="name-{{ pk }}"><a href="{% url 'moderation:detail' pk %}">{% for row in entry.rows %}{{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %}</a></th>
+        <td>{{ entry.status }}</td>
+        <td>{{ entry.submission.submitter }} ({{ entry.submission.submitter.username }})</td>
+        <td>{{ entry.submission.submitted_at|date:"M j Y, g:i a" }}</td>
+      </tr>
+      {% endwith %}{% empty %}
+      <tr><td colspan="6">{% if show == "pending" %}Nothing is waiting for review.{% else %}No submissions to show.{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</form>
+{% endblock %}

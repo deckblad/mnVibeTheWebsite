@@ -19,6 +19,8 @@ nav li { display: inline; margin-right: 1em; }
 
 /* Actions styled as links (Log out, Remove). */
 form.inline { display: inline; }
+/* Every boxed group gets room below it, so what follows never touches its border. */
+fieldset { margin-bottom: 1em; }
 button.link, .remove-upload { background: none; border: none; padding: 0; color: #00e; text-decoration: underline;
   cursor: pointer; font: inherit; }
 
@@ -33,6 +35,8 @@ button.link, .remove-upload { background: none; border: none; padding: 0; color:
 
 /* Editing forms: one field per line; list rows (lineup, links) on one line each. */
 .field { display: block; margin: 0.5em 0; }
+/* A tick box with its label to the right; any help text under the label. */
+.field.check .helptext { margin-left: 1.75em; }
 ol.rows { list-style: none; padding-left: 0; }
 ol.rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1em;
   padding: 0.5em 0; border-bottom: 1px solid #ddd; }
@@ -69,3 +73,10 @@ a.cancel { display: inline-block; padding: 1px 6px; border: 1px solid #767676; b
 
 /* Venue maps (Google Maps Embed). */
 iframe.map { border: 0; max-width: 100%; display: block; }
+
+/* Moderation Queue: the action list with its buttons on one line; a table of submissions. */
+.bulk-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+.queue-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 2em; }
+table.listing { border-collapse: collapse; }
+table.listing th, table.listing td { text-align: left; padding: 0.25em 0.75em 0.25em 0; border-bottom: 1px solid #ddd; }
+table.listing tbody th { font-weight: normal; }

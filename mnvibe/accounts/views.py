@@ -1,45 +1,64 @@
-"""The signed-in member's pages: /my/ and account settings."""
+"""The signed-in member's Account pages: /account/ (submissions, rejections and settings)."""
 
-from itertools import islice
+from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
 from django.shortcuts import redirect, render
+from django.utils import timezone
 
-from mnvibe.core.models import Status
-from mnvibe.core.permissions import can_add, moderates, publishes_directly, sees_unpublished
+from mnvibe.core.permissions import can_add, can_edit, moderates, publishes_directly
 from mnvibe.editing.views import KINDS, noun
+from mnvibe.moderation import notify
+from mnvibe.moderation.models import Change, Submission
 
 from .forms import NotificationsForm, ProfileForm
 from .models import Membership
 
 #: How many items to list in each section.
 SHOWN = 50
+#: How long rejections (and the moderators' notes) stay listed in Account.
+NOTES_DAYS = 30
 
 
 @login_required
-def my_page(request):
+def my_page(request, tab="my"):
     user = request.user
-    add_links = [
-        {"url": f"/{kind}/add", "text": noun(config.model).title()}
-        for kind, config in KINDS.items()
-        if can_add(user, config.model)
-    ]
-    unpublished = []
-    if sees_unpublished(user):
-        for config in KINDS.values():
-            if hasattr(config.model, "status"):
-                unpublished += [
-                    {"item": item, "noun": noun(config.model)}
-                    for item in config.model.objects.exclude(status=Status.PUBLISHED).order_by("-updated_at")[:SHOWN]
-                ]
-    return render(request, "accounts/my_page.html", {
-        "add_links": add_links,
-        "publishes_directly": publishes_directly(user),
-        "mine": _one_per_series(_mine(user))[:SHOWN],
-        "unpublished": list(islice(_one_per_series(unpublished), SHOWN)),
-    })
+    context = {"tab": tab, "publishes_directly": publishes_directly(user)}
+    if tab == "my":
+        context["add_links"] = [
+            {"url": f"/{kind}/add", "text": noun(config.model).title()}
+            for kind, config in KINDS.items()
+            if can_add(user, config.model)
+        ]
+        context["mine"] = _yours(user)
+    elif tab == "my_rejected":
+        context["rejections"] = [{"submission": s, "rows": notify.describe(s)} for s in recent_rejections(user)[:SHOWN]]
+    return render(request, "accounts/my_page.html", context)
+
+
+def recent_rejections(user):
+    """The member's submissions turned down in the last NOTES_DAYS, newest first."""
+    return Submission.objects.filter(
+        submitter=user, state=Submission.State.REJECTED,
+        reviewed_at__gte=timezone.now() - timedelta(days=NOTES_DAYS),
+    ).order_by("-reviewed_at")
+
+
+def _yours(user):
+    """The items the member is on the team of, with any held changes flagged."""
+    mine = _one_per_series(_mine(user))[:SHOWN]
+    changes = Change.objects.filter(action=Change.Action.UPDATE, submission__submitter=user)
+    waiting = {(c.content_type_id, c.object_id) for c in changes.filter(submission__state=Submission.State.PENDING)}
+    returned = {(c.content_type_id, c.object_id) for c in changes.filter(
+        submission__state=Submission.State.REJECTED, data__isnull=False)}
+    for row in mine:
+        key = (ContentType.objects.get_for_model(row["item"]).pk, row["item"].pk)
+        row["waiting"], row["returned"] = key in waiting, key in returned and key not in waiting
+        item = row["item"]
+        row["edit_url"] = f"/{item.url_prefix}/{item.slug}/edit" if can_edit(user, item) else ""
+    return mine
 
 
 def _one_per_series(rows):
