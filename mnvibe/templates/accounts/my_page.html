@@ -35,7 +35,7 @@
         <td>{% if row.item.status and row.item.status != "published" %}<strong>{{ row.item.get_status_display }}</strong>{% else %}Published{% endif %}{% if row.waiting %}; <strong>your changes are waiting for review</strong>{% elif row.returned %}; <strong>your changes were sent back to you</strong>{% endif %}</td>
         <td>{{ row.role }}</td>
         <td>{{ row.updated_at|default:row.item.updated_at|date:"M j Y, g:i a" }}</td>
-        <td>{% if row.edit_url %}<a href="{{ row.edit_url }}" aria-label="Edit {{ row.item }}">edit</a>{% endif %}</td>
+        <td>{% if row.edit_url %}<a href="{{ row.edit_url }}" aria-label="Edit {{ row.item }}">Edit</a>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -90,10 +90,10 @@
 <fieldset>
   <legend>Rejected</legend>
   {% if rejections %}
-  <p>What the moderators turned down in the last 30 days, with their notes.</p>
+  <p>What the moderators turned down in the last {{ rejected_days }} days, with their notes.</p>
   <ul>{% for entry in rejections %}<li>{% for row in entry.rows %}{{ row.what }}: <a href="{{ row.url }}">{{ row.item }}</a>{% if not forloop.last %}; {% endif %}{% endfor %} ({{ entry.submission.reviewed_at|date:"M j" }}){% if entry.submission.moderator_note %}. Note: {{ entry.submission.moderator_note }}{% endif %}</li>{% endfor %}</ul>
   {% else %}
-  <p>Nothing rejected in the last 30 days.</p>
+  <p>Nothing rejected in the last {{ rejected_days }} days.</p>
   {% endif %}
 </fieldset>
 

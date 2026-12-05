@@ -47,14 +47,14 @@ widely used open-source component with good documentation.
 | App | Contents |
 |---|---|
 | `core` | `Publishable` base model (title, slug, status, audit), `Genre`, `Link`, `Tagline`, slug and sort-name helpers, home page, search, thumbnails, waveforms, maps, feeds, sitemap, robots.txt and page metadata (`seo.py`) |
-| `accounts` | Custom `User` (display name), roles, notification choices, `Membership` (owner/editor of an item), sign-up, My page and account settings |
+| `accounts` | Custom `User` (display name), roles, notification choices, `Membership` (owner/editor of an item), sign-up, the Account pages and settings |
 | `directory` | `Artist`, `Venue`, `Promoter`, `Label` and their A–Z indexes |
 | `events` | `Event`, `LineupSlot`, `Presenter`, `EventPrice`, `EventSeries` (repeating shows, `series.py`) |
 | `releases` | `Release` (Performance or Release), `ReleaseCredit` |
 | `articles` | `Article` (news / "Stuff") |
 | `moderation` | `Submission` and `Change`; the review queue at `/moderation/`; the members list at `/moderation/members`; held changes to published items; the notification emails |
 | `editing` | The shared add/edit/delete forms, uploads (`uploads.py`), `Upload` log |
-| `legacy` | `LegacyPath` redirects, Drupal password hashers, `import_drupal` command |
+| `legacy` | `LegacyPath` redirects, Drupal password hashers, `import_drupal` and `check_urls` commands |
 
 See [data-model.md](data-model.md) for fields and relationships.
 
@@ -65,7 +65,8 @@ the public pages: `/show/add`, `/artist/<slug>/edit`, `/audio/<slug>/delete`
 and so on. Public pages show an Edit link to anyone allowed to edit.
 What a person may do is decided in one place, `mnvibe.core.permissions`,
 not by which form they use. Moderators and Admins also see the status,
-web address (slug), featured and byline boxes; members don't.
+web address (slug), featured and byline boxes; owners get a
+status box too (see Un-publishing below); other members don't.
 
 Moderators, Admins and an item's own team can preview unpublished items
 at their public URL, with "Publication Status:" and its status above the
@@ -73,7 +74,7 @@ page. Published pages don't show it. Changing an
 item's web address adds a redirect from the old one. Rich text is
 sanitized on every save.
 
-- **Account** (top menu, `/account/`): account settings, in tabs: **Submissions** (`/account/`: add links, then a table of the items the member owns or helps edit, with their status and an edit link), **Rejected (N)** (`/account/rejected`, the last 30 days, with the moderators' notes), **Invites (N)** (`/account/invites`, invitations to be an author, to accept or decline), **Display name** (`/account/settings`), **Notifications** (`/account/settings/notifications`, where every email is a choice; **All Off** clears them all, then Save), **Email address**, **Password** and Google/Facebook sign-in (allauth's pages), and **Back office** for staff. The top menu also has Moderation (Moderators and Admins), with the number waiting in the queue plus the number of members past the Trusted threshold, and Log out.
+- **Account** (top menu, `/account/`): account settings, in tabs: **Submissions** (`/account/`: add links, then a table of the items the member owns or helps edit, with their status and an edit link), **Rejected (N)** (`/account/rejected`, the last 30 days by default (Site settings), with the moderators' notes), **Invites (N)** (`/account/invites`, invitations to be an author, to accept or decline), **Display name** (`/account/settings`), **Notifications** (`/account/settings/notifications`, where every email is a choice; **All Off** clears them all, then Save), **Email address**, **Password** and Google/Facebook sign-in (allauth's pages), and **Back office** for staff. The top menu also has Moderation (Moderators and Admins), with the number waiting in the queue plus the number of members past the Trusted threshold, and Log out.
 - **Back office** (`/admin/`, staff status only): members and their roles, submissions (read-only), Site settings, taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.
 
 ## Members and sign-up
@@ -117,8 +118,8 @@ only read published content.
 - Genres are shared: members who publish directly may add one;
   Moderators and Admins edit them.
 - A member with no role (a restricted account) can sign in but not add or edit.
-- New sign-ups get **User**. **Trusted** is given by hand; a list of
-  members to consider, with their approved and rejected counts, is planned.
+- New sign-ups get **User**. **Trusted** is given by hand, from the Members tab
+  of Moderation (members past the threshold first, with their published and rejected counts) or the back office.
   Every imported Drupal account is User + Trusted.
 
 **Per-item roles** (`Membership`): several people per item.
@@ -130,8 +131,8 @@ only read published content.
 
 - Whoever adds an item becomes its owner; every item has one. Imported
   items keep their Drupal author as owner.
-- **Authors** (`mnvibe/accounts/authors.py`): an item's owners and editors are listed on its Edit page for its authors, Moderators and Admins only, with an Edit link to `/<kind>/<slug>/authors`. There owners (and Admins, and Moderators within reach) invite existing members by display name, with suggestions as they type (“Display name (username)”, from `/members/search`: only for members who may invite, after two letters, ten at most, no email addresses; see the limits below), change roles and remove authors; any author who publishes directly can leave. Users see the list only, with no Edit link, and the authors page is read-only for them. The last owner can't leave or be removed. Invitees accept or decline under Account → Invites, and are emailed only if they turned on **Invitations**; whoever invited them can choose to hear when they accept or decline (**Accepted/Declined**).
-- **Limits against spam and harassment**: only members who publish directly (Trusted, Contributors, Moderators, Admins) can invite; once a member declines an invitation, that item can't invite them again; and nobody can have more than 10 invitations waiting at once.
+- **Authors** (`mnvibe/accounts/authors.py`): an item's owners and editors are listed on its Edit page for its authors, Moderators and Admins only, with an Edit link to `/<kind>/<slug>/authors`. There owners (and Admins, and Moderators within reach) invite existing members by display name, with suggestions as they type (“Display name (username)”, from `/members/search`: only for members who may invite, after two letters, ten at most by default (Site settings), no email addresses; see the limits below), change roles and remove authors; any author who publishes directly can leave. Users see the list only, with no Edit link, and the authors page is read-only for them. The last owner can't leave or be removed. Invitees accept or decline under Account → Invites, and are emailed only if they turned on **Invitations**; whoever invited them can choose to hear when they accept or decline (**Accepted/Declined**).
+- **Limits against spam and harassment**: only members who publish directly (Trusted, Contributors, Moderators, Admins) can invite; once a member declines an invitation, that item can't invite them again; and nobody can have more than 10 invitations waiting at once (Site settings).
 - **Un-publishing**: owners get a status box (Published or Draft) on the Edit page of their published or draft item; Moderators and Admins get every status. Choosing Draft hides it from the public straight away. Choosing Published again publishes it at once for members who publish directly; a User's goes for review.
 - For a repeating show, author changes and un-publishing apply to every date that follows the series.
 
@@ -145,7 +146,7 @@ else's is recorded as approved straight away and kept as history.
 - **Edits to published items** never touch the live page (`mnvibe/moderation/held.py`). The submitted form is kept in a **Change**, with any new picture or audio copied to `held/` so the upload clean-up can't remove it. The public keeps seeing the published version; the member sees a notice, and Edit reopens their held version. **Discard my changes** withdraws it. Approving replays the stored form against the live item as the member, through the same save code as the edit form; if the live item changed in the meantime the moderator is warned, and approving replaces it with the member's version. Rejecting sends the changes back to the member: the page tells them (with the moderator's note), Edit reopens their version, saving sends it for review again, and Discard drops it. The rejection stays on record.
 - **The queue** (Moderators and Admins) (`/moderation/`) has a **Status** filter: **All**, then each publishing status. **Pending review** (what's waiting, oldest first) is the default; the others list newest first. A rejected submission counts as Rejected; other decided ones go by their item's status now. Edits published without review aren't listed. Moderators only see ones about items they may edit, never their own. Every list has a checkbox on each row and the Action menu: **Approve** works on waiting or rejected submissions (unless the member has since resent or discarded their changes), **Reject** on waiting ones, and **Delete** (Admins) on any; anything that can't be done is skipped with the reason. Each opens a review page: new items link to their preview, held changes show each changed field as *published now → proposed*. **Approve** publishes; **Reject** takes an optional note for the member. On the site, approved is always called "published"; "Approve" is only the button.
 - **Members** (Moderators and Admins) (`/moderation/members`, `mnvibe/moderation/members.py`) lists members to consider for Trusted: active members with the User role who aren't Admins, Contributors or Moderators. Its **Role** filter is **Past Threshold** (the default: not Trusted, with at least the threshold of published submissions, 10 to start, set in the back office under Site settings → Moderation), **Not Trusted** (anyone not Trusted who has submitted something), **Trusted** or **All**. Columns: name, Published, Rejected and Pending submission counts, and the date they joined; sorted by Published (most first), then fewest rejected. Tick members and press **Make Trusted** or **Remove Trust**. Nothing is promoted automatically. The queue and this page share a small tab menu: **Content (N)** (waiting in the queue) and **Members (N)** (the Past Threshold list).
-- **Notifications** are all opt-in: each is a choice in the Notifications panel, off until the member turns it on. Submitters can be emailed when their work is published, and separately when it's rejected (with the note); these two aren't offered to (or sent to) members whose work publishes straight away, and what they chose before is kept. Members can be emailed when they're given or lose the Trusted, Contributor or Moderator role, whether that's done on the Members page or in the back office (`mnvibe/accounts/signals.py`); Moderators and Admins can get an email for each new submission they can review, or a daily summary after 8am Central on days with something waiting (`send_moderation_summaries`, run hourly by the scheduler). Emails are sent by the worker; subjects start with the site's address. Only account emails (confirming an address, resetting a password) are always sent.
+- **Notifications** are all opt-in: each is a choice in the Notifications panel, off until the member turns it on. Submitters can be emailed when their work is published, and separately when it's rejected (with the note); these two aren't offered to (or sent to) members whose work publishes straight away, and what they chose before is kept. Members can be emailed when they're given or lose the Trusted, Contributor or Moderator role, whether that's done on the Members page or in the back office (`mnvibe/accounts/signals.py`); Moderators and Admins can get an email for each new submission they can review, or a daily summary after 8am Central (Site settings) on days with something waiting (`send_moderation_summaries`, run hourly by the scheduler). Emails are sent by the worker; subjects start with the site's address. Only account emails (confirming an address, resetting a password) are always sent.
 
 **Content status** of the live row: `draft`, `pending`, `published`, `rejected` (new item declined, with a note) and `archived` (taken down, URL returns 404).
 
@@ -157,7 +158,7 @@ else's is recorded as approved straight away and kept as history.
 
 ## Site search
 
-`/search?keys=…&type=…` (`mnvibe/core/search.py`), with the search box at the far right of the main menu. One list, best match first, each row labelled with its type (and a show's date and venue, a release's artists, a venue's city); the **Type** filter narrows it to Shows, Artists, Venues, Promoters, Labels, Performances, Releases, Stuff or Genres. 25 per page.
+`/search?keys=…&type=…` (`mnvibe/core/search.py`), with the search box at the far right of the main menu. One list, best match first, each row labelled with its type (and a show's date and venue, a release's artists, a venue's city); the **Type** filter narrows it to Shows, Artists, Venues, Promoters, Labels, Performances, Releases, Stuff or Genres. 25 per page by default (Site settings).
 
 - PostgreSQL text search, nothing extra to run: the `pg_trgm` and `unaccent` extensions are turned on by a migration (`core/0002`).
 - Searches titles, text, and connected names: a show by its venue, lineup, city and genres; a release by its artists, label and genres; a venue by its city; an article by its summary.
@@ -182,7 +183,7 @@ Secrets and server details (keys, passwords, domains, paths, the mail server) st
 ## Search engines, feeds and link previews
 
 - **Sitemap** (`/sitemap.xml`, `mnvibe/core/sitemaps.py`): every published item page (shows with a page of their own, series pages, articles, releases and performances, artists, venues, promoters, labels), genres, and the home and list pages. Drafts, pending items and member pages aren't in it.
-- **Feeds** (RSS 2.0, `mnvibe/core/feeds.py`, 30 items each): `/rss.xml` (the old site's address) has the newest articles, shows, performances and releases together. Sections: `/articles/rss.xml`, `/mixes/rss.xml`, `/releases/rss.xml` (newest first) and `/shows/rss.xml` (upcoming shows, soonest first). Pages link to the site feed, and list pages to their section's, so browsers and feed readers find them.
+- **Feeds** (RSS 2.0, `mnvibe/core/feeds.py`, 30 items each by default, Site settings): `/rss.xml` (the old site's address) has the newest articles, shows, performances and releases together. Sections: `/articles/rss.xml`, `/mixes/rss.xml`, `/releases/rss.xml` (newest first) and `/shows/rss.xml` (upcoming shows, soonest first). Pages link to the site feed, and list pages to their section's, so browsers and feed readers find them.
 - **robots.txt** (`mnvibe/core/robots.py`): on production it keeps search engines out of member, moderation, editing and search pages and points to the sitemap. On staging and dev it blocks everything (as well as Caddy's `X-Robots-Tag`).
 - **Every page's head** (`{% seo_meta %}`, `mnvibe/core/seo.py`): a plain-text description (an article's summary, a show's date and venue, a venue's address, or the opening text), the canonical address on SITE_DOMAIN, and Open Graph / Twitter card tags so shared links show the title, description and the item's picture (the mn logo when it has none). Shows carry schema.org `MusicEvent` data (dates, venue and address, lineup, tickets, cancelled) and articles `Article` data, for rich search results.
 - **Favicon**: the old site's mn logo (`static/img/`), also the default link-preview picture.

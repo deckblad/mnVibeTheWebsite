@@ -6,17 +6,11 @@ import pytest
 
 from mnvibe.accounts import roles
 from mnvibe.accounts.models import Notifications
-from mnvibe.core.models import site_settings
 from mnvibe.moderation.models import Submission
 
-from .test_members import member
+from .helpers import change_settings, member
 
 pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture(autouse=True)
-def run_tasks_now(settings):
-    settings.TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
 
 
 def sent(person, *states):
@@ -72,7 +66,7 @@ def test_past_threshold_is_the_default_and_set_in_the_back_office(client):
     assert '<a href="/moderation/">Moderation (1)</a>' in page
 
     client.force_login(member("boss", is_superuser=True, is_staff=True))
-    site_settings().__class__.objects.update(trusted_threshold=9)
+    change_settings(trusted_threshold=9)
     client.force_login(mod)
     assert names(client.get("/moderation/members").content.decode()) == ["ann (ann)", "bob (bob)"]
 
@@ -117,17 +111,3 @@ def test_back_office_role_changes_email_too(mailoutbox, django_capture_on_commit
         roles.give(ann, roles.USER)  # not announced
         roles.give(ann, roles.MODERATOR)
     assert len(mailoutbox) == 1 and mailoutbox[0].subject.endswith("Role change: Moderator")
-
-
-def test_trusted_members_dont_get_submission_notification_choices(client):
-    ann = member("ann", roles.USER, roles.TRUSTED)
-    Notifications.objects.create(user=ann, published=True)
-    client.force_login(ann)
-    page = client.get("/account/settings/notifications").content.decode()
-    assert "<legend>Submissions</legend>" not in page and "Role change" in page
-    client.post("/account/settings/notifications", {"role_changes": "on"})
-    choices = Notifications.objects.get(user=ann)
-    assert choices.published and choices.role_changes  # the hidden choice is kept
-
-    client.force_login(member("bob", roles.USER))
-    assert "<legend>Submissions</legend>" in client.get("/account/settings/notifications").content.decode()

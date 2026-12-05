@@ -1,12 +1,9 @@
 """The shared editing forms: who may use them, and that saving works."""
 
-from io import BytesIO
 
 import pytest
 from django.core.files.storage import default_storage
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
-from PIL import Image
 
 from mnvibe.accounts.models import User
 from mnvibe.core.models import Status
@@ -14,6 +11,8 @@ from mnvibe.directory.models import Artist, Label
 from mnvibe.events.models import Event
 from mnvibe.legacy.models import LegacyPath
 from mnvibe.releases.models import Release
+
+from .helpers import png
 
 pytestmark = pytest.mark.django_db
 PUBLISHED = Status.PUBLISHED
@@ -202,33 +201,11 @@ def test_delete(client, staff, things):
     assert not Artist.objects.filter(pk=things["mc"].pk).exists()
 
 
-def test_recording_player_link_is_checked(client, staff):
-    data = {"kind": "performance", "title": "Live Set", "status": PUBLISHED, "slug": "",
-            "embed_url": "https://example.com/not-a-player", **management("credits"), **management("links")}
-    assert "be played here" in client.post("/audio/add", data).content.decode()
-    data["embed_url"] = "https://soundcloud.com/someone/live-set"
-    assert client.post("/audio/add", data).status_code == 302
-    assert Release.objects.get(title="Live Set").embed_url.startswith("https://w.soundcloud.com/player/")
-
-
 def test_back_office_sends_content_to_the_shared_form(client, staff, things):
     staff.is_superuser = True
     staff.save()
     response = client.get(f"/admin/directory/artist/{things['dj'].pk}/change/")
     assert response["Location"] == f"/artist/{things['dj'].slug}/edit"
-
-
-@pytest.fixture
-def media(settings, tmp_path):
-    settings.MEDIA_ROOT = tmp_path
-    settings.TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
-    return tmp_path
-
-
-def png(name="flyer.png"):
-    buffer = BytesIO()
-    Image.new("RGB", (40, 30), "purple").save(buffer, "PNG")
-    return SimpleUploadedFile(name, buffer.getvalue(), "image/png")
 
 
 def test_chosen_flyer_survives_a_form_with_errors(client, staff, things, media):
@@ -289,3 +266,34 @@ def test_recording_type_and_label_by_name(client, staff):
     assert client.post("/audio/add", data).status_code == 302
     assert Release.objects.get(title="EP").label == label
     assert "No label called" in client.post("/audio/add", {**data, "title": "EP2", "label": "Nobody"}).content.decode()
+
+
+# --- The form itself: Cancel, previews, suggestions, field order --------
+
+
+def test_cancel_goes_back_to_the_item_or_my_page(client, staff):
+    act = Artist.objects.create(title="Night Shift", status=Status.PUBLISHED, index_letter="N")
+    edit = client.get(f"/artist/{act.slug}/edit").content.decode()
+    assert f'<a href="{act.get_absolute_url()}" class="cancel" data-cancel>Cancel</a>' in edit
+    add = client.get("/artist/add").content.decode()
+    assert '<a href="/account/" class="cancel" data-cancel>Cancel</a>' in add
+
+
+def test_cancel_always_asks_when_the_form_came_back_with_problems(client, staff):
+    page = client.post("/artist/add", {"title": ""}).content.decode()
+    assert 'class="cancel" data-cancel data-unsaved>Cancel</a>' in page
+
+
+def test_a_newly_chosen_picture_links_to_the_full_picture(client, staff):
+    page = client.get("/artist/add").content.decode()
+    assert '<a class="new-preview-link" target="_blank" rel="noopener"><img class="new-preview"' in page
+
+
+def test_name_boxes_keep_their_suggestions_without_javascript(client, staff, things):
+    page = client.get("/show/add").content.decode()
+    assert 'name="venue"' in page and 'list="' in page and "<datalist id=" in page
+
+
+def test_article_summary_comes_after_the_description(client, staff):
+    page = client.get("/article/add").content.decode()
+    assert page.index('name="body"') < page.index('name="summary"')

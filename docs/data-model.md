@@ -43,7 +43,7 @@ Directory entries (`Artist`, `Venue`, `Promoter`, `Label`) add `index_letter` (t
 | Model | URL | Key fields |
 |---|---|---|
 | `Event` | `/show/<slug>` (legacy `/event/<slug>` redirects) | `starts_at`, `ends_at` (both required on the form, as date + time; can span several days. Some imported shows lack them), `venue`, lineup (ordered artists), presenters (any number of promoters, artists or labels), `genres`, `age_limit`, `prices` (ordered rows: description + amount; none shows nothing, a $0 row shows "Free"), `tickets_url`, `flyer`, `body`, `links`, `cancelled`; for repeating shows `series`, `series_date` (its slot) and `detached_from_series` |
-| `EventSeries` | `/show/<slug>` (shared with shows) | `rrule` (weekly, every N weeks, or monthly on the nth or last weekday), `first_start`, `duration` (clock time), `until` (required). The next 4 dates exist as real `Event` rows, topped up hourly. Dates nobody edited link to the series page; a date edited on its own ("this date only") gets its own page, `/show/<title>-YYYY-MM-DD`. "This and later dates" changes later dates and never the past. A status change (e.g. publishing) reaches every current and future date either way, without detaching |
+| `EventSeries` | `/show/<slug>` (shared with shows) | `rrule` (weekly, every N weeks, or monthly on the nth or last weekday), `first_start`, `duration` (clock time), `until` (required). The next few dates (4 by default, Site settings) exist as real `Event` rows, topped up hourly. Dates nobody edited link to the series page; a date edited on its own ("this date only") gets its own page, `/show/<title>-YYYY-MM-DD`. "This and later dates" changes later dates and never the past. A status change (e.g. publishing) reaches every current and future date either way, without detaching |
 | `Submission` / `Change` | `/moderation/`, `/moderation/<id>/` | Moderation: everything saved together is reviewed as one unit. New items are unpublished rows. Edits to published items are held as JSON (the submitted form; new files under `held/`) until published or discarded; rejected ones go back to the member to fix |
 | `Release` | `/audio/<slug>` | `kind` (performance → `/mixes`, release → `/releases`), credited artists (ordered), `label`, `genres`, `embed_url` (SoundCloud, Bandcamp, Mixcloud, YouTube, Traxsource, Beatport… from an allow-list), `audio_file` (waveform player, see [audio.md](audio.md)), `cover`, `body` |
 | `Artist` | `/artist/<slug>` | (directory fields only) |
@@ -55,6 +55,8 @@ Directory entries (`Artist`, `Venue`, `Promoter`, `Label`) add `index_letter` (t
 | `Link` | — | URL + optional title on any item, ordered |
 | `Tagline` | — | footer catch phrases |
 | `Upload` | — | log of uploads started (back office, kept 90 days); used for the upload limits |
+| `SiteSettings` | `/admin/` | one row of owner-adjustable values (from address, page sizes, limits, moderation threshold…), read with `site_settings()` |
+| `LegacyPath` | — | old addresses that now live elsewhere (`/node/N`, `/taxonomy/term/N`, renamed pages, re-slugged items); each a 301 |
 
 ## What changed from Drupal, and why
 

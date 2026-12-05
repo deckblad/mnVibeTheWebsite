@@ -11,7 +11,8 @@ forums.
 > **Status:** in development. The Drupal content imports, the public pages
 > render as plain, unstyled HTML, and everything is added and edited with
 > the site's own forms. Members can sign up and add content, and
-> moderators review new members' work in the queue.
+> moderators review new members' work in the queue. Search, RSS feeds,
+> the sitemap and owner-adjustable Site settings are in place.
 
 ## Stack
 

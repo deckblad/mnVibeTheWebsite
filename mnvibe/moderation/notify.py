@@ -24,6 +24,7 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Q
 from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import timezone
 from django_tasks import task
 
@@ -32,7 +33,10 @@ from mnvibe.core.models import site_settings
 
 
 def site_url(path: str = "") -> str:
-    return f"{settings.ACCOUNT_DEFAULT_HTTP_PROTOCOL}://{settings.SITE_DOMAIN}{path}"
+    """``path`` on the canonical site (SITE_DOMAIN), for links in emails."""
+    from mnvibe.core.seo import absolute
+
+    return absolute(path or "")
 
 
 @task()
@@ -87,7 +91,7 @@ def new_submission(submission) -> None:
         if person.notifications.queue != Notifications.Queue.EACH:
             continue
         _send_later(person, f"Waiting for review: {rows[0]['item']}", "moderation/email/new_submission.txt", {
-            "submission": submission, "rows": rows, "review_url": site_url(f"/moderation/{submission.pk}/"),
+            "submission": submission, "rows": rows, "review_url": site_url(reverse("moderation:detail", args=[submission.pk])),
         })
 
 
@@ -99,7 +103,7 @@ def invitation(membership) -> None:
     item = membership.item
     _send_later(member, f"Invitation: {item}", "moderation/email/invitation.txt", {
         "membership": membership, "item": item, "item_url": site_url(item.get_absolute_url()),
-        "invites_url": site_url("/account/invites"),
+        "invites_url": site_url(reverse("my_invites")),
     })
 
 
@@ -121,7 +125,7 @@ def role_changed(member, given=(), taken=()) -> None:
         return
     names = ", ".join([*given, *taken])
     _send_later(member, f"Role change: {names}", "moderation/email/role_changed.txt", {
-        "given": list(given), "taken": list(taken), "account_url": site_url("/account/"),
+        "given": list(given), "taken": list(taken), "account_url": site_url(reverse("my")),
     })
 
 
@@ -188,7 +192,7 @@ def send_daily_summaries(now=None) -> int:
             continue
         _send_later(choice.user, f"{len(waiting)} waiting for review", "moderation/email/daily_summary.txt", {
             "waiting": [{"submission": s, "rows": describe(s)} for s in waiting],
-            "queue_url": site_url("/moderation/"),
+            "queue_url": site_url(reverse("moderation:queue")),
         })
         sent += 1
     return sent

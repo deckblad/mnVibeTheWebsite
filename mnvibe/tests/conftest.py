@@ -9,6 +9,20 @@ from mnvibe.directory.models import Artist, Promoter, Venue
 PUBLISHED = Status.PUBLISHED
 
 
+@pytest.fixture(autouse=True)
+def isolated(settings, tmp_path):
+    """Every test: uploads go to a temporary folder, and background jobs
+    (thumbnails, waveforms, emails) run straight away."""
+    settings.MEDIA_ROOT = tmp_path
+    settings.TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
+
+
+@pytest.fixture
+def media(tmp_path):
+    """The temporary media folder."""
+    return tmp_path
+
+
 @pytest.fixture
 def staff(client):
     user = User.objects.create_user("boss", "boss@example.com", "pw", is_staff=True, is_superuser=True)

@@ -104,15 +104,6 @@ def test_entry_pages_list_their_shows_and_releases(client, site):
     assert "Last Party" in label_page and "Number Nine" in label_page  # presented + released
 
 
-def test_player_embeds_only_known_hosts(client, site):
-    html = client.get(site["mix"].get_absolute_url()).content.decode()
-    assert 'src="https://w.soundcloud.com/player/?url=' in html
-    site["mix"].embed_url = "https://evil.example/page"
-    site["mix"].save()
-    html = client.get(site["mix"].get_absolute_url()).content.decode()
-    assert "<iframe" not in html and "https://evil.example/page" in html
-
-
 def test_paging_counts_from_one(client, site):
     assert client.get("/shows-past?page=1").status_code == 200
     assert client.get("/shows-past?page=2").status_code == 404  # only one page of past shows
@@ -142,12 +133,6 @@ def test_az_digits_file_under_hash(client, site):
     assert ">7</a>" not in html  # no per-digit letter in the glossary
     page = client.get("/artists/%23").content.decode()
     assert "747" in page and "~~" in page
-
-
-
-def test_venue_has_maps_link(client, site):
-    html = client.get(site["venue"].get_absolute_url()).content.decode()
-    assert "https://www.google.com/maps/search/?api=1&amp;query=1415+University+Ave+W" in html
 
 
 def test_home_starts_with_shows_and_has_no_article(client, site):

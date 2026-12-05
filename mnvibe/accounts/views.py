@@ -39,6 +39,7 @@ def my_page(request, tab="my"):
         context["invites"] = _one_per_series(pending_invites(user))
     elif tab == "my_rejected":
         context["rejections"] = [{"submission": s, "rows": notify.describe(s)} for s in recent_rejections(user)[:SHOWN]]
+        context["rejected_days"] = site_settings().rejected_days
     return render(request, "accounts/my_page.html", context)
 
 

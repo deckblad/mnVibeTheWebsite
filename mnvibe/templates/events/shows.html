@@ -7,7 +7,7 @@
 <section>
   <h2>Upcoming Shows</h2>
   {% include "includes/genre_filter.html" %}
-  {% for event in upcoming %}{% include "includes/show_row.html" %}{% empty %}<p>No upcoming shows{% if genres_selected %} in those genres{% endif %}.</p>{% endfor %}
+  {% for event in upcoming %}{% include "includes/show_row.html" %}{% empty %}<p>No shows.</p>{% endfor %}
   <p><a href="{% url 'shows-upcoming' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}">See more upcoming shows</a></p>
 </section>
 

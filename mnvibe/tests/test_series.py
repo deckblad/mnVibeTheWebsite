@@ -12,6 +12,7 @@ from mnvibe.events import series
 from mnvibe.events.models import Event, EventSeries
 from mnvibe.legacy.models import LegacyPath
 
+from .helpers import change_settings
 from .test_editing import management, show_data
 
 pytestmark = pytest.mark.django_db
@@ -200,9 +201,7 @@ def test_the_when_section_explains_how_dates_are_created(client, staff, monkeypa
     page = client.get("/show/add").content.decode()
     assert f"Only {series.ahead()} current or future events will be active at any one time." in page
     assert "Later ones are created automatically." in page
-    from mnvibe.core.models import SiteSettings, site_settings
-
-    SiteSettings.objects.filter(pk=site_settings().pk).update(series_ahead=6)
+    change_settings(series_ahead=6)
     assert "Only 6 current or future events" in client.get("/show/add").content.decode()
 
 

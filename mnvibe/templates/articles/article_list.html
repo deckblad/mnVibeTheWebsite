@@ -3,6 +3,6 @@
 {% block title %}All the Stuff{% endblock %}
 {% block content %}
 <h1>All the Stuff</h1>
-{% for article in page %}{% include "includes/article_teaser.html" %}{% empty %}<p>Nothing here yet.</p>{% endfor %}
+{% for article in page %}{% include "includes/article_teaser.html" %}{% empty %}<p>No articles.</p>{% endfor %}
 {% include "includes/pager.html" %}
 {% endblock %}

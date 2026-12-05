@@ -10,14 +10,9 @@ from mnvibe.core.models import Status
 from mnvibe.directory.models import Artist
 from mnvibe.moderation.models import Submission
 
-from .test_members import member, on_team
+from .helpers import change_settings, member, on_team
 
 pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture(autouse=True)
-def run_tasks_now(settings):
-    settings.TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
 
 
 @pytest.fixture
@@ -107,9 +102,7 @@ def test_only_members_who_publish_directly_invite(client, people):
 
 
 def test_invitations_waiting_are_capped(client, people):
-    from mnvibe.core.models import SiteSettings, site_settings
-
-    SiteSettings.objects.filter(pk=site_settings().pk).update(invitations_max=1)
+    change_settings(invitations_max=1)
     first, second = artist(), artist("Day Job")
     on_team(people["tom"], first)
     on_team(people["tom"], second)
@@ -158,7 +151,7 @@ def test_authors_page_is_private(client, people):
 
 # --- Un-publishing ------------------------------------------------------------
 def edit_data(act, **extra):
-    from .test_members import artist_data
+    from .helpers import artist_data
 
     return artist_data(**{"title": act.title, "slug": act.slug, **extra})
 
