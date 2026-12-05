@@ -13,22 +13,9 @@ from mnvibe.core.models import Genre, Status
 from mnvibe.directory.models import Artist
 from mnvibe.moderation.models import Submission
 
+from .helpers import artist_data, member, on_team
+
 pytestmark = pytest.mark.django_db
-
-
-def member(name, *role_names, **extra):
-    user = User.objects.create_user(name, f"{name}@example.com", "pw", **extra)
-    roles.give(user, *role_names)
-    return User.objects.get(pk=user.pk)  # no cached roles
-
-
-def on_team(user, item, role=Role.OWNER):
-    Membership.objects.create(user=user, item=item, role=role, state=Membership.State.ACTIVE)
-
-
-def artist_data(title="Night Shift", **extra):
-    return {"title": title, "index_letter": "N", "body": "", "image_alt": "",
-            "links-TOTAL_FORMS": "0", "links-INITIAL_FORMS": "0", **extra}
 
 
 # --- Signing up ----------------------------------------------------------
@@ -182,7 +169,7 @@ def test_my_page_lists_my_items_but_not_roles(client):
     assert "roles" not in page.lower()
     assert '<table class="listing">' in page and "<td>Artist</td>" in page
     assert ">Night Shift</a></th>" in page and "<td><strong>Pending review</strong></td>" in page
-    assert f'<a href="/artist/{act.slug}/edit" aria-label="Edit Night Shift">edit</a>' in page
+    assert f'<a href="/artist/{act.slug}/edit" aria-label="Edit Night Shift">Edit</a>' in page
     assert "open its page and choose Edit" not in page
     assert "A moderator reviews what you add" in client.get("/account/").content.decode()
 
@@ -219,6 +206,8 @@ def test_notification_choices(client):
     assert "<h2>Email</h2>" in page and "<legend>Submissions</legend>" in page and "Email me" not in page
     assert '<label for="id_published">Published</label>' in page and '<label for="id_rejected">Rejected</label>' in page
     assert "approved" not in page and "moderation queue" not in page
+    assert '<button type="button" class="link" data-all-off hidden>All Off</button>' in page
+    assert "accounts/notifications.js" in page
     client.post("/account/settings/notifications", {"rejected": "on"})
     saved = User.objects.get(pk=ann.pk).notifications
     assert saved.rejected and not saved.published
@@ -257,6 +246,20 @@ def test_anonymizing_keeps_names_and_removes_google_and_facebook(settings):
     assert ann.display_name == "Ann Example"  # content reads as on production
     assert boss.email == "boss@example.com" and boss.has_usable_password()
     assert not SocialAccount.objects.exists() and not SocialToken.objects.exists()
+
+
+def test_trusted_members_dont_get_submission_notification_choices(client):
+    ann = member("ann", roles.USER, roles.TRUSTED)
+    Notifications.objects.create(user=ann, published=True)
+    client.force_login(ann)
+    page = client.get("/account/settings/notifications").content.decode()
+    assert "<legend>Submissions</legend>" not in page and "Role change" in page
+    client.post("/account/settings/notifications", {"role_changes": "on"})
+    choices = Notifications.objects.get(user=ann)
+    assert choices.published and choices.role_changes  # the hidden choice is kept
+
+    client.force_login(member("bob", roles.USER))
+    assert "<legend>Submissions</legend>" in client.get("/account/settings/notifications").content.decode()
 
 
 def test_publication_status_hidden_once_published(client):
@@ -308,11 +311,3 @@ def test_one_email_address_per_account(client, settings):
     client.post(f"/accounts/confirm-email/{EmailConfirmationHMAC(new).key}/")
     left = EmailAddress.objects.get(user=ann)
     assert (left.email, left.verified, left.primary) == ("ann.new@example.com", True, True)
-
-
-
-def test_all_off_is_on_the_email_panel(client):
-    client.force_login(member("ann", roles.USER))
-    page = client.get("/account/settings/notifications").content.decode()
-    assert '<button type="button" class="link" data-all-off hidden>All Off</button>' in page
-    assert "accounts/notifications.js" in page

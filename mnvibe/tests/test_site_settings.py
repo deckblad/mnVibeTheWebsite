@@ -9,11 +9,9 @@ from mnvibe.core.models import SiteSettings, Status, site_settings
 from mnvibe.directory.models import Artist
 from mnvibe.events.models import Event
 
+from .helpers import change_settings
+
 pytestmark = pytest.mark.django_db
-
-
-def change(**fields):
-    SiteSettings.objects.filter(pk=site_settings().pk).update(**fields)
 
 
 def test_one_page_in_the_back_office(client, staff):
@@ -35,7 +33,7 @@ def test_defaults(settings):
 
 
 def test_site_follows_the_settings(client, mailoutbox):
-    change(site_description="Twin Cities dance music.", per_page=2, home_shows=1, az_per_page=1,
+    change_settings(site_description="Twin Cities dance music.", per_page=2, home_shows=1, az_per_page=1,
            email_sender="Vibe Bot <bot@example.com>")
     assert '<meta name="description" content="Twin Cities dance music.">' in client.get("/").content.decode()
     for days in (1, 2, 3):
@@ -56,5 +54,5 @@ def test_site_follows_the_settings(client, mailoutbox):
 
 
 def test_blank_sender_falls_back_to_the_server_setting(settings):
-    change(email_sender="")
+    change_settings(email_sender="")
     assert site_settings().from_email == settings.DEFAULT_FROM_EMAIL

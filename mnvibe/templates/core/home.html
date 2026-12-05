@@ -5,7 +5,7 @@
 
 <section>
   <h2>Shows</h2>
-  {% for event in shows %}{% include "includes/show_row.html" %}{% empty %}<p>No upcoming shows.</p>{% endfor %}
+  {% for event in shows %}{% include "includes/show_row.html" %}{% empty %}<p>No shows.</p>{% endfor %}
   <p><a href="{% url 'shows' %}">See more shows</a></p>
 </section>
 

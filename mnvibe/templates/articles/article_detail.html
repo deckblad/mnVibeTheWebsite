@@ -7,7 +7,7 @@
   {% if article.image %}<img src="{{ article.image|thumb:'large' }}" alt="{{ article.image_alt }}">{% endif %}
   <h1>{{ article.title }}</h1>
   {% edit_links article %}
-  {% if article.byline %}<p>By {{ article.byline.display_name|default:article.byline.username }}</p>{% endif %}
+  {% if article.byline %}<p>By {{ article.byline }}</p>{% endif %}
   <p><time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|long_datetime }}</time></p>
   {{ article.body|safe }}
 </article>

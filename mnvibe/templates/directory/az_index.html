@@ -15,7 +15,7 @@
 <ul class="plain">
   {% for entry in page %}
   <li>{% if entry.image %}<a href="{{ entry.get_absolute_url }}"><img class="thumb" src="{{ entry.image|thumb:'small' }}" alt="{{ entry.image_alt }}" loading="lazy"></a> {% endif %}<a href="{{ entry.get_absolute_url }}">{{ entry.title }}</a></li>
-  {% empty %}<li>Nothing here yet.</li>
+  {% empty %}<li>No {{ heading|lower }}.</li>
   {% endfor %}
 </ul>
 {% include "includes/pager.html" %}

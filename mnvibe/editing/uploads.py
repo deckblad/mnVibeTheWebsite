@@ -12,7 +12,7 @@ Sent as soon as chosen
     the rest of the form is filled in, and puts the finished file's token
     in the form instead of the file. Big files go in 8 MB pieces: Cloudflare,
     in front of the site, refuses any single request over 100 MB, and audio
-    files may be up to 1 GB. Without JavaScript the file is sent with the
+    files may be up to 1 GB (Site settings). Without JavaScript the file is sent with the
     form as usual.
 
 Clearing up

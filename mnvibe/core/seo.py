@@ -15,6 +15,8 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.text import Truncator
 
+from . import formatting
+
 #: Longest description, in characters (what search results show).
 DESCRIPTION_LENGTH = 200
 SITE_NAME = "mnVibe"
@@ -38,13 +40,8 @@ def kind_of(item) -> str:
 
 
 def when(event) -> str:
-    """ "Sat Jan 9 2027, 10 pm" (Central time)."""
-    if not event.starts_at:
-        return ""
-    local = timezone.localtime(event.starts_at)
-    hour = local.strftime("%I").lstrip("0")
-    minutes = "" if local.minute == 0 else local.strftime(":%M")
-    return f"{local:%a %b} {local.day} {local.year}, {hour}{minutes} {local.strftime('%p').lower()}"
+    """When a show starts, worded as on the rest of the site: "Sat, Jan 9 2027, 10pm"."""
+    return formatting.date_range(event.starts_at, None, with_time=True)
 
 
 def description(item) -> str:

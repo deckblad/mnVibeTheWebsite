@@ -20,7 +20,7 @@
     <a href="{{ row.url }}">{{ row.item }}</a>{% if row.detail %}<br><span class="result-detail">{{ row.detail }}</span>{% endif %}
   </li>
   {% empty %}
-  <li>Nothing matched “{{ keys }}”.</li>
+  <li>No results for “{{ keys }}”.</li>
   {% endfor %}
 </ul>
 {% include "includes/pager.html" %}

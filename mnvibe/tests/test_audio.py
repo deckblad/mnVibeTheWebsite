@@ -16,22 +16,10 @@ from mnvibe.core import waveforms
 from mnvibe.core.models import Status
 from mnvibe.releases.models import Release
 
+from .helpers import change_settings
+
 pytestmark = pytest.mark.django_db
 needs_audiowaveform = pytest.mark.skipif(not waveforms.available(), reason="audiowaveform not installed")
-
-
-@pytest.fixture
-def media(settings, tmp_path):
-    settings.MEDIA_ROOT = tmp_path
-    settings.TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
-    return tmp_path
-
-
-@pytest.fixture
-def staff(client):
-    user = User.objects.create_user("boss", "boss@example.com", "pw", is_staff=True, is_superuser=True)
-    client.force_login(user)
-    return user
 
 
 def tone(seconds=2.0, rate=8000):
@@ -104,10 +92,10 @@ def test_pieces_belong_to_their_uploader(client, staff, media):
 
 def tiny_limits(monkeypatch, **fields):
     """Site settings for tests: sizes counted in bytes instead of MB."""
-    from mnvibe.core.models import SiteSettings, site_settings
+    from mnvibe.core.models import SiteSettings
 
     monkeypatch.setattr(SiteSettings, "MB", 1)
-    SiteSettings.objects.filter(pk=site_settings().pk).update(**fields)
+    change_settings(**fields)
 
 
 def test_upload_limits(client, staff, media, monkeypatch):
@@ -222,9 +210,7 @@ def test_uploads_wait_in_their_own_folder_and_are_recorded(client, staff, media)
 
 
 def test_too_many_uploads_in_a_short_time(client, staff, media):
-    from mnvibe.core.models import SiteSettings, site_settings
-
-    SiteSettings.objects.filter(pk=site_settings().pk).update(uploads_per_window=2, upload_window_minutes=10)
+    change_settings(uploads_per_window=2, upload_window_minutes=10)
     assert start_upload(client).status_code == 200
     assert start_upload(client).status_code == 200
     refused = start_upload(client)

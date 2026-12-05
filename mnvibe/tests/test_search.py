@@ -10,8 +10,10 @@ from django.utils import timezone
 from mnvibe.articles.models import Article
 from mnvibe.core.models import Genre, Status
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
-from mnvibe.events.models import Event, LineupSlot
+from mnvibe.events.models import LineupSlot
 from mnvibe.releases.models import Release, ReleaseCredit
+
+from .helpers import show
 
 pytestmark = pytest.mark.django_db
 PUBLISHED = Status.PUBLISHED
@@ -21,12 +23,6 @@ def results(client, keys, **params):
     page = client.get("/search", {"keys": keys, **params}).content.decode()
     return [(kind, title) for kind, title in re.findall(
         r'class="result-type">([^<]+)</span>\s*<a href="[^"]+">([^<]+)</a>', page)]
-
-
-def show(title, days, **extra):
-    starts = timezone.now() + timedelta(days=days)
-    return Event.objects.create(title=title, starts_at=starts, ends_at=starts + timedelta(hours=4), status=PUBLISHED,
-                                **extra)
 
 
 def test_finds_titles_text_and_connected_names(client):
@@ -91,10 +87,3 @@ def test_series_dates_appear_once(client):
     show("Second Saturdays", 3, series=series)
     show("Second Saturdays", 33, series=series)
     assert results(client, "second saturdays") == [("Show", "Second Saturdays")]
-
-
-def test_search_box_is_in_the_main_menu(client):
-    page = client.get("/").content.decode()
-    menu = page.split('aria-label="Main menu"')[1].split("</nav>")[0]
-    assert 'role="search"' in menu and 'name="keys"' in menu
-    assert 'role="search"' not in page.split("<footer>")[1]

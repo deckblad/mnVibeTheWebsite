@@ -7,7 +7,6 @@ from decimal import Decimal
 
 from django.db.models import Manager, Model, QuerySet
 from django.db.models.fields.files import FieldFile
-from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.text import Truncator
 
@@ -39,7 +38,7 @@ def show(value, field=None) -> str:
     if isinstance(value, FieldFile) or hasattr(value, "read"):
         return posixpath.basename(getattr(value, "name", "") or "") or NOTHING
     if isinstance(value, datetime):
-        return f"{formatting.short_date(value)}, {timezone.localtime(value):%-I:%M %p}"
+        return f"{formatting.short_date(value)}, {formatting.short_time(value)}"
     if isinstance(value, date):
         return f"{value:%b %-d %Y}"
     if isinstance(value, Model):

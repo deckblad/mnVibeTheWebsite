@@ -2,7 +2,6 @@
 
 import pytest
 
-from mnvibe.accounts.models import User
 from mnvibe.core import maps
 from mnvibe.core.models import Status
 from mnvibe.directory.models import Venue
@@ -24,6 +23,7 @@ def test_venue_page_map_needs_a_key(client, venue, settings):
     settings.GOOGLE_MAPS_EMBED_KEY = ""
     page = client.get(venue.get_absolute_url()).content.decode()
     assert "maps/embed" not in page and "Map on Google Maps" in page
+    assert "https://www.google.com/maps/search/?api=1&amp;query=701+First+Avenue+North" in page
     settings.GOOGLE_MAPS_EMBED_KEY = "test-key"
     page = client.get(venue.get_absolute_url()).content.decode()
     assert ('src="https://www.google.com/maps/embed/v1/place?key=test-key&amp;q=First+Avenue%2C+701+First+Avenue'
@@ -36,8 +36,7 @@ def test_no_map_without_an_address(client, settings):
     assert "maps/embed" not in client.get(venue.get_absolute_url()).content.decode()
 
 
-def test_venue_form_previews_the_map(client, venue, settings):
-    client.force_login(User.objects.create_user("boss", "b@example.com", "pw", is_staff=True, is_superuser=True))
+def test_venue_form_previews_the_map(client, staff, venue, settings):
     settings.GOOGLE_MAPS_EMBED_KEY = ""
     assert "data-map-from" not in client.get(f"/venue/{venue.slug}/edit").content.decode()
     settings.GOOGLE_MAPS_EMBED_KEY = "test-key"

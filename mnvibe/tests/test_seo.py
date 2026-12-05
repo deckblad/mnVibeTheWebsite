@@ -4,16 +4,16 @@ schema.org data)."""
 
 import json
 import re
-from datetime import timedelta
 
 import pytest
-from django.utils import timezone
 
 from mnvibe.articles.models import Article
 from mnvibe.core.models import Status
 from mnvibe.directory.models import Artist, Venue
-from mnvibe.events.models import Event, LineupSlot
+from mnvibe.events.models import LineupSlot
 from mnvibe.releases.models import Release
+
+from .helpers import show
 
 pytestmark = pytest.mark.django_db
 PUBLISHED, DRAFT = Status.PUBLISHED, Status.DRAFT
@@ -23,12 +23,6 @@ PUBLISHED, DRAFT = Status.PUBLISHED, Status.DRAFT
 def site(settings):
     settings.SITE_DOMAIN = "mnvibe.com"
     settings.ACCOUNT_DEFAULT_HTTP_PROTOCOL = "https"
-
-
-def show(title="Warehouse Night", days=7, **extra):
-    starts = timezone.now() + timedelta(days=days)
-    return Event.objects.create(title=title, starts_at=starts, ends_at=starts + timedelta(hours=4),
-                                status=extra.pop("status", PUBLISHED), **extra)
 
 
 def test_sitemap_lists_published_pages_only(client):
@@ -91,7 +85,7 @@ def test_show_page_description_preview_and_event_data(client):
     LineupSlot.objects.create(event=event, artist=Artist.objects.create(title="DJ Blue", status=PUBLISHED))
     page = client.get("/show/warehouse-night").content.decode()
     assert '<link rel="canonical" href="https://mnvibe.com/show/warehouse-night">' in page
-    assert re.search(r'<meta name="description" content="\w{3} \w{3} \d+ \d{4}, [^"]+ at Black Hart, St. Paul. '
+    assert re.search(r'<meta name="description" content="\w{3}, \w{3} \d+ \d{4}, \d+(:\d\d)?[ap]m at Black Hart, St. Paul. '
                      r'Techno all night.">', page)
     assert '<meta name="twitter:card" content="summary">' in page  # no flyer: the site picture
     assert "/static/img/share.png" in page

@@ -15,17 +15,10 @@ from mnvibe.directory.models import Artist
 from mnvibe.moderation import notify
 from mnvibe.moderation.models import Change, Submission
 
-from .test_editing import png
-from .test_members import artist_data, member, on_team
+from .helpers import artist_data, member, on_team, png
 
 pytestmark = pytest.mark.django_db
 CHICAGO = ZoneInfo("America/Chicago")
-
-
-@pytest.fixture(autouse=True)
-def run_tasks_now(settings, tmp_path):
-    settings.TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
-    settings.MEDIA_ROOT = tmp_path
 
 
 @pytest.fixture
@@ -83,7 +76,7 @@ def test_new_item_waits_in_the_queue_and_approving_publishes_it(client, people, 
     assert (submission.state, submission.reviewed_by) == (Submission.State.APPROVED, mod)
     assert mailoutbox[-1].to == ["ann@example.com"] and mailoutbox[-1].subject.endswith("Published: Night Shift")
     assert "approved" not in mailoutbox[-1].body.lower()
-    assert "Nothing is waiting" in client.get("/moderation/").content.decode()
+    assert "No submissions." in client.get("/moderation/").content.decode()
 
 
 def test_no_emails_unless_asked_for(client, people, mailoutbox, django_capture_on_commit_callbacks):
@@ -416,7 +409,7 @@ def test_queue_status_filter_defaults_to_pending_review(client, people):
     assert response.url == "/moderation/?status=all"
     page = client.get("/moderation/?status=published").content.decode()
     assert ">Day Job</a>" in page and "<td>Published</td>" in page and ">Night Shift</a>" not in page
-    assert "No submissions to show." in client.get("/moderation/?status=archived").content.decode()
+    assert "No submissions." in client.get("/moderation/?status=archived").content.decode()
 
 
 def test_bulk_actions_on_decided_submissions(client, people):
