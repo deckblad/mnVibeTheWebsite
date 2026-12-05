@@ -68,11 +68,12 @@ not by which form they use. Moderators and Admins also see the status,
 web address (slug), featured and byline boxes; members don't.
 
 Moderators, Admins and an item's own team can preview unpublished items
-at their public URL, with a notice that the page isn't public. Changing an
+at their public URL, with "Publication Status:" and its status above the
+page. Published pages don't show it. Changing an
 item's web address adds a redirect from the old one. Rich text is
 sanitized on every save.
 
-- **`/my/`**: the signed-in member's page: their roles, add links, the items they own or help edit (with their status), unpublished items (Moderators and Admins), and account settings.
+- **`/my/`**: the signed-in member's page: add links, the items they own or help edit (with their status), unpublished items (Moderators and Admins), and account settings.
 - **`/my/settings`**: display name, and the **Notifications** panel (`/my/settings/notifications`) where every email is a choice. Links to allauth's email address, password and Google/Facebook pages.
 - **Back office** (`/admin/`, staff status only): members and their roles, submissions (read-only), taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.
 

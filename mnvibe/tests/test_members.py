@@ -87,7 +87,8 @@ def test_a_users_work_waits_for_review(client):
 
     # Only Ann (and moderators) can see it; she can keep changing it.
     page = client.get(act.get_absolute_url())
-    assert page.status_code == 200 and "Pending review" in page.content.decode()
+    assert page.status_code == 200
+    assert "<strong>Publication Status:</strong> Pending review" in page.content.decode()
     assert "Night Shift" in client.get("/my/").content.decode()
     client.post(f"/artist/{act.slug}/edit", artist_data("Night Shift Crew", slug=act.slug))
     act.refresh_from_db()
@@ -171,13 +172,13 @@ def test_genres(client):
 
 
 # --- My page and settings ------------------------------------------------
-def test_my_page_lists_roles_and_my_items(client):
+def test_my_page_lists_my_items_but_not_roles(client):
     ann = member("ann", roles.USER)
     act = Artist.objects.create(title="Night Shift", status=Status.PENDING)
     on_team(ann, act)
     client.force_login(ann)
     page = client.get("/my/").content.decode()
-    assert "Your roles: User." in page
+    assert "roles" not in page.lower()
     assert "Night Shift</a> (artist): <strong>Pending review</strong>" in page
     assert "A moderator reviews what you add" in page
 
@@ -235,3 +236,12 @@ def test_anonymizing_keeps_names_and_removes_google_and_facebook(settings):
     assert ann.display_name == "Ann Example"  # content reads as on production
     assert boss.email == "boss@example.com" and boss.has_usable_password()
     assert not SocialAccount.objects.exists() and not SocialToken.objects.exists()
+
+
+def test_publication_status_hidden_once_published(client):
+    ann = member("ann", roles.USER, roles.TRUSTED)
+    act = Artist.objects.create(title="Night Shift", status=Status.PUBLISHED, index_letter="N")
+    on_team(ann, act)
+    client.force_login(ann)
+    page = client.get(act.get_absolute_url()).content.decode()
+    assert "Publication Status" not in page and ">Edit</a>" in page

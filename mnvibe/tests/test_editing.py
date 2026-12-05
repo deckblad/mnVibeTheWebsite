@@ -177,7 +177,7 @@ def test_reserved_slug_is_refused(client, staff, things):
 def test_drafts_are_previewed_by_moderators_only(client, staff, things):
     draft = Artist.objects.create(title="Secret Act", status=Status.DRAFT)
     page = client.get(draft.get_absolute_url())
-    assert page.status_code == 200 and "only its team and the moderators can see this page" in page.content.decode()
+    assert page.status_code == 200 and "<strong>Publication Status:</strong> Draft" in page.content.decode()
     client.logout()
     assert client.get(draft.get_absolute_url()).status_code == 404
 

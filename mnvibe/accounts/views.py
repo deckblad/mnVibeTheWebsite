@@ -11,7 +11,6 @@ from mnvibe.core.models import Status
 from mnvibe.core.permissions import can_add, moderates, publishes_directly, sees_unpublished
 from mnvibe.editing.views import KINDS, noun
 
-from . import roles
 from .forms import NotificationsForm, ProfileForm
 from .models import Membership
 
@@ -35,7 +34,6 @@ def my_page(request):
         unpublished.sort(key=lambda item: item.updated_at, reverse=True)
     return render(request, "accounts/my_page.html", {
         "add_links": add_links,
-        "roles": roles.listed(user),
         "publishes_directly": publishes_directly(user),
         "mine": _mine(user),
         "unpublished": list(islice(unpublished, SHOWN)),
