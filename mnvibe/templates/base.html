@@ -50,7 +50,7 @@
     <ul>
       {% if user.is_authenticated %}
       <li><a href="{% url 'my' %}">My page</a></li>
-      <li><a href="{% url 'account_logout' %}">Log out</a></li>
+      <li><form method="post" action="{% url 'account_logout' %}" class="inline">{% csrf_token %}<button type="submit" class="link">Log out</button></form></li>
       {% else %}
       <li><a href="{% url 'account_login' %}">Log in</a></li>
       <li><a href="{% url 'account_signup' %}">Sign up</a></li>

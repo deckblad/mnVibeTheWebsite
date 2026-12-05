@@ -17,6 +17,11 @@ img { height: auto; }
 nav ul, ul.plain { list-style: none; padding-left: 0; }
 nav li { display: inline; margin-right: 1em; }
 
+/* Actions styled as links (Log out, Remove). */
+form.inline { display: inline; }
+button.link, .remove-upload { background: none; border: none; padding: 0; color: #00e; text-decoration: underline;
+  cursor: pointer; font: inherit; }
+
 /* Text for screen readers only (e.g. which article a "Read more" opens). */
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -49,8 +54,9 @@ ol.rows > li.dragging { opacity: 0.5; }
 .field > fieldset:has(input[type=date]) > div { display: inline; }
 .preview img { display: block; width: 150px; margin: 0.25em 0; }
 .new-preview { display: block; width: 150px; margin: 0.25em 0; }
-/* Remove under a new picture: an action, styled as a link. */
-.remove-upload { background: none; border: none; padding: 0; color: #00e; text-decoration: underline; cursor: pointer; font: inherit; }
+/* Cancel on editing forms: a link that sits beside Save like a button. */
+a.cancel { display: inline-block; padding: 1px 6px; border: 1px solid #767676; border-radius: 3px;
+  background: #efefef; color: #000; text-decoration: none; font: inherit; margin-left: 0.5em; }
 .upload-status { display: block; }
 
 /* Audio player: Play button, time and volume above the waveform. */
