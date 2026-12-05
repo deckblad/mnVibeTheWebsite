@@ -34,7 +34,7 @@ class Notifications(models.Model):
     Notifications. Every one of these is opt-in: off
     until the member turns it on. Only account emails (confirming an
     address, resetting a password) are always sent. Emails are sent by the
-    review queue (mnvibe.moderation)."""
+    review queue (mnvibe.moderation) and by invitations (mnvibe.accounts.authors)."""
 
     class Queue(models.TextChoices):
         NONE = "none", "None"
@@ -46,6 +46,10 @@ class Notifications(models.Model):
     published = models.BooleanField("Published", default=False)
     #: What the member sent in was rejected (sent back to them, with any note).
     rejected = models.BooleanField("Rejected", default=False)
+    #: Someone invited the member to be an author of an item.
+    invitations = models.BooleanField("Invitations", default=False)
+    #: Someone the member invited accepted or declined.
+    answers = models.BooleanField("Accepted/Declined", default=False)
     #: Moderators and admins: submissions waiting in the moderation queue.
     queue = models.CharField("Moderation queue", max_length=5, choices=Queue.choices, default=Queue.NONE)
     #: The day the last daily summary was considered (so it goes once a day).
@@ -59,7 +63,7 @@ class Notifications(models.Model):
 
 
 class Role(models.TextChoices):
-    OWNER = "owner", "Owner"    # edit, un-publish, invite editors
+    OWNER = "owner", "Owner"    # edit, un-publish, invite and remove authors
     EDITOR = "editor", "Editor"  # edit content only
 
 
@@ -67,13 +71,14 @@ class Membership(models.Model):
     """Grants a user a role on one content item (an Artist, Venue, Event...).
 
     Several users can share an item (bandmates, venue staff). Whoever adds
-    an item becomes its owner. Self-service claims of unowned items start as
-    ``pending`` and follow the same moderation rules as content submissions.
+    an item becomes its owner; owners invite others (see
+    ``mnvibe.accounts.authors``).
     """
 
     class State(models.TextChoices):
-        PENDING = "pending", "Pending"  # claim or invite awaiting approval/acceptance
+        PENDING = "pending", "Pending"  # invitation waiting for an answer
         ACTIVE = "active", "Active"
+        DECLINED = "declined", "Declined"  # kept so the item can't invite them again
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="memberships")
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)

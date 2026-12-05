@@ -73,7 +73,7 @@ page. Published pages don't show it. Changing an
 item's web address adds a redirect from the old one. Rich text is
 sanitized on every save.
 
-- **Account** (top menu, `/account/`): account settings, in tabs: **Submissions** (`/account/`: add links, then a table of the items the member owns or helps edit, with their status and an edit link), **Rejected (N)** (`/account/rejected`, the last 30 days, with the moderators' notes), **Display name** (`/account/settings`), **Notifications** (`/account/settings/notifications`, where every email is a choice), **Email address**, **Password** and Google/Facebook sign-in (allauth's pages), and **Back office** for staff. The top menu also has Moderation Queue with the number waiting (Moderators and Admins) and Log out.
+- **Account** (top menu, `/account/`): account settings, in tabs: **Submissions** (`/account/`: add links, then a table of the items the member owns or helps edit, with their status and an edit link), **Rejected (N)** (`/account/rejected`, the last 30 days, with the moderators' notes), **Invites (N)** (`/account/invites`, invitations to be an author, to accept or decline), **Display name** (`/account/settings`), **Notifications** (`/account/settings/notifications`, where every email is a choice; **All Off** clears them all, then Save), **Email address**, **Password** and Google/Facebook sign-in (allauth's pages), and **Back office** for staff. The top menu also has Moderation Queue with the number waiting (Moderators and Admins) and Log out.
 - **Back office** (`/admin/`, staff status only): members and their roles, submissions (read-only), taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.
 
 ## Members and sign-up
@@ -130,7 +130,10 @@ only read published content.
 
 - Whoever adds an item becomes its owner; every item has one. Imported
   items keep their Drupal author as owner.
-- An item with no owner can be **claimed** by a member. The claim is a pending membership that a moderator approves, unless the member publishes directly.
+- **Authors** (`mnvibe/accounts/authors.py`): an item's owners and editors are listed on its Edit page for its authors, Moderators and Admins only, with an Edit link to `/<kind>/<slug>/authors`. There owners (and Admins, and Moderators within reach) invite existing members by display name, with suggestions as they type (“Display name (username)”, from `/members/search`: only for members who may invite, after two letters, ten at most, no email addresses; see the limits below), change roles and remove authors; any author who publishes directly can leave. Users see the list only, with no Edit link, and the authors page is read-only for them. The last owner can't leave or be removed. Invitees accept or decline under Account → Invites, and are emailed only if they turned on **Invitations**; whoever invited them can choose to hear when they accept or decline (**Accepted/Declined**).
+- **Limits against spam and harassment**: only members who publish directly (Trusted, Contributors, Moderators, Admins) can invite; once a member declines an invitation, that item can't invite them again; and nobody can have more than 10 invitations waiting at once.
+- **Un-publishing**: owners get a status box (Published or Draft) on the Edit page of their published or draft item; Moderators and Admins get every status. Choosing Draft hides it from the public straight away. Choosing Published again publishes it at once for members who publish directly; a User's goes for review.
+- For a repeating show, author changes and un-publishing apply to every date that follows the series.
 
 **Drafts and the review queue** (`mnvibe/moderation`)
 

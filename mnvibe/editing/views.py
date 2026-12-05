@@ -113,6 +113,9 @@ def apply(form, rows, user, item, old_url, *, new_status=True):
         obj.created_by = user
     if new_status and hasattr(obj, "status") and "status" not in form.fields:
         obj.status = records.status_for(user, obj)
+    elif (new_status and "status" in form.fields and not moderates(user) and obj.status == Status.PUBLISHED
+          and form.initial.get("status") != Status.PUBLISHED):
+        obj.status = records.status_for(user, obj)  # an owner publishing their draft again
     obj.save()
     if item is None and hasattr(obj, "memberships"):
         obj.memberships.create(user=user, role=Role.OWNER, state=Membership.State.ACTIVE)
@@ -162,6 +165,8 @@ def edit(request, kind, slug=None):
 
     if posted:
         valid = [form.is_valid()] + [formset.is_valid() for _, formset in rows]
+        if all(valid) and holding and form.cleaned_data.get("status") == Status.DRAFT:
+            holding = False  # an owner un-publishing: saved straight away, hidden from the public
         if all(valid) and holding:
             with transaction.atomic():
                 held.hold(request.user, item, form, request.POST)
@@ -173,7 +178,8 @@ def edit(request, kind, slug=None):
             was_published = item is not None and getattr(item, "status", None) == Status.PUBLISHED
             with transaction.atomic():
                 obj = apply(form, rows, request.user, item, old_url)
-                records.record(request.user, obj, was_published=was_published)
+                if getattr(obj, "status", None) != Status.DRAFT or moderates(request.user):
+                    records.record(request.user, obj, was_published=was_published)
             if hasattr(form, "discard_pending"):
                 form.discard_pending()
             if getattr(obj, "status", None) == Status.PENDING and not moderates(request.user):
@@ -190,9 +196,13 @@ def edit(request, kind, slug=None):
         # Validation copied the typed values onto the item; the heading and
         # links should show it as saved.
         item = config.model.objects.get(pk=item.pk)
+    from mnvibe.accounts import authors
+
     return render(request, "editing/form.html", {
         "heading": f"Edit {name}: {_title(item)}" if item else add_heading(config.model),
         "item": item,
+        "authors": authors.authors(item) if item is not None and authors.sees_authors(request.user, item) else None,
+        "authors_link": publishes_directly(request.user),
         "kind": kind,
         "noun": name,
         "form": form,

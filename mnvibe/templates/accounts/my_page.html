@@ -15,7 +15,6 @@
   <p>Your account can't add or change content. If you think that's a mistake, contact us.</p>
   {% endif %}
   {% if mine %}
-  <p>Items you own or help edit, most recently changed first.</p>
   <table class="listing">
     <caption class="visually-hidden">Items you own or help edit</caption>
     <thead>
@@ -43,6 +42,47 @@
   </table>
   {% else %}
   <p>Nothing yet. What you add, and items you're made an editor of, are listed here.</p>
+  {% endif %}
+</fieldset>
+
+{% elif tab == "my_invites" %}
+<fieldset>
+  <legend>Invites</legend>
+  {% if invites %}
+  <table class="listing">
+    <caption class="visually-hidden">Invitations to be an author</caption>
+    <thead>
+      <tr>
+        <th scope="col">Content type</th>
+        <th scope="col">Name</th>
+        <th scope="col">Role</th>
+        <th scope="col">Invited by</th>
+        <th scope="col">Date</th>
+        <th scope="col"><span class="visually-hidden">Answer</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in invites %}
+      <tr>
+        <td>{{ row.noun|capfirst }}{% if row.dates %}, repeating: {{ row.dates }} date{{ row.dates|pluralize }}{% endif %}</td>
+        <th scope="row"><a href="{{ row.item.get_absolute_url }}">{{ row.item }}</a></th>
+        <td>{{ row.role }}</td>
+        <td>{{ row.membership.invited_by|default:"" }}</td>
+        <td>{{ row.membership.created_at|date:"M j Y" }}</td>
+        <td>
+          <form method="post" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="membership" value="{{ row.membership.pk }}">
+            <button type="submit" name="answer" value="accept" aria-label="Accept the invitation to {{ row.item }}">Accept</button>
+            <button type="submit" name="answer" value="decline" aria-label="Decline the invitation to {{ row.item }}">Decline</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No invitations.</p>
   {% endif %}
 </fieldset>
 

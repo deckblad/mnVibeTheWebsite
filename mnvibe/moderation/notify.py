@@ -3,6 +3,8 @@ Notifications); see :class:`mnvibe.accounts.models.Notifications`.
 
 * Members who ticked it hear when what they submitted is published or
   rejected, with the moderator's note.
+* Members who ticked it hear when they're invited to be an author, and
+  when someone they invited accepts or declines.
 * Moderators and Admins who chose "each" get an email per new submission
   they can review; those who chose "daily" get a summary each morning
   (:func:`send_daily_summaries`, run by the scheduler), only on days with
@@ -86,6 +88,30 @@ def new_submission(submission) -> None:
         _send_later(person, f"Waiting for review: {rows[0]['item']}", "moderation/email/new_submission.txt", {
             "submission": submission, "rows": rows, "review_url": site_url(f"/moderation/{submission.pk}/"),
         })
+
+
+def invitation(membership) -> None:
+    """Tell a member they've been invited to be an author, if they asked to hear."""
+    member = membership.user
+    if not member.notifications.invitations:
+        return
+    item = membership.item
+    _send_later(member, f"Invitation: {item}", "moderation/email/invitation.txt", {
+        "membership": membership, "item": item, "item_url": site_url(item.get_absolute_url()),
+        "invites_url": site_url("/account/invites"),
+    })
+
+
+def invitation_answered(membership, item, accepted: bool) -> None:
+    """Tell whoever sent an invitation that it was accepted or declined, if
+    they asked to hear."""
+    inviter = membership.invited_by
+    if inviter is None or not inviter.is_active or not inviter.notifications.answers:
+        return
+    verb = "accepted" if accepted else "declined"
+    _send_later(inviter, f"Invitation {verb}: {item}", "moderation/email/invitation_answered.txt", {
+        "member": membership.user, "item": item, "verb": verb, "item_url": site_url(item.get_absolute_url()),
+    })
 
 
 def decision(submission) -> None:
