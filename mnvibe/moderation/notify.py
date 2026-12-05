@@ -3,8 +3,11 @@ Notifications); see :class:`mnvibe.accounts.models.Notifications`.
 
 * Members who ticked it hear when what they submitted is published or
   rejected, with the moderator's note.
+  Members whose work publishes straight away (Trusted and up) aren't sent these.
 * Members who ticked it hear when they're invited to be an author, and
   when someone they invited accepts or declines.
+* Members who ticked it hear when they're given or lose the Trusted,
+  Contributor or Moderator role (:func:`role_changed`).
 * Moderators and Admins who chose "each" get an email per new submission
   they can review; those who chose "daily" get a summary each morning
   (:func:`send_daily_summaries`, run by the scheduler), only on days with
@@ -114,10 +117,24 @@ def invitation_answered(membership, item, accepted: bool) -> None:
     })
 
 
+def role_changed(member, given=(), taken=()) -> None:
+    """Tell a member they were given or lost roles, if they asked to hear."""
+    if not (given or taken) or not member.is_active or not member.notifications.role_changes:
+        return
+    names = ", ".join([*given, *taken])
+    _send_later(member, f"Role change: {names}", "moderation/email/role_changed.txt", {
+        "given": list(given), "taken": list(taken), "account_url": site_url("/account/"),
+    })
+
+
 def decision(submission) -> None:
     """Tell the member their submission was published or rejected, if they
     asked to hear."""
+    from mnvibe.core.permissions import publishes_directly
+
     member = submission.submitter
+    if publishes_directly(member):
+        return
     published = submission.state == submission.State.APPROVED
     if not (member.notifications.published if published else member.notifications.rejected):
         return

@@ -34,7 +34,8 @@ class Notifications(models.Model):
     Notifications. Every one of these is opt-in: off
     until the member turns it on. Only account emails (confirming an
     address, resetting a password) are always sent. Emails are sent by the
-    review queue (mnvibe.moderation) and by invitations (mnvibe.accounts.authors)."""
+    review queue (mnvibe.moderation), by invitations (mnvibe.accounts.authors)
+    and by role changes (mnvibe.accounts.signals)."""
 
     class Queue(models.TextChoices):
         NONE = "none", "None"
@@ -50,6 +51,8 @@ class Notifications(models.Model):
     invitations = models.BooleanField("Invitations", default=False)
     #: Someone the member invited accepted or declined.
     answers = models.BooleanField("Accepted/Declined", default=False)
+    #: The member was given or lost the Trusted, Contributor or Moderator role.
+    role_changes = models.BooleanField("Role change", default=False)
     #: Moderators and admins: submissions waiting in the moderation queue.
     queue = models.CharField("Moderation queue", max_length=5, choices=Queue.choices, default=Queue.NONE)
     #: The day the last daily summary was considered (so it goes once a day).

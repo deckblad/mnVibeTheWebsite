@@ -20,6 +20,8 @@ from django.contrib.auth.models import Group
 USER, TRUSTED, CONTRIBUTOR, MODERATOR, ADMIN = "User", "Trusted", "Contributor", "Moderator", "Admin"
 #: The roles that are groups, in the order they're listed.
 GROUPS = (USER, TRUSTED, CONTRIBUTOR, MODERATOR)
+#: The roles a member may be emailed about gaining or losing (if they ask).
+ANNOUNCED = (TRUSTED, CONTRIBUTOR, MODERATOR)
 
 
 def roles(user) -> frozenset[str]:
@@ -51,4 +53,10 @@ def give(user, *names: str) -> None:
     """Add ``user`` to the role groups ``names``."""
     for name in names:
         user.groups.add(Group.objects.get_or_create(name=name)[0])
+    user.__dict__.pop("_mnvibe_roles", None)
+
+
+def take(user, *names: str) -> None:
+    """Remove ``user`` from the role groups ``names``."""
+    user.groups.remove(*Group.objects.filter(name__in=names))
     user.__dict__.pop("_mnvibe_roles", None)

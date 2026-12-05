@@ -98,3 +98,21 @@ class Change(models.Model):
 
     def __str__(self):
         return f"{self.get_action_display()} {self.content_type.model} #{self.object_id}"
+
+
+class ModerationSettings(models.Model):
+    """Site-wide moderation settings: one row, edited in the back office
+    (Moderation -> Moderation settings)."""
+
+    trusted_threshold = models.PositiveIntegerField(
+        "Past Threshold (published submissions)", default=10)
+
+    class Meta:
+        verbose_name = verbose_name_plural = "moderation settings"
+
+    def __str__(self):
+        return "Moderation settings"
+
+    @classmethod
+    def load(cls) -> "ModerationSettings":
+        return cls.objects.get_or_create(pk=1)[0]
