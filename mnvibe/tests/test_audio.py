@@ -102,8 +102,16 @@ def test_pieces_belong_to_their_uploader(client, staff, media):
     assert response.status_code == 400 and "expired" in response.json()["error"]
 
 
-def test_upload_limits(client, staff, media, settings):
-    settings.AUDIO_UPLOAD_MAX_BYTES = 1000
+def tiny_limits(monkeypatch, **fields):
+    """Site settings for tests: sizes counted in bytes instead of MB."""
+    from mnvibe.core.models import SiteSettings, site_settings
+
+    monkeypatch.setattr(SiteSettings, "MB", 1)
+    SiteSettings.objects.filter(pk=site_settings().pk).update(**fields)
+
+
+def test_upload_limits(client, staff, media, monkeypatch):
+    tiny_limits(monkeypatch, audio_max_mb=1000)
     piece = {"offset": 0, "token": "", "chunk": SimpleUploadedFile("blob", b"x")}
     big = client.post("/upload/chunk", {**piece, "filename": "big.mp3", "total": 1001})
     assert big.status_code == 400 and "up to" in big.json()["error"]
@@ -114,10 +122,10 @@ def test_upload_limits(client, staff, media, settings):
     assert "up to" in page.content.decode() and not Release.objects.exists()
 
 
-def test_existing_files_over_the_limit_are_kept(client, staff, media, settings):
+def test_existing_files_over_the_limit_are_kept(client, staff, media, monkeypatch):
     name = default_storage.save("2022-02/long-mix.mp3", ContentFile(b"x" * 2000))
     release = Release.objects.create(title="Long Mix", audio_file=name, status=Status.PUBLISHED)
-    settings.AUDIO_UPLOAD_MAX_BYTES = 1000
+    tiny_limits(monkeypatch, audio_max_mb=1000)
     data = release_data(title="Long Mix (edited)", slug=release.slug)
     assert client.post(f"/audio/{release.slug}/edit", data).status_code == 302
     release.refresh_from_db()
@@ -160,13 +168,13 @@ def test_picture_uploads_straight_away_then_saves(client, staff, media):
     assert release.cover.name.endswith("pasted-20261204.png") and release.cover_alt == "Live Set"
 
 
-def test_picture_uploads_are_checked(client, staff, media, settings):
+def test_picture_uploads_are_checked(client, staff, media, monkeypatch):
     def send(filename, content):
         return client.post("/upload/chunk", {"kind": "image", "filename": filename, "total": len(content),
                                              "offset": 0, "token": "", "chunk": SimpleUploadedFile("blob", content)})
     assert "isn't a picture" in send("fake.png", b"not a picture at all").json()["error"]
     assert "PNG" in send("notes.txt", b"hi").json()["error"]
-    settings.IMAGE_UPLOAD_MAX_BYTES = 10
+    tiny_limits(monkeypatch, image_max_mb=10)
     assert "Pictures can be up to" in send("big.png", png_bytes()).json()["error"]
     assert not list((media / "pending").rglob("*.png"))
 
@@ -213,8 +221,10 @@ def test_uploads_wait_in_their_own_folder_and_are_recorded(client, staff, media)
     assert (record.user, record.kind, record.filename) == (staff, "image", "mine.png")
 
 
-def test_too_many_uploads_in_a_short_time(client, staff, media, settings):
-    settings.UPLOAD_RATE_LIMIT = (2, 600)
+def test_too_many_uploads_in_a_short_time(client, staff, media):
+    from mnvibe.core.models import SiteSettings, site_settings
+
+    SiteSettings.objects.filter(pk=site_settings().pk).update(uploads_per_window=2, upload_window_minutes=10)
     assert start_upload(client).status_code == 200
     assert start_upload(client).status_code == 200
     refused = start_upload(client)

@@ -4,13 +4,12 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from mnvibe.core.models import Genre, Status
+from mnvibe.core.models import Genre, Status, site_settings
 from mnvibe.core.pagination import paginate
 from mnvibe.core.permissions import can_edit
 
 from .models import Event, EventSeries
 
-PER_PAGE = 10
 #: Rows in each block on /shows (each links to its full list).
 BLOCK = 5
 
@@ -71,15 +70,15 @@ def shows(request):
 
 def shows_upcoming(request):
     upcoming, filters = genre_filter(request, Event.objects.upcoming())
-    page = paginate(request, upcoming.for_list(), PER_PAGE)
+    page = paginate(request, upcoming.for_list(), site_settings().per_page)
     return render(request, "events/show_list.html", {"heading": "Upcoming Shows", "page": page, **filters})
 
 
 def shows_just_announced(request):
-    page = paginate(request, Event.objects.just_announced().for_list(), PER_PAGE)
+    page = paginate(request, Event.objects.just_announced().for_list(), site_settings().per_page)
     return render(request, "events/show_list.html", {"heading": "Just Announced", "page": page})
 
 
 def shows_past(request):
-    page = paginate(request, Event.objects.past().for_list(), PER_PAGE)
+    page = paginate(request, Event.objects.past().for_list(), site_settings().per_page)
     return render(request, "events/show_list.html", {"heading": "Past Shows", "page": page})

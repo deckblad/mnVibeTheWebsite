@@ -2,12 +2,10 @@
 
 from django.shortcuts import get_object_or_404, render
 
-from mnvibe.core.models import Genre
+from mnvibe.core.models import Genre, site_settings
 from mnvibe.core.pagination import paginate
 
 from .models import Release
-
-PER_PAGE = 10
 
 
 def for_list(queryset):
@@ -28,7 +26,7 @@ def _kind_list(request, kind, heading, feed):
     selected = request.GET.getlist("genre")
     if selected:
         releases = releases.filter(genres__slug__in=selected).distinct()
-    page = paginate(request, for_list(releases), PER_PAGE)
+    page = paginate(request, for_list(releases), site_settings().per_page)
     return render(request, "releases/release_list.html", {
         "heading": heading, "page": page, "genre_choices": choices, "genres_selected": selected, "feed": feed,
     })

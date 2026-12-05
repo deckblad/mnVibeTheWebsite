@@ -9,17 +9,22 @@ from django.contrib.syndication.views import Feed
 
 from mnvibe.articles.models import Article
 from mnvibe.core import seo
+from mnvibe.core.models import site_settings
 from mnvibe.events.models import Event
 from mnvibe.releases.models import Release
 
-#: How many items each feed has.
-SIZE = 30
+
+def size() -> int:
+    """How many items each feed has (Site settings)."""
+    return site_settings().feed_size
 
 
 class SiteFeed(Feed):
     title = "mnVibe"
     path = "/"
-    description = seo.SITE_DESCRIPTION
+
+    def description(self):
+        return site_settings().site_description
     feed_path = "/rss.xml"
 
     def link(self):
@@ -30,12 +35,12 @@ class SiteFeed(Feed):
 
     def items(self):
         found = chain(
-            Article.objects.published().filter(published_at__isnull=False).order_by("-published_at")[:SIZE],
+            Article.objects.published().filter(published_at__isnull=False).order_by("-published_at")[:size()],
             Event.objects.published().filter(published_at__isnull=False).select_related("venue")
-            .order_by("-published_at")[:SIZE],
-            Release.objects.published().filter(published_at__isnull=False).order_by("-published_at")[:SIZE],
+            .order_by("-published_at")[:size()],
+            Release.objects.published().filter(published_at__isnull=False).order_by("-published_at")[:size()],
         )
-        return sorted(found, key=lambda item: item.published_at, reverse=True)[:SIZE]
+        return sorted(found, key=lambda item: item.published_at, reverse=True)[:size()]
 
     def item_title(self, item):
         return item.title
@@ -62,7 +67,7 @@ class ArticlesFeed(SiteFeed):
     feed_path = "/articles/rss.xml"
 
     def items(self):
-        return Article.objects.published().filter(published_at__isnull=False).order_by("-published_at")[:SIZE]
+        return Article.objects.published().filter(published_at__isnull=False).order_by("-published_at")[:size()]
 
 
 class ReleasesFeed(SiteFeed):
@@ -73,7 +78,7 @@ class ReleasesFeed(SiteFeed):
 
     def items(self):
         return (Release.objects.published().filter(kind=self.kind, published_at__isnull=False)
-                .order_by("-published_at")[:SIZE])
+                .order_by("-published_at")[:size()])
 
 
 class PerformancesFeed(ReleasesFeed):
@@ -89,7 +94,7 @@ class ShowsFeed(SiteFeed):
     feed_path = "/shows/rss.xml"
 
     def items(self):
-        return Event.objects.upcoming().select_related("venue")[:SIZE]
+        return Event.objects.upcoming().select_related("venue")[:size()]
 
     def item_title(self, item):
         return f"{item.title} ({seo.when(item)})"

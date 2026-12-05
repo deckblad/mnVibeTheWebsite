@@ -9,7 +9,7 @@ invitations.
 Against spam and harassment: only members who publish directly (Trusted,
 Contributors, Moderators, Admins) may invite; a declined invitation means
 that item can't invite the member again; and nobody may have more than
-MAX_PENDING invitations waiting at once.
+the "Pending invitations per member" site setting waiting at once.
 
 A date of a repeating show that follows its series shares its authors
 with the other dates that do, so every change here applies to all of them.
@@ -18,6 +18,7 @@ with the other dates that do, so every change here applies to all of them.
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 
+from mnvibe.core.models import site_settings
 from mnvibe.core.permissions import (
     can_unpublish,
     moderates,
@@ -30,7 +31,6 @@ from .models import Membership, Role
 #: Roles in the order they're listed.
 ORDER = {Role.OWNER: 0, Role.EDITOR: 1}
 #: How many invitations one member may have waiting at once.
-MAX_PENDING = 10
 
 
 class AuthorError(Exception):
@@ -106,7 +106,6 @@ def _owners(item) -> list:
 
 # --- Changes ---------------------------------------------------------------
 #: How many names the invite box suggests, and how many letters it needs first.
-SUGGESTIONS, SUGGEST_AFTER = 10, 2
 
 
 def label(member) -> str:
@@ -121,10 +120,10 @@ def suggest(text: str) -> list[str]:
     from .models import User
 
     text = text.strip()
-    if len(text) < SUGGEST_AFTER:
+    if len(text) < site_settings().member_suggest_after:
         return []
     found = User.objects.filter(Q(display_name__icontains=text) | Q(username__icontains=text), is_active=True)
-    return [label(m) for m in found.order_by("display_name", "username")[:SUGGESTIONS]]
+    return [label(m) for m in found.order_by("display_name", "username")[:site_settings().member_suggestions]]
 
 
 def find_member(text: str):
@@ -161,8 +160,9 @@ def invite(by, item, who: str, role: str) -> Membership:
         raise AuthorError(f"{member} declined an invitation to this page, so it can't invite them again.")
     if existing is not None:
         raise AuthorError(f"{member} is already an author, or already invited.")
-    if pending_sent(by) >= MAX_PENDING:
-        raise AuthorError(f"You have {MAX_PENDING} invitations waiting for an answer. "
+    limit = site_settings().invitations_max
+    if pending_sent(by) >= limit:
+        raise AuthorError(f"You have {limit} invitations waiting for an answer. "
                           "Wait for answers, or withdraw some, before inviting anyone else.")
     if role not in Role.values:
         raise AuthorError("Choose a role.")

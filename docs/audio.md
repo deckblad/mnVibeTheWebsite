@@ -8,7 +8,7 @@ recording's page plays it in a waveform player, like the old site's.
 
 | Part | What it does | Where |
 |---|---|---|
-| Upload | MP3, WAV, FLAC, OGG or Opus, up to 1 GB, into the same dated folders as pictures (`2026-12/…`). Files already on the server may be bigger. | `ReleaseForm`, `AUDIO_UPLOAD_MAX_BYTES` in settings |
+| Upload | MP3, WAV, FLAC, OGG or Opus, up to 1 GB, into the same dated folders as pictures (`2026-12/…`). Files already on the server may be bigger. | `ReleaseForm`, largest audio file in Site settings |
 | Sent in pieces | The browser sends the file in 8 MB pieces as soon as it's chosen, showing progress. Saving waits until it's done. | `mnvibe/editing/uploads.py`, `rows.js` |
 | Waveform | [audiowaveform](https://github.com/bbc/audiowaveform) (BBC, GPL-3.0) reads the file and writes a small JSON file, `waveforms/<audio path>.json` (about 30 KB for a 90-minute mix). | `mnvibe/core/waveforms.py` |
 | Background job | Saving a recording with audio queues the waveform job for the `worker` container. A 90-minute MP3 takes about 10 seconds. | `make_waveform` task |
@@ -16,7 +16,7 @@ recording's page plays it in a waveform player, like the old site's.
 
 Pictures use the same upload path: they're sent the moment they're chosen
 or pasted with Ctrl+V, up to 20 MB
-(`IMAGE_UPLOAD_MAX_BYTES`), and previewed while the rest of the form is
+(Site settings → Uploads), and previewed while the rest of the form is
 filled in.
 
 Until a file's waveform exists, its page shows the browser's own audio
@@ -86,7 +86,7 @@ someone starts a new upload, or by hand:
 **Limits on uploading.** Enforced by the server (settings in brackets):
 each person can have at most 20 files or 2 GB waiting unsaved
 (`UPLOAD_PENDING_MAX_FILES`, `UPLOAD_PENDING_MAX_BYTES`), and can start at
-most 30 uploads per 10 minutes (`UPLOAD_RATE_LIMIT`). Past either, new
+most 30 uploads per 10 minutes (Site settings → Uploads). Past either, new
 uploads are refused with a message until they save or remove some, or the
 time passes. Removing is never limited. Every upload started is listed in
 the back office (**Editing → Uploads**, kept 90 days) and in the web

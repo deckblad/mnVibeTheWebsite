@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -184,3 +185,86 @@ class Tagline(models.Model):
 
     def __str__(self):
         return self.text
+
+
+def _default_email_sender():
+    return settings.DEFAULT_FROM_EMAIL
+
+
+class SiteSettings(models.Model):
+    """Settings the owner can change in the back office (Site settings): one
+    row. Secrets and server details stay in .env. Read with
+    :func:`site_settings`."""
+
+    MB = 1024 ** 2
+
+    # --- General ---
+    site_description = models.CharField(
+        "Site description", max_length=300,
+        default="Minnesota electronic music: shows, artists, venues, mixes, releases and stories.")
+    # --- Email ---
+    email_sender = models.CharField("Email sender", max_length=200, blank=True, default=_default_email_sender)
+    # --- Home page ---
+    home_shows = models.PositiveSmallIntegerField("Upcoming shows", default=3, validators=[MinValueValidator(1)])
+    home_performances = models.PositiveSmallIntegerField("Performances", default=5, validators=[MinValueValidator(1)])
+    home_releases = models.PositiveSmallIntegerField("Releases", default=4, validators=[MinValueValidator(1)])
+    # --- Lists ---
+    per_page = models.PositiveSmallIntegerField("Items per page", default=10, validators=[MinValueValidator(1)])
+    az_per_page = models.PositiveSmallIntegerField("A-Z items per page", default=50, validators=[MinValueValidator(1)])
+    search_per_page = models.PositiveSmallIntegerField("Search results per page", default=25,
+                                                       validators=[MinValueValidator(1)])
+    feed_size = models.PositiveSmallIntegerField("Items per feed", default=30, validators=[MinValueValidator(1)])
+    # --- Shows ---
+    series_ahead = models.PositiveSmallIntegerField("Repeating shows: upcoming dates", default=4,
+                                                    validators=[MinValueValidator(1), MaxValueValidator(52)])
+    # --- Members ---
+    invitations_max = models.PositiveSmallIntegerField("Pending invitations per member", default=10,
+                                                       validators=[MinValueValidator(1)])
+    member_suggestions = models.PositiveSmallIntegerField("Member search: suggestions", default=10,
+                                                          validators=[MinValueValidator(1)])
+    member_suggest_after = models.PositiveSmallIntegerField("Member search: letters before suggesting", default=2,
+                                                            validators=[MinValueValidator(1)])
+    rejected_days = models.PositiveSmallIntegerField("Days a rejection stays on the Rejected tab", default=30,
+                                                     validators=[MinValueValidator(1)])
+    # --- Moderation ---
+    trusted_threshold = models.PositiveIntegerField("Past Threshold (published submissions)", default=10,
+                                                    validators=[MinValueValidator(1)])
+    summary_hour = models.PositiveSmallIntegerField("Daily summary hour (0-23)", default=8,
+                                                    validators=[MaxValueValidator(23)])
+    queue_rows = models.PositiveSmallIntegerField("Queue rows (views other than Pending review)", default=200,
+                                                  validators=[MinValueValidator(1)])
+    # --- Uploads ---
+    image_max_mb = models.PositiveIntegerField("Largest picture (MB)", default=20, validators=[MinValueValidator(1)])
+    audio_max_mb = models.PositiveIntegerField("Largest audio file (MB)", default=1024,
+                                               validators=[MinValueValidator(1)])
+    uploads_per_window = models.PositiveSmallIntegerField("Uploads allowed per member", default=30,
+                                                          validators=[MinValueValidator(1)])
+    upload_window_minutes = models.PositiveSmallIntegerField("…in this many minutes", default=10,
+                                                             validators=[MinValueValidator(1)])
+
+    class Meta:
+        verbose_name = verbose_name_plural = "site settings"
+
+    def __str__(self):
+        return "Site settings"
+
+    @property
+    def image_max_bytes(self) -> int:
+        return self.image_max_mb * self.MB
+
+    @property
+    def audio_max_bytes(self) -> int:
+        return self.audio_max_mb * self.MB
+
+    @property
+    def from_email(self) -> str:
+        return self.email_sender or settings.DEFAULT_FROM_EMAIL
+
+    @classmethod
+    def load(cls) -> "SiteSettings":
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+def site_settings() -> SiteSettings:
+    """The site's settings (the one row, made with the defaults if missing)."""
+    return SiteSettings.load()

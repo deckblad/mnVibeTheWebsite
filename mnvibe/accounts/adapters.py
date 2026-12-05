@@ -8,6 +8,12 @@ from . import roles
 
 
 class AccountAdapter(DefaultAccountAdapter):
+    def get_from_email(self):
+        """Account emails come from the sender in Site settings."""
+        from mnvibe.core.models import site_settings
+
+        return site_settings().from_email
+
     def save_user(self, request, user, form, commit=True):
         """A new member: their display name, and the User role."""
         user = super().save_user(request, user, form, commit=False)

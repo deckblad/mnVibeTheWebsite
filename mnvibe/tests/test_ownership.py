@@ -106,10 +106,10 @@ def test_only_members_who_publish_directly_invite(client, people):
     assert "bob" not in roles_on(act)
 
 
-def test_invitations_waiting_are_capped(client, people, monkeypatch):
-    from mnvibe.accounts import authors
+def test_invitations_waiting_are_capped(client, people):
+    from mnvibe.core.models import SiteSettings, site_settings
 
-    monkeypatch.setattr(authors, "MAX_PENDING", 1)
+    SiteSettings.objects.filter(pk=site_settings().pk).update(invitations_max=1)
     first, second = artist(), artist("Day Job")
     on_team(people["tom"], first)
     on_team(people["tom"], second)

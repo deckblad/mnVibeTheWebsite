@@ -4,7 +4,7 @@ How it works
     A series is a repeat rule (weekly, every N weeks, or monthly on the nth
     or last weekday), a first date, a length and a required last date. Each
     date is a real :class:`~mnvibe.events.models.Event`. :func:`sync` keeps
-    the next ``AHEAD`` dates created (run hourly by ``manage.py
+    the next few dates created (``ahead()``) (run hourly by ``manage.py
     extend_series`` and whenever a series is saved), so a series never
     floods the show lists.
 
@@ -33,14 +33,18 @@ from datetime import date, datetime, time, timedelta
 from dateutil.rrule import rrulestr
 from django.utils import timezone
 
-#: How many future dates each series keeps created.
-AHEAD = 4
+
+def ahead() -> int:
+    """How many future dates each series keeps created (Site settings)."""
+    from mnvibe.core.models import site_settings
+
+    return site_settings().series_ahead
 
 
 def ahead_note() -> str:
     """How the dates of a repeating show are created, for the show form.
-    Follows AHEAD, so it can't go out of date."""
-    return (f"Only {AHEAD} current or future events will be active at any one time. "
+    Follows the setting, so it can't go out of date."""
+    return (f"Only {ahead()} current or future events will be active at any one time. "
             "Later ones are created automatically.")
 
 WEEKDAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
@@ -197,7 +201,7 @@ def slot(event) -> date:
 
 
 def sync(series, *, source=None, refresh: bool = False) -> None:
-    """Keep the next ``AHEAD`` dates of ``series`` created, and only valid ones.
+    """Keep the next ``ahead()`` dates of ``series`` created, and only valid ones.
 
     ``source`` is the date whose details new dates copy (by default the
     latest undetached one). With ``refresh``, existing later dates are
@@ -218,10 +222,11 @@ def sync(series, *, source=None, refresh: bool = False) -> None:
     valid = [start for start in occurrences(series) if moment(start + series.duration) >= now]
     valid_slots = {start.date() for start in valid}
 
-    # The next AHEAD upcoming dates, counting dates edited on their own.
+    # The next ahead() upcoming dates, counting dates edited on their own.
     upcoming = sorted(valid_slots | {slot(e) for e in detached if e.status != Status.ARCHIVED
                                       and e.ends_at and e.ends_at >= now})
-    cutoff = upcoming[AHEAD - 1] if len(upcoming) >= AHEAD else date.max
+    count = ahead()
+    cutoff = upcoming[count - 1] if len(upcoming) >= count else date.max
     wanted = {start.date(): start for start in valid
               if start.date() <= cutoff and start.date() not in detached_slots}
     source_slot = slot(source)

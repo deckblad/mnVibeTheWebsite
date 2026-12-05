@@ -28,9 +28,7 @@ from django.utils import timezone
 from django_tasks import task
 
 from mnvibe.accounts.models import Notifications
-
-#: Local hour (America/Chicago) after which the daily summary goes out.
-SUMMARY_HOUR = 8
+from mnvibe.core.models import site_settings
 
 
 def site_url(path: str = "") -> str:
@@ -39,7 +37,7 @@ def site_url(path: str = "") -> str:
 
 @task()
 def send_email(to: str, subject: str, body: str) -> None:
-    send_mail(f"[{settings.SITE_DOMAIN}] {subject}", body, None, [to])
+    send_mail(f"[{settings.SITE_DOMAIN}] {subject}", body, site_settings().from_email, [to])
 
 
 def _send_later(user, subject: str, template: str, context: dict) -> None:
@@ -171,11 +169,11 @@ def reviewable_by(person, submissions, limit=None) -> list:
 
 def send_daily_summaries(now=None) -> int:
     """Send today's summary to everyone who chose it, once a day after
-    SUMMARY_HOUR, if something is waiting for them. Returns how many were sent."""
+    the summary hour (Site settings, Central time), if something is waiting for them. Returns how many were sent."""
     from mnvibe.core.permissions import moderates
 
     local = timezone.localtime(now or timezone.now())
-    if local.hour < SUMMARY_HOUR:
+    if local.hour < site_settings().summary_hour:
         return 0
     sent = 0
     choices = Notifications.objects.filter(queue=Notifications.Queue.DAILY, user__is_active=True).exclude(
