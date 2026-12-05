@@ -246,3 +246,24 @@ def test_too_much_waiting_unsaved(client, staff, media, settings):
     settings.UPLOAD_PENDING_MAX_FILES = 100
     settings.UPLOAD_PENDING_MAX_BYTES = 10
     assert start_upload(client).status_code == 429
+
+
+def test_make_waveforms_queues_only_missing_ones(media, django_capture_on_commit_callbacks):
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    name = default_storage.save("2026-12/set.wav", ContentFile(tone()))
+    with django_capture_on_commit_callbacks(execute=True):
+        Release.objects.create(title="Set", audio_file=name, status=Status.PUBLISHED)  # drawn on save
+    out = StringIO()
+    call_command("make_waveforms", stdout=out)
+    assert out.getvalue().strip() == "No missing waveforms."
+
+    default_storage.delete(f"waveforms/{name}.json")
+    Release.objects.create(title="Gone", audio_file="2026-12/gone.mp3", status=Status.PUBLISHED)
+    out = StringIO()
+    call_command("make_waveforms", stdout=out)
+    assert "Queued 1 missing waveform for the worker." in out.getvalue()
+    assert "1 audio file(s) without a waveform aren't on this server" in out.getvalue()
+    assert default_storage.exists(f"waveforms/{name}.json")  # the worker (run at once here) drew it

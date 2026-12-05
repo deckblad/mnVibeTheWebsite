@@ -4,6 +4,7 @@
 #   bash scripts/deploy.sh            # staging: the staging branch;
 #                                     # production: the newest release tag
 #   bash scripts/deploy.sh v0.3.0     # a particular version (e.g. to roll back)
+#   bash scripts/deploy.sh --version  # show the version running here; changes nothing
 #
 # Which one this VM is comes from DJANGO_ENV in .env. See "Branches and
 # releases" in docs/deployment.md.
@@ -14,6 +15,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
+
+if [ "${1:-}" = "--version" ]; then
+  CONTAINER="$(docker compose ps -q web 2>/dev/null || true)"
+  if [ -n "$CONTAINER" ]; then
+    RUNNING="$(docker inspect --format '{{.Config.Image}}' "$CONTAINER")"
+    echo "$(env_value DJANGO_ENV production) is running ${RUNNING#*:}"
+  else
+    echo "The web container isn't running. Checked-out code: $(git describe --tags --always)"
+  fi
+  exit 0
+fi
 
 if [ ! -f .env ]; then
   echo "No .env here. Copy .env.example to .env and fill it in first." >&2
