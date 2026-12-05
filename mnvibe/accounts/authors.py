@@ -105,14 +105,57 @@ def _owners(item) -> list:
 
 
 # --- Changes ---------------------------------------------------------------
-def invite(by, item, username: str, role: str) -> Membership:
+#: How many names the invite box suggests, and how many letters it needs first.
+SUGGESTIONS, SUGGEST_AFTER = 10, 2
+
+
+def label(member) -> str:
+    """How a member appears in the invite box: "Display name (username)"."""
+    return f"{member} ({member.username})"
+
+
+def suggest(text: str) -> list[str]:
+    """Members whose display name or username contains ``text``."""
+    from django.db.models import Q
+
     from .models import User
 
+    text = text.strip()
+    if len(text) < SUGGEST_AFTER:
+        return []
+    found = User.objects.filter(Q(display_name__icontains=text) | Q(username__icontains=text), is_active=True)
+    return [label(m) for m in found.order_by("display_name", "username")[:SUGGESTIONS]]
+
+
+def find_member(text: str):
+    """The member named in the invite box: "Display name (username)" as
+    suggested, a username, or a display name only one member has."""
+    import re
+
+    from .models import User
+
+    text = text.strip()
+    active = User.objects.filter(is_active=True)
+    picked = re.search(r"\(([^()]+)\)\s*$", text)
+    if picked:
+        member = active.filter(username__iexact=picked.group(1).strip()).first()
+        if member is not None:
+            return member
+    member = active.filter(username__iexact=text).first()
+    if member is not None:
+        return member
+    named = list(active.filter(display_name__iexact=text)[:2])
+    if len(named) > 1:
+        raise AuthorError(f"More than one member is called “{text}”. Choose one from the list.")
+    if not named:
+        raise AuthorError(f"There's no member called “{text}”.")
+    return named[0]
+
+
+def invite(by, item, who: str, role: str) -> Membership:
     if not can_invite(by, item):
         raise AuthorError("Only owners who are Trusted members, Contributors, Moderators or Admins can invite.")
-    member = User.objects.filter(username__iexact=username.strip(), is_active=True).first()
-    if member is None:
-        raise AuthorError(f"There's no member called “{username.strip()}”.")
+    member = find_member(who)
     existing = _memberships(item).filter(user=member).first()
     if existing is not None and existing.state == Membership.State.DECLINED:
         raise AuthorError(f"{member} declined an invitation to this page, so it can't invite them again.")

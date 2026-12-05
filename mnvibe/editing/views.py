@@ -202,6 +202,7 @@ def edit(request, kind, slug=None):
         "heading": f"Edit {name}: {_title(item)}" if item else add_heading(config.model),
         "item": item,
         "authors": authors.authors(item) if item is not None and authors.sees_authors(request.user, item) else None,
+        "authors_link": publishes_directly(request.user),
         "kind": kind,
         "noun": name,
         "form": form,

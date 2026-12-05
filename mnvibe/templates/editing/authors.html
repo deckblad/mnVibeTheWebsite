@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Authors: {{ item }}{% endblock %}
+{% load static %}
+{% block head %}<script src="{% static 'editing/authors.js' %}" defer></script>{% endblock %}
 {% block content %}
 <h1>Authors: <a href="{{ item.get_absolute_url }}">{{ item }}</a></h1>
 
@@ -44,8 +46,10 @@
   <fieldset>
     <legend>Invite an author</legend>
     <div class="field required">
-      <label for="id_username">Username</label>
-      <input type="text" name="username" id="id_username" required autocomplete="off">
+      <label for="id_who">Display name</label>
+      <input type="text" name="who" id="id_who" required autocomplete="off" list="member-options"
+             data-member-search="{% url 'member-search' %}">
+      <datalist id="member-options"></datalist>
     </div>
     <div class="field">
       <label for="id_role">Role</label>

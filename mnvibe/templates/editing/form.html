@@ -62,7 +62,7 @@
   <fieldset class="authors">
     <legend>Authors</legend>
     <ul>{% for m in authors %}<li>{{ m.user }}: {{ m.get_role_display }}{% if m.state == "pending" %}, invited{% endif %}</li>{% empty %}<li>None</li>{% endfor %}</ul>
-    <p><a href="{% url kind|add:'-authors' item.slug %}" data-leave>Edit</a></p>
+    {% if authors_link %}<p><a href="{% url kind|add:'-authors' item.slug %}" data-leave>Edit</a></p>{% endif %}
   </fieldset>
   {% endif %}
 

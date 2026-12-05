@@ -11,6 +11,7 @@ from . import ownership, uploads, views
 urlpatterns = [
     path("upload/chunk", uploads.upload_chunk, name="upload-chunk"),
     path("upload/discard", uploads.discard_upload, name="upload-discard"),
+    path("members/search", ownership.member_search, name="member-search"),
 ]
 for kind in views.KINDS:
     urlpatterns += [

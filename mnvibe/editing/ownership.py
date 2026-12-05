@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from mnvibe.accounts import authors
 from mnvibe.accounts.models import Membership, Role, User
-from mnvibe.core.permissions import team
+from mnvibe.core.permissions import publishes_directly, team
 
 from .views import KINDS, _deny
 
@@ -16,16 +16,32 @@ def _item(kind, slug):
     return get_object_or_404(KINDS[kind].model, slug=slug)
 
 
+def member_search(request):
+    """Suggestions for the invite box, as JSON: only for members who may
+    invite, after a couple of letters, a few names at a time."""
+    from django.core.exceptions import PermissionDenied
+    from django.http import JsonResponse
+
+    from mnvibe.core.permissions import publishes_directly
+
+    if not (request.user.is_authenticated and publishes_directly(request.user)):
+        raise PermissionDenied
+    return JsonResponse({"members": authors.suggest(request.GET.get("q", ""))})
+
+
 def manage(request, kind, slug):
     """The authors page: everyone on the item, with their roles. Owners,
-    Moderators and Admins invite, change and remove authors; any author
-    may leave."""
+    Moderators and Admins invite, change and remove authors; any author may
+    leave. Members who don't publish directly (Users) only see the list."""
     item = _item(kind, slug)
     user = request.user
     if not authors.sees_authors(user, item):
         return _deny(request)
-    managing = authors.can_manage(user, item)
+    trusted = publishes_directly(user)
+    managing = trusted and authors.can_manage(user, item)
     if request.method == "POST":
+        if not trusted:
+            return redirect(request.path)
         done = _change(request, item, managing)
         if done == "left":
             return redirect(item.get_absolute_url())
@@ -33,7 +49,7 @@ def manage(request, kind, slug):
     return render(request, "editing/authors.html", {
         "item": item, "authors": authors.authors(item), "managing": managing,
         "inviting": authors.can_invite(user, item),
-        "roles": Role.choices, "on_team": user in team(item),
+        "roles": Role.choices, "on_team": trusted and user in team(item),
     })
 
 
@@ -50,7 +66,7 @@ def _change(request, item, managing):
             messages.error(request, "Only owners can change the authors.")
             return ""
         if action == "invite":
-            invitation = authors.invite(user, item, post.get("username", ""), post.get("role", ""))
+            invitation = authors.invite(user, item, post.get("who", ""), post.get("role", ""))
             messages.success(request, f"Invited {invitation.user}.")
         elif action == "role" and member:
             authors.set_role(item, member, post.get("role", ""))
