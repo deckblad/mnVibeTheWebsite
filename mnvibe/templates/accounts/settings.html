@@ -15,6 +15,7 @@
   {% if panel == "notifications" %}
   <h2>Email</h2>
   <p><button type="button" class="link" data-all-off hidden>All Off</button></p>
+  {% if form.published %}
   <fieldset>
     <legend>Submissions</legend>
     {% for field in form %}{% if field.name == "published" or field.name == "rejected" %}
@@ -23,6 +24,7 @@
     </div>
     {% endif %}{% endfor %}
   </fieldset>
+  {% endif %}
   <fieldset>
     <legend>Authors</legend>
     <div class="field check">
@@ -30,6 +32,12 @@
     </div>
     <div class="field check">
       {{ form.answers }} <label for="{{ form.answers.id_for_label }}">{{ form.answers.label }}</label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Roles</legend>
+    <div class="field check">
+      {{ form.role_changes }} <label for="{{ form.role_changes.id_for_label }}">{{ form.role_changes.label }}</label>
     </div>
   </fieldset>
   {% if form.queue %}<div class="field">{{ form.queue.as_field_group }}</div>{% endif %}

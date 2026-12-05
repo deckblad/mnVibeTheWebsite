@@ -4,7 +4,7 @@
 from django.contrib import admin
 from django.utils.html import format_html
 
-from .models import Change, Submission
+from .models import Change, ModerationSettings, Submission
 
 
 class ChangeInline(admin.TabularInline):
@@ -31,3 +31,20 @@ class SubmissionAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+@admin.register(ModerationSettings)
+class ModerationSettingsAdmin(admin.ModelAdmin):
+    """One row: the list opens it straight away, and it can't be added twice or deleted."""
+
+    def has_add_permission(self, request):
+        return not ModerationSettings.objects.exists() and super().has_add_permission(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        from django.shortcuts import redirect
+
+        settings = ModerationSettings.load()
+        return redirect("admin:moderation_moderationsettings_change", settings.pk)

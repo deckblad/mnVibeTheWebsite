@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Members{% endblock %}
+{% block head %}<script src="{% static 'moderation/members.js' %}" defer></script>{% endblock %}
+{% block content %}
+<h1>Members</h1>
+{% include "moderation/nav.html" %}
+{# The Role filter is its own GET form; its controls sit in the table's top row, with the buttons. #}
+<form method="get" id="members-filter"></form>
+<form method="post" class="bulk" data-members>
+  {% csrf_token %}
+  <table class="listing">
+    <caption class="visually-hidden">Members: {{ show_label }}</caption>
+    <thead>
+      <tr class="controls">
+        <td colspan="{% if show == 'all' %}7{% else %}6{% endif %}">
+          <div class="queue-controls">
+            {% if members %}
+            <div class="bulk-controls">
+              {% for value, label in actions.items %}<button type="submit" name="action" value="{{ value }}">{{ label }}</button>{% endfor %}
+            </div>
+            {% endif %}
+            <div class="bulk-controls queue-filter">
+              <label for="id_role">Role</label>
+              <select name="role" id="id_role" form="members-filter">
+                {% for value, label in filters.items %}<option value="{{ value }}"{% if value == show %} selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+              <button type="submit" form="members-filter">Filter</button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <th scope="col"><span class="visually-hidden">Select</span></th>
+        <th scope="col">Name</th>
+        {% if show == "all" %}<th scope="col">Role</th>{% endif %}
+        <th scope="col">Published</th>
+        <th scope="col">Rejected</th>
+        <th scope="col">Pending</th>
+        <th scope="col">Joined</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in members %}
+      <tr>
+        <td><input type="checkbox" name="selected" value="{{ m.pk }}" id="pick-{{ m.pk }}" aria-labelledby="name-{{ m.pk }}"></td>
+        <th scope="row" id="name-{{ m.pk }}">{{ m }} ({{ m.username }})</th>
+        {% if show == "all" %}<td>{% if m.trusted %}Trusted{% else %}User{% endif %}</td>{% endif %}
+        <td>{{ m.published }}</td>
+        <td>{{ m.rejected }}</td>
+        <td>{{ m.pending }}</td>
+        <td>{{ m.date_joined|date:"M j Y" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="{% if show == 'all' %}7{% else %}6{% endif %}">No members to show.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</form>
+{% endblock %}
