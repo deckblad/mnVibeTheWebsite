@@ -214,8 +214,8 @@ class ContentForm(forms.ModelForm):
             uploads.discard(path)
 
     def layout(self):
-        """("fields", legend, [bound fields]) or ("rows", prefix), in order,
-        skipping sections whose fields were all removed."""
+        """("fields", legend, [bound fields], note) or ("rows", prefix), in
+        order, skipping sections whose fields were all removed."""
         for entry in self.fieldsets:
             if isinstance(entry, str):
                 yield "rows", entry
@@ -223,7 +223,11 @@ class ContentForm(forms.ModelForm):
             legend, names = entry
             fields = [self[name] for name in names if name in self.fields]
             if fields:
-                yield "fields", legend, fields
+                yield "fields", legend, fields, self.section_note(legend)
+
+    def section_note(self, legend) -> str:
+        """Text shown at the bottom of a section, if any."""
+        return ""
 
     def clean_body(self):
         return clean_html(self.cleaned_data.get("body", ""))
@@ -423,6 +427,11 @@ class EventForm(ContentForm):
     ]
 
     REPEAT_FIELDS = ("repeats", "repeat_every", "repeat_until")
+
+    def section_note(self, legend) -> str:
+        if legend != "When" or "repeats" not in self.fields:
+            return ""
+        return series.ahead_note()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

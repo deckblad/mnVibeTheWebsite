@@ -171,7 +171,8 @@ def _sections(form, rows):
             r, formset = by_prefix.pop(rest[0])
             sections.append({"rows": r, "formset": formset})
         else:
-            sections.append({"legend": rest[0], "fields": rest[1]})
+            legend, fields, note = rest
+            sections.append({"legend": legend, "fields": fields, "note": note})
     assert not by_prefix, f"{type(form).__name__}.fieldsets does not place {list(by_prefix)}"
     return sections
 

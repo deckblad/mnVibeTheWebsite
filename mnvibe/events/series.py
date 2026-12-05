@@ -33,6 +33,13 @@ from django.utils import timezone
 #: How many future dates each series keeps created.
 AHEAD = 4
 
+
+def ahead_note() -> str:
+    """How the dates of a repeating show are created, for the show form.
+    Follows AHEAD, so it can't go out of date."""
+    return (f"Only {AHEAD} current or future events will be active at any one time. "
+            "Later ones will be created automatically.")
+
 WEEKDAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
 DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 ORDINALS = {1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", -1: "last"}

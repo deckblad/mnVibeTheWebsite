@@ -194,3 +194,11 @@ def test_dates_are_created_as_time_passes(staff, things):
         series.extend_all()
     assert days(run.events.filter(starts_at__gt=later)) == ["2027-02-20", "2027-02-27", "2027-03-06", "2027-03-13"]
     assert run.events.count() == 8  # dates that passed while it wasn't running aren't made
+
+
+def test_the_when_section_explains_how_dates_are_created(client, staff, monkeypatch):
+    page = client.get("/show/add").content.decode()
+    assert f"Only {series.AHEAD} current or future events will be active at any one time." in page
+    assert "Later ones will be created automatically." in page
+    monkeypatch.setattr(series, "AHEAD", 6)
+    assert "Only 6 current or future events" in client.get("/show/add").content.decode()
