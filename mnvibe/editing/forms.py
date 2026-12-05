@@ -797,7 +797,7 @@ class ArticleForm(ContentForm):
         widgets = {"summary": forms.Textarea(attrs={"rows": 3})}
 
     fieldsets = [
-        ("Article", ["title", "image", "image_alt", "byline", "summary", "body"]),
+        ("Article", ["title", "image", "image_alt", "byline", "body", "summary"]),
         ("Publishing", ["featured", "status", "slug"]),
     ]
 

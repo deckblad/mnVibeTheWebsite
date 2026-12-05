@@ -26,7 +26,9 @@ def test_account_and_log_out_are_in_the_top_menu_after_stuff(client, staff):
     assert ">Account<" not in footer and ">Log out<" not in footer
     client.logout()
     page = client.get(reverse("home")).content.decode()
-    assert ">Account<" not in page and ">Log in<" in page.split("<footer>")[1]
+    menu = page.split('aria-label="Main menu"')[1].split("</nav>")[0]
+    assert ">Account<" not in page and menu.index(">Stuff<") < menu.index(">Log in<") < menu.index(">Sign up<")
+    assert ">Log in<" not in page.split("<footer>")[1]
 
 
 def test_log_out_signs_out_and_shows_the_log_in_page(client, staff):
@@ -60,3 +62,8 @@ def test_name_boxes_keep_their_suggestions_without_javascript(client, staff, thi
 
 def test_back_office_is_in_the_account_settings_menu_for_staff(client, staff):
     assert '<a href="/admin/">Back office</a>' in client.get("/account/settings").content.decode()
+
+
+def test_article_summary_comes_after_the_description(client, staff):
+    page = client.get("/article/add").content.decode()
+    assert page.index('name="body"') < page.index('name="summary"')
