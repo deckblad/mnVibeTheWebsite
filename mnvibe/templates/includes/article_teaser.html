@@ -1,5 +1,6 @@
 {% load mnvibe %}<article class="row">
-  {% if article.image %}<a href="{{ article.get_absolute_url }}" class="row-thumb"><img class="thumb" src="{{ article.image|thumb:'small' }}" alt="{{ article.image_alt }}" loading="lazy"></a>{% endif %}
+  {% if article.image %}<a href="{{ article.get_absolute_url }}" class="row-thumb"><img class="thumb" src="{{ article.image|thumb:'small' }}" alt="{{ article.image_alt }}" loading="lazy"></a>{% else %}<span class="row-thumb placeholder" aria-hidden="true"></span>{% endif %}
+  <span class="row-id" aria-hidden="true">#{{ article.pk|stringformat:"06d" }}</span>
   <h3><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></h3>
   <p>{% if article.byline %}By {{ article.byline }}, {% endif %}<time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|long_datetime }}</time></p>
   {% if article.summary %}{{ article.summary|safe }}{% else %}{{ article.body|safe|truncatewords_html:40 }}{% endif %}

@@ -26,11 +26,22 @@
   --field: #24272e; /* inside text boxes and menus */
   --on-orange: #1c1e24; /* dark text on orange buttons and the current menu item */
   --wave: #7f8696; --wave-played: #ef9762;
+  --page-bg: #23262e; /* average of the scanline texture */
+  --panel: #33363f; /* notched list panels and notices */
+  --deep: #1c1e24; /* footer, darker bevel edges */
   color-scheme: dark;
 }
-body { margin: 0; font-family: "Share Tech Mono", ui-monospace, monospace; line-height: 1.5; background: var(--bg); color: var(--text); }
-a { color: var(--link); }
+body { margin: 0; font-family: "Share Tech Mono", ui-monospace, monospace; line-height: 1.5; color: var(--text);
+  background: var(--page-bg) url("../img/bg-scanlines.webp") repeat;
+  /* The footer sits at the bottom of short pages; the stripe and footer band reach past the column. */
+  display: flex; flex-direction: column; min-height: 100vh; overflow-x: clip; }
+/* Vignette: darker towards the window's corners, behind everything, fixed to the window. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgb(0 0 0 / 0) 45%, rgb(0 0 0 / 0.5) 100%); }
+/* Links are orange without underlines; they underline on hover and focus, and always inside text. */
+a { color: var(--link); text-decoration: none; }
 a:hover { color: var(--link-hover); }
+a:is(:hover, :focus-visible), .prose a, .intro-text a { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 h1, h2, h3 { line-height: 1.2; margin: 1.25em 0 0.5em; }
 h1, h2, h3, h4, h5, h6 { font-family: "Offside", system-ui, sans-serif; font-weight: 400; }
@@ -51,22 +62,34 @@ input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(-
 input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; vertical-align: -0.15rem; }
 :disabled { opacity: 0.55; cursor: not-allowed; }
 
-/* Buttons: Michroma capitals. Main actions are solid orange; others are outlined
-   (secondary), and the ones that remove or turn something down are outlined in red. */
+/* Buttons: Michroma capitals in a notched shape with a bevelled edge (lighter top and right,
+   darker left and bottom). Main actions are orange, others grey; the ones that remove or turn
+   something down are outlined in red. The bevel is two background layers inside a 2px clear
+   border, so clip-path can cut the corners without losing the edge. */
 button, a.cancel, input[type=file]::file-selector-button {
   font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em;
-  font-size: 0.75rem; line-height: 1.2; padding: 0.5rem 0.9rem; border: 1px solid var(--link); border-radius: 3px;
-  background: var(--link); color: var(--on-orange); cursor: pointer; }
-button:hover, input[type=file]::file-selector-button:hover { background: var(--link-hover); border-color: var(--link-hover); }
-button[type=button], button[type=reset], button.secondary, a.cancel, input[type=file]::file-selector-button {
-  background: transparent; color: var(--text); border-color: var(--line); }
-:is(button[type=button], button[type=reset], button.secondary, a.cancel):hover,
-input[type=file]::file-selector-button:hover { background: var(--muted); border-color: var(--link); color: var(--text); }
-button.danger, button.remove-row { background: transparent; color: var(--error); border-color: var(--error); }
-button.danger:hover, button.remove-row:hover { background: var(--error); border-color: var(--error); color: var(--on-orange); }
-button.playpause { background: var(--link); color: var(--on-orange); border-color: var(--link); min-width: 6rem; }
-button.playpause:hover { background: var(--link-hover); }
+  font-size: 0.75rem; line-height: 1.2; padding: 0.55rem 1rem; cursor: pointer; }
+button, a.cancel {
+  --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange);
+  border: 2px solid transparent; border-radius: 0;
+  background: linear-gradient(135deg, transparent 0 4.83px, var(--fill) 0 calc(100% - 4.83px), transparent 0) padding-box,
+    linear-gradient(to top right, var(--edge-dark) 50%, var(--edge-light) 50%) border-box;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+:is(button, a.cancel):hover { --fill: var(--link-hover); }
+:is(button, a.cancel):focus-visible { outline: none; --edge-light: var(--accent); --edge-dark: var(--accent); }
+button[type=button], button[type=reset], button.secondary, a.cancel {
+  --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--bg); color: #fff; }
+:is(button[type=button], button[type=reset], button.secondary, a.cancel):hover { --fill: #5a6070; color: #fff; }
+input[type=file]::file-selector-button { background: var(--line); color: #fff; border: 1px solid #6b7180; border-radius: 0; }
+input[type=file]::file-selector-button:hover { background: #5a6070; }
+button.danger, button.remove-row { background: transparent; color: var(--error); border: 1px solid var(--error);
+  clip-path: none; }
+button.danger:hover, button.remove-row:hover { background: var(--error); color: var(--on-orange); }
+button.danger:focus-visible, button.remove-row:focus-visible { outline: 2px solid var(--accent); }
+button.playpause { --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange); min-width: 6rem; }
+button.playpause:hover { --fill: var(--link-hover); }
 a.cancel { display: inline-block; text-decoration: none; margin-left: 0.5em; }
+:is(a.cancel, .add-links a, nav.has-toggle a, header nav a):is(:hover, :focus-visible) { text-decoration: none; }
 input[type=file]::file-selector-button { margin-right: 0.75rem; }
 h1 { margin-top: 0.5em; }
 p, ul, ol, dl, table { margin: 0 0 var(--gap); }
@@ -77,20 +100,26 @@ body > a[href="#main"]:focus { left: var(--gap); top: var(--gap); z-index: 100; 
 
 /* --- Page frame --------------------------------------------------------- */
 header, main, footer { max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
-header { display: grid; gap: 0.5rem var(--gap); padding-top: var(--gap); padding-bottom: 0.75rem;
-  /* The orange stripe runs the full width of the window (drawn past the page column without
-     making the page scroll sideways); the header's contents stay in the column. */
-  border-bottom: 3px solid var(--link);
-  border-image: linear-gradient(var(--link), var(--link)) 0 0 1 0 / 0 0 3px 0 / 0 100vmax;
-  grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+header, main, footer { width: 100%; }
+header { display: grid; gap: 0.5rem var(--gap); padding-top: var(--gap); padding-bottom: calc(0.75rem + 6px);
+  position: relative; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   grid-template-areas: "logo account" "main main" "search search"; }
+/* A stepped orange-to-pink stripe under the menu, the full width of the window. */
+header::after { content: ""; position: absolute; bottom: 0; left: calc(50% - 50vw); width: 100vw; height: 6px;
+  background: linear-gradient(90deg, #ef9762 0 20%, #f08a6e 20% 40%, #f47d86 40% 60%, #f8709e 60% 80%, #ff6fa8 80% 100%); }
+/* The system line beside the menu button: where we are and which version is running. Wide screens only. */
+.sys-id { display: none; margin: 0; font-size: 0.65rem; line-height: 1.5; color: var(--text-muted); text-align: right;
+  border-right: 1px solid var(--line); padding-right: 0.75rem; }
 header > p:first-child { grid-area: logo; margin: 0; }
 header nav[aria-label="Main menu"] { grid-area: main; }
 header nav[aria-label="Account menu"] { grid-area: account; justify-self: end; align-self: start; position: relative; }
 /* The menu button (three lines) and the list it opens under it, lined up on the right. */
-.menu-toggle { display: grid; place-items: center; padding: 0.4rem; background: var(--muted); color: var(--text);
-  border: 1px solid var(--line); }
-header .menu-toggle:hover, header .menu-toggle[aria-expanded="true"] { background: var(--line); border-color: var(--text-muted); color: #fff; }
+.menu-toggle, .site-search button { --fill: var(--muted); --edge-light: var(--line); --edge-dark: var(--deep); color: var(--text);
+  background: linear-gradient(225deg, transparent 0 5.54px, var(--fill) 0) padding-box,
+    linear-gradient(to top right, var(--edge-dark) 50%, var(--edge-light) 50%) border-box;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); }
+.menu-toggle { display: grid; place-items: center; padding: 0.45rem; }
+header .menu-toggle:hover, header .menu-toggle[aria-expanded="true"], .site-search button:hover { --fill: var(--line); color: #fff; }
 .menu-toggle svg { display: block; }
 .menu-toggle { position: relative; }
 .menu-badge { position: absolute; top: -0.5rem; right: -0.5rem; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem;
@@ -109,27 +138,28 @@ nav.has-toggle form.inline { display: block; }
 .logo { width: 16rem; max-width: 100%; display: block; } /* orange, in the SVG itself */
 header a, header button.link { color: var(--text); }
 header a:hover, header button.link:hover { color: #fff; }
-.site-search button { background: var(--muted); border-color: var(--line); color: var(--text); }
-.site-search button:hover { background: var(--line); border-color: var(--text-muted); color: #fff; }
 nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; }
 nav li { margin: 0; }
 /* Main menu: bold Michroma capitals without underlines (Michroma has no bold, so a thin
-   outline thickens it). The current section is a lighter grey tab. */
+   outline thickens it). The current section is white with a green underline. */
 header nav[aria-label="Main menu"] a { font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase;
   letter-spacing: 0.04em; font-size: 0.85rem; text-decoration: none; -webkit-text-stroke: 0.04em currentColor;
-  display: inline-block; padding: 0.2rem 0.45rem; margin: 0 -0.45rem; border-radius: 3px; }
-header nav[aria-label="Main menu"] a:hover { background: var(--muted); color: #fff; }
-header nav[aria-label="Main menu"] a[aria-current] { background: var(--line); color: #fff; }
+  display: inline-block; padding: 0.2rem 0 0.35rem; }
+header nav[aria-label="Main menu"] a:hover { color: #fff; text-decoration: none; }
+header nav[aria-label="Main menu"] a[aria-current] { color: #fff; font-weight: normal; box-shadow: inset 0 -3px var(--accent); }
 header nav[aria-label="Main menu"] ul { gap: 0.25rem 1.6rem; }
 @media (min-width: 30rem) { header nav[aria-label="Main menu"] a { font-size: 0.95rem; } }
 @media (min-width: 48rem) {
-  header { grid-template-columns: 1fr auto; align-items: center;
-    grid-template-areas: "logo account" "main search"; }
+  header { grid-template-columns: 1fr auto auto; align-items: center;
+    grid-template-areas: "logo sys account" "main search search"; }
+  .sys-id { display: block; grid-area: sys; align-self: start; }
   .logo { width: 20rem; }
   .site-search input { width: 14rem; flex: none; }
 }
 main { padding-top: 1rem; padding-bottom: 2rem; }
-footer { border-top: 1px solid var(--line); padding-top: var(--gap); padding-bottom: 2rem;
+main { flex: 1 0 auto; }
+footer { background: var(--deep); box-shadow: 0 0 0 100vmax var(--deep); clip-path: inset(0 -100vmax);
+  padding-top: var(--gap); padding-bottom: 1.5rem;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 2rem; }
 footer p { margin: 0; }
 
@@ -139,32 +169,59 @@ main > div[role="status"] { border: 1px solid var(--line); background: var(--mut
 main > div[role="status"] ul { margin: 0; }
 /* Notices on forms and pages: a panel with a coloured edge; problems in red. */
 main > div[role="status"] { border-left: 4px solid var(--accent); }
-.notice, main [role="alert"] { background: var(--muted); border: 1px solid var(--line); border-left: 4px solid var(--link);
+main [role="alert"] { background: var(--muted); border: 1px solid var(--line); border-left: 4px solid var(--link);
   padding: 0.5rem var(--gap); margin: 0 0 var(--gap); }
+.notice { padding: 0.65rem var(--gap) 0.75rem; margin: 0 0 var(--gap); }
+.notice::before { content: "NOTE//" / ""; display: block; font-family: "Michroma", system-ui, sans-serif;
+  font-size: 0.6rem; letter-spacing: 0.2em; color: var(--link); margin-bottom: 0.3rem; }
 main [role="alert"] { border-left-color: var(--error); }
 :is(.notice, main [role="alert"]) > :last-child { margin-bottom: 0; }
 :is(.notice, main [role="alert"]) > p:first-child { margin-top: 0; }
 :is(.notice, main [role="alert"]) form { margin: 0.5rem 0 0; }
 
-/* Tabs (Account, Moderation, Shows): the current tab is bold, underlined in the accent colour. */
-nav[aria-label="Account settings"], nav[aria-label="Moderation"], nav[aria-label="Shows"] { border-bottom: 1px solid var(--line);
-  margin-bottom: var(--gap); }
+/* Tabs (Account, Moderation, Shows): plain light text; the current tab is bold, underlined in green. */
+nav[aria-label="Account settings"], nav[aria-label="Moderation"], nav[aria-label="Shows"] { margin-bottom: var(--gap); }
 :is(nav[aria-label="Account settings"], nav[aria-label="Moderation"], nav[aria-label="Shows"]) li > a {
-  display: inline-block; padding-bottom: 0.4rem; }
+  display: inline-block; padding-bottom: 0.4rem; color: var(--text); }
+:is(nav[aria-label="Account settings"], nav[aria-label="Moderation"], nav[aria-label="Shows"]) li > a:hover { color: #fff; }
 nav [aria-current="page"] { font-weight: bold; text-decoration: none; }
 :is(nav[aria-label="Account settings"], nav[aria-label="Moderation"], nav[aria-label="Shows"]) [aria-current="page"] {
   color: var(--text); box-shadow: inset 0 -3px var(--accent); }
 
 /* --- Rows in lists (shows, performances, releases, articles) ------------ */
 .row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: var(--gap);
-  padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  position: relative; padding: 0.8rem; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
+/* Notched panels with a bevelled edge: the same two-layer trick as the buttons, notch top right. */
+.row, .notice { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--deep);
+  border: 2px solid transparent;
+  background: linear-gradient(225deg, transparent 0 14.73px, var(--fill) 0) padding-box,
+    linear-gradient(to top right, var(--edge-dark) 50%, var(--edge-light) 50%) border-box;
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }
+.row-thumb img, .row-thumb.placeholder { border: 1px solid rgb(167 173 187 / 0.6); }
+.no-picture, .row-thumb.placeholder { background: repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px); }
+.row-thumb.placeholder { display: block; aspect-ratio: 1 / 1; }
+.row-id { position: absolute; top: 14px; right: 16px; font-size: 0.65rem; color: var(--text-muted); }
+.row:has(.row-id) > :is(h3, h4) { padding-right: 4.5rem; }
 .row > * { grid-column: 2; margin: 0 0 0.15rem; }
 .row > .row-thumb { grid-column: 1; grid-row: 1 / span 8; align-self: start; }
 .row > :is(h3, h4) { margin: 0 0 0.25rem; font-size: 1.1rem; }
 
 /* Shows grouped by day; the day heading opens and closes its shows. */
-.day-heading { margin: 1.25rem 0 0; padding-bottom: 0.25rem; border-bottom: 2px solid var(--line); font-size: 1.15rem; }
-.day-toggle { all: unset; cursor: pointer; display: block; width: 100%; }
+.day-heading { margin: 1.25rem 0 0.6rem; font-size: 1.15rem; }
+.day-heading, .day-toggle { display: flex; align-items: center; gap: 0.6rem; }
+.day-toggle { all: unset; cursor: pointer; display: flex; align-items: center; gap: 0.6rem; width: 100%; }
+.day-rule { flex: 1; border-top: 1px dashed var(--line); }
+.day-glyph { display: block; flex: none; }
+/* After the last show of a list. */
+.end-of-list { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.65rem; margin: 0.25rem 0 var(--gap); }
+.end-of-list::before, .end-of-list::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
+/* Page titles: a ruled line after the title, ending in a small glyph. */
+main h1 { display: flex; align-items: center; gap: 0.9rem; }
+main h1::after { content: ""; flex: 1 0 5rem; height: 12px;
+  background: url("../img/glyph-title.svg") right center / 58px 12px no-repeat,
+    linear-gradient(var(--line), var(--line)) left center / calc(100% - 70px) 1px no-repeat; }
+/* A section's item count beside its heading, e.g. [12 SHOWS]. */
+.count { font-family: "Share Tech Mono", ui-monospace, monospace; font-size: 0.7rem; color: var(--text-muted); margin-left: 0.6rem; vertical-align: 0.2em; }
 .day-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .day-toggle::before { content: "▾ " / ""; color: var(--accent); }
 .day-toggle[aria-expanded="false"]::before { content: "▸ " / ""; }
@@ -180,7 +237,7 @@ section > p:last-child > a:only-child { display: inline-block; margin-top: 0.5re
 /* A-Z pages: a grid of small square pictures with names under them. */
 .az-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--gap); }
 .az-grid .thumb { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; margin-bottom: 0.25rem; }
-.az-grid .no-picture { display: block; background: var(--muted); border: 1px solid var(--line); }
+.az-grid .no-picture { display: block; border: 1px solid var(--line); }
 .az-grid li { overflow-wrap: anywhere; }
 
 /* Home and entry pages: two columns of sections on wide screens. */
@@ -397,4 +454,5 @@ main table tr.controls > td { padding: 0.5rem 0; border-bottom-width: 1px; }
 .row.cancelled .row-thumb img { opacity: 0.45; filter: grayscale(1); }
 .row.cancelled > :is(h3, h4) > a { color: var(--text-muted); }
 .row.cancelled > :is(h3, h4) > a:hover { color: var(--text); }
-.cancelled-notice { border-left-color: var(--error); }
+.cancelled-notice { --edge-light: var(--error); }
+.cancelled-notice::before { content: none; }

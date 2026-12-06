@@ -19,6 +19,7 @@
 
 <header>
   <p><a href="{% url 'home' %}"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70" class="logo"></a></p>
+  <p class="sys-id" aria-hidden="true">44.9696°N 93.2474°W<br>MPLS — STP<br>SYS.MNV/{{ app_version }}</p>
   <nav aria-label="Main menu">
     <ul>
       {% main_menu_current "shows" as current %}<li><a href="{% url 'shows' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Shows</a></li>

@@ -1,5 +1,6 @@
 {% load mnvibe %}<article class="row{% if event.cancelled %} cancelled{% endif %}">
-  {% if event.flyer %}<a href="{{ event.get_absolute_url }}" class="row-thumb"><img class="thumb" src="{{ event.flyer|thumb:'small' }}" alt="{{ event.flyer_alt }}" loading="lazy"></a>{% endif %}
+  {% if event.flyer %}<a href="{{ event.get_absolute_url }}" class="row-thumb"><img class="thumb" src="{{ event.flyer|thumb:'small' }}" alt="{{ event.flyer_alt }}" loading="lazy"></a>{% else %}<span class="row-thumb placeholder" aria-hidden="true"></span>{% endif %}
+  <span class="row-id" aria-hidden="true">#{{ event.pk|stringformat:"06d" }}</span>
   <h{{ row_level|default:3 }}><a href="{{ event.get_absolute_url }}">{{ event.title }}</a></h{{ row_level|default:3 }}>
   {% if event.cancelled %}<p><strong class="badge-cancelled">Cancelled</strong></p>{% endif %}
   {% with presenters=event.presenters.all %}{% if presenters %}

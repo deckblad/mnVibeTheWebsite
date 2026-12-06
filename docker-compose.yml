@@ -23,6 +23,8 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
+    environment:
+      APP_VERSION: ${IMAGE_TAG:-dev}
     depends_on:
       db:
         condition: service_healthy

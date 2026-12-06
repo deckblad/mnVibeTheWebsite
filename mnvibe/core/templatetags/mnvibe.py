@@ -3,6 +3,7 @@
 from urllib.parse import quote_plus, urlsplit
 
 from django import template
+from django.utils.safestring import mark_safe
 
 from mnvibe.core import embeds, formatting, maps, thumbnails, waveforms
 
@@ -190,3 +191,28 @@ def main_menu_current(context, section):
     if here != section:
         return ""
     return "page" if name == section else "true"
+
+
+#: Day-line glyphs, Monday first, so each day of the week always gets the same mark.
+_GREY, _LINE, _MID, _ORANGE = "#a7adbb", "#4f5563", "#6b7180", "#ef9762"
+_DAY_GLYPHS = [
+    (34, (f'<path d="M0 11L7 1H11L4 11Z" fill="{_LINE}"/><path d="M11 11L18 1H22L15 11Z" fill="{_MID}"/>'
+          f'<path d="M22 11L29 1H33L26 11Z" fill="{_GREY}"/>')),                                    # Mon: triple slash
+    (22, f'<path d="M1 1h6v10H1" fill="none" stroke="{_GREY}"/><rect x="12" y="4" width="4" height="4" fill="{_ORANGE}"/>'),  # Tue: end bracket
+    (30, f'<path d="M0 6h29M1 2v8M8 4v4M15 2v8M22 4v4M29 2v8" stroke="{_GREY}"/>'),           # Wed: ruler ticks
+    (20, f'<path d="M1 1l5 5-5 5M9 1l5 5-5 5" fill="none" stroke="{_ORANGE}" stroke-width="1.5"/>'),  # Thu: double chevron
+    (34, f'<path d="M5 2v8M1 6h8M17 2v8M13 6h8M29 2v8M25 6h8" stroke="{_GREY}"/>'),           # Fri: plus marks
+    (12, f'<path d="M0 1h11v10" fill="none" stroke="{_GREY}" stroke-width="1.5"/>'),          # Sat: corner tick
+    (26, (f'<circle cx="3" cy="6" r="2.5" fill="{_GREY}"/><circle cx="12" cy="6" r="1.8" fill="{_GREY}"/>'
+          f'<circle cx="20" cy="6" r="1.1" fill="{_GREY}"/>')),                                    # Sun: dot trail
+]
+
+
+@register.simple_tag
+def day_glyph(day):
+    """{% day_glyph d.day %}: the decorative mark for that day of the week (hidden from screen readers)."""
+    if not day:
+        return ""
+    width, body = _DAY_GLYPHS[day.weekday()]
+    return mark_safe(f'<svg class="day-glyph" aria-hidden="true" focusable="false" width="{width}" height="12" '
+                     f'viewBox="0 0 {width} 12">{body}</svg>')

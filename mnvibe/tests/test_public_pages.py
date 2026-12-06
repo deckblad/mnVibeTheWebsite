@@ -157,7 +157,7 @@ def test_shows_are_grouped_by_the_day_they_start(client, site):
     for url in ("/", "/shows", "/shows_upcoming"):
         html = client.get(url).content.decode()
         heading = formatting.day_heading(site["upcoming"].starts_at)
-        assert f">{heading}</time></h" in html, url
+        assert f">{heading}</time><span class=\"day-rule\"" in html, url
         assert html.index(heading) < html.index("Next Party")
     assert 'class="day-heading"' not in client.get("/shows-just-announced").content.decode()
 
@@ -222,7 +222,7 @@ def test_shows_has_upcoming_just_announced_and_past_tabs(client, site):
         tabs = html.split('<nav aria-label="Shows">')[1].split("</nav>")[0]
         assert tabs.index(">Upcoming<") < tabs.index(">Just Announced<") < tabs.index(">Past<")
         assert f'aria-current="page">{current}</a>' in tabs and tabs.count("aria-current") == 1
-        assert html.index("<h1>Shows</h1>") < html.index('<nav aria-label="Shows">') < html.index(f"<h2>{current}</h2>")
+        assert html.index("<h1>Shows</h1>") < html.index('<nav aria-label="Shows">') < html.index(f"<h2>{current}")
         assert f"<title>{title} | mnVibe</title>" in html
     assert 'href="/shows"' in client.get("/shows-past").content.decode().split('<nav aria-label="Shows">')[1]
     assert "Last Party" in client.get("/shows-past").content.decode()
@@ -403,3 +403,37 @@ def test_cancelled_shows_are_marked_in_lists_and_on_their_page(client, site):
     page = client.get(event.get_absolute_url()).content.decode()
     assert '<p class="notice cancelled-notice"><strong class="badge-cancelled">Cancelled</strong>' in page
     assert "<s>" in page.split("<dt>When</dt>")[1].split("</dd>")[0]
+
+
+def test_day_headings_end_in_a_glyph_for_the_weekday(client, site):
+    from datetime import date
+
+    from mnvibe.core.templatetags.mnvibe import day_glyph
+
+    html = client.get("/shows").content.decode()
+    assert 'class="day-rule" aria-hidden="true"' in html and 'class="day-glyph" aria-hidden="true"' in html
+    assert "+ END OF LIST +" in html
+    # Each day of the week has its own mark, and the same day always gets the same one.
+    week = [day_glyph(date(2026, 12, 7 + n)) for n in range(7)]  # Mon Dec 7th to Sun Dec 13th
+    assert len(set(week)) == 7
+    assert day_glyph(date(2026, 12, 12)) == day_glyph(date(2026, 12, 19))
+    assert day_glyph(None) == ""
+
+
+def test_rows_show_the_database_id_and_a_placeholder_without_a_picture(client, site):
+    html = client.get("/shows").content.decode()
+    row = html[html.rindex("<article", 0, html.index(">Next Party<")):]
+    row = row[:row.index("</article>")]
+    assert f'<span class="row-id" aria-hidden="true">#{site["upcoming"].pk:06d}</span>' in row
+    assert '<span class="row-thumb placeholder" aria-hidden="true"></span>' in row
+
+
+def test_shows_heading_counts_the_shows(client, site):
+    html = client.get("/shows").content.decode()
+    assert '<span class="count" aria-hidden="true">[2 SHOWS]</span>' in html
+
+
+def test_header_shows_the_running_version(client, site, settings):
+    settings.APP_VERSION = "v1.0.1"
+    html = client.get("/").content.decode()
+    assert '<p class="sys-id" aria-hidden="true">44.9696°N 93.2474°W<br>MPLS — STP<br>SYS.MNV/1.0.1</p>' in html
