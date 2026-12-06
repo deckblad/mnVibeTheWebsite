@@ -307,3 +307,16 @@ def test_show_rows_put_presented_by_above_the_date(client, site):
     year = str(timezone.localtime(site["upcoming"].starts_at).year)
     assert row.index("Presented by: ") < row.index(year)
     assert "Promoter:" not in html
+
+
+def test_error_pages_match_the_site(client, rf):
+    from django.views.defaults import server_error
+
+    page = client.get("/no-such-page")
+    assert page.status_code == 404
+    html = page.content.decode()
+    assert "<h1>Page Not Found</h1>" in html and 'class="error-search"' in html and "css/site.css" in html
+
+    # The 500 page renders without the request context, so it can't rely on context processors.
+    html = server_error(rf.get("/")).content.decode()
+    assert "<h1>Something Went Wrong</h1>" in html and "css/site.css" in html

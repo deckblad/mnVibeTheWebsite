@@ -33,7 +33,7 @@
               <select name="status" id="id_status" form="queue-filter">
                 {% for value, label in filters.items %}<option value="{{ value }}"{% if value == show %} selected{% endif %}>{{ label }}</option>{% endfor %}
               </select>
-              <button type="submit" form="queue-filter">Filter</button>
+              <button type="submit" class="secondary" form="queue-filter">Filter</button>
             </div>
           </div>
         </td>
@@ -55,7 +55,7 @@
         <th scope="row" id="name-{{ pk }}"><a href="{% url 'moderation:detail' pk %}">{% for row in entry.rows %}{{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %}</a></th>
         <td>{{ entry.status }}</td>
         <td>{{ entry.submission.submitter }} ({{ entry.submission.submitter.username }})</td>
-        <td>{{ entry.submission.submitted_at|short_datetime }}</td>
+        <td class="when">{{ entry.submission.submitted_at|short_datetime }}</td>
       </tr>
       {% endwith %}{% empty %}
       <tr><td colspan="6">No submissions.</td></tr>

@@ -30,7 +30,7 @@
             {% for value, label in roles %}<option value="{{ value }}"{% if value == m.role %} selected{% endif %}>{{ label }}</option>{% endfor %}
           </select>
           <button type="submit" name="action" value="role">Change role</button>
-          <button type="submit" name="action" value="remove">{% if m.state == "pending" %}Withdraw invitation{% else %}Remove{% endif %}</button>
+          <button type="submit" class="danger" name="action" value="remove">{% if m.state == "pending" %}Withdraw invitation{% else %}Remove{% endif %}</button>
         </form>
       </td>
       {% endif %}
@@ -67,7 +67,7 @@
 {% if on_team %}
 <form method="post">
   {% csrf_token %}
-  <p><button type="submit" name="action" value="leave">Stop being an author</button></p>
+  <p><button type="submit" class="danger" name="action" value="leave">Stop being an author</button></p>
 </form>
 {% endif %}
 {% endblock %}

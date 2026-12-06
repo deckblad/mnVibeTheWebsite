@@ -8,8 +8,9 @@
 <section>
   <h2>Submissions</h2>
   {% if add_links %}
-  <p>Add:</p>
-  <ul class="plain tags">{% for link in add_links %}<li><a href="{{ link.url }}">{{ link.text }}</a></li>{% endfor %}</ul>
+  <div class="add-links"><span id="add-label">Add:</span>
+    <ul class="plain tags" aria-labelledby="add-label">{% for link in add_links %}<li><a href="{{ link.url }}">{{ link.text }}</a></li>{% endfor %}</ul>
+  </div>
   {% if not publishes_directly %}<p>A moderator reviews what you add before it's public. Until then, only you can see it.</p>{% endif %}
   {% else %}
   <p>Your account can't add or change content. If you think that's a mistake, contact us.</p>
@@ -35,7 +36,7 @@
         <th scope="row"><a href="{{ row.item.get_absolute_url }}">{{ row.item }}</a></th>
         <td>{% if row.item.status and row.item.status != "published" %}<strong>{{ row.item.get_status_display }}</strong>{% else %}Published{% endif %}{% if row.waiting %}; <strong>your changes are waiting for review</strong>{% elif row.returned %}; <strong>your changes were sent back to you</strong>{% endif %}</td>
         <td>{{ row.role }}</td>
-        <td>{{ row.updated_at|default:row.item.updated_at|short_datetime }}</td>
+        <td class="when">{{ row.updated_at|default:row.item.updated_at|short_datetime }}</td>
         <td>{% if row.edit_url %}<a href="{{ row.edit_url }}" aria-label="Edit {{ row.item }}">Edit</a>{% endif %}</td>
       </tr>
       {% endfor %}
@@ -77,7 +78,7 @@
             {% csrf_token %}
             <input type="hidden" name="membership" value="{{ row.membership.pk }}">
             <button type="submit" name="answer" value="accept" aria-label="Accept the invitation to {{ row.item }}">Accept</button>
-            <button type="submit" name="answer" value="decline" aria-label="Decline the invitation to {{ row.item }}">Decline</button>
+            <button type="submit" class="danger" name="answer" value="decline" aria-label="Decline the invitation to {{ row.item }}">Decline</button>
           </form>
         </td>
       </tr>

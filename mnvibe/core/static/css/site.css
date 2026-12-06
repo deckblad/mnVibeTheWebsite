@@ -22,6 +22,7 @@
   --gap: 1rem; --page: 72rem;
   --bg: #2d3038; --text: #e6e8ee; --title: #7cc6f2; --text-muted: #a7adbb; --muted: #383c46; --line: #4f5563;
   --link: #ef9762; --link-hover: #f6b791; --accent: #8fd16a; --error: #ff8a80;
+  --field: #24272e; /* inside text boxes and menus */
   --header-bg: #ef9762; --header-text: #1c1e24;
   --wave: #7f8696; --wave-played: #ef9762;
   color-scheme: dark;
@@ -34,9 +35,38 @@ h1, h2, h3 { line-height: 1.2; margin: 1.25em 0 0.5em; }
 h1, h2, h3, h4, h5, h6 { font-family: "Offside", system-ui, sans-serif; font-weight: 400; }
 /* Page and section titles in sky blue; day headings and list rows keep the text colour. */
 main :is(h1, h2):not(.day-heading) { color: var(--title); }
+
+/* --- Form controls ---------------------------------------------------------
+   Boxes: darker than the page, with a thin border that turns green while in use. */
 input, select, textarea { font: inherit; }
-button, a.cancel { font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em;
-  font-size: 0.75rem; }
+input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=hidden]), select, textarea {
+  background: var(--field); color: var(--text); border: 1px solid var(--line); border-radius: 3px;
+  padding: 0.3rem 0.5rem; }
+input:not([type=checkbox], [type=radio], [type=file], [type=range]):focus, select:focus, textarea:focus {
+  border-color: var(--accent); }
+input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--error); }
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--accent); }
+input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; vertical-align: -0.15rem; }
+:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Buttons: Michroma capitals. Main actions are solid orange; others are outlined
+   (secondary), and the ones that remove or turn something down are outlined in red. */
+button, a.cancel, input[type=file]::file-selector-button {
+  font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em;
+  font-size: 0.75rem; line-height: 1.2; padding: 0.5rem 0.9rem; border: 1px solid var(--link); border-radius: 3px;
+  background: var(--link); color: var(--header-text); cursor: pointer; }
+button:hover, input[type=file]::file-selector-button:hover { background: var(--link-hover); border-color: var(--link-hover); }
+button[type=button], button[type=reset], button.secondary, a.cancel, input[type=file]::file-selector-button {
+  background: transparent; color: var(--text); border-color: var(--line); }
+:is(button[type=button], button[type=reset], button.secondary, a.cancel):hover,
+input[type=file]::file-selector-button:hover { background: var(--muted); border-color: var(--link); color: var(--text); }
+button.danger, button.remove-row { background: transparent; color: var(--error); border-color: var(--error); }
+button.danger:hover, button.remove-row:hover { background: var(--error); border-color: var(--error); color: var(--header-text); }
+button.playpause { background: var(--link); color: var(--header-text); border-color: var(--link); min-width: 6rem; }
+button.playpause:hover { background: var(--link-hover); }
+a.cancel { display: inline-block; text-decoration: none; margin-left: 0.5em; }
+input[type=file]::file-selector-button { margin-right: 0.75rem; }
 h1 { margin-top: 0.5em; }
 p, ul, ol, dl, table { margin: 0 0 var(--gap); }
 
@@ -56,6 +86,11 @@ header nav[aria-label="Main menu"] { grid-area: main; }
 header nav[aria-label="Account menu"] { grid-area: account; }
 .site-search { grid-area: search; display: flex; gap: 0.5rem; }
 .site-search input { flex: 1; min-width: 0; }
+.site-search { color-scheme: dark; }
+.site-search input { border-color: var(--bg); }
+.site-search button { background: var(--bg); border-color: var(--bg); color: var(--link); }
+.site-search button:hover { background: var(--field); border-color: var(--field); color: var(--link-hover); }
+header .site-search :focus-visible { outline-color: var(--header-text); }
 .logo { width: 16rem; max-width: 100%; display: block; filter: brightness(0); } /* the logo in black */
 header a, header a:hover, header button.link { color: var(--header-text); }
 header :focus-visible { outline-color: var(--header-text); }
@@ -85,6 +120,14 @@ footer p { margin: 0; }
 main > div[role="status"] { border: 1px solid var(--line); background: var(--muted); padding: 0.5rem var(--gap);
   margin: var(--gap) 0; }
 main > div[role="status"] ul { margin: 0; }
+/* Notices on forms and pages: a panel with a coloured edge; problems in red. */
+main > div[role="status"] { border-left: 4px solid var(--accent); }
+.notice, main [role="alert"] { background: var(--muted); border: 1px solid var(--line); border-left: 4px solid var(--link);
+  padding: 0.5rem var(--gap); margin: 0 0 var(--gap); }
+main [role="alert"] { border-left-color: var(--error); }
+:is(.notice, main [role="alert"]) > :last-child { margin-bottom: 0; }
+:is(.notice, main [role="alert"]) > p:first-child { margin-top: 0; }
+:is(.notice, main [role="alert"]) form { margin: 0.5rem 0 0; }
 
 /* Tabs (Account, Moderation, Shows): the current tab is bold, underlined in the accent colour. */
 nav[aria-label="Account settings"], nav[aria-label="Moderation"], nav[aria-label="Shows"] { border-bottom: 1px solid var(--line);
@@ -234,7 +277,10 @@ nav li { display: inline; margin-right: 1em; }
 /* Actions styled as links (Log out, Remove). */
 form.inline { display: inline; }
 /* Every boxed group gets room below it, so what follows never touches its border. */
-fieldset { margin-bottom: 1em; }
+fieldset { margin: 0 0 1.5rem; border: 1px solid var(--line); border-radius: 4px; padding: 0.5rem var(--gap) 0.75rem; }
+fieldset > legend { font-family: "Offside", system-ui, sans-serif; font-size: 1.15rem; color: var(--title); padding: 0 0.4rem; }
+.field fieldset > legend { font: inherit; color: inherit; padding: 0; } /* a field's own group (date + time) reads as a label */
+.helptext, .field > p[id$="_help"], .field > div[id$="_helptext"] { color: var(--text-muted); }
 button.link, .remove-upload { background: none; border: none; padding: 0; color: var(--link); text-decoration: underline;
   text-transform: none; letter-spacing: normal; cursor: pointer; font: inherit; }
 
@@ -256,7 +302,7 @@ ol.rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1
   padding: 0.5em 0; border-bottom: 1px solid var(--line); }
 ol.rows > li.dragging { opacity: 0.5; }
 .rows .field { margin: 0; }
-.handle { cursor: grab; }
+.handle { cursor: grab; padding: 0.3rem 0.55rem; font-family: inherit; font-size: 1rem; }
 /* Suggestions under a comma-separated name box (genres). */
 .token-box { position: relative; display: inline-block; }
 .suggestions { position: absolute; left: 0; right: 0; z-index: 10; margin: 0; padding: 0;
@@ -272,9 +318,6 @@ ol.rows > li.dragging { opacity: 0.5; }
 .field > fieldset:has(input[type=date]) > div { display: inline; }
 .preview img { display: block; width: 150px; margin: 0.25em 0; }
 .new-preview { display: block; width: 150px; margin: 0.25em 0; }
-/* Cancel on editing forms: a link that sits beside Save like a button. */
-a.cancel { display: inline-block; padding: 1px 6px; border: 1px solid #767676; border-radius: 3px;
-  background: var(--muted); color: var(--text); text-decoration: none; margin-left: 0.5em; }
 .upload-status { display: block; }
 
 /* Audio player: Play button, time and volume above the waveform. */
@@ -292,5 +335,28 @@ iframe.map { border: 0; max-width: 100%; display: block; }
 .queue-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 2em; }
 .queue-controls .queue-filter { margin-left: auto; }
 table.listing { border-collapse: collapse; }
-table.listing th, table.listing td { text-align: left; padding: 0.25em 0.75em 0.25em 0; border-bottom: 1px solid var(--line); }
-table.listing tbody th { font-weight: normal; }
+/* Tables: column headings in muted capitals over a heavier line; rows light up on hover. */
+main table { border-collapse: collapse; }
+main table :is(th, td) { text-align: left; vertical-align: top; padding: 0.4rem 0.75rem 0.4rem 0; border-bottom: 1px solid var(--line); }
+main table thead th { color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em;
+  font-weight: normal; border-bottom-width: 2px; }
+main table tbody th { font-weight: normal; }
+main table tbody tr:hover > * { background: rgb(255 255 255 / 0.03); }
+main table thead th { white-space: nowrap; }
+table.listing td.when { white-space: nowrap; }
+main table tr.controls > td { padding: 0.5rem 0; border-bottom-width: 1px; }
+
+/* Error pages (404, 500): a big code in the accent colour above the heading. */
+.error-page { padding: 2rem 0 3rem; }
+.error-code { font-family: "Michroma", system-ui, sans-serif; font-size: clamp(4rem, 18vw, 9rem); line-height: 1;
+  margin: 0; color: var(--accent); letter-spacing: 0.06em; }
+.error-page h1 { margin-top: 0.5rem; }
+.error-search { display: flex; gap: 0.5rem; max-width: 30rem; }
+.error-search input { flex: 1; min-width: 0; }
+
+/* Account: the Add links as a row of outlined buttons. */
+.add-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0 0 var(--gap); }
+.add-links ul { margin: 0; gap: 0.5rem; }
+.add-links a { display: inline-block; padding: 0.3rem 0.7rem; border: 1px solid var(--line); border-radius: 3px;
+  text-decoration: none; }
+.add-links a:hover { border-color: var(--link); background: var(--muted); }

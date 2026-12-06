@@ -27,7 +27,7 @@
               <select name="role" id="id_role" form="members-filter">
                 {% for value, label in filters.items %}<option value="{{ value }}"{% if value == show %} selected{% endif %}>{{ label }}</option>{% endfor %}
               </select>
-              <button type="submit" form="members-filter">Filter</button>
+              <button type="submit" class="secondary" form="members-filter">Filter</button>
             </div>
           </div>
         </td>
@@ -51,7 +51,7 @@
         <td>{{ m.published }}</td>
         <td>{{ m.rejected }}</td>
         <td>{{ m.pending }}</td>
-        <td>{{ m.date_joined|short_date }}</td>
+        <td class="when">{{ m.date_joined|short_date }}</td>
       </tr>
       {% empty %}
       <tr><td colspan="{% if show == 'all' %}7{% else %}6{% endif %}">No members.</td></tr>

@@ -41,7 +41,7 @@
     <textarea name="note" id="id_note" rows="3" cols="60" aria-describedby="note_help"></textarea>
     <p id="note_help">Shown with a rejection, and in their email if they get them.</p>
   </div>
-  <p><button type="submit" name="decision" value="reject">Reject</button></p>
+  <p><button type="submit" class="danger" name="decision" value="reject">Reject</button></p>
 </form>
 {% endif %}
 <p><a href="{% url 'moderation:queue' %}">Back to Content</a></p>
