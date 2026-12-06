@@ -16,6 +16,13 @@ def show_dates(event, with_time=False):
 
 
 @register.simple_tag
+def show_times(event, with_date=False):
+    """{% show_times event %}: start time and length for show lists; with
+    True, the start date too (lists not grouped by day)."""
+    return formatting.start_and_length(event.starts_at, event.ends_at, with_date=with_date)
+
+
+@register.simple_tag
 def by_day(events):
     """{% by_day events as days %}: shows grouped by the day they start, in
     the list's own order: [{"day", "heading", "events"}]. Days with no shows

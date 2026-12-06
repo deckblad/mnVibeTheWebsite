@@ -325,3 +325,8 @@ def test_every_add_and_edit_page_opens(client, staff, things):
     for item in items:
         assert client.get(f"{item.get_absolute_url()}/edit").status_code == 200, item
     assert client.get(f"/genre/{things['techno'].slug}/edit").status_code == 200
+
+
+def test_editor_allows_no_inline_styles(settings):
+    """Pasted colours and backgrounds are dropped in the editor too, not only on save."""
+    assert settings.TINYMCE_DEFAULT_CONFIG["valid_styles"] == {"*": ""}

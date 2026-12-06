@@ -162,6 +162,37 @@ def test_shows_are_grouped_by_the_day_they_start(client, site):
     assert 'class="day-heading"' not in client.get("/shows-just-announced").content.decode()
 
 
+def test_show_lists_give_start_time_and_length(client, site):
+    """Day-grouped lists: start time and length; other lists add the date."""
+    from mnvibe.core import formatting
+
+    start = site["upcoming"].starts_at
+    timed = f"{formatting.short_time(start)}, 5 hours"
+    dated = f"{formatting.short_datetime(start)}, 5 hours"
+    assert f"When: {timed}" in client.get("/shows").content.decode()
+    assert "Where: <a" in client.get("/shows").content.decode()
+    assert dated not in client.get("/shows").content.decode()
+    assert dated in client.get("/shows-just-announced").content.decode()
+
+
+def test_start_and_length_wording():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from mnvibe.core.formatting import start_and_length
+
+    tz = ZoneInfo("America/Chicago")
+    s = datetime(2026, 12, 12, 22, 0, tzinfo=tz)
+    assert start_and_length(s, s + timedelta(hours=1)) == "10pm, 1 hour"
+    assert start_and_length(s, s + timedelta(hours=5, minutes=20)) == "10pm, 5.5 hours"
+    assert start_and_length(s, s + timedelta(minutes=10)) == "10pm, 0.5 hours"
+    assert start_and_length(s, None) == "10pm"
+    assert start_and_length(s, None, with_date=True) == "Sat, Dec 12th 2026, 10pm"
+    assert start_and_length(None, None) == ""
+    # A day or longer: full dates and times.
+    assert start_and_length(s, s + timedelta(days=1)) == "Sat, Dec 12th 2026, 10pm - Sun, Dec 13th 2026, 10pm"
+
+
 def test_dates_have_suffixes():
     from datetime import date
 
@@ -318,8 +349,7 @@ def test_show_rows_put_presented_by_above_the_date(client, site):
     html = client.get("/shows").content.decode()
     row = html[html.index(">Next Party<"):]
     row = row[:row.index("</article>")]
-    year = str(timezone.localtime(site["upcoming"].starts_at).year)
-    assert row.index("Presented by: ") < row.index(year)
+    assert row.index("Presented by: ") < row.index("5 hours")
     assert "Promoter:" not in html
 
 
@@ -367,7 +397,9 @@ def test_cancelled_shows_are_marked_in_lists_and_on_their_page(client, site):
     row = client.get("/shows").content.decode()
     row = row[row.rindex('<article', 0, row.index(">Next Party<")):]
     row = row[:row.index("</article>")]
-    assert 'class="row cancelled"' in row and '<strong class="badge-cancelled">Cancelled</strong> <s>' in row
+    assert 'class="row cancelled"' in row and "When: <s>" in row
+    # The badge sits on its own line straight under the title.
+    assert '</a></h4>\n  <p><strong class="badge-cancelled">Cancelled</strong></p>' in row
     page = client.get(event.get_absolute_url()).content.decode()
     assert '<p class="notice cancelled-notice"><strong class="badge-cancelled">Cancelled</strong>' in page
     assert "<s>" in page.split("<dt>When</dt>")[1].split("</dd>")[0]

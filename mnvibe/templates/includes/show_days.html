@@ -2,7 +2,7 @@
 <div class="day">
   <h{{ level }} class="day-heading">{% if d.day %}<time datetime="{{ d.day|date:'Y-m-d' }}">{{ d.heading }}</time>{% else %}{{ d.heading }}{% endif %}</h{{ level }}>
   <div class="day-shows">
-    {% for event in d.events %}{% include "includes/show_row.html" with row_level=row_level %}{% endfor %}
+    {% for event in d.events %}{% include "includes/show_row.html" with row_level=row_level grouped=True %}{% endfor %}
   </div>
 </div>
 {% empty %}<p>No shows.</p>{% endfor %}

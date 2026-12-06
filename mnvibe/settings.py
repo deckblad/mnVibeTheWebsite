@@ -181,7 +181,9 @@ TINYMCE_DEFAULT_CONFIG = {
     "block_formats": "Paragraph=p; Heading=h3; Subheading=h4",
     # Plain tags the sanitizer keeps (TinyMCE's own underline is a styled span).
     "formats": {"underline": {"inline": "u", "exact": True}, "strikethrough": {"inline": "s", "exact": True}},
-    "invalid_styles": "color font-size font-family background-color",
+    # No inline styles at all (the sanitizer drops them on save anyway), so
+    # pasted colours, backgrounds and fonts never show while editing.
+    "valid_styles": {"*": ""},
 }
 
 # --- Locale ---
