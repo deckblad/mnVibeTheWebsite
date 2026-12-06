@@ -2,7 +2,7 @@
 
 Examples (America/Chicago):
 
->>> from datetime import datetime
+>>> from datetime import datetime, timedelta
 >>> from zoneinfo import ZoneInfo
 >>> tz = ZoneInfo("America/Chicago")
 >>> s = datetime(2026, 12, 12, 22, 0, tzinfo=tz)
@@ -17,11 +17,17 @@ Examples (America/Chicago):
 'Sat, Dec 12th 2026'
 >>> date_range(datetime(2026, 12, 31, 21, tzinfo=tz), datetime(2027, 1, 1, 4, tzinfo=tz))
 'Thu, Dec 31st 2026 - Fri, Jan 1st 2027'
+>>> start_and_length(s, s.replace(hour=23, minute=30))
+'10pm, 1.5 hours'
+>>> start_and_length(s, e, with_date=True)
+'Sat, Dec 12th 2026, 10pm, 8 hours'
+>>> start_and_length(s, datetime(2026, 12, 14, 2, tzinfo=tz))
+'Sat, Dec 12th 2026, 10pm - Mon, Dec 14th 2026, 2am'
 >>> long_datetime(s)
 'Saturday, December 12th, 2026 - 10:00pm'
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.utils import timezone
 
@@ -84,6 +90,28 @@ def date_range(start, end, *, with_time=False) -> str:
     if with_time:
         left, right = f"{left}, {short_time(start)}", f"{right}, {short_time(end)}"
     return f"{left} - {right}"
+
+
+def length(start, end) -> str:
+    """How long a show runs, to the nearest half hour: 1 hour, 5.5 hours."""
+    halves = max(1, round((end - start).total_seconds() / 1800))
+    hours = halves // 2 if halves % 2 == 0 else halves / 2
+    return f"{hours} hour{'' if hours == 1 else 's'}"
+
+
+def start_and_length(start, end, *, with_date=False) -> str:
+    """A show's start time and how long it runs (10pm, 8 hours), for lists.
+    Shows of a day or longer get their full dates and times instead."""
+    if not start:
+        return ""
+    start = _local(start)
+    end = _local(end) if end else None
+    if end and end - start >= timedelta(days=1):
+        return date_range(start, end, with_time=True)
+    text = short_datetime(start) if with_date else short_time(start)
+    if end and end > start:
+        text = f"{text}, {length(start, end)}"
+    return text
 
 
 def long_datetime(value) -> str:
