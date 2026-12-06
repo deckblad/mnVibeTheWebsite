@@ -17,13 +17,14 @@
 /* --- Base --------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
 /* Colours ("16-bit console"): slate grey page, light text, orange links, green accent for
-   markers, the current tab and focus; the header is an orange bar with dark text and a black logo. */
+   markers, the current tab and focus. The header shares the page grey: an orange logo, light links,
+   and an orange stripe along its bottom edge; only the logo and stripe are orange in it. */
 :root {
   --gap: 1rem; --page: 72rem;
   --bg: #2d3038; --text: #e6e8ee; --title: #7cc6f2; --text-muted: #a7adbb; --muted: #383c46; --line: #4f5563;
   --link: #ef9762; --link-hover: #f6b791; --accent: #8fd16a; --error: #ff8a80;
   --field: #24272e; /* inside text boxes and menus */
-  --header-bg: #ef9762; --header-text: #1c1e24;
+  --on-orange: #1c1e24; /* dark text on orange buttons and the current menu item */
   --wave: #7f8696; --wave-played: #ef9762;
   color-scheme: dark;
 }
@@ -55,15 +56,15 @@ input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; verti
 button, a.cancel, input[type=file]::file-selector-button {
   font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em;
   font-size: 0.75rem; line-height: 1.2; padding: 0.5rem 0.9rem; border: 1px solid var(--link); border-radius: 3px;
-  background: var(--link); color: var(--header-text); cursor: pointer; }
+  background: var(--link); color: var(--on-orange); cursor: pointer; }
 button:hover, input[type=file]::file-selector-button:hover { background: var(--link-hover); border-color: var(--link-hover); }
 button[type=button], button[type=reset], button.secondary, a.cancel, input[type=file]::file-selector-button {
   background: transparent; color: var(--text); border-color: var(--line); }
 :is(button[type=button], button[type=reset], button.secondary, a.cancel):hover,
 input[type=file]::file-selector-button:hover { background: var(--muted); border-color: var(--link); color: var(--text); }
 button.danger, button.remove-row { background: transparent; color: var(--error); border-color: var(--error); }
-button.danger:hover, button.remove-row:hover { background: var(--error); border-color: var(--error); color: var(--header-text); }
-button.playpause { background: var(--link); color: var(--header-text); border-color: var(--link); min-width: 6rem; }
+button.danger:hover, button.remove-row:hover { background: var(--error); border-color: var(--error); color: var(--on-orange); }
+button.playpause { background: var(--link); color: var(--on-orange); border-color: var(--link); min-width: 6rem; }
 button.playpause:hover { background: var(--link-hover); }
 a.cancel { display: inline-block; text-decoration: none; margin-left: 0.5em; }
 input[type=file]::file-selector-button { margin-right: 0.75rem; }
@@ -77,32 +78,30 @@ body > a[href="#main"]:focus { left: var(--gap); top: var(--gap); z-index: 100; 
 /* --- Page frame --------------------------------------------------------- */
 header, main, footer { max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
 header { display: grid; gap: 0.5rem var(--gap); padding-top: var(--gap); padding-bottom: 0.75rem;
-  /* The orange bar runs the full width of the window; the header's contents stay in the page column. */
-  background: var(--header-bg); color: var(--header-text); color-scheme: light;
-  box-shadow: 0 0 0 100vmax var(--header-bg); clip-path: inset(0 -100vmax);
+  /* The orange stripe runs the full width of the window (drawn past the page column without
+     making the page scroll sideways); the header's contents stay in the column. */
+  border-bottom: 3px solid var(--link);
+  border-image: linear-gradient(var(--link), var(--link)) 0 0 1 0 / 0 0 3px 0 / 0 100vmax;
   grid-template-areas: "logo" "account" "main" "search"; }
 header > p:first-child { grid-area: logo; margin: 0; }
 header nav[aria-label="Main menu"] { grid-area: main; }
 header nav[aria-label="Account menu"] { grid-area: account; }
 .site-search { grid-area: search; display: flex; gap: 0.5rem; }
 .site-search input { flex: 1; min-width: 0; }
-.site-search { color-scheme: dark; }
-.site-search input { border-color: var(--bg); }
-.site-search button { background: var(--bg); border-color: var(--bg); color: var(--link); }
-.site-search button:hover { background: var(--field); border-color: var(--field); color: var(--link-hover); }
-header .site-search :focus-visible { outline-color: var(--header-text); }
-.logo { width: 16rem; max-width: 100%; display: block; filter: brightness(0); } /* the logo in black */
-header a, header a:hover, header button.link { color: var(--header-text); }
-header :focus-visible { outline-color: var(--header-text); }
+.logo { width: 16rem; max-width: 100%; display: block; } /* orange, in the SVG itself */
+header a, header button.link { color: var(--text); }
+header a:hover, header button.link:hover { color: #fff; }
+.site-search button { background: var(--muted); border-color: var(--line); color: var(--text); }
+.site-search button:hover { background: var(--line); border-color: var(--text-muted); color: #fff; }
 nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; }
 nav li { margin: 0; }
 /* Main menu: bold Michroma capitals without underlines (Michroma has no bold, so a thin
-   outline thickens it). The current section is a dark tab with orange letters. */
+   outline thickens it). The current section is a lighter grey tab. */
 header nav[aria-label="Main menu"] a { font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase;
   letter-spacing: 0.04em; font-size: 0.85rem; text-decoration: none; -webkit-text-stroke: 0.04em currentColor;
   display: inline-block; padding: 0.2rem 0.45rem; margin: 0 -0.45rem; border-radius: 3px; }
-header nav[aria-label="Main menu"] a:hover { background: rgb(0 0 0 / 0.12); }
-header nav[aria-label="Main menu"] a[aria-current] { background: var(--bg); color: var(--link); }
+header nav[aria-label="Main menu"] a:hover { background: var(--muted); color: #fff; }
+header nav[aria-label="Main menu"] a[aria-current] { background: var(--line); color: #fff; }
 header nav[aria-label="Main menu"] ul { gap: 0.25rem 1.6rem; }
 @media (min-width: 30rem) { header nav[aria-label="Main menu"] a { font-size: 0.95rem; } }
 @media (min-width: 48rem) {
