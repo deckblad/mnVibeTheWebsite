@@ -449,7 +449,7 @@ def test_day_headings_end_in_a_glyph_for_the_weekday(client, site):
 
     html = client.get("/shows").content.decode()
     assert 'class="day-rule" aria-hidden="true"' in html and 'class="day-glyph" aria-hidden="true"' in html
-    assert "+ END OF LIST +" in html
+    assert "END OF LIST" not in html
     # Each day of the week has its own mark, and the same day always gets the same one.
     week = [day_glyph(date(2026, 12, 7 + n)) for n in range(7)]  # Mon Dec 7th to Sun Dec 13th
     assert len(set(week)) == 7
@@ -555,7 +555,8 @@ def test_show_tabs_lay_their_shows_out_two_across(client, site):
     assert '<div class="day-shows row-grid">' in client.get("/shows").content.decode()
     assert '<div class="day-shows row-grid">' in client.get("/shows-past").content.decode()
     announced = client.get("/shows-just-announced").content.decode()
-    assert announced.index('<div class="row-grid">') < announced.index("Next Party") < announced.index("+ END OF LIST +")
+    assert announced.index('<div class="row-grid">') < announced.index("Next Party")
+    assert "END OF LIST" not in announced
     assert '<div class="day-shows">' in client.get("/").content.decode()  # the home page column stays one across
 
 

@@ -13,7 +13,6 @@
 {% if hint %}<p class="hint" role="status">{{ hint.text }} <a href="{{ hint.url }}">{{ hint.link }}</a>.</p>{% endif %}
 {% if by_day %}{% include "includes/show_days.html" with events=page level=3 row_level=4 grid=True %}
 {% elif page %}<div class="row-grid">{% for event in page %}{% include "includes/show_row.html" %}{% endfor %}</div>
-<p class="end-of-list" aria-hidden="true">+ END OF LIST +</p>
 {% else %}<p>No shows.</p>{% endif %}
 {% include "includes/pager.html" %}
 {% endblock %}

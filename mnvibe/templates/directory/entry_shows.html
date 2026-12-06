@@ -4,7 +4,7 @@
 <h1><span><a href="{{ entry.get_absolute_url }}">{{ entry.title }}</a>: all shows</span></h1>
 {% if page %}<div class="row-grid">
   {% for event in page %}{% include "includes/show_row.html" %}
-  {% if event.pk == now_after %}<div class="end-of-list now-line" role="separator" aria-label="Upcoming shows above, past shows below">+ NOW +</div>{% endif %}{% endfor %}
+  {% if event.pk == now_after %}<div class="now-line" role="separator" aria-label="Upcoming shows above, past shows below">+ NOW +</div>{% endif %}{% endfor %}
 </div>
 {% else %}<p>No shows.</p>{% endif %}
 {% include "includes/pager.html" %}
