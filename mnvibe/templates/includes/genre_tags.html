@@ -1,0 +1,3 @@
+{% comment %}Genres as a bare list of links (no heading). Pass genres.{% endcomment %}<ul class="plain tags genres" aria-label="Genres">
+  {% for g in genres %}<li><a href="{% url 'genre' g.slug %}">{{ g }}</a></li>{% endfor %}
+</ul>

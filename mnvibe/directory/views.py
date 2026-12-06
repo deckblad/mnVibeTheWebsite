@@ -84,21 +84,29 @@ def _entry(request, model, slug):
     return get_object_or_404(model.objects.visible_to(request.user).prefetch_related("links"), slug=slug)
 
 
-def _detail(request, model, slug, template):
+def _detail(request, model, slug, template, past=False):
+    """An entry page. Upcoming shows, soonest first; with ``past``, the most
+    recent past shows as well. "More shows" opens all of them."""
     entry = _entry(request, model, slug)
     shows = shows_for(entry)
-    upcoming = list(shows.filter(finishes_at__gte=timezone.now()).order_by("starts_at", "pk")[:BLOCK])
+    now = timezone.now()
+    upcoming = list(shows.filter(finishes_at__gte=now).order_by("starts_at", "pk")[:BLOCK])
+    shown = len(upcoming)
+    context = {"entry": entry, "shows": upcoming}
+    if past:
+        context["with_past"] = True
+        context["past_shows"] = list(shows.filter(finishes_at__lt=now).order_by("-starts_at", "-pk")[:BLOCK])
+        shown += len(context["past_shows"])
     releases = releases_for(entry)
-    return render(request, template, {
-        "entry": entry,
-        # Upcoming shows only; "More shows" opens all of them, past included.
-        "shows": upcoming, "more_shows": shows.count() > len(upcoming),
+    context.update({
+        "more_shows": shows.count() > shown,
         "releases": releases[:BLOCK], "more_releases": releases.count() > BLOCK,
     })
+    return render(request, template, context)
 
 
 def artist_detail(request, slug):
-    return _detail(request, Artist, slug, "directory/artist_detail.html")
+    return _detail(request, Artist, slug, "directory/artist_detail.html", past=True)
 
 
 def venue_detail(request, slug):

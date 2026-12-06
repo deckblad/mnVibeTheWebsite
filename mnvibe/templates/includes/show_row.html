@@ -1,12 +1,12 @@
 {% load mnvibe %}<article class="row">
   {% if event.flyer %}<a href="{{ event.get_absolute_url }}" class="row-thumb"><img class="thumb" src="{{ event.flyer|thumb:'small' }}" alt="{{ event.flyer_alt }}" loading="lazy"></a>{% endif %}
   <h{{ row_level|default:3 }}><a href="{{ event.get_absolute_url }}">{{ event.title }}</a></h{{ row_level|default:3 }}>
-  <p>{% if event.cancelled %}<strong>Cancelled:</strong> {% endif %}{% show_dates event True %}</p>
   {% with presenters=event.presenters.all %}{% if presenters %}
-  <p>Promoter: {% for p in presenters %}<a href="{{ p.entity.get_absolute_url }}">{{ p.entity }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  <p>Presented by: {% for p in presenters %}<a href="{{ p.entity.get_absolute_url }}">{{ p.entity }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
   {% endif %}{% endwith %}
+  <p>{% if event.cancelled %}<strong>Cancelled:</strong> {% endif %}{% show_dates event True %}</p>
   {% if event.venue %}<p>Venue: <a href="{{ event.venue.get_absolute_url }}">{{ event.venue }}</a></p>{% endif %}
   {% with genres=event.genres.all %}{% if genres %}
-  <p>Genre(s): {% for g in genres %}<a href="{% url 'genre' g.slug %}">{{ g }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% include "includes/genre_tags.html" %}
   {% endif %}{% endwith %}
 </article>

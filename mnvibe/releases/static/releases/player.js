@@ -47,7 +47,14 @@
       var duration = w.duration;
 
       // wavesurfer's own default look; styling comes with the site design.
-      var ws = WaveSurfer.create({ container: box, media: audio, peaks: [w.peaks], duration: duration });
+      var css = getComputedStyle(box);
+      var ws = WaveSurfer.create({
+        container: box, media: audio, peaks: [w.peaks], duration: duration,
+        // Colours come from the stylesheet (--wave, --wave-played, --text).
+        waveColor: css.getPropertyValue("--wave").trim() || "#999",
+        progressColor: css.getPropertyValue("--wave-played").trim() || "#555",
+        cursorColor: css.getPropertyValue("--text").trim() || "#333",
+      });
       audio.controls = false;
       controls.hidden = false;
       box.hidden = false;

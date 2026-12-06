@@ -5,6 +5,6 @@
   <p>By {% for c in credits %}<a href="{{ c.artist.get_absolute_url }}">{{ c.artist }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
   {% endif %}{% endwith %}
   {% if show_genres %}{% with genres=release.genres.all %}{% if genres %}
-  <p>Genre(s): {% for g in genres %}<a href="{% url 'genre' g.slug %}">{{ g }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% include "includes/genre_tags.html" %}
   {% endif %}{% endwith %}{% endif %}
 </article>

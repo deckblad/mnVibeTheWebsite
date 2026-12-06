@@ -2,7 +2,7 @@
 {% load seo %}{% block meta %}{% seo_meta entry %}{% endblock %}
 {% block title %}{{ entry.title }}{% endblock %}
 {% block content %}
-{# Name, picture, text, links, upcoming shows, releases. #}
+{# Name, picture, text, links, upcoming and past shows, releases. #}
 <article>
   {% include "includes/entry_header.html" %}
   {% include "includes/links.html" with links=entry.links.all %}

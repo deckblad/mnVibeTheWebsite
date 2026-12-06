@@ -2,7 +2,7 @@
 {% load seo %}{% block meta %}{% seo_meta event %}{% endblock %}
 {% block title %}{{ event.title }}{% endblock %}
 {% block content %}
-{# Title, flyer, key facts (when, where, price, age, tickets), lineup, about, then presenters, genres and links. #}
+{# Title, flyer, key facts (presented by, when, where, price, age, tickets); then genres, lineup, description and links. #}
 <article>
   <h1>{{ event.title }}</h1>
   {% edit_links event %}
@@ -12,6 +12,10 @@
   {% if event.flyer %}<img class="hero" src="{{ event.flyer|thumb:'large' }}" alt="{{ event.flyer_alt }}">{% endif %}
   <div class="intro-text">
   <dl class="facts">
+    {% if presenters %}
+    <dt>Presented by</dt>
+    {% for p in presenters %}<dd><a href="{{ p.entity.get_absolute_url }}">{{ p.entity }}</a></dd>{% endfor %}
+    {% endif %}
     {% if series %}
     <dt>When</dt>
     <dd>{{ series.describe }}, until {{ series.until|short_date }}</dd>
@@ -37,20 +41,19 @@
     <dd><a href="{{ event.tickets_url }}" rel="noopener">Get tickets</a></dd>
     {% endif %}
   </dl>
+  </div>
+  </div>
+
+  {% with genres=event.genres.all %}{% if genres %}{% include "includes/genre_tags.html" %}{% endif %}{% endwith %}
 
   {% with lineup=event.lineup.all %}{% if lineup %}
   <h2>Lineup</h2>
   <ul class="plain lineup">
-    {% for slot in lineup %}<li>{% if slot.artist.image %}<img class="icon" src="{{ slot.artist.image|thumb:'icon' }}" alt="" loading="lazy"> {% else %}<span class="icon"></span> {% endif %}<a href="{{ slot.artist.get_absolute_url }}">{{ slot.artist }}</a></li>{% endfor %}
+    {% for slot in lineup %}<li><a href="{{ slot.artist.get_absolute_url }}">{% if slot.artist.image %}<img class="thumb" src="{{ slot.artist.image|thumb:'small' }}" alt="" loading="lazy">{% else %}<span class="thumb no-picture"></span>{% endif %} <span class="name">{{ slot.artist }}</span></a></li>{% endfor %}
   </ul>
   {% endif %}{% endwith %}
-  </div>
-  </div>
 
-  {% if event.body %}
-  <h2>About</h2>
-  <div class="prose">{{ event.body|safe }}</div>
-  {% endif %}
+  {% if event.body %}<div class="prose">{{ event.body|safe }}</div>{% endif %}
 
   {% if series %}
   <h2>Dates</h2>
@@ -67,20 +70,6 @@
   </ul>
   {% endif %}
   {% endif %}
-
-  {% if presenters %}
-  <h2>Presented by</h2>
-  <ul class="plain">
-    {% for p in presenters %}<li><a href="{{ p.entity.get_absolute_url }}">{{ p.entity }}</a></li>{% endfor %}
-  </ul>
-  {% endif %}
-
-  {% with genres=event.genres.all %}{% if genres %}
-  <h2>Genres</h2>
-  <ul class="plain tags">
-    {% for g in genres %}<li><a href="{% url 'genre' g.slug %}">{{ g }}</a></li>{% endfor %}
-  </ul>
-  {% endif %}{% endwith %}
 
   {% include "includes/links.html" with links=event.links.all %}
 </article>

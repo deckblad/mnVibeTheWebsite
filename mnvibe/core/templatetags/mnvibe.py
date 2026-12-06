@@ -67,12 +67,6 @@ def waveform(fieldfile):
 
 
 @register.filter
-def filename(fieldfile):
-    """The file's name without its folder, e.g. "live-set.mp3"."""
-    return fieldfile.name.rsplit("/", 1)[-1] if fieldfile else ""
-
-
-@register.filter
 def web_url(url):
     """``url`` if it's an http(s) address, else "" (never javascript: etc.)."""
     return url if urlsplit(url or "").scheme in ("http", "https") else ""

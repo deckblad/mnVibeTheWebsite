@@ -1,22 +1,33 @@
-/* Block layout: arrangement and spacing only. Colours, type and effects come later;
-   the greys here just show where the blocks are. */
+/* Block layout and a first dark theme. Type and effects come later. */
 
 /* --- Base --------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
-:root { --gap: 1rem; --line: #ccc; --muted: #f3f3f3; --page: 72rem; }
-body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; }
+/* Colours: grey page, light text, orange links; the header is an orange bar with dark text. */
+:root {
+  --gap: 1rem; --page: 72rem;
+  --bg: #2b2d31; --text: #e8e6e3; --muted: #36383d; --line: #4b4e54;
+  --link: #ef9762; --link-hover: #f5b896; --error: #ff8a80;
+  --header-bg: #ef9762; --header-text: #1b1b1b;
+  --wave: #7d8087; --wave-played: #ef9762;
+  color-scheme: dark;
+}
+body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; background: var(--bg); color: var(--text); }
+a { color: var(--link); }
+a:hover { color: var(--link-hover); }
 h1, h2, h3 { line-height: 1.2; margin: 1.25em 0 0.5em; }
 h1 { margin-top: 0.5em; }
 p, ul, ol, dl, table { margin: 0 0 var(--gap); }
 
 /* Skip link: off screen until it gets focus. */
 body > a[href="#main"] { position: absolute; left: -999px; }
-body > a[href="#main"]:focus { left: var(--gap); top: var(--gap); z-index: 100; background: #fff; padding: 0.5em; }
+body > a[href="#main"]:focus { left: var(--gap); top: var(--gap); z-index: 100; background: var(--bg); padding: 0.5em; }
 
 /* --- Page frame --------------------------------------------------------- */
 header, main, footer { max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
-header { display: grid; gap: 0.5rem var(--gap); padding-top: var(--gap); padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--line);
+header { display: grid; gap: 0.5rem var(--gap); padding-top: var(--gap); padding-bottom: 0.75rem;
+  /* The orange bar runs the full width of the window; the header's contents stay in the page column. */
+  background: var(--header-bg); color: var(--header-text); color-scheme: light;
+  box-shadow: 0 0 0 100vmax var(--header-bg); clip-path: inset(0 -100vmax);
   grid-template-areas: "logo" "account" "main" "search"; }
 header > p:first-child { grid-area: logo; margin: 0; }
 header nav[aria-label="Main menu"] { grid-area: main; }
@@ -24,6 +35,7 @@ header nav[aria-label="Account menu"] { grid-area: account; }
 .site-search { grid-area: search; display: flex; gap: 0.5rem; }
 .site-search input { flex: 1; min-width: 0; }
 .logo { width: 16rem; max-width: 100%; display: block; }
+header a, header a:hover, header button.link { color: var(--header-text); }
 nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; }
 nav li { margin: 0; }
 @media (min-width: 30rem) { header nav[aria-label="Main menu"] a { font-size: 1.15rem; } }
@@ -33,7 +45,7 @@ nav li { margin: 0; }
   .logo { width: 20rem; }
   .site-search input { width: 14rem; flex: none; }
 }
-main { padding-top: 0.5rem; padding-bottom: 2rem; }
+main { padding-top: 1rem; padding-bottom: 2rem; }
 footer { border-top: 1px solid var(--line); padding-top: var(--gap); padding-bottom: 2rem;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 2rem; }
 footer p { margin: 0; }
@@ -76,9 +88,9 @@ section > p:last-child > a:only-child { display: inline-block; margin-top: 0.5re
 .az-grid .no-picture { display: block; background: var(--muted); border: 1px solid var(--line); }
 .az-grid li { overflow-wrap: anywhere; }
 
-/* Home: two columns of sections on wide screens. */
+/* Home and entry pages: two columns of sections on wide screens. */
 @media (min-width: 64rem) {
-  .home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; }
+  .home-grid, .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 3rem; }
 }
 
 /* --- Content pages -------------------------------------------------------- */
@@ -90,6 +102,17 @@ article > h1 { margin-bottom: 0.5rem; }
   .intro:has(.hero) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 2rem;
     align-items: start; }
   .intro .hero { max-width: none; }
+}
+
+/* Audio pages: the cover, with the players and details beside it in an equal column. */
+.split-main > :first-child { margin-top: 0; }
+.split-main iframe { display: block; width: 100%; }
+.split-main .player { max-width: none; }
+.split-main > * + * { margin-top: var(--gap); }
+@media (min-width: 48rem) {
+  .split:has(.split-side) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 2rem;
+    align-items: start; }
+  .split-side .hero { max-width: none; }
 }
 
 /* Key facts: label column and value column. */
@@ -153,9 +176,14 @@ img { height: auto; }
 
 
 
-/* Artist pictures beside their names in a lineup; names line up with or without one. */
-.icon { width: 3rem; height: 3rem; object-fit: cover; display: inline-block; vertical-align: middle; }
-ul.lineup li { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+/* Lineup: small picture with the name beside it, up to four across, left to right. */
+ul.lineup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+@media (min-width: 36rem) { ul.lineup { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 48rem) { ul.lineup { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+ul.lineup a { display: flex; align-items: flex-start; gap: 0.5rem; overflow-wrap: anywhere; }
+ul.lineup .thumb { display: block; flex: none; width: 4rem; height: 4rem; object-fit: cover; }
+ul.lineup .name { min-width: 0; }
+ul.lineup .no-picture { background: var(--muted); border: 1px solid var(--line); }
 
 /* Lists of links read as lists, without bullets. */
 nav ul, ul.plain { list-style: none; padding-left: 0; }
@@ -169,7 +197,7 @@ nav li { display: inline; margin-right: 1em; }
 form.inline { display: inline; }
 /* Every boxed group gets room below it, so what follows never touches its border. */
 fieldset { margin-bottom: 1em; }
-button.link, .remove-upload { background: none; border: none; padding: 0; color: #00e; text-decoration: underline;
+button.link, .remove-upload { background: none; border: none; padding: 0; color: var(--link); text-decoration: underline;
   cursor: pointer; font: inherit; }
 
 /* Text for screen readers only (e.g. which article a "Read more" opens). */
@@ -187,19 +215,19 @@ button.link, .remove-upload { background: none; border: none; padding: 0; color:
 .field.check .helptext { margin-left: 1.75em; }
 ol.rows { list-style: none; padding-left: 0; }
 ol.rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1em;
-  padding: 0.5em 0; border-bottom: 1px solid #ddd; }
+  padding: 0.5em 0; border-bottom: 1px solid var(--line); }
 ol.rows > li.dragging { opacity: 0.5; }
 .rows .field { margin: 0; }
 .handle { cursor: grab; }
 /* Suggestions under a comma-separated name box (genres). */
 .token-box { position: relative; display: inline-block; }
 .suggestions { position: absolute; left: 0; right: 0; z-index: 10; margin: 0; padding: 0;
-  list-style: none; max-height: 16em; overflow-y: auto; background: #fff; border: 1px solid #888; }
+  list-style: none; max-height: 16em; overflow-y: auto; background: var(--muted); border: 1px solid var(--line); }
 .suggestions li { padding: 0.25em 0.5em; cursor: pointer; }
-.suggestions li:hover, .suggestions li[aria-selected="true"] { background: #def; }
-.errorlist { color: #a00; }
-/* Required fields: a red asterisk after the label. */
-.field.required > label::after { content: " *"; color: #a00; }
+.suggestions li:hover, .suggestions li[aria-selected="true"] { background: var(--line); }
+.errorlist { color: var(--error); }
+/* Required fields: an asterisk after the label. */
+.field.required > label::after { content: " *"; color: var(--error); }
 /* Date + time boxes come as a small group; show it like any other field. */
 .field > fieldset:has(input[type=date]) { display: inline; border: 0; margin: 0; padding: 0; }
 .field > fieldset:has(input[type=date]) > legend { display: inline; float: left; padding: 0; margin-right: 0.3em; }
@@ -208,7 +236,7 @@ ol.rows > li.dragging { opacity: 0.5; }
 .new-preview { display: block; width: 150px; margin: 0.25em 0; }
 /* Cancel on editing forms: a link that sits beside Save like a button. */
 a.cancel { display: inline-block; padding: 1px 6px; border: 1px solid #767676; border-radius: 3px;
-  background: #efefef; color: #000; text-decoration: none; font: inherit; margin-left: 0.5em; }
+  background: var(--muted); color: var(--text); text-decoration: none; font: inherit; margin-left: 0.5em; }
 .upload-status { display: block; }
 
 /* Audio player: Play button, time and volume above the waveform. */
@@ -217,7 +245,6 @@ a.cancel { display: inline-block; padding: 1px 6px; border: 1px solid #767676; b
 .player-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1em; margin-bottom: 0.5em; }
 .player .time { font-variant-numeric: tabular-nums; }
 .player .waveform { cursor: pointer; }
-.player .file-name { margin-top: 0.25em; }
 
 /* Venue maps (Google Maps Embed). */
 iframe.map { border: 0; max-width: 100%; display: block; }
@@ -227,5 +254,5 @@ iframe.map { border: 0; max-width: 100%; display: block; }
 .queue-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 2em; }
 .queue-controls .queue-filter { margin-left: auto; }
 table.listing { border-collapse: collapse; }
-table.listing th, table.listing td { text-align: left; padding: 0.25em 0.75em 0.25em 0; border-bottom: 1px solid #ddd; }
+table.listing th, table.listing td { text-align: left; padding: 0.25em 0.75em 0.25em 0; border-bottom: 1px solid var(--line); }
 table.listing tbody th { font-weight: normal; }

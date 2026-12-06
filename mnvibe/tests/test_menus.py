@@ -24,7 +24,7 @@ def test_main_menu_has_the_sections_and_the_logo_is_home(client):
     header = page.split("<header>")[1].split("</header>")[0]
     assert header.lstrip().startswith('<p><a href="/"><img ') and 'alt="mnVibe home"' in header
     footer = menu(page, "Footer menu")
-    assert all(f">{name}<" in footer for name in ("Artists", "Labels", "Promoters", "Venues"))
+    assert footer.index(">Artists<") < footer.index(">Labels<") < footer.index(">Promoters<")         < footer.index(">Venues<") < footer.index(">RSS<")
     assert ">Artists<" not in main
 
 

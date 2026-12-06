@@ -90,10 +90,11 @@ def test_genre_filter(client, site):
 
 def test_show_detail_order(client, site):
     html = client.get(site["upcoming"].get_absolute_url()).content.decode()
-    order = ["<h1>Next Party", "<dt>When</dt>", "<dt>Where</dt>", "<h2>Lineup</h2>", "<h2>Presented by</h2>",
-             "<h2>Genres</h2>"]
+    order = ["<h1>Next Party", "<dt>Presented by</dt>", "<dt>When</dt>", "<dt>Where</dt>", "</dl>",
+             'aria-label="Genres"', "<h2>Lineup</h2>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
+    assert "Genre(s)" not in html and "<h2>Genres</h2>" not in html
 
 
 def test_entry_pages_list_their_shows_and_releases(client, site):
@@ -237,3 +238,69 @@ def test_a_hint_points_to_the_other_tab_when_the_dates_belong_there(client, site
     assert 'class="hint"' in html and f'href="/shows?to={later}">Upcoming shows</a>' in html
     for url in (f"/shows?from={today}", f"/shows-past?to={today}", "/shows", f"/shows-just-announced?from={earlier}"):
         assert 'class="hint"' not in client.get(url).content.decode(), url
+
+
+def test_genres_are_listed_without_a_label(client, site):
+    for url in ["/", "/shows", "/shows-past", "/releases", "/mixes", site["upcoming"].get_absolute_url()]:
+        html = client.get(url).content.decode()
+        assert "Genre(s)" not in html and "<dt>Genres</dt>" not in html and "<h2>Genres</h2>" not in html, url
+    assert 'aria-label="Genres"' in client.get("/shows").content.decode()
+
+
+def test_audio_page_order(client, site):
+    mix = site["mix"]
+    mix.label, mix.body, mix.cover = site["label"], "<p>Recorded live.</p>", "covers/c.jpg"
+    mix.save()
+    mix.genres.add(site["house"])
+    html = client.get(mix.get_absolute_url()).content.decode()
+    order = ["<h1>Live at Communion", 'class="split-side"', "<iframe", "<dt>Label</dt>", 'aria-label="Genres"',
+             '<div class="prose"><p>Recorded live.']
+    positions = [html.index(marker) for marker in order]
+    assert positions == sorted(positions)
+    assert "<h2>About</h2>" not in html
+
+
+def test_artist_pages_list_past_shows_beside_upcoming_ones(client, site):
+    LineupSlot.objects.create(event=site["past"], artist=site["artist"])
+    html = client.get(site["artist"].get_absolute_url()).content.decode()
+    assert 'class="columns"' in html
+    assert html.index("<h2>Upcoming Shows</h2>") < html.index("Next Party") < html.index("<h2>Past Shows</h2>") \
+        < html.index("Last Party") < html.index("<h2>Releases</h2>")
+    assert ">More shows</a>" not in html  # both shows are on the page
+    other = client.get(site["other"].get_absolute_url()).content.decode()
+    assert "No upcoming shows." in other and "No past shows." in other
+
+
+def test_the_main_picture_comes_first_in_text_order(client, site):
+    artist = site["artist"]
+    artist.image, artist.body = "artists/a.jpg", "<p>Plays records.</p>"
+    artist.save()
+    html = client.get(artist.get_absolute_url()).content.decode()
+    assert html.index('class="hero"') < html.index("<p>Plays records.")
+    mix = site["mix"]
+    mix.cover = "covers/c.jpg"
+    mix.save()
+    html = client.get(mix.get_absolute_url()).content.decode()
+    assert html.index('class="split-side"') < html.index("<iframe")
+
+
+def test_show_page_genres_lineup_and_description_follow_the_facts(client, site):
+    event = site["upcoming"]
+    event.body = "<p>Bring earplugs.</p>"
+    event.save()
+    html = client.get(event.get_absolute_url()).content.decode()
+    order = ['class="intro-text"', "</dl>", 'aria-label="Genres"', '<ul class="plain lineup">',
+             '<div class="prose"><p>Bring earplugs.']
+    positions = [html.index(marker) for marker in order]
+    assert positions == sorted(positions)
+    assert "<h2>About</h2>" not in html
+    assert f'<a href="{site["artist"].get_absolute_url()}"><span class="thumb no-picture"></span> <span class="name">DJ Blue Funk</span></a>' in html
+
+
+def test_show_rows_put_presented_by_above_the_date(client, site):
+    html = client.get("/shows").content.decode()
+    row = html[html.index(">Next Party<"):]
+    row = row[:row.index("</article>")]
+    year = str(timezone.localtime(site["upcoming"].starts_at).year)
+    assert row.index("Presented by: ") < row.index(year)
+    assert "Promoter:" not in html

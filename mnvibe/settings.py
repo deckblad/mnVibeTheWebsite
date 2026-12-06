@@ -161,6 +161,9 @@ TINYMCE_DEFAULT_CONFIG = {
     "branding": False,
     "menubar": False,
     "height": 360,
+    # Dark editor to match the site.
+    "skin": "oxide-dark",
+    "content_css": "dark",
     # Only tools whose output survives the sanitizer (mnvibe.core.html).
     "plugins": "autolink link lists table charmap emoticons searchreplace visualblocks code preview fullscreen wordcount",
     "toolbar": (
