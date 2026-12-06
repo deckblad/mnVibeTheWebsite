@@ -42,6 +42,27 @@ def test_account_and_log_out_are_in_the_account_menu(client, staff):
     assert ">Log in<" not in page.split("<footer>")[1]
 
 
+def test_account_menu_folds_into_a_menu_button():
+    """menu.js adds the three-line button that opens the Account menu; the links stay in the page."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    js = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/menu.js").read_text()
+    assert 'aria-label="Account menu"' in js or '"aria-label", "Account menu"' in js
+    assert '"aria-expanded"' in js and '"aria-controls"' in js and "Escape" in js
+
+
+def test_no_badge_when_nothing_is_waiting(client, staff):
+    assert "data-waiting" not in client.get(reverse("home")).content.decode()
+    client.logout()
+    assert "data-waiting" not in client.get(reverse("home")).content.decode()
+
+
+def test_pages_load_the_menu_script(client):
+    assert "js/menu.js" in client.get(reverse("home")).content.decode()
+
+
 def test_log_out_signs_out_and_shows_the_log_in_page(client, staff):
     response = client.post(reverse("account_logout"))
     assert response.status_code == 302 and response.url == reverse("account_login")
