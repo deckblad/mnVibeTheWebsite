@@ -50,15 +50,12 @@ header { display: grid; gap: 0.5rem var(--gap); padding-top: var(--gap); padding
   /* The orange bar runs the full width of the window; the header's contents stay in the page column. */
   background: var(--header-bg); color: var(--header-text); color-scheme: light;
   box-shadow: 0 0 0 100vmax var(--header-bg); clip-path: inset(0 -100vmax);
-  /* Two columns: logo and main menu on the left, as wide as there's room for;
-     account links and search on the right, only as wide as they need. */
-  grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
-.brand, .tools { display: grid; gap: 0.5rem; align-content: start; }
-.brand > p { margin: 0; }
-.tools { justify-items: end; }
-.tools li:last-child { margin-right: 0; }
-.site-search { display: flex; gap: 0.5rem; }
-.site-search input { width: 7rem; min-width: 0; }
+  grid-template-areas: "logo" "account" "main" "search"; }
+header > p:first-child { grid-area: logo; margin: 0; }
+header nav[aria-label="Main menu"] { grid-area: main; }
+header nav[aria-label="Account menu"] { grid-area: account; }
+.site-search { grid-area: search; display: flex; gap: 0.5rem; }
+.site-search input { flex: 1; min-width: 0; }
 .logo { width: 16rem; max-width: 100%; display: block; filter: brightness(0); } /* the logo in black */
 header a, header a:hover, header button.link { color: var(--header-text); }
 header :focus-visible { outline-color: var(--header-text); }
@@ -74,6 +71,8 @@ header nav[aria-label="Main menu"] a[aria-current] { background: var(--bg); colo
 header nav[aria-label="Main menu"] ul { gap: 0.25rem 1.6rem; }
 @media (min-width: 30rem) { header nav[aria-label="Main menu"] a { font-size: 0.95rem; } }
 @media (min-width: 48rem) {
+  header { grid-template-columns: 1fr auto; align-items: center;
+    grid-template-areas: "logo account" "main search"; }
   .logo { width: 20rem; }
   .site-search input { width: 14rem; flex: none; }
 }

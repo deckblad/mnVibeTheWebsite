@@ -22,11 +22,7 @@ def test_main_menu_has_the_sections_and_the_logo_is_home(client):
     assert main.index(">Shows<") < main.index(">Performances<") < main.index(">Releases<") < main.index(">Stuff<")
     assert ">Home<" not in page
     header = page.split("<header>")[1].split("</header>")[0]
-    brand = header.split('<div class="brand">')[1].split("</div>")[0]
-    assert brand.lstrip().startswith('<p><a href="/"><img ') and 'alt="mnVibe home"' in brand
-    assert 'aria-label="Main menu"' in brand
-    tools = header.split('<div class="tools">')[1]
-    assert tools.index('aria-label="Account menu"') < tools.index('role="search"')
+    assert header.lstrip().startswith('<p><a href="/"><img ') and 'alt="mnVibe home"' in header
     footer = menu(page, "Footer menu")
     assert footer.index(">Artists<") < footer.index(">Labels<") < footer.index(">Promoters<")         < footer.index(">Venues<") < footer.index(">RSS<")
     assert ">Artists<" not in main
