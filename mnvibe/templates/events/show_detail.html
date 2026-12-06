@@ -6,7 +6,7 @@
 <article>
   <h1>{{ event.title }}</h1>
   {% edit_links event %}
-  {% if event.cancelled %}<p class="notice cancelled-notice"><strong class="badge-cancelled">Cancelled</strong> This show is cancelled.</p>{% endif %}
+  {% if event.cancelled %}<p class="notice cancelled-notice"><strong class="badge-cancelled">Cancelled</strong></p>{% endif %}
 
   <div class="intro">
   {% if event.flyer %}<img class="hero" src="{{ event.flyer|thumb:'large' }}" alt="{{ event.flyer_alt }}">{% endif %}
