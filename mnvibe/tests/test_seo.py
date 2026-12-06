@@ -85,7 +85,7 @@ def test_show_page_description_preview_and_event_data(client):
     LineupSlot.objects.create(event=event, artist=Artist.objects.create(title="DJ Blue", status=PUBLISHED))
     page = client.get("/show/warehouse-night").content.decode()
     assert '<link rel="canonical" href="https://mnvibe.com/show/warehouse-night">' in page
-    assert re.search(r'<meta name="description" content="\w{3}, \w{3} \d+ \d{4}, \d+(:\d\d)?[ap]m at Black Hart, St. Paul. '
+    assert re.search(r'<meta name="description" content="\w{3}, \w{3} \d+(st|nd|rd|th) \d{4}, \d+(:\d\d)?[ap]m at Black Hart, St. Paul. '
                      r'Techno all night.">', page)
     assert '<meta name="twitter:card" content="summary">' in page  # no flyer: the site picture
     assert "/static/img/share.png" in page

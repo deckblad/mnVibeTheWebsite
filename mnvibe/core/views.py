@@ -3,6 +3,7 @@
 from django.http import HttpResponsePermanentRedirect
 from django.shortcuts import get_object_or_404, render
 
+from mnvibe.articles.models import Article
 from mnvibe.events.models import Event
 from mnvibe.releases.models import Release
 from mnvibe.releases.views import for_list as releases_for_list
@@ -13,13 +14,14 @@ from .pagination import paginate
 
 
 def home(request):
-    """The old home page's blocks, in order, minus the featured article.
+    """Upcoming shows, then the newest performances, releases and articles.
     How many of each: Site settings."""
     counts = site_settings()
     return render(request, "core/home.html", {
         "shows": Event.objects.upcoming().for_list()[:counts.home_shows],
-        "recordings": releases_for_list(Release.objects.published().filter(kind=Release.Kind.PERFORMANCE))[:counts.home_performances],
+        "performances": releases_for_list(Release.objects.published().filter(kind=Release.Kind.PERFORMANCE))[:counts.home_performances],
         "releases": releases_for_list(Release.objects.published().filter(kind=Release.Kind.RELEASE))[:counts.home_releases],
+        "articles": Article.objects.published().select_related("byline").order_by("-published_at", "-pk")[:counts.home_articles],
     })
 
 

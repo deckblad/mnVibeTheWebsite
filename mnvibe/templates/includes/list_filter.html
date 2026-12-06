@@ -1,0 +1,23 @@
+{% if genre_choices or date_filter %}
+<details class="list-filter"{% if filtering %} open{% endif %}>
+  <summary>Filter</summary>
+  <form method="get">
+    {% if date_filter %}
+    <fieldset class="date-range">
+      <legend>Dates</legend>
+      <div class="field"><label for="filter-from">From</label> <input type="date" name="from" id="filter-from" value="{{ date_from|date:'Y-m-d' }}"></div>
+      <div class="field"><label for="filter-to">To</label> <input type="date" name="to" id="filter-to" value="{{ date_to|date:'Y-m-d' }}"></div>
+    </fieldset>
+    {% endif %}
+    {% if genre_choices %}
+    <fieldset class="genres">
+      <legend>Genre</legend>
+      {% for g in genre_choices %}
+      <label><input type="checkbox" name="genre" value="{{ g.slug }}"{% if g.slug in genres_selected %} checked{% endif %}> {{ g }}</label>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
+    <button type="submit">Filter</button>{% if filtering %} <a href="{{ request.path }}">Clear</a>{% endif %}
+  </form>
+</details>
+{% endif %}

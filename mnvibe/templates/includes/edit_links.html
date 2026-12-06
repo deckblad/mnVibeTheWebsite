@@ -1,6 +1,8 @@
+{% if status_label or rejection_note or returned or waiting or edit_url %}<div class="item-status">
 {% if status_label %}<p role="status"><strong>Publication Status:</strong> {{ status_label }}</p>
 {% endif %}{% if rejection_note %}<p><strong>Note from the moderator:</strong> {{ rejection_note }}</p>
 {% endif %}{% if returned %}<p role="status">A moderator sent your changes to this page back to you.{% if returned.submission.moderator_note %} Their note: {{ returned.submission.moderator_note }}{% endif %} Choose Edit to fix and send them again, or to discard them.</p>
 {% endif %}{% if waiting %}<p role="status">Your changes to this page are waiting for review. Everyone else sees it as it was until they're published.</p>
 {% endif %}{% if edit_url %}<p><a href="{{ edit_url }}">Edit</a></p>
 {% endif %}
+</div>{% endif %}

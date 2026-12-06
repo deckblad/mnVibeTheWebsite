@@ -77,7 +77,7 @@ def test_price_unknown_or_free(client, staff, things):
     assert not event.prices.exists()
     assert "<h2>Price</h2>" not in client.get(event.get_absolute_url()).content.decode()
     client.post("/show/add", show_data(things, title="Free Party", **management("prices", 1), **{"prices-0-amount": "0", "prices-0-description": ""}))
-    assert "<li>Free</li>" in client.get(Event.objects.get(title="Free Party").get_absolute_url()).content.decode()
+    assert "<dd>Free</dd>" in client.get(Event.objects.get(title="Free Party").get_absolute_url()).content.decode()
 
 
 @pytest.mark.parametrize("field, value", [
@@ -297,3 +297,22 @@ def test_name_boxes_keep_their_suggestions_without_javascript(client, staff, thi
 def test_article_summary_comes_after_the_description(client, staff):
     page = client.get("/article/add").content.decode()
     assert page.index('name="body"') < page.index('name="summary"')
+
+
+# --- Every add and edit page opens ------------------------------------------
+def test_every_add_and_edit_page_opens(client, staff, things):
+    """A smoke test: each kind's add form, and the edit form of one item of each kind."""
+    from mnvibe.articles.models import Article
+    from mnvibe.editing.views import KINDS
+
+    for kind in KINDS:
+        response = client.get(f"/{kind}/add")
+        assert response.status_code == 200, kind
+    items = [things["venue"], things["dj"], things["promoter"],
+             Label.objects.create(title="Deep Cuts", status=Status.PUBLISHED),
+             Event.objects.create(title="Night Out", status=Status.PUBLISHED),
+             Release.objects.create(title="Mix One", status=Status.PUBLISHED),
+             Article.objects.create(title="News", status=Status.PUBLISHED, byline=staff)]
+    for item in items:
+        assert client.get(f"{item.get_absolute_url()}/edit").status_code == 200, item
+    assert client.get(f"/genre/{things['techno'].slug}/edit").status_code == 200

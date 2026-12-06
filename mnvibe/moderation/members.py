@@ -79,7 +79,7 @@ def _change(request):
     if action not in ACTIONS:
         messages.error(request, "Choose Make Trusted or Remove Trust.")
         return
-    chosen = list(eligible().filter(pk__in=list(_ids(request.POST.getlist("selected")))))
+    chosen = list(eligible().filter(pk__in=list(_ids(request.POST.getlist("selected")))).order_by("username"))
     if not chosen:
         messages.error(request, "Tick at least one member first.")
         return

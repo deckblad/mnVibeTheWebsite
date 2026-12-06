@@ -25,7 +25,7 @@ from tinymce.widgets import TinyMCE
 
 from mnvibe.accounts.roles import CONTRIBUTOR
 from mnvibe.articles.models import Article
-from mnvibe.core import embeds, maps, thumbnails, waveforms
+from mnvibe.core import embeds, formatting, maps, thumbnails, waveforms
 from mnvibe.core.html import clean_html
 from mnvibe.core.models import Genre, Link, Status, site_settings
 from mnvibe.core.permissions import moderates
@@ -462,7 +462,7 @@ class EventForm(ContentForm):
             kind, every = series.parse_rule(self.series.rrule)
             self.initial.update(repeats=kind, repeat_every=every, repeat_until=self.series.until)
             self.notice = (f"This date is part of “{self.series}”: {self.series.describe()}, "
-                           f"until {self.series.until:%b %-d %Y}.")
+                           f"until {formatting.short_date(self.series.until)}.")
             if event.ends_at and event.ends_at < timezone.now():
                 # The past is never changed by a series edit.
                 self._drop("apply_to", *self.REPEAT_FIELDS)
@@ -828,6 +828,7 @@ class GenreForm(forms.ModelForm):
             self.fields.pop("slug")
 
     layout = ContentForm.layout
+    section_note = ContentForm.section_note
 
 
 # --- Links (any item) ----------------------------------------------------

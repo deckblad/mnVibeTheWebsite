@@ -4,6 +4,8 @@ The allow-list matches the TinyMCE toolbar (see TINYMCE_DEFAULT_CONFIG), plus
 a few tags found in legacy content.
 """
 
+import re
+
 import nh3
 
 ALLOWED_TAGS = {
@@ -27,8 +29,25 @@ def _only_local_images(tag, attribute, value):
     return value
 
 
+#: Empty space at the start or end of a text: blank paragraphs (often holding
+#: only &nbsp;), line breaks and whitespace.
+_BLANK = r"(?:\s|&nbsp;|&#160;|\u00a0|<br\s*/?>|<p>(?:\s|&nbsp;|&#160;|\u00a0|<br\s*/?>)*</p>)+"
+_LEADING = re.compile(r"^" + _BLANK)
+_TRAILING = re.compile(_BLANK + r"$")
+
+
+def trim(html: str) -> str:
+    """Drop empty space at the start and end; empty space in the middle stays.
+
+    >>> trim('<p>&nbsp;</p><p>Hi</p><p>&nbsp;</p><p>there</p><p><br></p> ')
+    '<p>Hi</p><p>&nbsp;</p><p>there</p>'
+    """
+    return _TRAILING.sub("", _LEADING.sub("", html))
+
+
 def clean_html(html: str) -> str:
-    """Sanitize rich text to the allowed tags and attributes.
+    """Sanitize rich text to the allowed tags and attributes, and trim empty
+    space from the start and end.
 
     >>> clean_html('<p style="color:red" onclick="x()">Hi <script>bad()</script><b>there</b></p>')
     '<p>Hi <b>there</b></p>'
@@ -37,7 +56,7 @@ def clean_html(html: str) -> str:
     """
     if not html:
         return ""
-    return nh3.clean(
+    return trim(nh3.clean(
         html,
         tags=ALLOWED_TAGS,
         attributes=ALLOWED_ATTRIBUTES,
@@ -45,4 +64,4 @@ def clean_html(html: str) -> str:
         url_schemes={"http", "https", "mailto"},
         link_rel="noopener noreferrer",
         strip_comments=True,
-    ).strip()
+    ))

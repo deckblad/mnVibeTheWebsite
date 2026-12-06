@@ -30,7 +30,7 @@ class SiteSettingsAdmin(admin.ModelAdmin):
     fieldsets = [
         ("General", {"fields": ["site_description"]}),
         ("Email", {"fields": ["email_sender"]}),
-        ("Home page", {"fields": ["home_shows", "home_performances", "home_releases"]}),
+        ("Home page", {"fields": ["home_shows", "home_performances", "home_releases", "home_articles"]}),
         ("Lists", {"fields": ["per_page", "az_per_page", "search_per_page", "feed_size"]}),
         ("Shows", {"fields": ["series_ahead"]}),
         ("Members", {"fields": ["invitations_max", "member_suggestions", "member_suggest_after", "rejected_days"]}),

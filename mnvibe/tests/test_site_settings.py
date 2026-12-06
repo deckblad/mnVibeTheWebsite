@@ -41,10 +41,10 @@ def test_site_follows_the_settings(client, mailoutbox):
         Event.objects.create(title=f"Party {days}", starts_at=starts, ends_at=starts + timedelta(hours=2),
                              status=Status.PUBLISHED)
     assert client.get("/").content.decode().count('href="/show/party-') == 1
-    assert "Page 1 of 2" in client.get("/shows_upcoming").content.decode()
+    assert 'aria-label="Page 1 of 2"' in client.get("/shows_upcoming").content.decode()
     Artist.objects.create(title="Alpha", status=Status.PUBLISHED)
     Artist.objects.create(title="Alto", status=Status.PUBLISHED)
-    assert "Page 1 of 2" in client.get("/artists/a").content.decode()
+    assert 'aria-label="Page 1 of 2"' in client.get("/artists/a").content.decode()
     assert "Twin Cities dance music." in client.get("/rss.xml").content.decode()
 
     from mnvibe.moderation.notify import send_email

@@ -1,14 +1,16 @@
 {% extends "base.html" %}
-{% load static %}
-{% block title %}Members{% endblock %}
+{% load static mnvibe %}
+{% block title %}Moderation: Members{% endblock %}
 {% block head %}<script src="{% static 'moderation/bulk.js' %}" defer></script>{% endblock %}
 {% block content %}
-<h1>Members</h1>
+<h1>Moderation</h1>
 {% include "moderation/nav.html" %}
+<h2>Members</h2>
 {# The Role filter is its own GET form; its controls sit in the table's top row, with the buttons. #}
 <form method="get" id="members-filter"></form>
 <form method="post" class="bulk" data-bulk="member">
   {% csrf_token %}
+  <div class="table-scroll">
   <table class="listing">
     <caption class="visually-hidden">Members: {{ show_label }}</caption>
     <thead>
@@ -49,12 +51,13 @@
         <td>{{ m.published }}</td>
         <td>{{ m.rejected }}</td>
         <td>{{ m.pending }}</td>
-        <td>{{ m.date_joined|date:"M j Y" }}</td>
+        <td>{{ m.date_joined|short_date }}</td>
       </tr>
       {% empty %}
       <tr><td colspan="{% if show == 'all' %}7{% else %}6{% endif %}">No members.</td></tr>
       {% endfor %}
     </tbody>
   </table>
+  </div>
 </form>
 {% endblock %}

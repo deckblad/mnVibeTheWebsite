@@ -1,5 +1,5 @@
 {% load mnvibe %}{% if links %}
-<h2>{{ heading|default:"Website(s)" }}</h2>
+<h2>Links</h2>
 <ul class="plain">
   {% for link in links %}<li><a href="{{ link.url }}" rel="noopener">{{ link|link_text }}</a></li>{% endfor %}
 </ul>

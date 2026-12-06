@@ -3,7 +3,7 @@
 {% block title %}{{ heading }}{% endblock %}
 {% block content %}
 <h1>{{ heading }}</h1>
-{% include "includes/genre_filter.html" %}
+{% include "includes/list_filter.html" %}
 {% for release in page %}{% include "includes/release_row.html" with show_genres=True %}{% empty %}<p>No {% if feed == "feed-mixes" %}performances{% else %}releases{% endif %}.</p>{% endfor %}
 {% include "includes/pager.html" %}
 {% endblock %}

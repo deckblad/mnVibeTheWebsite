@@ -19,7 +19,6 @@ from .models import Membership
 
 #: How many items to list in each section.
 SHOWN = 50
-#: How long rejections (and the moderators' notes) stay listed in Account.
 
 
 @login_required
