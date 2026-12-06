@@ -7,6 +7,7 @@ URLs follow the legacy site: /artists, /artists/b, /artist/<slug>,
 from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from mnvibe.core.models import site_settings
 from mnvibe.core.pagination import paginate
@@ -83,23 +84,32 @@ def _entry(request, model, slug):
     return get_object_or_404(model.objects.visible_to(request.user).prefetch_related("links"), slug=slug)
 
 
-def _detail(request, model, slug, template):
+def _detail(request, model, slug, template, past=False):
+    """An entry page. Upcoming shows, soonest first; with ``past``, the most
+    recent past shows as well. "More shows" opens all of them."""
     entry = _entry(request, model, slug)
     shows = shows_for(entry)
+    now = timezone.now()
+    upcoming = list(shows.filter(finishes_at__gte=now).order_by("starts_at", "pk")[:BLOCK])
+    shown = len(upcoming)
+    context = {"entry": entry, "shows": upcoming}
+    if past:
+        context["past_shows"] = list(shows.filter(finishes_at__lt=now).order_by("-starts_at", "-pk")[:BLOCK])
+        shown += len(context["past_shows"])
     releases = releases_for(entry)
-    return render(request, template, {
-        "entry": entry,
-        "shows": shows[:BLOCK], "more_shows": shows.count() > BLOCK,
+    context.update({
+        "more_shows": shows.count() > shown,
         "releases": releases[:BLOCK], "more_releases": releases.count() > BLOCK,
     })
+    return render(request, template, context)
 
 
 def artist_detail(request, slug):
-    return _detail(request, Artist, slug, "directory/artist_detail.html")
+    return _detail(request, Artist, slug, "directory/artist_detail.html", past=True)
 
 
 def venue_detail(request, slug):
-    return _detail(request, Venue, slug, "directory/venue_detail.html")
+    return _detail(request, Venue, slug, "directory/venue_detail.html", past=True)
 
 
 def promoter_detail(request, slug):

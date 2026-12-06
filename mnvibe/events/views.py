@@ -1,7 +1,11 @@
-"""Public show pages: /show/<slug>, /shows and its full lists."""
+"""Public show pages: /show/<slug>, and /shows with its tabs (Upcoming,
+Just Announced, Past)."""
+
+from datetime import date
 
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from mnvibe.core.models import Genre, Status, site_settings
@@ -10,18 +14,29 @@ from mnvibe.core.permissions import can_edit
 
 from .models import Event, EventSeries
 
-#: Rows in each block on /shows (each links to its full list).
-BLOCK = 5
+
+def _day(text):
+    try:
+        return date.fromisoformat(text)
+    except (TypeError, ValueError):
+        return None
 
 
-def genre_filter(request, events):
-    """Narrow ``events`` to the ?genre=<slug> checkboxes, and list the
-    genres that can be chosen."""
+def show_filter(request, events):
+    """The Filter panel: ?from= and ?to= (dates a show starts on, either may
+    be left out) and the ?genre=<slug> boxes. Returns the narrowed shows and
+    the panel's context; the genres offered are those of the shows in range."""
+    start, end = _day(request.GET.get("from")), _day(request.GET.get("to"))
+    if start:
+        events = events.filter(starts_at__date__gte=start)
+    if end:
+        events = events.filter(starts_at__date__lte=end)
     choices = Genre.objects.filter(events__in=events.values("pk")).distinct()
     selected = request.GET.getlist("genre")
     if selected:
         events = events.filter(genres__slug__in=selected).distinct()
-    return events, {"genre_choices": choices, "genres_selected": selected}
+    return events, {"genre_choices": choices, "genres_selected": selected, "date_filter": True,
+                    "date_from": start, "date_to": end, "filtering": bool(start or end or selected)}
 
 
 def show_detail(request, slug):
@@ -58,27 +73,61 @@ def series_detail(request, series, visible):
     })
 
 
-def shows(request):
-    upcoming, filters = genre_filter(request, Event.objects.upcoming())
+#: The tabs on /shows: key -> (label, page title, URL name). /shows itself is Upcoming.
+TABS = {
+    "upcoming": ("Upcoming", "Upcoming Shows", "shows"),
+    "just_announced": ("Just Announced", "Just Announced", "shows-just-announced"),
+    "past": ("Past", "Past Shows", "shows-past"),
+}
+
+
+def _tab(request, tab, title=None):
+    """One tab of /shows: its full list, a page at a time, with the Filter
+    panel (dates and genres). Upcoming and Past are grouped by day."""
+    if tab == "upcoming":
+        events = Event.objects.upcoming()
+    elif tab == "just_announced":
+        events = Event.objects.just_announced()
+    else:
+        events = Event.objects.past()
+    events, filters = show_filter(request, events)
+    page = paginate(request, events.for_list(), site_settings().per_page)
     return render(request, "events/shows.html", {
-        "upcoming": upcoming.for_list()[:BLOCK],
-        "just_announced": Event.objects.just_announced().for_list()[:BLOCK],
-        "past": Event.objects.past().for_list()[:BLOCK],
-        **filters,
+        "tab": tab, "tabs": TABS, "label": TABS[tab][0], "title": title or TABS[tab][1],
+        "page": page, "by_day": tab != "just_announced", "hint": _wrong_tab(request, tab, filters), **filters,
     })
 
 
+def _wrong_tab(request, tab, filters):
+    """A pointer to the other tab when the chosen dates fall on its side of
+    today: earlier dates on Upcoming, later dates on Past. The link keeps the
+    filter."""
+    today = timezone.localdate()
+    chosen = [d for d in (filters["date_from"], filters["date_to"]) if d]
+    params = request.GET.copy()
+    params.pop("page", None)
+    query = f"?{params.urlencode()}" if params else ""
+    if tab == "upcoming" and any(d < today for d in chosen):
+        return {"text": "Upcoming lists shows from today on. For earlier dates, see", "link": "Past shows",
+                "url": reverse("shows-past") + query}
+    if tab == "past" and any(d > today for d in chosen):
+        return {"text": "Past lists shows up to today. For later dates, see", "link": "Upcoming shows",
+                "url": reverse("shows") + query}
+    return None
+
+
+def shows(request):
+    return _tab(request, "upcoming", title="Shows")
+
+
 def shows_upcoming(request):
-    upcoming, filters = genre_filter(request, Event.objects.upcoming())
-    page = paginate(request, upcoming.for_list(), site_settings().per_page)
-    return render(request, "events/show_list.html", {"heading": "Upcoming Shows", "page": page, **filters})
+    """The old site's address for the upcoming list; the same as /shows."""
+    return _tab(request, "upcoming")
 
 
 def shows_just_announced(request):
-    page = paginate(request, Event.objects.just_announced().for_list(), site_settings().per_page)
-    return render(request, "events/show_list.html", {"heading": "Just Announced", "page": page})
+    return _tab(request, "just_announced")
 
 
 def shows_past(request):
-    page = paginate(request, Event.objects.past().for_list(), site_settings().per_page)
-    return render(request, "events/show_list.html", {"heading": "Past Shows", "page": page})
+    return _tab(request, "past")

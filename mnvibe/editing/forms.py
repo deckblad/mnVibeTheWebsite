@@ -25,7 +25,7 @@ from tinymce.widgets import TinyMCE
 
 from mnvibe.accounts.roles import CONTRIBUTOR
 from mnvibe.articles.models import Article
-from mnvibe.core import embeds, maps, thumbnails, waveforms
+from mnvibe.core import embeds, formatting, maps, thumbnails, waveforms
 from mnvibe.core.html import clean_html
 from mnvibe.core.models import Genre, Link, Status, site_settings
 from mnvibe.core.permissions import moderates
@@ -151,6 +151,7 @@ class ContentForm(forms.ModelForm):
                     attrs={"accept": ",".join(f".{e}" for e in uploads.IMAGE_EXTENSIONS) + ",image/*"})
                 self.fields[alt].label = "Alt Text"
                 self.fields[alt].help_text = ""
+                # Filled in from the title as you leave it (rows.js), if empty.
                 if "title" in self.fields:
                     self.fields[alt].widget.attrs["data-default-from"] = self["title"].auto_id
         for name in self._upload_fields():
@@ -255,7 +256,7 @@ class ContentForm(forms.ModelForm):
             upload = cleaned.get(image)
             if isinstance(upload, UploadedFile) and upload.size > site_settings().image_max_bytes:
                 self.add_error(image, uploads.too_big_message("image"))
-            # A picture without alt text is described by the name.
+            # A picture without alt text is described by the title.
             if image in self.fields and cleaned.get(image) and not (cleaned.get(alt) or "").strip():
                 cleaned[alt] = (cleaned.get("title") or "")[: self.instance._meta.get_field(alt).max_length]
         return cleaned
@@ -462,7 +463,7 @@ class EventForm(ContentForm):
             kind, every = series.parse_rule(self.series.rrule)
             self.initial.update(repeats=kind, repeat_every=every, repeat_until=self.series.until)
             self.notice = (f"This date is part of “{self.series}”: {self.series.describe()}, "
-                           f"until {self.series.until:%b %-d %Y}.")
+                           f"until {formatting.short_date(self.series.until)}.")
             if event.ends_at and event.ends_at < timezone.now():
                 # The past is never changed by a series edit.
                 self._drop("apply_to", *self.REPEAT_FIELDS)
@@ -828,6 +829,7 @@ class GenreForm(forms.ModelForm):
             self.fields.pop("slug")
 
     layout = ContentForm.layout
+    section_note = ContentForm.section_note
 
 
 # --- Links (any item) ----------------------------------------------------

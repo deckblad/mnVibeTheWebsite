@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Something Went Wrong | mnVibe</title>
+<link rel="stylesheet" href="{% static 'css/site.css' %}">
+<link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
+</head>
+<body>
+<header>
+  <p><a href="/"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70" class="logo"></a></p>
+</header>
+<main id="main">
+<section class="error-page">
+  <p class="error-code" aria-hidden="true">500</p>
+  <h1>Something Went Wrong</h1>
+  <p>The site hit a problem and couldn't show this page. Try again in a minute, or go to the <a href="/">home page</a>.</p>
+</section>
+</main>
+</body>
+</html>

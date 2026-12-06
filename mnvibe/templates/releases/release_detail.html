@@ -6,32 +6,18 @@
 <script src="{% static 'releases/player.js' %}" defer></script>
 {% endif %}{% endblock %}
 {% block content %}
-{# Same order as the old site: title, cover, by, genre, player. #}
+{# Title and artists; the cover, with players, label, genres and description beside it; links. #}
 <article>
   <h1>{{ release.title }}</h1>
   {% edit_links release %}
 
-  {% if release.cover %}<img src="{{ release.cover|thumb:'large' }}" alt="{{ release.cover_alt }}">{% endif %}
-
   {% with credits=release.credits.all %}{% if credits %}
-  <h2>By</h2>
-  <ul class="plain">
-    {% for c in credits %}<li><a href="{{ c.artist.get_absolute_url }}">{{ c.artist }}</a></li>{% endfor %}
-  </ul>
+  <p>By {% for c in credits %}<a href="{{ c.artist.get_absolute_url }}">{{ c.artist }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
   {% endif %}{% endwith %}
 
-  {% if release.label %}
-  <h2>Label</h2>
-  <p><a href="{{ release.label.get_absolute_url }}">{{ release.label }}</a></p>
-  {% endif %}
-
-  {% with genres=release.genres.all %}{% if genres %}
-  <h2>Genre</h2>
-  <ul class="plain">
-    {% for g in genres %}<li><a href="{% url 'genre' g.slug %}">{{ g }}</a></li>{% endfor %}
-  </ul>
-  {% endif %}{% endwith %}
-
+  <div class="split">
+  {% if release.cover %}<div class="split-side"><img class="hero" src="{{ release.cover|thumb:'large' }}" alt="{{ release.cover_alt }}"></div>{% endif %}
+  <div class="split-main">
   {% if release.embed_url %}
     {% with embed=release.embed_url|player %}
     {% if embed %}
@@ -49,12 +35,21 @@
       <span class="time" aria-live="off"></span>
       <label>Volume <input type="range" class="volume" min="0" max="1" step="0.05" value="0.8"></label>
     </div>
-    <div class="waveform" hidden tabindex="0" role="slider" aria-label="Position in {{ release.audio_file|filename }}" aria-valuemin="0"></div>
-    <p class="file-name">{{ release.audio_file|filename }}</p>
+    <div class="waveform" hidden tabindex="0" role="slider" aria-label="Position in {{ release.title }}" aria-valuemin="0"></div>
   </div>
   {% endif %}
 
-  {{ release.body|safe }}
+  {% if release.label %}
+  <dl class="facts">
+    <dt>Label</dt>
+    <dd><a href="{{ release.label.get_absolute_url }}">{{ release.label }}</a></dd>
+  </dl>
+  {% endif %}
+  {% with genres=release.genres.all %}{% if genres %}{% include "includes/genre_tags.html" %}{% endif %}{% endwith %}
+
+  {% if release.body %}<div class="prose">{{ release.body|safe }}</div>{% endif %}
+  </div>
+  </div>
 
   {% include "includes/links.html" with links=release.links.all %}
 </article>

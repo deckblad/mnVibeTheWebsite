@@ -29,6 +29,7 @@ def _kind_list(request, kind, heading, feed):
     page = paginate(request, for_list(releases), site_settings().per_page)
     return render(request, "releases/release_list.html", {
         "heading": heading, "page": page, "genre_choices": choices, "genres_selected": selected, "feed": feed,
+        "filtering": bool(selected),
     })
 
 

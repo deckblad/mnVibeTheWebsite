@@ -38,9 +38,9 @@ def show(value, field=None) -> str:
     if isinstance(value, FieldFile) or hasattr(value, "read"):
         return posixpath.basename(getattr(value, "name", "") or "") or NOTHING
     if isinstance(value, datetime):
-        return f"{formatting.short_date(value)}, {formatting.short_time(value)}"
+        return formatting.short_datetime(value)
     if isinstance(value, date):
-        return f"{value:%b %-d %Y}"
+        return formatting.short_date(value)
     if isinstance(value, Model):
         return str(value)
     choices = dict(getattr(field, "choices", None) or [])

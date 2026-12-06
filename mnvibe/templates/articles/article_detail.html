@@ -2,13 +2,12 @@
 {% load seo %}{% block meta %}{% seo_meta article %}{% endblock %}
 {% block title %}{{ article.title }}{% endblock %}
 {% block content %}
-{# Same order as the old site: image, title, byline, date, text. #}
+{# Title, byline and date, picture, text: the same shape as the other pages. #}
 <article>
-  {% if article.image %}<img src="{{ article.image|thumb:'large' }}" alt="{{ article.image_alt }}">{% endif %}
   <h1>{{ article.title }}</h1>
   {% edit_links article %}
-  {% if article.byline %}<p>By {{ article.byline }}</p>{% endif %}
-  <p><time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|long_datetime }}</time></p>
-  {{ article.body|safe }}
+  <p>{% if article.byline %}By {{ article.byline }}, {% endif %}<time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|long_datetime }}</time></p>
+  {% if article.image %}<img class="hero" src="{{ article.image|thumb:'large' }}" alt="{{ article.image_alt }}">{% endif %}
+  <div class="prose">{{ article.body|safe }}</div>
 </article>
 {% endblock %}

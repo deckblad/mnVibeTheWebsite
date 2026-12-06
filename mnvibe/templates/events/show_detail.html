@@ -2,23 +2,61 @@
 {% load seo %}{% block meta %}{% seo_meta event %}{% endblock %}
 {% block title %}{{ event.title }}{% endblock %}
 {% block content %}
-{# Same order as the old site: title, flyer, venue, time, promoter, price, artists, genres, age limit, website/tickets, description. #}
+{# Title, flyer, key facts (presented by, when, where, price, age, tickets); then genres, lineup, description and links. #}
 <article>
   <h1>{{ event.title }}</h1>
   {% edit_links event %}
-  {% if event.cancelled %}<p><strong>This show is cancelled.</strong></p>{% endif %}
+  {% if event.cancelled %}<p class="notice cancelled-notice"><strong class="badge-cancelled">Cancelled</strong></p>{% endif %}
 
-  {% if event.flyer %}<img src="{{ event.flyer|thumb:'large' }}" alt="{{ event.flyer_alt }}">{% endif %}
+  <div class="intro">
+  {% if event.flyer %}<img class="hero" src="{{ event.flyer|thumb:'large' }}" alt="{{ event.flyer_alt }}">{% endif %}
+  <div class="intro-text">
+  <dl class="facts">
+    {% if presenters %}
+    <dt>Presented by</dt>
+    {% for p in presenters %}<dd><a href="{{ p.entity.get_absolute_url }}">{{ p.entity }}</a></dd>{% endfor %}
+    {% endif %}
+    {% if series %}
+    <dt>When</dt>
+    <dd>{{ series.describe }}, until {{ series.until|short_date }}</dd>
+    {% elif event.starts_at %}
+    <dt>When</dt>
+    <dd><time datetime="{{ event.starts_at|date:'c' }}">{% if event.cancelled %}<s>{% show_dates event True %}</s>{% else %}{% show_dates event True %}{% endif %}</time>{% if event.series %}<br>One of the dates of <a href="{{ event.series.get_absolute_url }}">{{ event.series }}</a>{% endif %}</dd>
+    {% endif %}
+    {% if event.venue %}
+    <dt>Where</dt>
+    <dd><a href="{{ event.venue.get_absolute_url }}">{{ event.venue }}</a><br>
+    {% include "includes/address.html" with venue=event.venue %}</dd>
+    {% endif %}
+    {% with prices=event.prices.all %}{% if prices %}
+    <dt>Price</dt>
+    {% for p in prices %}<dd>{{ p }}</dd>{% endfor %}
+    {% endif %}{% endwith %}
+    {% if event.age_limit %}
+    <dt>Age</dt>
+    <dd>{{ event.get_age_limit_display }}</dd>
+    {% endif %}
+    {% if event.tickets_url %}
+    <dt>Tickets</dt>
+    <dd><a href="{{ event.tickets_url }}" rel="noopener">Get tickets</a></dd>
+    {% endif %}
+  </dl>
+  </div>
+  </div>
 
-  {% if event.venue %}
-  <h2>Venue</h2>
-  <p><a href="{{ event.venue.get_absolute_url }}">{{ event.venue }}</a><br>
-  {% include "includes/address.html" with venue=event.venue %}</p>
-  {% endif %}
+  {% with genres=event.genres.all %}{% if genres %}{% include "includes/genre_tags.html" %}{% endif %}{% endwith %}
+
+  {% with lineup=event.lineup.all %}{% if lineup %}
+  <h2>Lineup</h2>
+  <ul class="plain lineup">
+    {% for slot in lineup %}<li><a href="{{ slot.artist.get_absolute_url }}">{% if slot.artist.image %}<img class="thumb" src="{{ slot.artist.image|thumb:'small' }}" alt="" loading="lazy">{% else %}<span class="thumb no-picture"></span>{% endif %} <span class="name">{{ slot.artist }}</span></a></li>{% endfor %}
+  </ul>
+  {% endif %}{% endwith %}
+
+  {% if event.body %}<div class="prose">{{ event.body|safe }}</div>{% endif %}
 
   {% if series %}
   <h2>Dates</h2>
-  <p>{{ series.describe }}, until {{ series.until|date:"D, M j Y" }}.</p>
   {% if upcoming_dates %}
   <h3>Upcoming</h3>
   <ul class="plain">
@@ -31,50 +69,8 @@
     {% for d in past_dates %}{% include "events/series_date.html" %}{% endfor %}
   </ul>
   {% endif %}
-  {% elif event.starts_at %}
-  <h2>Time</h2>
-  <p><time datetime="{{ event.starts_at|date:'c' }}">{% show_dates event True %}</time></p>
-  {% if event.series %}<p>One of the dates of <a href="{{ event.series.get_absolute_url }}">{{ event.series }}</a>.</p>{% endif %}
   {% endif %}
 
-  {% if presenters %}
-  <h2>Promoter</h2>
-  <ul class="plain">
-    {% for p in presenters %}<li><a href="{{ p.entity.get_absolute_url }}">{{ p.entity }}</a></li>{% endfor %}
-  </ul>
-  {% endif %}
-
-  {% with prices=event.prices.all %}{% if prices %}
-  <h2>Price</h2>
-  <ul class="plain">{% for p in prices %}<li>{{ p }}</li>{% endfor %}</ul>
-  {% endif %}{% endwith %}
-
-  {% with lineup=event.lineup.all %}{% if lineup %}
-  <h2>Artists</h2>
-  <ul class="plain">
-    {% for slot in lineup %}<li>{% if slot.artist.image %}<img class="icon" src="{{ slot.artist.image|thumb:'icon' }}" alt="" loading="lazy"> {% endif %}<a href="{{ slot.artist.get_absolute_url }}">{{ slot.artist }}</a></li>{% endfor %}
-  </ul>
-  {% endif %}{% endwith %}
-
-  {% with genres=event.genres.all %}{% if genres %}
-  <h2>Genres</h2>
-  <ul class="plain">
-    {% for g in genres %}<li><a href="{% url 'genre' g.slug %}">{{ g }}</a></li>{% endfor %}
-  </ul>
-  {% endif %}{% endwith %}
-
-  {% if event.age_limit %}
-  <h2>Age Limit</h2>
-  <p>{{ event.get_age_limit_display }}</p>
-  {% endif %}
-
-  {% include "includes/links.html" with links=event.links.all heading="Website" %}
-
-  {% if event.tickets_url %}
-  <h2>Tickets</h2>
-  <p><a href="{{ event.tickets_url }}" rel="noopener">Get tickets</a></p>
-  {% endif %}
-
-  {{ event.body|safe }}
+  {% include "includes/links.html" with links=event.links.all %}
 </article>
 {% endblock %}

@@ -15,6 +15,33 @@ def show_dates(event, with_time=False):
     return formatting.date_range(event.starts_at, event.ends_at, with_time=with_time)
 
 
+@register.simple_tag
+def by_day(events):
+    """{% by_day events as days %}: shows grouped by the day they start, in
+    the list's own order: [{"day", "heading", "events"}]. Days with no shows
+    aren't listed."""
+    days = []
+    for event in events:
+        day = formatting._local(event.starts_at).date() if event.starts_at else None
+        if not days or days[-1]["day"] != day:
+            days.append({"day": day, "heading": formatting.day_heading(day) if day else "Date to be announced",
+                         "events": []})
+        days[-1]["events"].append(event)
+    return days
+
+
+@register.filter
+def short_date(value):
+    """Sat, Dec 12 2026."""
+    return formatting.short_date(value) if value else ""
+
+
+@register.filter
+def short_datetime(value):
+    """Sat, Dec 12 2026, 10pm."""
+    return formatting.short_datetime(value) if value else ""
+
+
 @register.filter
 def long_datetime(value):
     return formatting.long_datetime(value) if value else ""
@@ -28,7 +55,7 @@ def player(url):
 
 @register.filter
 def thumb(fieldfile, size):
-    """URL of an image's resized copy ("icon", "small" or "large"), or of
+    """URL of an image's resized copy ("small" or "large"), or of
     the original until the copy exists."""
     return thumbnails.url(fieldfile, size)
 
@@ -37,12 +64,6 @@ def thumb(fieldfile, size):
 def waveform(fieldfile):
     """URL of an audio file's waveform data, or "" until it's been made."""
     return waveforms.url(fieldfile)
-
-
-@register.filter
-def filename(fieldfile):
-    """The file's name without its folder, e.g. "live-set.mp3"."""
-    return fieldfile.name.rsplit("/", 1)[-1] if fieldfile else ""
 
 
 @register.filter
@@ -83,6 +104,21 @@ def page_url(context, number):
     return f"?{query}" if query else context["request"].path
 
 
+@register.simple_tag
+def page_numbers(page, around=2):
+    """{% page_numbers page as numbers %}: the page numbers to link to: the
+    first, the last, and those near the current page, with None where some
+    are skipped. 1 … 4 5 [6] 7 8 … 131."""
+    last, current = page.paginator.num_pages, page.number
+    shown = sorted({1, last, *range(max(1, current - around), min(last, current + around) + 1)})
+    numbers = []
+    for n in shown:
+        if numbers and n - numbers[-1] > 1:
+            numbers.append(None)
+        numbers.append(n)
+    return numbers
+
+
 @register.inclusion_tag("includes/edit_links.html", takes_context=True)
 def edit_links(context, item):
     """On a public page: an Edit link for people who may edit the item; its
@@ -121,7 +157,29 @@ def invites_count(user):
 @register.simple_tag
 def rejected_count(user):
     """How many of the member's submissions were rejected lately (the
-    Rejected (N) tab in Account settings)."""
+    Rejected Submissions (N) tab in Account settings)."""
     from mnvibe.accounts.views import recent_rejections
 
     return recent_rejections(user).count() if user.is_authenticated else 0
+
+
+#: Main menu sections, and the pages that belong to each: url name -> section.
+SECTIONS = {
+    "shows": "shows", "shows-upcoming": "shows", "shows-just-announced": "shows", "shows-past": "shows",
+    "show": "shows", "mixes": "mixes", "releases": "releases", "articles": "articles", "article": "articles",
+}
+
+
+@register.simple_tag(takes_context=True)
+def main_menu_current(context, section):
+    """aria-current for a main menu link: "page" on the section's own page,
+    "true" on pages inside it (a show, a recording, an article), else "".
+    A recording belongs to Performances or Releases by its type."""
+    match = getattr(context.get("request"), "resolver_match", None)
+    name = match.url_name if match else ""
+    here = SECTIONS.get(name, "")
+    if name == "release" and context.get("release") is not None:
+        here = "mixes" if context["release"].kind == "performance" else "releases"
+    if here != section:
+        return ""
+    return "page" if name == section else "true"

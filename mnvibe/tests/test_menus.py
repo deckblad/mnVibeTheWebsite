@@ -12,18 +12,55 @@ def test_log_out_is_a_button_that_posts(client, staff):
     assert '<button type="submit" class="link">Log out</button>' in page
 
 
-def test_account_and_log_out_are_in_the_top_menu_after_stuff(client, staff):
+def menu(page, name):
+    return page.split(f'aria-label="{name}"')[1].split("</nav>")[0]
+
+
+def test_main_menu_has_the_sections_and_the_logo_is_home(client):
     page = client.get(reverse("home")).content.decode()
-    menu = page.split('aria-label="Main menu"')[1].split("</nav>")[0]
-    assert menu.index(">Stuff<") < menu.index('<a href="/account/">Account</a>') < menu.index(">Log out<")
-    assert ">My page<" not in page
+    main = menu(page, "Main menu")
+    assert main.index(">Shows<") < main.index(">Performances<") < main.index(">Releases<") < main.index(">Stuff<")
+    assert ">Home<" not in page
+    header = page.split("<header>")[1].split("</header>")[0]
+    assert header.lstrip().startswith('<p><a href="/"><img ') and 'alt="mnVibe home"' in header
+    footer = menu(page, "Footer menu")
+    assert footer.index(">Artists<") < footer.index(">Labels<") < footer.index(">Promoters<")         < footer.index(">Venues<") < footer.index(">RSS<")
+    assert ">Artists<" not in main
+
+
+def test_account_and_log_out_are_in_the_account_menu(client, staff):
+    page = client.get(reverse("home")).content.decode()
+    account = menu(page, "Account menu")
+    assert account.index('<a href="/account/">Account</a>') < account.index(">Log out<")
+    assert ">My page<" not in page and ">Account<" not in menu(page, "Main menu")
     footer = page.split("<footer>")[1]
     assert ">Account<" not in footer and ">Log out<" not in footer
     client.logout()
     page = client.get(reverse("home")).content.decode()
-    menu = page.split('aria-label="Main menu"')[1].split("</nav>")[0]
-    assert ">Account<" not in page and menu.index(">Stuff<") < menu.index(">Log in<") < menu.index(">Sign up<")
+    account = menu(page, "Account menu")
+    assert ">Account<" not in page and account.index(">Log in<") < account.index(">Sign up<")
     assert ">Log in<" not in page.split("<footer>")[1]
+
+
+def test_account_menu_folds_into_a_menu_button():
+    """menu.js adds the three-line button that opens the Account menu; the links stay in the page."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    js = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/menu.js").read_text()
+    assert 'aria-label="Account menu"' in js or '"aria-label", "Account menu"' in js
+    assert '"aria-expanded"' in js and '"aria-controls"' in js and "Escape" in js
+
+
+def test_no_badge_when_nothing_is_waiting(client, staff):
+    assert "data-waiting" not in client.get(reverse("home")).content.decode()
+    client.logout()
+    assert "data-waiting" not in client.get(reverse("home")).content.decode()
+
+
+def test_pages_load_the_menu_script(client):
+    assert "js/menu.js" in client.get(reverse("home")).content.decode()
 
 
 def test_log_out_signs_out_and_shows_the_log_in_page(client, staff):
@@ -36,8 +73,26 @@ def test_back_office_is_in_the_account_settings_menu_for_staff(client, staff):
     assert '<a href="/admin/">Back office</a>' in client.get("/account/settings").content.decode()
 
 
-def test_search_box_is_in_the_main_menu(client):
+def test_search_box_is_in_the_header(client):
     page = client.get("/").content.decode()
-    menu = page.split('aria-label="Main menu"')[1].split("</nav>")[0]
-    assert 'role="search"' in menu and 'name="keys"' in menu
+    header = page.split("<header>")[1].split("</header>")[0]
+    assert 'role="search"' in header and 'name="keys"' in header
     assert 'role="search"' not in page.split("<footer>")[1]
+
+
+def test_the_main_menu_marks_the_current_section(client):
+    from mnvibe.core.models import Status
+    from mnvibe.releases.models import Release
+
+    def current(url):
+        return [a for a in menu(client.get(url).content.decode(), "Main menu").split("<li>") if "aria-current" in a]
+
+    assert current("/") == []
+    shows = current("/shows-past")
+    assert len(shows) == 1 and 'aria-current="true"' in shows[0] and ">Shows<" in shows[0]
+    assert 'aria-current="page"' in current("/shows")[0]
+    mix = Release.objects.create(title="Set", kind=Release.Kind.PERFORMANCE, status=Status.PUBLISHED)
+    on_mix = current(mix.get_absolute_url())
+    assert len(on_mix) == 1 and ">Performances<" in on_mix[0] and 'aria-current="true"' in on_mix[0]
+    assert ">Stuff<" in current("/articles")[0]
+

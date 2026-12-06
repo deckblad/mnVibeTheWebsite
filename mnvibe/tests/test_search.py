@@ -22,7 +22,7 @@ PUBLISHED = Status.PUBLISHED
 def results(client, keys, **params):
     page = client.get("/search", {"keys": keys, **params}).content.decode()
     return [(kind, title) for kind, title in re.findall(
-        r'class="result-type">([^<]+)</span>\s*<a href="[^"]+">([^<]+)</a>', page)]
+        r'class="result-type">([^<]+)</span>\s*<div class="result-main"><a href="[^"]+">([^<]+)</a>', page)]
 
 
 def test_finds_titles_text_and_connected_names(client):

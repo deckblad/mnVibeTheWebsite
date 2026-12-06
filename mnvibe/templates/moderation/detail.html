@@ -1,8 +1,8 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load mnvibe %}
 {% block title %}Review: {{ rows.0.item }}{% endblock %}
 {% block content %}
 <h1>{% for row in rows %}{{ row.what }}: {{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %}</h1>
-<p>From {{ submission.submitter }} ({{ submission.submitter.username }}), {{ submission.submitted_at|date:"M j Y, g:i a" }}.
+<p>From {{ submission.submitter }} ({{ submission.submitter.username }}), {{ submission.submitted_at|short_datetime }}.
 {% if not pending %}<strong>{% if submission.state == "approved" %}Published{% else %}{{ submission.get_state_display }}{% endif %}</strong>{% if submission.reviewed_by %} by {{ submission.reviewed_by }}{% endif %}.{% endif %}</p>
 {% if submission.note_to_moderator %}<p><strong>Their note:</strong> {{ submission.note_to_moderator }}</p>{% endif %}
 
@@ -17,7 +17,7 @@
 <section>
   <h2>{{ row.what }}: <a href="{{ row.url }}">{{ row.item }}</a></h2>
   {% if row.diff %}
-    {% if row.diff.conflict %}<p role="status"><strong>The published page was changed on {{ row.diff.conflict|date:"M j, g:i a" }}, after these changes were started.</strong> Publishing them replaces it with this version.</p>{% endif %}
+    {% if row.diff.conflict %}<p role="status"><strong>The published page was changed on {{ row.diff.conflict|short_datetime }}, after these changes were started.</strong> Publishing them replaces it with this version.</p>{% endif %}
     {% for note in row.diff.notes %}<p>{{ note }}</p>{% endfor %}
     {% if row.diff.errors %}<div role="alert"><p>These changes no longer fit the page:</p><ul>{% for e in row.diff.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
     {% if row.diff.fields %}
@@ -41,8 +41,8 @@
     <textarea name="note" id="id_note" rows="3" cols="60" aria-describedby="note_help"></textarea>
     <p id="note_help">Shown with a rejection, and in their email if they get them.</p>
   </div>
-  <p><button type="submit" name="decision" value="reject">Reject</button></p>
+  <p><button type="submit" class="danger" name="decision" value="reject">Reject</button></p>
 </form>
 {% endif %}
-<p><a href="{% url 'moderation:queue' %}">Back to the queue</a></p>
+<p><a href="{% url 'moderation:queue' %}">Back to Content</a></p>
 {% endblock %}

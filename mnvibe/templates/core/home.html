@@ -2,22 +2,30 @@
 {% block page_title %}mnVibe{% endblock %}
 {% block content %}
 <h1 class="visually-hidden">mnVibe</h1>
+<div class="home-grid">
 
 <section>
   <h2>Shows</h2>
-  {% for event in shows %}{% include "includes/show_row.html" %}{% empty %}<p>No shows.</p>{% endfor %}
-  <p><a href="{% url 'shows' %}">See more shows</a></p>
+  {% include "includes/show_days.html" with events=shows level=3 row_level=4 %}
+  <p><a href="{% url 'shows' %}">More shows</a></p>
 </section>
 
 <section>
-  <h2>Recordings</h2>
-  {% for release in recordings %}{% include "includes/release_row.html" %}{% endfor %}
-  <p><a href="{% url 'mixes' %}">See more mixes</a></p>
+  <h2>Performances</h2>
+  {% for release in performances %}{% include "includes/release_row.html" %}{% empty %}<p>No performances.</p>{% endfor %}
+  <p><a href="{% url 'mixes' %}">More performances</a></p>
 </section>
 
 <section>
   <h2>Releases</h2>
-  {% for release in releases %}{% include "includes/release_row.html" %}{% endfor %}
-  <p><a href="{% url 'releases' %}">See more releases</a></p>
+  {% for release in releases %}{% include "includes/release_row.html" %}{% empty %}<p>No releases.</p>{% endfor %}
+  <p><a href="{% url 'releases' %}">More releases</a></p>
 </section>
+
+<section>
+  <h2>Stuff</h2>
+  {% for article in articles %}{% include "includes/article_teaser.html" %}{% empty %}<p>No articles.</p>{% endfor %}
+  <p><a href="{% url 'articles' %}">More stuff</a></p>
+</section>
+</div>
 {% endblock %}

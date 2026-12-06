@@ -45,7 +45,7 @@ def test_saving_an_item_queues_thumbnails(media, django_capture_on_commit_callba
     name = save_image("2026-12/artist.jpg")
     with django_capture_on_commit_callbacks(execute=True):
         Artist.objects.create(title="Someone", status=Status.PUBLISHED, image=name)
-    assert default_storage.exists(thumbnails.thumb_name(name, "icon"))
+    assert default_storage.exists(thumbnails.thumb_name(name, "small"))
 
 
 def test_url_falls_back_to_original_until_copy_exists(media):

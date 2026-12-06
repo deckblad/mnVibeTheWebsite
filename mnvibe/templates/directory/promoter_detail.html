@@ -2,10 +2,9 @@
 {% load seo %}{% block meta %}{% seo_meta entry %}{% endblock %}
 {% block title %}{{ entry.title }}{% endblock %}
 {% block content %}
-{# Same order as the old site: name, picture, description, homepage, shows. #}
+{# Name, picture, text, links, upcoming shows. #}
 <article>
   {% include "includes/entry_header.html" %}
-  {% include "includes/links.html" with links=entry.links.all heading="Homepage" %}
   {% url 'promoter-shows' entry.slug as more_url %}{% include "includes/entry_shows.html" with more_url=more_url %}
 </article>
 {% endblock %}

@@ -54,8 +54,8 @@ def test_a_repeating_show_gets_a_series_page_and_four_dates(client, staff, thing
     # Dates link to the series page; their own addresses lead there too.
     assert client.get("/show/next-party-2027-02-13")["Location"] == "/show/next-party"
     page = client.get("/show/next-party").content.decode()
-    assert "Every 2nd Saturday of the month, until Fri, Dec 31 2027." in page
-    assert "Sat, Feb 13 2027, 10pm - Sun, Feb 14 2027, 3am" in page and "DJ Blue Funk" in page
+    assert "Every 2nd Saturday of the month, until Fri, Dec 31st 2027</dd>" in page
+    assert "Sat, Feb 13th 2027, 10pm - Sun, Feb 14th 2027, 3am" in page and "DJ Blue Funk" in page
     assert 'href="/show/next-party"' in client.get("/shows_upcoming").content.decode()
 
     # The job only tops up: running it again changes nothing.
@@ -115,7 +115,7 @@ def test_editing_this_date_only(client, staff, things):
     assert client.get("/show/next-party-2027-02-13").status_code == 200
     assert set(run.events.exclude(pk=feb.pk).values_list("title", flat=True)) == {"Next Party"}
     page = client.get("/show/next-party").content.decode()
-    assert '<a href="/show/next-party-2027-02-13">Sat, Feb 13 2027' in page
+    assert '<a href="/show/next-party-2027-02-13">Sat, Feb 13th 2027' in page
     assert not LegacyPath.objects.exists()
 
 

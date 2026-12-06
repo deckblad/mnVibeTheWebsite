@@ -1,6 +1,5 @@
 """The shared editing forms: who may use them, and that saving works."""
 
-
 import pytest
 from django.core.files.storage import default_storage
 from django.utils import timezone
@@ -12,7 +11,7 @@ from mnvibe.events.models import Event
 from mnvibe.legacy.models import LegacyPath
 from mnvibe.releases.models import Release
 
-from .helpers import png
+from .helpers import artist_data, png
 
 pytestmark = pytest.mark.django_db
 PUBLISHED = Status.PUBLISHED
@@ -77,7 +76,7 @@ def test_price_unknown_or_free(client, staff, things):
     assert not event.prices.exists()
     assert "<h2>Price</h2>" not in client.get(event.get_absolute_url()).content.decode()
     client.post("/show/add", show_data(things, title="Free Party", **management("prices", 1), **{"prices-0-amount": "0", "prices-0-description": ""}))
-    assert "<li>Free</li>" in client.get(Event.objects.get(title="Free Party").get_absolute_url()).content.decode()
+    assert "<dd>Free</dd>" in client.get(Event.objects.get(title="Free Party").get_absolute_url()).content.decode()
 
 
 @pytest.mark.parametrize("field, value", [
@@ -247,13 +246,23 @@ def test_letter_to_sort_by_is_required(client, staff):
     assert "Use a letter A to Z" in client.post(f"/artist/{sam.slug}/edit", data).content.decode()
 
 
-def test_alt_text_defaults_to_the_name(client, staff, things, media):
+def test_alt_text_defaults_to_the_title(client, staff, things, media):
     client.post("/show/add", show_data(things, flyer=png(), flyer_alt=""))
     assert Event.objects.get(title="Next Party").flyer_alt == "Next Party"
     client.post("/show/add", show_data(things, title="Other Party", flyer=png(), flyer_alt="Purple flyer"))
     assert Event.objects.get(title="Other Party").flyer_alt == "Purple flyer"
+    data = artist_data(image=png(), image_alt="", status=PUBLISHED, slug="", **management("links"))
+    client.post("/artist/add", data)
+    assert Artist.objects.get(title="Night Shift").image_alt == "Night Shift"
     page = client.get("/show/add").content.decode()
-    assert "Alt Text:" in page and "see it" not in page
+    assert 'data-default-from="id_title"' in page and not required(page, "flyer_alt")
+    for name in ("starts_at", "ends_at"):
+        assert required(page, name)
+
+
+def required(page, name):
+    """Is the field's box marked required (the asterisk)?"""
+    return page.split(f'name="{name}')[0].rsplit('<div class="field', 1)[1].startswith(' required"')
 
 
 def test_recording_type_and_label_by_name(client, staff):
@@ -297,3 +306,22 @@ def test_name_boxes_keep_their_suggestions_without_javascript(client, staff, thi
 def test_article_summary_comes_after_the_description(client, staff):
     page = client.get("/article/add").content.decode()
     assert page.index('name="body"') < page.index('name="summary"')
+
+
+# --- Every add and edit page opens ------------------------------------------
+def test_every_add_and_edit_page_opens(client, staff, things):
+    """A smoke test: each kind's add form, and the edit form of one item of each kind."""
+    from mnvibe.articles.models import Article
+    from mnvibe.editing.views import KINDS
+
+    for kind in KINDS:
+        response = client.get(f"/{kind}/add")
+        assert response.status_code == 200, kind
+    items = [things["venue"], things["dj"], things["promoter"],
+             Label.objects.create(title="Deep Cuts", status=Status.PUBLISHED),
+             Event.objects.create(title="Night Out", status=Status.PUBLISHED),
+             Release.objects.create(title="Mix One", status=Status.PUBLISHED),
+             Article.objects.create(title="News", status=Status.PUBLISHED, byline=staff)]
+    for item in items:
+        assert client.get(f"{item.get_absolute_url()}/edit").status_code == 200, item
+    assert client.get(f"/genre/{things['techno'].slug}/edit").status_code == 200

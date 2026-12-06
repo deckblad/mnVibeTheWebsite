@@ -12,13 +12,13 @@
 {% if waiting %}
 <div class="notice" role="status">
   <p><strong>You're editing your changes waiting for review.</strong> Everyone else still sees the page as it was. Saving replaces your waiting changes.</p>
-  <form method="post" action="{% url kind|add:'-discard' item.slug %}">{% csrf_token %}<button type="submit">Discard my changes</button></form>
+  <form method="post" action="{% url kind|add:'-discard' item.slug %}">{% csrf_token %}<button type="submit" class="danger">Discard my changes</button></form>
 </div>
 {% elif returned %}
 <div class="notice" role="status">
   <p><strong>A moderator sent these changes back to you.</strong>{% if returned.submission.moderator_note %} Their note: {{ returned.submission.moderator_note }}{% endif %}</p>
   <p>Fix them and save to send them for review again. Everyone else still sees the page as it was.</p>
-  <form method="post" action="{% url kind|add:'-discard' item.slug %}">{% csrf_token %}<button type="submit">Discard my changes</button></form>
+  <form method="post" action="{% url kind|add:'-discard' item.slug %}">{% csrf_token %}<button type="submit" class="danger">Discard my changes</button></form>
 </div>
 {% elif holding %}
 <p class="notice">This {{ noun }} is published. A moderator reviews your changes before they appear; until then everyone sees it as it is now.</p>

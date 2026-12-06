@@ -1,9 +1,0 @@
-{% extends "base.html" %}
-{% block feeds %}<link rel="alternate" type="application/rss+xml" title="mnVibe: Upcoming Shows" href="{% url 'feed-shows' %}">{% endblock %}
-{% block title %}{{ heading }}{% endblock %}
-{% block content %}
-<h1>{{ heading }}</h1>
-{% include "includes/genre_filter.html" %}
-{% for event in page %}{% include "includes/show_row.html" %}{% empty %}<p>No shows.</p>{% endfor %}
-{% include "includes/pager.html" %}
-{% endblock %}

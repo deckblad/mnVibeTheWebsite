@@ -58,6 +58,26 @@ widely used open-source component with good documentation.
 
 See [data-model.md](data-model.md) for fields and relationships.
 
+## Page layout
+
+Every page has the same frame. The **header** holds the logo (the link home), the **main menu** (Shows, Performances, Releases, Stuff), search, and the **account menu** (Moderation, Account, Log out; or Log in, Sign up). The **footer** holds the directory (Artists, Labels, Promoters, Venues), the RSS link and a tagline.
+
+Content pages share one shape: title, the status box (publication status, notes and the Edit link) for those who can edit, then the most useful facts first.
+
+- **Show:** flyer; key facts (When, Where, Price, Age, Tickets); Lineup; About; Dates (series); Presented by; Genres; Links.
+- **Performance / release:** By; the player; cover; Label and Genres; About; Links.
+- **Article:** byline and date; picture; text.
+- **Directory entry:** picture and text; Links; (venues) address and map; Upcoming Shows, with "More shows" for the full list; Releases.
+- **Home:** Shows, Performances, Releases, Stuff, each with a "More" link.
+
+Lists fold their genre filter into a "Filter by genre" panel, open when a filter is in use.
+
+**Shows** (`/shows`) has three tabs, each a full list a page at a time: **Upcoming** (`/shows`, also at the old `/shows_upcoming`, with the genre filter), **Just Announced** (`/shows-just-announced`) and **Past** (`/shows-past`).
+
+Upcoming and past shows (home and the Shows tabs) are grouped under a heading per day they start ("Sat Dec 5th", with the year when it isn't this year); days without shows aren't listed. Each day heading opens and closes its shows (`js/days.js`); without JavaScript every day stays open. Just Announced isn't grouped: it's in the order shows were added. Day numbers carry their suffix everywhere dates are shown ("Dec 5th").
+
+Member pages with tabs (Account, Moderation) share one shape: the page heading ("Account", "Moderation"), the tabs, then the tab's own heading (e.g. "Submissions", "Content"). Dates in tables use the site's short form ("Sat, Dec 12 2026, 10pm").
+
 ## One set of editing forms
 
 Everyone edits with the **same forms** (`mnvibe.editing`), next to
@@ -74,7 +94,7 @@ page. Published pages don't show it. Changing an
 item's web address adds a redirect from the old one. Rich text is
 sanitized on every save.
 
-- **Account** (top menu, `/account/`): account settings, in tabs: **Submissions** (`/account/`: add links, then a table of the items the member owns or helps edit, with their status and an edit link), **Rejected (N)** (`/account/rejected`, the last 30 days by default (Site settings), with the moderators' notes), **Invites (N)** (`/account/invites`, invitations to be an author, to accept or decline), **Display name** (`/account/settings`), **Notifications** (`/account/settings/notifications`, where every email is a choice; **All Off** clears them all, then Save), **Email address**, **Password** and Google/Facebook sign-in (allauth's pages), and **Back office** for staff. The top menu also has Moderation (Moderators and Admins), with the number waiting in the queue plus the number of members past the Trusted threshold, and Log out.
+- **Account** (account menu, `/account/`): account settings, in tabs: **Submissions** (`/account/`: add links, then a table of the items the member owns or helps edit, with their status and an edit link), **Rejected Submissions (N)** (`/account/rejected`, the last 30 days by default (Site settings), with the moderators' notes; every member has it, since Moderators can reject anyone's work), **Co-Author Invites (N)** (`/account/invites`, invitations to be an author, to accept or decline), **Display name** (`/account/settings`), **Notifications** (`/account/settings/notifications`, where every email is a choice; **All Off** clears them all, then Save), **Email address**, **Password** and Google/Facebook sign-in (allauth's pages), and **Back office** for staff. The account menu also has Moderation (Moderators and Admins), with the number waiting in the queue plus the number of members past the Trusted threshold, and Log out.
 - **Back office** (`/admin/`, staff status only): members and their roles, submissions (read-only), Site settings, taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.
 
 ## Members and sign-up
@@ -131,7 +151,7 @@ only read published content.
 
 - Whoever adds an item becomes its owner; every item has one. Imported
   items keep their Drupal author as owner.
-- **Authors** (`mnvibe/accounts/authors.py`): an item's owners and editors are listed on its Edit page for its authors, Moderators and Admins only, with an Edit link to `/<kind>/<slug>/authors`. There owners (and Admins, and Moderators within reach) invite existing members by display name, with suggestions as they type (“Display name (username)”, from `/members/search`: only for members who may invite, after two letters, ten at most by default (Site settings), no email addresses; see the limits below), change roles and remove authors; any author who publishes directly can leave. Users see the list only, with no Edit link, and the authors page is read-only for them. The last owner can't leave or be removed. Invitees accept or decline under Account → Invites, and are emailed only if they turned on **Invitations**; whoever invited them can choose to hear when they accept or decline (**Accepted/Declined**).
+- **Authors** (`mnvibe/accounts/authors.py`): an item's owners and editors are listed on its Edit page for its authors, Moderators and Admins only, with an Edit link to `/<kind>/<slug>/authors`. There owners (and Admins, and Moderators within reach) invite existing members by display name, with suggestions as they type (“Display name (username)”, from `/members/search`: only for members who may invite, after two letters, ten at most by default (Site settings), no email addresses; see the limits below), change roles and remove authors; any author who publishes directly can leave. Users see the list only, with no Edit link, and the authors page is read-only for them. The last owner can't leave or be removed. Invitees accept or decline under Account → Co-Author Invites, and are emailed only if they turned on **Invitations**; whoever invited them can choose to hear when they accept or decline (**Accepted/Declined**).
 - **Limits against spam and harassment**: only members who publish directly (Trusted, Contributors, Moderators, Admins) can invite; once a member declines an invitation, that item can't invite them again; and nobody can have more than 10 invitations waiting at once (Site settings).
 - **Un-publishing**: owners get a status box (Published or Draft) on the Edit page of their published or draft item; Moderators and Admins get every status. Choosing Draft hides it from the public straight away. Choosing Published again publishes it at once for members who publish directly; a User's goes for review.
 - For a repeating show, author changes and un-publishing apply to every date that follows the series.
@@ -158,7 +178,7 @@ else's is recorded as approved straight away and kept as history.
 
 ## Site search
 
-`/search?keys=…&type=…` (`mnvibe/core/search.py`), with the search box at the far right of the main menu. One list, best match first, each row labelled with its type (and a show's date and venue, a release's artists, a venue's city); the **Type** filter narrows it to Shows, Artists, Venues, Promoters, Labels, Performances, Releases, Stuff or Genres. 25 per page by default (Site settings).
+`/search?keys=…&type=…` (`mnvibe/core/search.py`), with the search box in the header, between the main menu and the account menu. One list, best match first, each row labelled with its type (and a show's date and venue, a release's artists, a venue's city); the **Type** filter narrows it to Shows, Artists, Venues, Promoters, Labels, Performances, Releases, Stuff or Genres. 25 per page by default (Site settings).
 
 - PostgreSQL text search, nothing extra to run: the `pg_trgm` and `unaccent` extensions are turned on by a migration (`core/0002`).
 - Searches titles, text, and connected names: a show by its venue, lineup, city and genres; a release by its artists, label and genres; a venue by its city; an article by its summary.
@@ -171,7 +191,7 @@ One back-office page, **Site settings** (`SiteSettings` in `mnvibe/core/models.p
 
 - **General:** the site description (search results and link previews for pages without their own text).
 - **Email:** the sender of every email, account emails included. It starts as `.env`'s `DEFAULT_FROM_EMAIL`; left blank, that's used.
-- **Home page:** how many upcoming shows, performances and releases.
+- **Home page:** how many upcoming shows, performances, releases and articles (Stuff).
 - **Lists:** items per page (show, release, article, genre and directory lists), A-Z items per page, search results per page, items per feed.
 - **Shows:** how many upcoming dates a repeating show keeps created.
 - **Members:** pending invitations per member; member search suggestions and letters before suggesting; days a rejection stays on the Rejected tab.

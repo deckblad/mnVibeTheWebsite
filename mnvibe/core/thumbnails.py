@@ -17,7 +17,6 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 #: Name -> width in pixels (twice the CSS size, for sharp high-density screens).
 SIZES = {
-    "icon": 96,     # artist pictures beside names in a lineup (48px)
     "small": 300,   # pictures in lists (150px)
     "large": 1200,  # the main picture on a detail page
 }

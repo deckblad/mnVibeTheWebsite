@@ -253,3 +253,11 @@ def test_make_waveforms_queues_only_missing_ones(media, django_capture_on_commit
     assert "Queued 1 missing waveform for the worker." in out.getvalue()
     assert "1 audio file(s) without a waveform aren't on this server" in out.getvalue()
     assert default_storage.exists(f"waveforms/{name}.json")  # the worker (run at once here) drew it
+
+
+def test_the_audio_page_hides_the_file_name(client, media):
+    name = default_storage.save("2026-12/secret-take-3.mp3", ContentFile(b"x"))
+    release = Release.objects.create(title="Long Mix", audio_file=name, status=Status.PUBLISHED)
+    html = client.get(release.get_absolute_url()).content.decode()
+    assert 'aria-label="Position in Long Mix"' in html
+    assert html.count("secret-take-3.mp3") == 1  # only in the player's source address

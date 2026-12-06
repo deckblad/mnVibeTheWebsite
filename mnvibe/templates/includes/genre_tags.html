@@ -1,0 +1,3 @@
+{% comment %}Genres as links after a "Genre:" or "Genres:" label. Pass genres.{% endcomment %}<div class="genres"><span>Genre{{ genres|length|pluralize }}:</span>
+  <ul class="plain tags">{% for g in genres %}<li><a href="{% url 'genre' g.slug %}">{{ g }}</a></li>{% endfor %}</ul>
+</div>

@@ -65,13 +65,13 @@ def test_owner_invites_member_who_accepts(client, people, mailoutbox, django_cap
 
     client.force_login(people["bob"])
     tabs = client.get("/account/").content.decode().split('aria-label="Account settings"')[1].split("</nav>")[0]
-    assert tabs.index(">Submissions<") < tabs.index(">Rejected (0)<") < tabs.index(">Invites (1)<")
+    assert tabs.index(">Submissions<") < tabs.index(">Rejected Submissions (0)<") < tabs.index(">Co-Author Invites (1)<")
     page = client.get("/account/invites").content.decode()
     invite = Membership.objects.get(user=people["bob"])
     assert ">Night Shift</a></th>" in page and "<td>tom</td>" in page
     client.post("/account/invites", {"membership": invite.pk, "answer": "accept"})
     assert roles_on(act)["bob"] == ("editor", "active")
-    assert ">Invites (0)<" in client.get("/account/").content.decode()
+    assert ">Co-Author Invites (0)<" in client.get("/account/").content.decode()
 
 
 def test_invite_emails_are_opt_in_and_a_decline_sticks(client, people, mailoutbox,

@@ -1,7 +1,25 @@
-{% if shows %}
+{% comment %}Upcoming shows and, on artist and venue pages, past shows: side by side when there are
+both, otherwise just the one list. An empty list isn't shown, so what follows moves up.{% endcomment %}
+{% if shows and past_shows %}
+<div class="columns">
 <section>
-  <h2>Shows</h2>
+  <h2>Upcoming Shows</h2>
   {% for event in shows %}{% include "includes/show_row.html" %}{% endfor %}
-  {% if more_shows %}<p><a href="{{ more_url }}">All shows</a></p>{% endif %}
+</section>
+<section>
+  <h2>Past Shows</h2>
+  {% for event in past_shows %}{% include "includes/show_row.html" %}{% endfor %}
+</section>
+</div>
+{% elif shows %}
+<section>
+  <h2>Upcoming Shows</h2>
+  {% for event in shows %}{% include "includes/show_row.html" %}{% endfor %}
+</section>
+{% elif past_shows %}
+<section>
+  <h2>Past Shows</h2>
+  {% for event in past_shows %}{% include "includes/show_row.html" %}{% endfor %}
 </section>
 {% endif %}
+{% if more_shows %}<p><a href="{{ more_url }}">More shows</a></p>{% endif %}
