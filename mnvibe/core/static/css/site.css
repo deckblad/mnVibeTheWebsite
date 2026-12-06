@@ -119,8 +119,13 @@ body > a[href="#main"]:focus { left: var(--gap); top: var(--gap); z-index: 100; 
 header, main, footer { max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
 header, main, footer { width: 100%; }
 header { display: grid; gap: 0.5rem var(--gap); padding-top: var(--gap); padding-bottom: calc(0.75rem + 6px);
-  position: relative; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   grid-template-areas: "logo account" "main main" "search search"; }
+/* A dark violet behind the header, the full width of the window, with pink halftone dots that fade out toward the stripe. */
+header::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw;
+  background: linear-gradient(180deg, rgba(29, 26, 38, 0) 0%, rgba(29, 26, 38, 0.4) 50%, #1d1a26 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3Cpattern id='d' width='8' height='8' patternUnits='userSpaceOnUse' patternTransform='rotate(-33)'%3E%3Ccircle cx='4' cy='4' r='1.2' fill='%23ff6fa8' fill-opacity='.22'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23d)'/%3E%3C/svg%3E") 0 0 / 100% 100%,
+    #1d1a26; }
 /* A stepped orange-to-pink stripe under the menu, the full width of the window. */
 header::after { content: ""; position: absolute; bottom: 0; left: calc(50% - 50vw); width: 100vw; height: 6px;
   background: linear-gradient(90deg, #ef9762 0 20%, #f08a6e 20% 40%, #f47d86 40% 60%, #f8709e 60% 80%, #ff6fa8 80% 100%); }
