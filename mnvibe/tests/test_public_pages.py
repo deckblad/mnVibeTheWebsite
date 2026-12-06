@@ -442,13 +442,14 @@ def test_cancelled_shows_are_marked_in_lists_and_on_their_page(client, site):
     assert "<s>" in page.split("<dt>When</dt>")[1].split("</dd>")[0]
 
 
-def test_day_headings_end_in_a_glyph_for_the_weekday(client, site):
+def test_day_headings_lead_with_a_glyph_for_the_weekday(client, site):
     from datetime import date
 
     from mnvibe.core.templatetags.mnvibe import day_glyph
 
     html = client.get("/shows").content.decode()
     assert 'class="day-rule" aria-hidden="true"' in html and 'class="day-glyph" aria-hidden="true"' in html
+    assert '<h3 class="day-heading"><svg class="day-glyph"' in html
     assert "END OF LIST" not in html
     # Each day of the week has its own mark, and the same day always gets the same one.
     week = [day_glyph(date(2026, 12, 7 + n)) for n in range(7)]  # Mon Dec 7th to Sun Dec 13th

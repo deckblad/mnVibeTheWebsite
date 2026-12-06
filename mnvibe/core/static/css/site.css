@@ -229,10 +229,9 @@ nav [aria-current="page"] { text-decoration: none; }
 .row > .row-thumb { grid-column: 1; grid-row: 1 / span 8; align-self: start; }
 .row > :is(h3, h4) { margin: 0 0 5px; font-size: 1.3125rem; }
 
-/* Shows grouped by day, each day's heading led by a green triangle pointing at its shows. */
+/* Shows grouped by day, each day's heading led by that weekday's glyph and followed by a dashed rule. */
 .day-heading { margin: 1.25rem 0 0.6rem; font-size: 1.15rem; font-weight: 400; }
 .day-heading { display: flex; align-items: center; gap: 0.6rem; }
-.day-heading::before { content: ""; flex: none; border-left: 10px solid var(--accent); border-block: 6px solid transparent; }
 .day-rule { flex: 1; border-top: 1px dashed var(--line); }
 .day-glyph { display: block; flex: none; }
 /* Shows on entry pages: a dashed line marked "+ NOW +" between upcoming and past shows, across the grid. */
