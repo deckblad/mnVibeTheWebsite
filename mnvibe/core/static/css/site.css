@@ -292,6 +292,7 @@ ul.lineup .no-picture { background: var(--muted); border: 1px solid var(--line);
 nav ul, ul.plain { list-style: none; padding-left: 0; }
 nav li { display: inline; margin-right: 1em; }
 /* Search results: one list, each row labelled with its type. */
+.search-results { margin-top: 2rem; }
 .search-results li { margin-bottom: 0.75em; }
 .result-type { display: inline-block; min-width: 7em; font-size: 0.85em; }
 .result-detail { margin-left: 7.6em; font-size: 0.9em; }
