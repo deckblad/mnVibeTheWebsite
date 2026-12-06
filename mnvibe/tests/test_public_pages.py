@@ -150,6 +150,30 @@ def test_home_has_shows_performances_releases_and_stuff(client, site):
     assert "img/logo" in html
 
 
+def test_home_leads_with_the_featured_article(client, site):
+    """The featured article's summary and "[read more]" sit above Upcoming Shows; none featured, no section."""
+    assert 'class="featured"' not in client.get("/").content.decode()
+    Article.objects.create(title="Big News", status=PUBLISHED, featured=True, summary="<p>Read all about it.</p>")
+    html = client.get("/").content.decode()
+    assert html.index("Read all about it.") < html.index("[read more]") < html.index("<h2>Upcoming Shows</h2>")
+    assert 'href="/article/big-news" aria-label="Read more: Big News">[read more]</a>' in html
+
+
+def test_home_skips_an_unpublished_featured_article(client, site):
+    Article.objects.create(title="Draft News", featured=True, summary="<p>Not yet.</p>")
+    assert "Not yet." not in client.get("/").content.decode()
+
+
+def test_featuring_an_article_unfeatures_the_others(site):
+    first = Article.objects.create(title="First", status=PUBLISHED, featured=True)
+    second = Article.objects.create(title="Second", status=PUBLISHED, featured=True)
+    first.refresh_from_db()
+    assert not first.featured and second.featured
+    second.title = "Second, edited"
+    second.save()
+    assert list(Article.objects.filter(featured=True)) == [second]
+
+
 def test_shows_are_grouped_by_the_day_they_start(client, site):
     """Home and Shows: a heading per day with shows (Sat Dec 5th), then that day's shows."""
     from mnvibe.core import formatting
