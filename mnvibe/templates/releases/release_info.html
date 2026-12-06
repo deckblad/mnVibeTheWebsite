@@ -1,4 +1,4 @@
-{# A release's details: artists, type, label, genres. #}
+{# A release's details: artists, label, genres. #}
 <section class="block">
 <h2>Info</h2>
 <div class="panel">
@@ -7,8 +7,6 @@
   <dt>By</dt>
   <dd>{% for c in credits %}<a href="{{ c.artist.get_absolute_url }}">{{ c.artist }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
   {% endif %}{% endwith %}
-  <dt>Type</dt>
-  <dd>{{ release.get_kind_display }}</dd>
   {% if release.label %}
   <dt>Label</dt>
   <dd><a href="{{ release.label.get_absolute_url }}">{{ release.label }}</a></dd>

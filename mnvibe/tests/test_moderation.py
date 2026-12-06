@@ -432,3 +432,19 @@ def test_bulk_actions_on_decided_submissions(client, people):
     assert Artist.objects.get(title="Night Shift").status == Status.PUBLISHED
     page = client.post("/moderation/?status=all", {"action": "approve", "selected": [first.pk]}, follow=True)
     assert "Night Shift: it&#x27;s already published." in page.content.decode()
+
+
+def test_only_admins_change_web_addresses(client, people):
+    """Moderators set status but not the web address; a slug they send anyway is ignored."""
+    from mnvibe.accounts.models import User
+
+    _, mod = people
+    client.force_login(mod)
+    page = client.get("/artist/add").content.decode()
+    assert 'name="status"' in page and 'name="slug"' not in page
+    client.post("/artist/add", artist_data(title="Night Shift", status=Status.PUBLISHED, slug="hijacked"))
+    act = Artist.objects.get(title="Night Shift")
+    assert act.slug != "hijacked"
+    boss = User.objects.create_user("boss", "boss@example.com", "pw", is_superuser=True)
+    client.force_login(boss)
+    assert 'name="slug"' in client.get(f"/artist/{act.slug}/edit").content.decode()

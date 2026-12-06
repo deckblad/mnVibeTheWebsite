@@ -6,7 +6,7 @@
 <script src="{% static 'releases/player.js' %}" defer></script>
 {% endif %}{% endblock %}
 {% block content %}
-{# Title; the cover with the details (Info) beside it, or, with a video or a wide cover, the cover, video and details in turn; audio; description and links. #}
+{# Title; the cover with the audio and details (Info) beside it; or a video in place of the cover, or a wide cover, then the audio and details. Then description and links. #}
 <article>
   {% edit_links release %}
   <h1>{{ release.title }}</h1>
@@ -15,45 +15,22 @@
   {% with embed=release.embed_url|player wide=release.cover|is_wide %}
   {% if release.cover and not wide and not embed.video %}<div class="intro">
   <img class="hero" src="{{ release.cover|thumb:'large' }}" alt="{{ release.cover_alt }}">
-  <div class="intro-text">{% include "releases/release_info.html" %}</div>
+  <div class="intro-text">{% include "releases/release_audio.html" %}{% include "releases/release_info.html" %}</div>
   </div>
   {% else %}
-  {% if release.cover %}<img class="hero{% if wide %} wide{% endif %}" src="{{ release.cover|thumb:'large' }}" alt="{{ release.cover_alt }}">{% endif %}
+  {% if release.cover and not embed.video %}<img class="hero{% if wide %} wide{% endif %}" src="{{ release.cover|thumb:'large' }}" alt="{{ release.cover_alt }}">{% endif %}
   {% if embed.video %}
-  <section class="block">
-  <h2>Video</h2>
+  <section class="block" aria-label="Video">
   <div class="panel">
   <iframe class="video" src="{{ embed.src }}" title="Video: {{ release.title }}" width="560" height="315" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
   </div>
   </section>
   {% endif %}
 
+  {% include "releases/release_audio.html" %}
   {% include "releases/release_info.html" %}
   {% endif %}
 
-  {% if embed and not embed.video or not embed and release.embed_url|web_url or release.audio_file %}
-  <section class="block">
-  <h2>Audio</h2>
-  <div class="panel">
-  {% if embed and not embed.video %}
-  <iframe src="{{ embed.src }}" title="Player: {{ release.title }}" width="560" height="{{ embed.height }}" loading="lazy" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-  {% elif not embed and release.embed_url|web_url %}
-  <p><a href="{{ release.embed_url|web_url }}" rel="noopener">Listen</a></p>
-  {% endif %}
-  {% if release.audio_file %}
-  <div class="player" data-peaks="{{ release.audio_file|waveform }}">
-    <audio controls preload="none" src="{{ release.audio_file.url }}"></audio>
-    <div class="player-controls" hidden>
-      <button type="button" class="playpause">Play</button>
-      <span class="time" aria-live="off"></span>
-      <label>Volume <input type="range" class="volume" min="0" max="1" step="0.05" value="0.8"></label>
-    </div>
-    <div class="waveform" hidden tabindex="0" role="slider" aria-label="Position in {{ release.title }}" aria-valuemin="0"></div>
-  </div>
-  {% endif %}
-  </div>
-  </section>
-  {% endif %}
   {% endwith %}
 
 

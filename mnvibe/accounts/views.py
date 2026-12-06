@@ -26,11 +26,11 @@ def my_page(request, tab="my"):
     user = request.user
     context = {"tab": tab, "publishes_directly": publishes_directly(user)}
     if tab == "my":
-        context["add_links"] = [
+        context["add_links"] = sorted((
             {"url": f"/{kind}/add", "text": noun(config.model).title()}
             for kind, config in KINDS.items()
             if can_add(user, config.model)
-        ]
+        ), key=lambda link: link["text"])
         context["mine"] = _yours(user)
     elif tab == "my_invites":
         if request.method == "POST":

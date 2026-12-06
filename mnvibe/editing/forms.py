@@ -2,7 +2,7 @@
 
 Everyone uses the same form for a given kind of item. What differs by role
 is decided in :mod:`mnvibe.core.permissions` and by ``STAFF_FIELDS`` here:
-fields only Moderators and Admins see.
+fields only Moderators and Admins see (and ``ADMIN_FIELDS``: only Admins).
 """
 
 import posixpath
@@ -28,7 +28,7 @@ from mnvibe.articles.models import Article
 from mnvibe.core import embeds, formatting, maps, thumbnails, waveforms
 from mnvibe.core.html import clean_html
 from mnvibe.core.models import Genre, Link, Status, site_settings
-from mnvibe.core.permissions import moderates
+from mnvibe.core.permissions import is_admin, moderates
 from mnvibe.core.sort_names import seed_sort_name
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events import series
@@ -47,7 +47,9 @@ from .fields import (
 )
 
 #: Fields only Moderators and Admins see and change.
-STAFF_FIELDS = ("status", "slug", "featured", "byline")
+STAFF_FIELDS = ("status", "featured", "byline")
+#: Fields only Admins see and change: the web address.
+ADMIN_FIELDS = ("slug",)
 #: Image field -> its description field (alt text).
 IMAGE_ALT = {"image": "image_alt", "flyer": "flyer_alt", "cover": "cover_alt"}
 #: File fields whose uploads survive a form with errors (see uploads.py).
@@ -133,6 +135,9 @@ class ContentForm(forms.ModelForm):
                     # Changes saved without it (say, before owners had it) keep the status.
                     self.fields["status"].required = False
                     continue
+                self.fields.pop(name, None)
+        if not is_admin(user):
+            for name in ADMIN_FIELDS:
                 self.fields.pop(name, None)
         if "body" in self.fields:
             self.fields["body"].widget = TinyMCE()
@@ -825,7 +830,7 @@ class GenreForm(forms.ModelForm):
         self.user = user
         self.fields["slug"].required = False
         self.fields["slug"].help_text = "The last part of /genre/…  Leave blank to make one from the name."
-        if not moderates(user):
+        if not is_admin(user):
             self.fields.pop("slug")
 
     layout = ContentForm.layout

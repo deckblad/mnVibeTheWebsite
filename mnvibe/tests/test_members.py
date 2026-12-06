@@ -174,6 +174,14 @@ def test_my_page_lists_my_items_but_not_roles(client):
     assert "A moderator reviews what you add" in client.get("/account/").content.decode()
 
 
+def test_my_page_add_links_are_alphabetical(client, staff):
+    import re
+
+    page = client.get("/account/").content.decode()
+    links = re.findall(r'<li><a href="/[a-z]+/add">([^<]+)</a></li>', page)
+    assert len(links) > 2 and links == sorted(links)
+
+
 def test_submissions_and_rejected_are_the_first_account_tabs(client):
     ann = member("ann", roles.USER)
     client.force_login(ann)

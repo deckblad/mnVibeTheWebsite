@@ -311,12 +311,12 @@ def test_audio_page_order(client, site):
     mix.save()
     mix.genres.add(site["house"])
     html = client.get(mix.get_absolute_url()).content.decode()
-    order = ["<h1>Live at Communion", '<div class="intro">', 'class="hero', '<div class="intro-text">', "<h2>Info</h2>",
-             "<dt>By</dt>", "DJ Blue Funk</a></dd>", "<dt>Type</dt>", "<dt>Label</dt>", "<dt>Genre</dt>", "<h2>Audio</h2>",
-             "<iframe", "<h2>Desc.</h2>", '<div class="prose"><p>Recorded live.']
+    order = ["<h1>Live at Communion", '<div class="intro">', 'class="hero', '<div class="intro-text">', 'aria-label="Audio"',
+             "<iframe", "<h2>Info</h2>", "<dt>By</dt>", "DJ Blue Funk</a></dd>", "<dt>Label</dt>", "<dt>Genre</dt>",
+             "<h2>Desc.</h2>", '<div class="prose"><p>Recorded live.']
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
-    assert "<h2>About</h2>" not in html
+    assert "<h2>About</h2>" not in html and "<h2>Audio</h2>" not in html and "<dt>Type</dt>" not in html
 
 
 def test_artist_pages_list_shows_latest_first_with_a_now_line(client, site):
@@ -493,16 +493,20 @@ def test_show_page_sections_have_headings(client, site):
     assert positions == sorted(positions)
 
 
-def test_audio_page_puts_a_video_above_the_info_and_audio(client, site, media):
+def test_audio_page_puts_a_video_in_place_of_the_cover_above_the_audio_and_info(client, site, media):
+    """A video replaces the cover; neither the video nor the audio gets a heading."""
     mix = site["mix"]
     mix.embed_url = "https://vimeo.com/76979871"
     mix.audio_file = "audio/a.mp3"
+    mix.cover = "covers/c.jpg"
     mix.save()
     html = client.get(mix.get_absolute_url()).content.decode()
-    order = ["<h2>Video</h2>", '<iframe class="video" src="https://player.vimeo.com/video/76979871"', "<h2>Info</h2>",
-             "<h2>Audio</h2>", 'class="player"']
+    order = ['aria-label="Video"', '<iframe class="video" src="https://player.vimeo.com/video/76979871"',
+             'aria-label="Audio"', 'class="player"', "<h2>Info</h2>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
+    assert 'class="hero' not in html
+    assert "<h2>Video</h2>" not in html and "<h2>Audio</h2>" not in html
 
 
 def test_show_and_audio_pages_put_links_in_a_panel(client, site):
