@@ -1,6 +1,5 @@
 """The shared editing forms: who may use them, and that saving works."""
 
-
 import pytest
 from django.core.files.storage import default_storage
 from django.utils import timezone
@@ -12,7 +11,7 @@ from mnvibe.events.models import Event
 from mnvibe.legacy.models import LegacyPath
 from mnvibe.releases.models import Release
 
-from .helpers import png
+from .helpers import artist_data, png
 
 pytestmark = pytest.mark.django_db
 PUBLISHED = Status.PUBLISHED
@@ -247,13 +246,23 @@ def test_letter_to_sort_by_is_required(client, staff):
     assert "Use a letter A to Z" in client.post(f"/artist/{sam.slug}/edit", data).content.decode()
 
 
-def test_alt_text_defaults_to_the_name(client, staff, things, media):
+def test_alt_text_defaults_to_the_title(client, staff, things, media):
     client.post("/show/add", show_data(things, flyer=png(), flyer_alt=""))
     assert Event.objects.get(title="Next Party").flyer_alt == "Next Party"
     client.post("/show/add", show_data(things, title="Other Party", flyer=png(), flyer_alt="Purple flyer"))
     assert Event.objects.get(title="Other Party").flyer_alt == "Purple flyer"
+    data = artist_data(image=png(), image_alt="", status=PUBLISHED, slug="", **management("links"))
+    client.post("/artist/add", data)
+    assert Artist.objects.get(title="Night Shift").image_alt == "Night Shift"
     page = client.get("/show/add").content.decode()
-    assert "Alt Text:" in page and "see it" not in page
+    assert 'data-default-from="id_title"' in page and not required(page, "flyer_alt")
+    for name in ("starts_at", "ends_at"):
+        assert required(page, name)
+
+
+def required(page, name):
+    """Is the field's box marked required (the asterisk)?"""
+    return page.split(f'name="{name}')[0].rsplit('<div class="field', 1)[1].startswith(' required"')
 
 
 def test_recording_type_and_label_by_name(client, staff):

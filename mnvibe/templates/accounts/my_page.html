@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load mnvibe %}
-{% block title %}Account: {% if tab == "my" %}Submissions{% elif tab == "my_invites" %}Invites{% else %}Rejected{% endif %}{% endblock %}
+{% block title %}Account: {% if tab == "my" %}Submissions{% elif tab == "my_invites" %}Co-Author Invites{% else %}Rejected Submissions{% endif %}{% endblock %}
 {% block content %}
 <h1>Account</h1>
 {% include "accounts/settings_nav.html" %}
@@ -49,7 +49,7 @@
 
 {% elif tab == "my_invites" %}
 <section>
-  <h2>Invites</h2>
+  <h2>Co-Author Invites</h2>
   {% if invites %}
   <div class="table-scroll">
   <table class="listing">
@@ -86,13 +86,13 @@
   </table>
   </div>
   {% else %}
-  <p>No invitations.</p>
+  <p>No co-author invites.</p>
   {% endif %}
 </section>
 
 {% elif tab == "my_rejected" %}
 <section>
-  <h2>Rejected</h2>
+  <h2>Rejected Submissions</h2>
   {% if rejections %}
   <p>What the moderators turned down in the last {{ rejected_days }} days, with their notes.</p>
   <ul>{% for entry in rejections %}<li>{% for row in entry.rows %}{{ row.what }}: <a href="{{ row.url }}">{{ row.item }}</a>{% if not forloop.last %}; {% endif %}{% endfor %} ({{ entry.submission.reviewed_at|short_date }}){% if entry.submission.moderator_note %}. Note: {{ entry.submission.moderator_note }}{% endif %}</li>{% endfor %}</ul>

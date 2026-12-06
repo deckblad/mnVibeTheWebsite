@@ -107,7 +107,7 @@ def test_rejecting_keeps_the_item_with_the_note(client, people, mailoutbox, djan
     page = client.get(act.get_absolute_url()).content.decode()
     assert "<strong>Publication Status:</strong> Rejected" in page and "Add a photo." in page
     my = client.get("/account/rejected").content.decode()
-    assert "<h2>Rejected</h2>" in my and "Note: Add a photo." in my and ">Rejected (1)</a>" in my
+    assert "<h2>Rejected Submissions</h2>" in my and "Note: Add a photo." in my and ">Rejected Submissions (1)</a>" in my
 
     # Fixing it sends it back for review.
     client.post(f"/artist/{act.slug}/edit", edit_data(act, body="<p>Now with more.</p>"))

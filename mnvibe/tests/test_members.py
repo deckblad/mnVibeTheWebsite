@@ -177,15 +177,22 @@ def test_my_page_lists_my_items_but_not_roles(client):
 def test_submissions_and_rejected_are_the_first_account_tabs(client):
     ann = member("ann", roles.USER)
     client.force_login(ann)
-    for url, label, legend in (("/account/", "Submissions", "Submissions"), ("/account/rejected", "Rejected (0)", "Rejected")):
+    for url, label, legend in (("/account/", "Submissions", "Submissions"), ("/account/rejected", "Rejected Submissions (0)", "Rejected Submissions")):
         page = client.get(url).content.decode()
         assert page.index("<h1>Account</h1>") < page.index("Signed in as ann (ann).")
         menu = page.split('<nav aria-label="Account settings">')[1].split("</nav>")[0]
         assert f'<a href="{url}" aria-current="page">{label}</a>' in menu
-        assert menu.index(">Submissions<") < menu.index(">Rejected (0)<") < menu.index(">Display name<")
+        assert menu.index(">Submissions<") < menu.index(">Rejected Submissions (0)<") < menu.index(">Display name<")
         assert menu and page.index('aria-label="Account settings"') < page.index(f"<h2>{legend}</h2>")
         assert "<fieldset>" not in page
     assert ">Moderation (" not in client.get("/account/").content.decode()  # members don't moderate
+
+
+@pytest.mark.parametrize("role", [roles.TRUSTED, roles.CONTRIBUTOR, roles.MODERATOR])
+def test_every_member_has_the_rejected_tab(client, role):
+    client.force_login(member("pat", roles.USER, role))
+    assert ">Rejected Submissions (0)</a>" in client.get("/account/").content.decode()
+    assert client.get("/account/rejected").status_code == 200
 
 
 def test_display_name_can_be_changed(client):

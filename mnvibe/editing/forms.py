@@ -151,6 +151,7 @@ class ContentForm(forms.ModelForm):
                     attrs={"accept": ",".join(f".{e}" for e in uploads.IMAGE_EXTENSIONS) + ",image/*"})
                 self.fields[alt].label = "Alt Text"
                 self.fields[alt].help_text = ""
+                # Filled in from the title as you leave it (rows.js), if empty.
                 if "title" in self.fields:
                     self.fields[alt].widget.attrs["data-default-from"] = self["title"].auto_id
         for name in self._upload_fields():
@@ -255,7 +256,7 @@ class ContentForm(forms.ModelForm):
             upload = cleaned.get(image)
             if isinstance(upload, UploadedFile) and upload.size > site_settings().image_max_bytes:
                 self.add_error(image, uploads.too_big_message("image"))
-            # A picture without alt text is described by the name.
+            # A picture without alt text is described by the title.
             if image in self.fields and cleaned.get(image) and not (cleaned.get(alt) or "").strip():
                 cleaned[alt] = (cleaned.get("title") or "")[: self.instance._meta.get_field(alt).max_length]
         return cleaned

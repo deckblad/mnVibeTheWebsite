@@ -227,7 +227,7 @@ ol.rows > li.dragging { opacity: 0.5; }
 .suggestions li:hover, .suggestions li[aria-selected="true"] { background: var(--line); }
 .errorlist { color: var(--error); }
 /* Required fields: an asterisk after the label. */
-.field.required > label::after { content: " *"; color: var(--error); }
+.field.required > label::after, .field.required > fieldset > legend::after { content: " *"; color: var(--error); }
 /* Date + time boxes come as a small group; show it like any other field. */
 .field > fieldset:has(input[type=date]) { display: inline; border: 0; margin: 0; padding: 0; }
 .field > fieldset:has(input[type=date]) > legend { display: inline; float: left; padding: 0; margin-right: 0.3em; }
