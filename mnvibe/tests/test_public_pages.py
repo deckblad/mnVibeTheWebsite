@@ -358,3 +358,16 @@ def test_links_sit_beside_a_picture_when_there_is_no_description(client):
     plain = Venue.objects.create(title="No Picture", status=PUBLISHED)
     plain.links.create(url="https://example.com/venue")
     assert client.get(plain.get_absolute_url()).content.decode().count("<h2>Links</h2>") == 1
+
+
+def test_cancelled_shows_are_marked_in_lists_and_on_their_page(client, site):
+    event = site["upcoming"]
+    event.cancelled = True
+    event.save()
+    row = client.get("/shows").content.decode()
+    row = row[row.rindex('<article', 0, row.index(">Next Party<")):]
+    row = row[:row.index("</article>")]
+    assert 'class="row cancelled"' in row and '<strong class="badge-cancelled">Cancelled</strong> <s>' in row
+    page = client.get(event.get_absolute_url()).content.decode()
+    assert '<p class="notice cancelled-notice"><strong class="badge-cancelled">Cancelled</strong>' in page
+    assert "<s>" in page.split("<dt>When</dt>")[1].split("</dd>")[0]

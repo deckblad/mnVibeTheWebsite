@@ -6,7 +6,7 @@
 <article>
   <h1>{{ event.title }}</h1>
   {% edit_links event %}
-  {% if event.cancelled %}<p><strong>This show is cancelled.</strong></p>{% endif %}
+  {% if event.cancelled %}<p class="notice cancelled-notice"><strong class="badge-cancelled">Cancelled</strong> This show is cancelled.</p>{% endif %}
 
   <div class="intro">
   {% if event.flyer %}<img class="hero" src="{{ event.flyer|thumb:'large' }}" alt="{{ event.flyer_alt }}">{% endif %}
@@ -21,7 +21,7 @@
     <dd>{{ series.describe }}, until {{ series.until|short_date }}</dd>
     {% elif event.starts_at %}
     <dt>When</dt>
-    <dd><time datetime="{{ event.starts_at|date:'c' }}">{% show_dates event True %}</time>{% if event.series %}<br>One of the dates of <a href="{{ event.series.get_absolute_url }}">{{ event.series }}</a>{% endif %}</dd>
+    <dd><time datetime="{{ event.starts_at|date:'c' }}">{% if event.cancelled %}<s>{% show_dates event True %}</s>{% else %}{% show_dates event True %}{% endif %}</time>{% if event.series %}<br>One of the dates of <a href="{{ event.series.get_absolute_url }}">{{ event.series }}</a>{% endif %}</dd>
     {% endif %}
     {% if event.venue %}
     <dt>Where</dt>

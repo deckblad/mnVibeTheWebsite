@@ -387,3 +387,14 @@ main table tr.controls > td { padding: 0.5rem 0; border-bottom-width: 1px; }
 .add-links a { display: inline-block; padding: 0.3rem 0.7rem; border: 1px solid var(--line); border-radius: 3px;
   text-decoration: none; }
 .add-links a:hover { border-color: var(--link); background: var(--muted); }
+
+/* Cancelled shows: a red Cancelled label and the date struck through; in lists the flyer and
+   title are dimmed (in colours that still read clearly); on the show page a red-edged notice. */
+.badge-cancelled { display: inline-block; padding: 0.05rem 0.4rem; border-radius: 3px; background: var(--error);
+  color: var(--on-orange); font-family: "Michroma", system-ui, sans-serif; font-weight: normal; font-size: 0.7rem;
+  text-transform: uppercase; letter-spacing: 0.06em; vertical-align: 0.1em; }
+.row.cancelled s, dl.facts s { text-decoration-color: var(--error); text-decoration-thickness: 2px; }
+.row.cancelled .row-thumb img { opacity: 0.45; filter: grayscale(1); }
+.row.cancelled > :is(h3, h4) > a { color: var(--text-muted); }
+.row.cancelled > :is(h3, h4) > a:hover { color: var(--text); }
+.cancelled-notice { border-left-color: var(--error); }
