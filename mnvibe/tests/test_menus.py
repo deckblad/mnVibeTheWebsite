@@ -22,7 +22,11 @@ def test_main_menu_has_the_sections_and_the_logo_is_home(client):
     assert main.index(">Shows<") < main.index(">Performances<") < main.index(">Releases<") < main.index(">Stuff<")
     assert ">Home<" not in page
     header = page.split("<header>")[1].split("</header>")[0]
-    assert header.lstrip().startswith('<p><a href="/"><img ') and 'alt="mnVibe home"' in header
+    brand = header.split('<div class="brand">')[1].split("</div>")[0]
+    assert brand.lstrip().startswith('<p><a href="/"><img ') and 'alt="mnVibe home"' in brand
+    assert 'aria-label="Main menu"' in brand
+    tools = header.split('<div class="tools">')[1]
+    assert tools.index('aria-label="Account menu"') < tools.index('role="search"')
     footer = menu(page, "Footer menu")
     assert footer.index(">Artists<") < footer.index(">Labels<") < footer.index(">Promoters<")         < footer.index(">Venues<") < footer.index(">RSS<")
     assert ">Artists<" not in main
@@ -57,3 +61,21 @@ def test_search_box_is_in_the_header(client):
     header = page.split("<header>")[1].split("</header>")[0]
     assert 'role="search"' in header and 'name="keys"' in header
     assert 'role="search"' not in page.split("<footer>")[1]
+
+
+def test_the_main_menu_marks_the_current_section(client):
+    from mnvibe.core.models import Status
+    from mnvibe.releases.models import Release
+
+    def current(url):
+        return [a for a in menu(client.get(url).content.decode(), "Main menu").split("<li>") if "aria-current" in a]
+
+    assert current("/") == []
+    shows = current("/shows-past")
+    assert len(shows) == 1 and 'aria-current="true"' in shows[0] and ">Shows<" in shows[0]
+    assert 'aria-current="page"' in current("/shows")[0]
+    mix = Release.objects.create(title="Set", kind=Release.Kind.PERFORMANCE, status=Status.PUBLISHED)
+    on_mix = current(mix.get_absolute_url())
+    assert len(on_mix) == 1 and ">Performances<" in on_mix[0] and 'aria-current="true"' in on_mix[0]
+    assert ">Stuff<" in current("/articles")[0]
+

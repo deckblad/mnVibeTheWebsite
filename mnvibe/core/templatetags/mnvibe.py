@@ -161,3 +161,25 @@ def rejected_count(user):
     from mnvibe.accounts.views import recent_rejections
 
     return recent_rejections(user).count() if user.is_authenticated else 0
+
+
+#: Main menu sections, and the pages that belong to each: url name -> section.
+SECTIONS = {
+    "shows": "shows", "shows-upcoming": "shows", "shows-just-announced": "shows", "shows-past": "shows",
+    "show": "shows", "mixes": "mixes", "releases": "releases", "articles": "articles", "article": "articles",
+}
+
+
+@register.simple_tag(takes_context=True)
+def main_menu_current(context, section):
+    """aria-current for a main menu link: "page" on the section's own page,
+    "true" on pages inside it (a show, a recording, an article), else "".
+    A recording belongs to Performances or Releases by its type."""
+    match = getattr(context.get("request"), "resolver_match", None)
+    name = match.url_name if match else ""
+    here = SECTIONS.get(name, "")
+    if name == "release" and context.get("release") is not None:
+        here = "mixes" if context["release"].kind == "performance" else "releases"
+    if here != section:
+        return ""
+    return "page" if name == section else "true"

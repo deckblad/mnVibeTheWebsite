@@ -91,10 +91,10 @@ def test_genre_filter(client, site):
 def test_show_detail_order(client, site):
     html = client.get(site["upcoming"].get_absolute_url()).content.decode()
     order = ["<h1>Next Party", "<dt>Presented by</dt>", "<dt>When</dt>", "<dt>Where</dt>", "</dl>",
-             'aria-label="Genres"', "<h2>Lineup</h2>"]
+             'class="genres"', "<h2>Lineup</h2>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
-    assert "Genre(s)" not in html and "<h2>Genres</h2>" not in html
+    assert "<span>Genre:</span>" in html and "<h2>Genres</h2>" not in html  # one genre
 
 
 def test_entry_pages_list_their_shows_and_releases(client, site):
@@ -240,11 +240,14 @@ def test_a_hint_points_to_the_other_tab_when_the_dates_belong_there(client, site
         assert 'class="hint"' not in client.get(url).content.decode(), url
 
 
-def test_genres_are_listed_without_a_label(client, site):
-    for url in ["/", "/shows", "/shows-past", "/releases", "/mixes", site["upcoming"].get_absolute_url()]:
-        html = client.get(url).content.decode()
-        assert "Genre(s)" not in html and "<dt>Genres</dt>" not in html and "<h2>Genres</h2>" not in html, url
-    assert 'aria-label="Genres"' in client.get("/shows").content.decode()
+def test_genres_are_labelled_genre_or_genres(client, site):
+    show = site["upcoming"]
+    assert "<span>Genre:</span>" in client.get(show.get_absolute_url()).content.decode()
+    show.genres.add(site["house"])
+    assert "<span>Genres:</span>" in client.get(show.get_absolute_url()).content.decode()
+    rows = client.get("/shows").content.decode()
+    assert "<span>Genres:</span>" in rows and "<span>Genre:</span>" in rows  # Next Party has two, On Now one
+    assert "Genre(s)" not in rows
 
 
 def test_audio_page_order(client, site):
@@ -253,7 +256,7 @@ def test_audio_page_order(client, site):
     mix.save()
     mix.genres.add(site["house"])
     html = client.get(mix.get_absolute_url()).content.decode()
-    order = ["<h1>Live at Communion", 'class="split-side"', "<iframe", "<dt>Label</dt>", 'aria-label="Genres"',
+    order = ["<h1>Live at Communion", 'class="split-side"', "<iframe", "<dt>Label</dt>", 'class="genres"',
              '<div class="prose"><p>Recorded live.']
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
@@ -289,7 +292,7 @@ def test_show_page_genres_lineup_and_description_follow_the_facts(client, site):
     event.body = "<p>Bring earplugs.</p>"
     event.save()
     html = client.get(event.get_absolute_url()).content.decode()
-    order = ['class="intro-text"', "</dl>", 'aria-label="Genres"', '<ul class="plain lineup">',
+    order = ['class="intro-text"', "</dl>", 'class="genres"', '<ul class="plain lineup">',
              '<div class="prose"><p>Bring earplugs.']
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
