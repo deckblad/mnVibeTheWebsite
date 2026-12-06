@@ -4,10 +4,10 @@
 {% block content %}
 {# Title, byline and date, picture, text: the same shape as the other pages. #}
 <article>
-  <h1>{{ article.title }}</h1>
   {% edit_links article %}
+  <h1>{{ article.title }}</h1>
   <p>{% if article.byline %}By {{ article.byline }}, {% endif %}<time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|long_datetime }}</time></p>
-  {% if article.image %}<img class="hero" src="{{ article.image|thumb:'large' }}" alt="{{ article.image_alt }}">{% endif %}
+  {% if article.image %}<img class="hero{% if article.image|is_wide %} wide{% endif %}" src="{{ article.image|thumb:'large' }}" alt="{{ article.image_alt }}">{% endif %}
   <div class="prose">{{ article.body|safe }}</div>
 </article>
 {% endblock %}

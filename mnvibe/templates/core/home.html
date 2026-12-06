@@ -5,27 +5,23 @@
 <div class="home-grid">
 
 <section>
-  <h2>Shows</h2>
+  {% url 'shows' as url %}{% include "includes/section_head.html" with title="Upcoming Shows" more="shows" %}
   {% include "includes/show_days.html" with events=shows level=3 row_level=4 %}
-  <p><a href="{% url 'shows' %}">More shows</a></p>
 </section>
 
 <section>
-  <h2>Performances</h2>
+  {% url 'mixes' as url %}{% include "includes/section_head.html" with title="Performances" more="performances" %}
   {% for release in performances %}{% include "includes/release_row.html" %}{% empty %}<p>No performances.</p>{% endfor %}
-  <p><a href="{% url 'mixes' %}">More performances</a></p>
 </section>
 
 <section>
-  <h2>Releases</h2>
+  {% url 'releases' as url %}{% include "includes/section_head.html" with title="Releases" more="releases" %}
   {% for release in releases %}{% include "includes/release_row.html" %}{% empty %}<p>No releases.</p>{% endfor %}
-  <p><a href="{% url 'releases' %}">More releases</a></p>
 </section>
 
 <section>
-  <h2>Stuff</h2>
+  {% url 'articles' as url %}{% include "includes/section_head.html" with title="Stuff" more="stuff" %}
   {% for article in articles %}{% include "includes/article_teaser.html" %}{% empty %}<p>No articles.</p>{% endfor %}
-  <p><a href="{% url 'articles' %}">More stuff</a></p>
 </section>
 </div>
 {% endblock %}

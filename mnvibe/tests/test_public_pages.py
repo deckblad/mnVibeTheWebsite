@@ -90,11 +90,11 @@ def test_genre_filter(client, site):
 
 def test_show_detail_order(client, site):
     html = client.get(site["upcoming"].get_absolute_url()).content.decode()
-    order = ["<h1>Next Party", "<dt>Presented by</dt>", "<dt>When</dt>", "<dt>Where</dt>", "</dl>",
-             'class="genres"', "<h2>Lineup</h2>"]
+    order = ["<h1>Next Party", '<section class="block">', "<h2>Info</h2>", '<div class="panel">', "<dt>Presented by</dt>", "<dt>When</dt>", "<dt>Where</dt>",
+             "<dt>Genre</dt>", "</dl>", '<section class="block lineup-panel">', "<h2>Lineup</h2>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
-    assert "<span>Genre:</span>" in html and "<h2>Genres</h2>" not in html  # one genre
+    assert "<h2>Genres</h2>" not in html  # one genre, listed with the facts
 
 
 def test_entry_pages_list_their_shows_and_releases(client, site):
@@ -104,11 +104,11 @@ def test_entry_pages_list_their_shows_and_releases(client, site):
     assert "Next Party" in client.get(s["promoter"].get_absolute_url()).content.decode()
     label_page = client.get(s["label"].get_absolute_url()).content.decode()
     assert "Number Nine" in label_page  # released
-    assert "Last Party" not in label_page  # past shows are behind "More shows"
-    assert "Upcoming Shows" not in label_page and ">More shows</a>" in label_page  # no empty list
+    assert "<h2>Shows</h2>" in label_page and "Last Party" in label_page  # past shows too, as on artist pages
+    assert "Upcoming Shows" not in label_page and "Past Shows" not in label_page
     assert "Last Party" in client.get(f"/label/{s['label'].slug}/label-shows").content.decode()
     artist_page = client.get(s["artist"].get_absolute_url()).content.decode()
-    assert artist_page.index("<h2>Upcoming Shows</h2>") < artist_page.index("<h2>Releases</h2>")
+    assert artist_page.index("<h2>Shows</h2>") < artist_page.index("<h2>Releases</h2>")
 
 
 def test_paging_counts_from_one(client, site):
@@ -144,7 +144,7 @@ def test_az_digits_file_under_hash(client, site):
 
 def test_home_has_shows_performances_releases_and_stuff(client, site):
     html = client.get("/").content.decode()
-    order = ["<h2>Shows</h2>", "<h2>Performances</h2>", "<h2>Releases</h2>", "<h2>Stuff</h2>", "The State of Things"]
+    order = ["<h2>Upcoming Shows</h2>", "<h2>Performances</h2>", "<h2>Releases</h2>", "<h2>Stuff</h2>", "The State of Things"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
     assert "img/logo" in html
@@ -273,9 +273,9 @@ def test_a_hint_points_to_the_other_tab_when_the_dates_belong_there(client, site
 
 def test_genres_are_labelled_genre_or_genres(client, site):
     show = site["upcoming"]
-    assert "<span>Genre:</span>" in client.get(show.get_absolute_url()).content.decode()
+    assert "<dt>Genre</dt>" in client.get(show.get_absolute_url()).content.decode()
     show.genres.add(site["house"])
-    assert "<span>Genres:</span>" in client.get(show.get_absolute_url()).content.decode()
+    assert "<dt>Genres</dt>" in client.get(show.get_absolute_url()).content.decode()
     rows = client.get("/shows").content.decode()
     assert "<span>Genres:</span>" in rows and "<span>Genre:</span>" in rows  # Next Party has two, On Now one
     assert "Genre(s)" not in rows
@@ -287,36 +287,42 @@ def test_audio_page_order(client, site):
     mix.save()
     mix.genres.add(site["house"])
     html = client.get(mix.get_absolute_url()).content.decode()
-    order = ["<h1>Live at Communion", 'class="split-side"', "<iframe", "<dt>Label</dt>", 'class="genres"',
-             '<div class="prose"><p>Recorded live.']
+    order = ["<h1>Live at Communion", '<div class="intro">', 'class="hero', '<div class="intro-text">', "<h2>Info</h2>",
+             "<dt>By</dt>", "DJ Blue Funk</a></dd>", "<dt>Type</dt>", "<dt>Label</dt>", "<dt>Genre</dt>", "<h2>Audio</h2>",
+             "<iframe", "<h2>Desc.</h2>", '<div class="prose"><p>Recorded live.']
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
     assert "<h2>About</h2>" not in html
 
 
-def test_artist_pages_list_past_shows_beside_upcoming_ones(client, site):
+def test_artist_pages_list_shows_latest_first_with_a_now_line(client, site):
     LineupSlot.objects.create(event=site["past"], artist=site["artist"])
+    later = Event.objects.create(title="Later Party", status=PUBLISHED, venue=site["venue"],
+                                 starts_at=timezone.now() + timedelta(days=9))
+    LineupSlot.objects.create(event=later, artist=site["artist"])
     html = client.get(site["artist"].get_absolute_url()).content.decode()
-    assert 'class="columns"' in html
-    assert html.index("<h2>Upcoming Shows</h2>") < html.index("Next Party") < html.index("<h2>Past Shows</h2>") \
-        < html.index("Last Party") < html.index("<h2>Releases</h2>")
-    assert ">More shows</a>" not in html  # both shows are on the page
+    order = ["<h2>Shows</h2>", "Later Party", "Next Party", "+ NOW +", "Last Party", "<h2>Releases</h2>"]
+    positions = [html.index(marker) for marker in order]
+    assert positions == sorted(positions)
+    assert "Upcoming Shows" not in html and "Past Shows" not in html
+    assert 'aria-label="More shows"' not in html  # all the shows are on the page
     other = client.get(site["other"].get_absolute_url()).content.decode()
-    assert "Upcoming Shows" not in other and "Past Shows" not in other  # empty lists are left out
+    assert "<h2>Shows</h2>" not in other  # no shows, no section
 
 
 def test_an_empty_show_list_is_left_out(client, site):
-    """Only past shows: just the Past Shows list, full width, with no empty Upcoming Shows."""
+    """Artist with only past shows: the Shows list without a "now" line."""
     LineupSlot.objects.create(event=site["past"], artist=site["other"])
     html = client.get(site["other"].get_absolute_url()).content.decode()
-    assert "<h2>Past Shows</h2>" in html and "Last Party" in html
-    assert "Upcoming Shows" not in html and 'class="columns"' not in html and "No past shows." not in html
+    assert "<h2>Shows</h2>" in html and "Last Party" in html
+    assert "+ NOW +" not in html and "Upcoming Shows" not in html
 
 
 def test_venue_pages_list_past_shows_too(client, site):
     html = client.get(site["venue"].get_absolute_url()).content.decode()
-    assert 'class="columns"' in html
-    assert html.index("<h2>Upcoming Shows</h2>") < html.index("<h2>Past Shows</h2>") < html.index("Last Party")
+    order = ["<h2>Shows</h2>", "Next Party", "+ NOW +", "Last Party"]
+    positions = [html.index(marker) for marker in order]
+    assert positions == sorted(positions)
 
 
 def test_the_main_picture_comes_first_in_text_order(client, site):
@@ -329,7 +335,7 @@ def test_the_main_picture_comes_first_in_text_order(client, site):
     mix.cover = "covers/c.jpg"
     mix.save()
     html = client.get(mix.get_absolute_url()).content.decode()
-    assert html.index('class="split-side"') < html.index("<iframe")
+    assert html.index('class="hero') < html.index("<iframe")
 
 
 def test_show_page_genres_lineup_and_description_follow_the_facts(client, site):
@@ -337,8 +343,9 @@ def test_show_page_genres_lineup_and_description_follow_the_facts(client, site):
     event.body = "<p>Bring earplugs.</p>"
     event.save()
     html = client.get(event.get_absolute_url()).content.decode()
-    order = ['class="intro-text"', "</dl>", 'class="genres"', '<ul class="plain lineup">',
-             '<div class="prose"><p>Bring earplugs.']
+    # The facts (with the genres) and the lineup sit beside the flyer; the description follows, full width.
+    order = ['class="intro-text"', "<dt>Genre</dt>", "</dl>", '<ul class="plain lineup">',
+             '<h2>Desc.</h2>', '<div class="prose"><p>Bring earplugs.']
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
     assert "<h2>About</h2>" not in html
@@ -367,11 +374,11 @@ def test_error_pages_match_the_site(client, rf):
 
 
 def test_links_sit_beside_a_picture_when_there_is_no_description(client):
-    """Entry pages: with a picture and no description the links fill the column beside it;
-    otherwise they follow the description."""
+    """Entry pages: a picture that isn't wide has the description and links beside it; with no
+    picture they sit side by side."""
     def intro_and_rest(entry):
         html = client.get(entry.get_absolute_url()).content.decode()
-        intro = html.split('<div class="intro">')[1].split("</div>\n")[0]
+        intro = html.split('<div class="intro">')[1].split('<footer')[0]
         return intro, html
 
     bare = Artist.objects.create(title="Pictured", status=PUBLISHED, image="2026-12/p.jpg")
@@ -382,8 +389,14 @@ def test_links_sit_beside_a_picture_when_there_is_no_description(client):
     told = Artist.objects.create(title="Described", status=PUBLISHED, image="2026-12/d.jpg", body="<p>Plays records.</p>")
     told.links.create(url="https://example.com/described")
     intro, html = intro_and_rest(told)
-    assert "<h2>Links</h2>" not in intro and html.count("<h2>Links</h2>") == 1
-    assert html.index("Plays records.") < html.index("<h2>Links</h2>")
+    assert intro.index('class="hero') < intro.index('<div class="intro-text">') \
+        < intro.index('<div class="prose"><p>Plays records.') < intro.index("<h2>Links</h2>")
+
+    unpictured = Artist.objects.create(title="Unpictured", status=PUBLISHED, body="<p>Spins.</p>")
+    unpictured.links.create(url="https://example.com/unpictured")
+    html = client.get(unpictured.get_absolute_url()).content.decode()
+    assert '<div class="intro">' not in html
+    assert html.index('<div class="desc-links both">') < html.index('<div class="prose"><p>Spins.') < html.index("<h2>Links</h2>")
 
     plain = Venue.objects.create(title="No Picture", status=PUBLISHED)
     plain.links.create(url="https://example.com/venue")
@@ -437,3 +450,100 @@ def test_header_shows_the_running_version(client, site, settings):
     settings.APP_VERSION = "v1.0.1"
     html = client.get("/").content.decode()
     assert '<p class="sys-id" aria-hidden="true">44.9696°N 93.2474°W<br>MPLS — STP<br>SYS.MNV/1.0.1</p>' in html
+
+
+def test_performances_and_releases_lists_sit_in_a_grid(client, site):
+    for url, title in [("/mixes", "Live at Communion"), ("/releases", "Number Nine")]:
+        html = client.get(url).content.decode()
+        assert html.index('<div class="row-grid">') < html.index(title)
+
+
+def test_show_page_sections_have_headings(client, site):
+    event = site["upcoming"]
+    event.body = "<p>Bring earplugs.</p>"
+    event.save()
+    html = client.get(event.get_absolute_url()).content.decode()
+    order = ["<h2>Info</h2>", "<dt>When</dt>", "<h2>Lineup</h2>", "<h2>Desc.</h2>", '<div class="prose"><p>Bring earplugs.']
+    positions = [html.index(marker) for marker in order]
+    assert positions == sorted(positions)
+
+
+def test_audio_page_puts_a_video_above_the_info_and_audio(client, site, media):
+    mix = site["mix"]
+    mix.embed_url = "https://vimeo.com/76979871"
+    mix.audio_file = "audio/a.mp3"
+    mix.save()
+    html = client.get(mix.get_absolute_url()).content.decode()
+    order = ["<h2>Video</h2>", '<iframe class="video" src="https://player.vimeo.com/video/76979871"', "<h2>Info</h2>",
+             "<h2>Audio</h2>", 'class="player"']
+    positions = [html.index(marker) for marker in order]
+    assert positions == sorted(positions)
+
+
+def test_show_and_audio_pages_put_links_in_a_panel(client, site):
+    for obj in (site["upcoming"], site["mix"]):
+        obj.links.create(url="https://example.com/more")
+        html = client.get(obj.get_absolute_url()).content.decode()
+        assert '<section class="block links-panel">\n<h2>Links</h2>\n<div class="panel">\n<ul class="plain link-list">' in html
+
+
+def test_a_wide_picture_runs_full_width(client, site, media):
+    from PIL import Image
+    (media / "2026-12").mkdir()
+    Image.new("RGB", (500, 400)).save(media / "2026-12/wide-flyer.png")   # exactly 25% wider
+    Image.new("RGB", (480, 400)).save(media / "2026-12/near-square.png")
+    event = site["upcoming"]
+    event.flyer = "2026-12/wide-flyer.png"
+    event.save()
+    assert '<img class="hero wide"' in client.get(event.get_absolute_url()).content.decode()
+    event.flyer = "2026-12/near-square.png"
+    event.save()
+    assert '<img class="hero"' in client.get(event.get_absolute_url()).content.decode()
+
+
+def test_artist_bio_and_links_sit_in_panels(client, site):
+    artist = site["artist"]
+    artist.body = "<p>Plays records.</p>"
+    artist.save()
+    artist.links.create(url="https://example.com/blue")
+    html = client.get(artist.get_absolute_url()).content.decode()
+    assert '<h2>Bio.</h2>\n<div class="panel">\n<div class="prose"><p>Plays records.' in html
+    assert html.index("<h2>Bio.</h2>") < html.index('<section class="block links-panel">')
+    venue = site["venue"]
+    venue.body = "<p>A bar.</p>"
+    venue.save()
+    venue_page = client.get(venue.get_absolute_url()).content.decode()
+    assert "<h2>Bio.</h2>" not in venue_page and '<h2>Desc.</h2>\n<div class="panel">\n<div class="prose"><p>A bar.' in venue_page
+    assert '<section class="block">\n  <h2>Address</h2>\n  <div class="panel">' in venue_page
+
+
+def test_all_shows_page_is_a_grid_with_a_now_line(client, site):
+    LineupSlot.objects.create(event=site["past"], artist=site["artist"])
+    html = client.get(f"/artist/{site['artist'].slug}/artist-shows").content.decode()
+    order = ['<div class="row-grid">', "Next Party", "+ NOW +", "Last Party"]
+    positions = [html.index(marker) for marker in order]
+    assert positions == sorted(positions)
+    venue_shows = client.get(f"/venue/{site['venue'].slug}/venue-shows").content.decode()
+    assert venue_shows.count("+ NOW +") == 1
+
+
+def test_show_tabs_lay_their_shows_out_two_across(client, site):
+    assert '<div class="day-shows row-grid">' in client.get("/shows").content.decode()
+    assert '<div class="day-shows row-grid">' in client.get("/shows-past").content.decode()
+    announced = client.get("/shows-just-announced").content.decode()
+    assert announced.index('<div class="row-grid">') < announced.index("Next Party") < announced.index("+ END OF LIST +")
+    assert '<div class="day-shows">' in client.get("/").content.decode()  # the home page column stays one across
+
+
+def test_just_announced_lists_every_show_by_when_it_was_published(client, site):
+    from mnvibe.core.models import site_settings
+    now = timezone.now()
+    Event.objects.filter(pk=site["past"].pk).update(published_at=now)
+    Event.objects.filter(pk=site["upcoming"].pk).update(published_at=now - timedelta(days=1))
+    html = client.get("/shows-just-announced").content.decode()
+    assert html.index("Last Party") < html.index("Next Party")  # past shows too, newest announcement first
+    settings_row = site_settings()
+    settings_row.just_announced_per_page = 1
+    settings_row.save()
+    page = client.get("/shows-just-announced").content.decode()
+    assert "Last Party" in page and "Next Party" not in page and 'rel="next"' in page

@@ -32,7 +32,9 @@
   --wave: #7f8696; --wave-played: #ef9762;
   --page-bg: #23262e; /* average of the scanline texture */
   --panel: #33363f; /* notched list panels and notices */
-  --deep: #1c1e24; /* footer, darker bevel edges */
+  --deep: #1c1e24; /* footer */
+  --shade: #2a2d35; /* darker bevel edges of the grey panels */
+  --shade-low: #27292f; /* darker bevel edges of the darker filter and page-number boxes */
   color-scheme: dark;
 }
 body { margin: 0; font-family: "Share Tech Mono", ui-monospace, monospace; line-height: 1.5; color: var(--text);
@@ -45,7 +47,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 /* Links are orange without underlines; they underline on hover and focus, and always inside text. */
 a { color: var(--link); text-decoration: none; }
 a:hover { color: var(--link-hover); }
-a:is(:hover, :focus-visible), .prose a, .intro-text a { text-decoration: underline; }
+a:is(:hover, :focus-visible), .prose a { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 h1, h2, h3 { line-height: 1.2; margin: 1.25em 0 0.5em; }
 h1, h2, h3, h4, h5, h6 { font-family: "Turret Road", system-ui, sans-serif; font-weight: 700; }
@@ -70,6 +72,16 @@ input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; verti
    darker left and bottom). Main actions are orange, others grey; the ones that remove or turn
    something down are outlined in red. The bevel is two background layers inside a 2px clear
    border, so clip-path can cut the corners without losing the edge. */
+/* The lit edge is four straight strips, so light and dark meet square at the corners
+   (the top strip covers the top-left corner, the bottom strip the bottom-right). A cut corner
+   gets its own layer: light where it faces up and right, half-way where it faces sideways. */
+button, a.cancel, .menu-toggle, .site-search button, .row, .notice, .panel, .list-filter, .hero,
+.pager-pages, .pager-step {
+  --edge-mid: color-mix(in srgb, var(--edge-light), var(--edge-dark));
+  --edges: linear-gradient(var(--edge-light) 0 0) top / 100% 2px no-repeat border-box,
+    linear-gradient(var(--edge-dark) 0 0) bottom / 100% 2px no-repeat border-box,
+    linear-gradient(var(--edge-light) 0 0) right / 2px 100% no-repeat border-box,
+    linear-gradient(var(--edge-dark) 0 0) left / 2px 100% no-repeat border-box; }
 button, a.cancel, input[type=file]::file-selector-button {
   font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em;
   font-size: 0.75rem; line-height: 1.2; padding: 0.55rem 1rem; cursor: pointer; }
@@ -77,7 +89,8 @@ button, a.cancel {
   --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange);
   border: 2px solid transparent; border-radius: 0;
   background: linear-gradient(135deg, transparent 0 4.83px, var(--fill) 0 calc(100% - 4.83px), transparent 0) padding-box,
-    linear-gradient(to top right, var(--edge-dark) 50%, var(--edge-light) 50%) border-box;
+    linear-gradient(135deg, var(--edge-mid) 0 8px, transparent 0 calc(100% - 8px), var(--edge-mid) 0) border-box,
+    var(--edges);
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
 :is(button, a.cancel):hover { --fill: var(--link-hover); }
 :is(button, a.cancel):focus-visible { outline: none; --edge-light: var(--accent); --edge-dark: var(--accent); }
@@ -118,9 +131,9 @@ header > p:first-child { grid-area: logo; margin: 0; }
 header nav[aria-label="Main menu"] { grid-area: main; }
 header nav[aria-label="Account menu"] { grid-area: account; justify-self: end; align-self: start; position: relative; }
 /* The menu button (three lines) and the list it opens under it, lined up on the right. */
-.menu-toggle, .site-search button { --fill: var(--muted); --edge-light: var(--line); --edge-dark: var(--deep); color: var(--text);
+.menu-toggle, .site-search button { --fill: var(--muted); --edge-light: var(--line); --edge-dark: var(--shade); color: var(--text);
   background: linear-gradient(225deg, transparent 0 5.54px, var(--fill) 0) padding-box,
-    linear-gradient(to top right, var(--edge-dark) 50%, var(--edge-light) 50%) border-box;
+    linear-gradient(225deg, var(--edge-light) 0 9px, transparent 0) border-box, var(--edges);
   clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); }
 .menu-toggle { display: grid; place-items: center; padding: 0.45rem; }
 header .menu-toggle:hover, header .menu-toggle[aria-expanded="true"], .site-search button:hover { --fill: var(--line); color: #fff; }
@@ -183,12 +196,12 @@ main [role="alert"] { border-left-color: var(--error); }
 :is(.notice, main [role="alert"]) > p:first-child { margin-top: 0; }
 :is(.notice, main [role="alert"]) form { margin: 0.5rem 0 0; }
 
-/* Tabs (Account, Moderation, Shows): plain light text; the current tab is bold, underlined in green. */
+/* Tabs (Account, Moderation, Shows): plain light text; the current tab is white, underlined in green. */
 nav[aria-label="Account settings"], nav[aria-label="Moderation"], nav[aria-label="Shows"] { margin-bottom: var(--gap); }
 :is(nav[aria-label="Account settings"], nav[aria-label="Moderation"], nav[aria-label="Shows"]) li > a {
   display: inline-block; padding-bottom: 0.4rem; color: var(--text); }
 :is(nav[aria-label="Account settings"], nav[aria-label="Moderation"], nav[aria-label="Shows"]) li > a:hover { color: #fff; }
-nav [aria-current="page"] { font-weight: bold; text-decoration: none; }
+nav [aria-current="page"] { text-decoration: none; }
 :is(nav[aria-label="Account settings"], nav[aria-label="Moderation"], nav[aria-label="Shows"]) [aria-current="page"] {
   color: var(--text); box-shadow: inset 0 -3px var(--accent); }
 
@@ -196,29 +209,32 @@ nav [aria-current="page"] { font-weight: bold; text-decoration: none; }
 .row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: var(--gap);
   position: relative; padding: 0.8rem; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
 /* Notched panels with a bevelled edge: the same two-layer trick as the buttons, notch top right. */
-.row, .notice { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--deep);
+.row, .notice, .panel { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--shade);
   border: 2px solid transparent;
   background: linear-gradient(225deg, transparent 0 14.73px, var(--fill) 0) padding-box,
-    linear-gradient(to top right, var(--edge-dark) 50%, var(--edge-light) 50%) border-box;
+    linear-gradient(225deg, var(--edge-light) 0 18px, transparent 0) border-box, var(--edges);
   clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }
 .row-thumb img, .row-thumb.placeholder { border: 1px solid rgb(167 173 187 / 0.6); }
 .no-picture, .row-thumb.placeholder { background: repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px); }
 .row-thumb.placeholder { display: block; aspect-ratio: 1 / 1; }
 .row-id { position: absolute; top: 14px; right: 16px; font-size: 0.65rem; color: var(--text-muted); }
 .row:has(.row-id) > :is(h3, h4) { padding-right: 4.5rem; }
-.row > * { grid-column: 2; margin: 0 0 0.15rem; }
+/* Details under the title: tight lines with a small gap between them. */
+.row > * { grid-column: 2; margin: 0 0 5px; line-height: 1.2; }
 .row > .row-thumb { grid-column: 1; grid-row: 1 / span 8; align-self: start; }
-.row > :is(h3, h4) { margin: 0 0 0.25rem; font-size: 1.1rem; }
+.row > :is(h3, h4) { margin: 0 0 5px; font-size: 1.3125rem; }
 
-/* Shows grouped by day; the day heading opens and closes its shows. */
+/* Shows grouped by day, each day's heading led by a green triangle pointing at its shows. */
 .day-heading { margin: 1.25rem 0 0.6rem; font-size: 1.15rem; font-weight: 400; }
-.day-heading, .day-toggle { display: flex; align-items: center; gap: 0.6rem; }
-.day-toggle { all: unset; cursor: pointer; display: flex; align-items: center; gap: 0.6rem; width: 100%; }
+.day-heading { display: flex; align-items: center; gap: 0.6rem; }
+.day-heading::before { content: ""; flex: none; border-left: 10px solid var(--accent); border-block: 6px solid transparent; }
 .day-rule { flex: 1; border-top: 1px dashed var(--line); }
 .day-glyph { display: block; flex: none; }
 /* After the last show of a list. */
 .end-of-list { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.65rem; margin: 0.25rem 0 var(--gap); }
 .end-of-list::before, .end-of-list::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
+/* Artist pages: the line between upcoming and past shows spans the grid. */
+.now-line { grid-column: 1 / -1; margin: 0.25rem 0; }
 /* Page titles: a ruled line after the title, ending in a small glyph. */
 main h1 { display: flex; align-items: center; gap: 0.9rem; }
 main h1::after { content: ""; flex: 1 0 5rem; height: 12px;
@@ -226,17 +242,20 @@ main h1::after { content: ""; flex: 1 0 5rem; height: 12px;
     linear-gradient(var(--line), var(--line)) left center / calc(100% - 70px) 1px no-repeat; }
 /* A section's item count beside its heading, e.g. [12 SHOWS]. */
 .count { font-family: "Share Tech Mono", ui-monospace, monospace; font-size: 0.7rem; color: var(--text-muted); margin-left: 0.6rem; vertical-align: 0.2em; }
-.day-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.day-toggle::before { content: "▾ " / ""; color: var(--accent); }
-.day-toggle[aria-expanded="false"]::before { content: "▸ " / ""; }
-/* A day's shows sit indented under its heading, lined up with the date text. */
-.day-shows { padding-left: 1.25rem; }
-@media (min-width: 48rem) { .day-shows { padding-left: 1.5rem; } }
 .thumb { width: 100%; display: block; }
 @media (min-width: 48rem) {
   .row { grid-template-columns: 8rem minmax(0, 1fr); }
 }
-section > p:last-child > a:only-child { display: inline-block; margin-top: 0.5rem; } /* "More ..." */
+/* Performances and Releases: rows in blocks, two across on wider screens. */
+.row-grid { margin-bottom: var(--gap); }
+@media (min-width: 48rem) {
+  .row-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem var(--gap); }
+  .row-grid > .row { margin: 0; }
+}
+/* A section heading followed by "... [more]" in the muted grey of the header's coordinates. */
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; }
+.section-head .more-dots, .section-head .more { font-size: 0.8rem; color: var(--text-muted); }
+.section-head .more:hover, .section-head .more:focus-visible { color: var(--text); }
 
 /* A-Z pages: a grid of small square pictures with names under them. */
 .az-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--gap); }
@@ -244,15 +263,16 @@ section > p:last-child > a:only-child { display: inline-block; margin-top: 0.5re
 .az-grid .no-picture { display: block; border: 1px solid var(--line); }
 .az-grid li { overflow-wrap: anywhere; }
 
-/* Home and entry pages: two columns of sections on wide screens. */
+/* Home page: two columns of sections on wide screens. */
 @media (min-width: 64rem) {
-  .home-grid, .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 3rem; }
+  .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 3rem; }
 }
 
 /* --- Content pages -------------------------------------------------------- */
 article > h1 { margin-bottom: 0.5rem; }
 /* The main picture, with its key details beside it on wide screens. */
-.hero { display: block; width: 100%; max-width: 32rem; margin: 0 0 var(--gap); }
+.hero { display: block; width: 100%; max-width: 32rem; margin: 0 0 var(--gap);
+  --edge-light: #6b7180; --edge-dark: var(--shade); border: 2px solid transparent; background: var(--edges); }
 .intro-text > :first-child { margin-top: 0; }
 @media (min-width: 48rem) {
   .intro:has(.hero) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 2rem;
@@ -260,16 +280,13 @@ article > h1 { margin-bottom: 0.5rem; }
   .intro .hero { max-width: none; }
 }
 
-/* Audio pages: the cover, with the players and details beside it in an equal column. */
-.split-main > :first-child { margin-top: 0; }
-.split-main iframe { display: block; width: 100%; }
-.split-main .player { max-width: none; }
-.split-main > * + * { margin-top: var(--gap); }
-@media (min-width: 48rem) {
-  .split:has(.split-side) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 2rem;
-    align-items: start; }
-  .split-side .hero { max-width: none; }
-}
+/* Players in panels (audio pages): full width; videos at 16:9. */
+article .panel iframe:not(.map) { display: block; width: 100%; max-width: none; border: 0; margin: 0; }
+article .panel iframe.video:not(.map) { height: auto; aspect-ratio: 16 / 9; }
+.panel .player { max-width: none; margin: 0; }
+/* A wide picture (25% or more wider than tall) runs full width, with the sections below it. */
+.hero.wide { max-width: none; }
+.intro:has(> .hero.wide) { display: block; }
 
 /* Key facts: label column and value column. */
 dl.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem var(--gap); }
@@ -278,6 +295,17 @@ dl.facts dd { grid-column: 2; margin: 0; }
 
 /* Long text keeps to a readable line length. */
 .prose { max-width: 42rem; }
+/* Panels on show pages: the facts, the lineup and the description. */
+.panel { padding: 0.9rem var(--gap); margin: 0 0 var(--gap); }
+.panel > :first-child { margin-top: 0; }
+.panel > :last-child { margin-bottom: 0; }
+.panel > .prose { max-width: none; }
+/* A section: its blue heading above its panel. */
+.block { margin: 0 0 1.5rem; }
+.block > h2 { margin: 0 0 0.5rem; }
+.block > .panel { margin: 0; }
+dl.facts ul.tags { margin: 0; }
+.lineup-panel ul.lineup { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
 .prose img { height: auto; }
 
 /* Players fill the column, up to a comfortable width. */
@@ -287,23 +315,65 @@ article iframe:not(.map) { width: 100%; max-width: 48rem; display: block; margin
 ul.tags { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .genres { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin: 0 0 var(--gap); }
 .genres > ul { margin: 0; }
-.row > .genres { margin: 0 0 0.15rem; }
+.row > .genres { margin: 0 0 5px; }
 
 /* Publication status, notes and the Edit link, together. */
 .item-status { border: 1px dashed var(--line); padding: 0.5rem var(--gap); margin: 0 0 var(--gap); }
 .item-status p { margin: 0.25rem 0; }
 
 /* Paging: Previous, page numbers (the current one marked), Next. */
-ul.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem;
-  border-top: 1px solid var(--line); padding-top: 0.5rem; margin-top: var(--gap); }
-ul.pager a { display: inline-block; min-width: 2rem; padding: 0.25rem 0.4rem; text-align: center; }
-ul.pager [aria-current="page"] { font-weight: bold; text-decoration: none; border: 1px solid var(--line); }
+/* Previous and Next sit right against a dark box holding the page numbers, all centred. */
+ul.pager { display: flex; flex-wrap: nowrap; justify-content: center; align-items: stretch; gap: 0;
+  margin-top: var(--gap); }
+ul.pager li { display: flex; margin: 0; }
+ul.pager > li { flex: none; }
+ul.pager > .pager-pages { flex: 0 1 auto; min-width: 0; }
+ul.pager a { display: flex; align-items: center; justify-content: center; min-width: 2rem; padding: 0.25rem 0.4rem; }
+.pager-pages { --edge-light: var(--line); --edge-dark: var(--shade-low); border: 2px solid transparent;
+  background: linear-gradient(#2c2f37, #2c2f37) padding-box, var(--edges); }
+.pager-pages > ul { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 0.25rem;
+  list-style: none; margin: 0; padding: 0.15rem 0.5rem; }
+.pager-pages a { color: var(--text); }
+ul.pager [aria-current="page"] { color: var(--text); text-decoration: none; box-shadow: inset 0 -3px var(--accent); }
+/* Previous and Next look like the orange buttons, pointed the way they go: Next is cut on its two
+   right corners, Previous on its two left corners. */
+ul.pager .pager-step { display: flex; align-items: center;
+  --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange);
+  font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em;
+  font-size: 0.75rem; line-height: 1.2; padding: 0.55rem 1rem; border: 2px solid transparent; text-decoration: none; }
+.pager-step:is([rel=next], .cap-next) {
+  background: linear-gradient(225deg, transparent 0 4.83px, var(--fill) 0) top / 100% calc(50% + 1px) no-repeat padding-box,
+    linear-gradient(315deg, transparent 0 4.83px, var(--fill) 0) bottom / 100% calc(50% + 1px) no-repeat padding-box,
+    linear-gradient(225deg, var(--edge-light) 0 8px, transparent 0) border-box,
+    linear-gradient(315deg, var(--edge-mid) 0 8px, transparent 0) border-box, var(--edges);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
+.pager-step:is([rel=prev], .cap-prev) {
+  background: linear-gradient(135deg, transparent 0 4.83px, var(--fill) 0) top / 100% calc(50% + 1px) no-repeat padding-box,
+    linear-gradient(45deg, transparent 0 4.83px, var(--fill) 0) bottom / 100% calc(50% + 1px) no-repeat padding-box,
+    linear-gradient(135deg, var(--edge-mid) 0 8px, transparent 0) border-box,
+    linear-gradient(45deg, var(--edge-dark) 0 8px, transparent 0) border-box, var(--edges);
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); }
+/* Where there is no Previous or Next, the same shape in grey holds its place. */
+ul.pager .pager-step:is(.cap-prev, .cap-next) { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--shade); color: var(--text-muted); }
+/* On phones Previous and Next shrink to arrows; the words stay for screen readers. */
+.pager-arrow { display: none; }
+@media (max-width: 30rem) {
+  .pager-arrow { display: inline; font-size: 1.1rem; }
+  .pager-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  ul.pager .pager-step { padding: 0.4rem 0.7rem; }
+  .pager-pages > ul { padding: 0.15rem 0.25rem; }
+}
+ul.pager a:is([rel=prev], [rel=next]):hover { --fill: var(--link-hover); color: var(--on-orange); text-decoration: none; }
+ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; --edge-light: var(--accent); --edge-dark: var(--accent); }
 
 /* A pointer to the other Shows tab when the dates chosen belong there. */
 .hint { border-left: 3px solid var(--line); padding: 0.25rem 0 0.25rem 0.75rem; }
 
 /* Filter panel (dates, genres). */
-.list-filter { border: 1px solid var(--line); padding: 0.5rem var(--gap); margin-bottom: var(--gap); }
+.list-filter { padding: 0.5rem var(--gap); margin-bottom: var(--gap);
+  /* A rectangle a little darker than the list panels, with the same lit edge. */
+  --edge-light: var(--line); --edge-dark: var(--shade-low); border: 2px solid transparent;
+  background: linear-gradient(#2c2f37, #2c2f37) padding-box, var(--edges); }
 .list-filter summary { cursor: pointer; }
 .list-filter form { margin-top: 0.5rem; }
 .list-filter fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 0.25rem 1.25rem; }
@@ -347,8 +417,14 @@ ul.lineup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap
 ul.lineup a { display: flex; align-items: flex-start; gap: 0.5rem; overflow-wrap: anywhere; }
 ul.lineup .thumb { display: block; flex: none; width: 4rem; height: 4rem; object-fit: cover; }
 ul.lineup .name { min-width: 0; }
-ul.lineup .no-picture { background: var(--muted); border: 1px solid var(--line); }
+ul.lineup .no-picture, ul.lineup .thumb { border: 1px solid rgb(167 173 187 / 0.6); }
 
+/* Description and links: side by side, half each, on wider screens. */
+.link-list { margin: 0; overflow-wrap: anywhere; }
+.link-list li + li { margin-top: 0.4rem; }
+@media (min-width: 48rem) {
+  .desc-links.both { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--gap); align-items: start; }
+}
 /* Lists of links read as lists, without bullets. */
 nav ul, ul.plain { list-style: none; padding-left: 0; }
 nav li { display: inline; margin-right: 1em; }

@@ -752,7 +752,7 @@ class ReleaseForm(ContentForm):
                 **self._upload_attrs("audio_file", "audio"),
             })
         self.fields["embed_url"].help_text = (
-            "Paste the link to the track, mix or video (SoundCloud, Bandcamp, Mixcloud, YouTube…), "
+            "Paste the link to the track, mix or video (SoundCloud, Bandcamp, Mixcloud, YouTube, Vimeo…), "
             "or the site's embed code."
         )
 
@@ -769,7 +769,7 @@ class ReleaseForm(ContentForm):
         value = embeds.normalize(self.cleaned_data.get("embed_url", ""))
         if value and embeds.player(value) is None:
             raise forms.ValidationError(
-                "That link can't be played here. Use a SoundCloud, Bandcamp, Mixcloud or YouTube link, "
+                "That link can't be played here. Use a SoundCloud, Bandcamp, Mixcloud, YouTube or Vimeo link, "
                 "or the embed code those sites offer."
             )
         return value

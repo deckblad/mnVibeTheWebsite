@@ -57,7 +57,7 @@ def long_datetime(value):
 
 @register.filter
 def player(url):
-    """{"src", "height"} for a recording's embed_url, or None."""
+    """{"src", "height", "video"} for a recording's embed_url, or None."""
     return embeds.player(url)
 
 
@@ -66,6 +66,12 @@ def thumb(fieldfile, size):
     """URL of an image's resized copy ("small" or "large"), or of
     the original until the copy exists."""
     return thumbnails.url(fieldfile, size)
+
+
+@register.filter
+def is_wide(fieldfile):
+    """True for a picture at least 25% wider than it is tall (shown full width)."""
+    return thumbnails.is_wide(fieldfile)
 
 
 @register.filter

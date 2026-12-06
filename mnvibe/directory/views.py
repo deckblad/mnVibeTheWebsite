@@ -84,18 +84,17 @@ def _entry(request, model, slug):
     return get_object_or_404(model.objects.visible_to(request.user).prefetch_related("links"), slug=slug)
 
 
-def _detail(request, model, slug, template, past=False):
-    """An entry page. Upcoming shows, soonest first; with ``past``, the most
-    recent past shows as well. "More shows" opens all of them."""
+def _detail(request, model, slug, template):
+    """An entry page: its next upcoming shows and its most recent past ones.
+    "More shows" opens all of them."""
     entry = _entry(request, model, slug)
     shows = shows_for(entry)
     now = timezone.now()
     upcoming = list(shows.filter(finishes_at__gte=now).order_by("starts_at", "pk")[:BLOCK])
     shown = len(upcoming)
     context = {"entry": entry, "shows": upcoming}
-    if past:
-        context["past_shows"] = list(shows.filter(finishes_at__lt=now).order_by("-starts_at", "-pk")[:BLOCK])
-        shown += len(context["past_shows"])
+    context["past_shows"] = list(shows.filter(finishes_at__lt=now).order_by("-starts_at", "-pk")[:BLOCK])
+    shown += len(context["past_shows"])
     releases = releases_for(entry)
     context.update({
         "more_shows": shows.count() > shown,
@@ -105,11 +104,11 @@ def _detail(request, model, slug, template, past=False):
 
 
 def artist_detail(request, slug):
-    return _detail(request, Artist, slug, "directory/artist_detail.html", past=True)
+    return _detail(request, Artist, slug, "directory/artist_detail.html")
 
 
 def venue_detail(request, slug):
-    return _detail(request, Venue, slug, "directory/venue_detail.html", past=True)
+    return _detail(request, Venue, slug, "directory/venue_detail.html")
 
 
 def promoter_detail(request, slug):
@@ -123,7 +122,18 @@ def label_detail(request, slug):
 def entry_shows(request, model, slug):
     entry = _entry(request, model, slug)
     page = paginate(request, shows_for(entry), site_settings().per_page)
-    return render(request, "directory/entry_shows.html", {"entry": entry, "page": page})
+    return render(request, "directory/entry_shows.html", {"entry": entry, "page": page, "now_after": _now_after(page)})
+
+
+def _now_after(events):
+    """In a newest-first list, the last show that hasn't finished yet, when others follow it on the same
+    page: the "now" line goes after it."""
+    now = timezone.now()
+    events = list(events)
+    unfinished = [i for i, e in enumerate(events) if getattr(e, "finishes_at", None) and e.finishes_at >= now]
+    if unfinished and unfinished[-1] < len(events) - 1:
+        return events[unfinished[-1]].pk
+    return None
 
 
 def entry_releases(request, model, slug):

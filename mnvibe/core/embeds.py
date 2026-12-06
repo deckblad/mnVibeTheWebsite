@@ -6,7 +6,7 @@ when the recording is saved:
 
 - a player URL is kept as is;
 - a full ``<iframe ...>`` embed code is reduced to its ``src``;
-- an ordinary page URL from SoundCloud, YouTube or Mixcloud is converted to
+- an ordinary page URL from SoundCloud, YouTube, Vimeo or Mixcloud is converted to
   that provider's player URL.
 
 When a page is shown, only player URLs from known hosts become an <iframe>.
@@ -21,6 +21,12 @@ arbitrary page inside the site.
 'https://www.youtube.com/embed/kKvHvgxFzBA'
 >>> normalize("https://youtu.be/kKvHvgxFzBA")
 'https://www.youtube.com/embed/kKvHvgxFzBA'
+>>> normalize("https://vimeo.com/76979871")
+'https://player.vimeo.com/video/76979871'
+>>> player("https://player.vimeo.com/video/76979871")["video"]
+True
+>>> player("https://w.soundcloud.com/player/?url=x")["video"]
+False
 >>> normalize("https://www.mixcloud.com/NoodsRadio/tml-w-eckblad/")
 'https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&feed=%2FNoodsRadio%2Ftml-w-eckblad%2F'
 >>> normalize("https://www.rinse.fm/episodes/overland/")
@@ -50,7 +56,10 @@ PLAYERS = {
     "embed.traxsource.com": ("/player/", 220),
     "www.junodownload.com": ("/player-embed/", 120),
     "embed.beatport.com": ("/", 162),
+    "player.vimeo.com": ("/video/", 315),
 }
+#: Hosts whose players are videos (shown full width); Bandcamp's /VideoEmbed is one too.
+VIDEO_HOSTS = {"www.youtube.com", "www.youtube-nocookie.com", "player.vimeo.com"}
 #: Bandcamp single-track players are short; albums show a track list.
 BANDCAMP_TRACK_HEIGHT = 120
 BANDCAMP_VIDEO_HEIGHT = 315
@@ -74,6 +83,8 @@ def normalize(value: str) -> str:
         video = parse_qs(parts.query).get("v", [""])[0]
         if video:
             return f"https://www.youtube.com/embed/{video}"
+    if host in ("vimeo.com", "www.vimeo.com") and parts.path.strip("/").isdigit():
+        return f"https://player.vimeo.com/video/{parts.path.strip('/')}"
     if host == "youtu.be" and parts.path.strip("/"):
         return f"https://www.youtube.com/embed/{parts.path.strip('/')}"
     if host == "www.mixcloud.com" and not parts.path.startswith("/widget/"):
@@ -82,7 +93,7 @@ def normalize(value: str) -> str:
 
 
 def player(url: str) -> dict | None:
-    """``{"src": ..., "height": ...}`` for an embeddable player URL, else None."""
+    """``{"src", "height", "video"}`` for an embeddable player URL, else None."""
     if not url:
         return None
     parts = urlsplit(url)
@@ -92,9 +103,11 @@ def player(url: str) -> dict | None:
     if not known or not parts.path.startswith(known[0]):
         return None
     height = known[1]
+    video = parts.hostname in VIDEO_HOSTS
     if parts.hostname == "bandcamp.com":
         if parts.path.startswith("/VideoEmbed"):
             height = BANDCAMP_VIDEO_HEIGHT
+            video = True
         elif "/track=" in parts.path:
             height = BANDCAMP_TRACK_HEIGHT
-    return {"src": url, "height": height}
+    return {"src": url, "height": height, "video": video}
