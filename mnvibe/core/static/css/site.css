@@ -261,6 +261,11 @@ div.field.check > label, div.field:has(> input[type=checkbox]) > label { display
 div.field > input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=time]):not([type=file]),
 div.field > textarea, div.field > select, div.field > .token-box { width: 100%; max-width: 40rem; }
 div.field > .token-box { display: block; }
+/* Forms laid out as paragraphs (sign in, sign up, password and email pages): the same label-above,
+   full-width boxes as the editing forms; tick boxes keep their label beside them. */
+main form > p:has(> label + :is(input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea)) > label { display: block; }
+main form > p > label + :is(input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea) { width: 100%; max-width: 40rem; }
+main form > p > .helptext { display: block; }
 .token-box > input { width: 100%; }
 fieldset { min-width: 0; }
 
