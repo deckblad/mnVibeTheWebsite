@@ -94,7 +94,6 @@ def _detail(request, model, slug, template, past=False):
     shown = len(upcoming)
     context = {"entry": entry, "shows": upcoming}
     if past:
-        context["with_past"] = True
         context["past_shows"] = list(shows.filter(finishes_at__lt=now).order_by("-starts_at", "-pk")[:BLOCK])
         shown += len(context["past_shows"])
     releases = releases_for(entry)
@@ -110,7 +109,7 @@ def artist_detail(request, slug):
 
 
 def venue_detail(request, slug):
-    return _detail(request, Venue, slug, "directory/venue_detail.html")
+    return _detail(request, Venue, slug, "directory/venue_detail.html", past=True)
 
 
 def promoter_detail(request, slug):

@@ -105,7 +105,7 @@ def test_entry_pages_list_their_shows_and_releases(client, site):
     label_page = client.get(s["label"].get_absolute_url()).content.decode()
     assert "Number Nine" in label_page  # released
     assert "Last Party" not in label_page  # past shows are behind "More shows"
-    assert "No upcoming shows." in label_page and ">More shows</a>" in label_page
+    assert "Upcoming Shows" not in label_page and ">More shows</a>" in label_page  # no empty list
     assert "Last Party" in client.get(f"/label/{s['label'].slug}/label-shows").content.decode()
     artist_page = client.get(s["artist"].get_absolute_url()).content.decode()
     assert artist_page.index("<h2>Upcoming Shows</h2>") < artist_page.index("<h2>Releases</h2>")
@@ -271,7 +271,21 @@ def test_artist_pages_list_past_shows_beside_upcoming_ones(client, site):
         < html.index("Last Party") < html.index("<h2>Releases</h2>")
     assert ">More shows</a>" not in html  # both shows are on the page
     other = client.get(site["other"].get_absolute_url()).content.decode()
-    assert "No upcoming shows." in other and "No past shows." in other
+    assert "Upcoming Shows" not in other and "Past Shows" not in other  # empty lists are left out
+
+
+def test_an_empty_show_list_is_left_out(client, site):
+    """Only past shows: just the Past Shows list, full width, with no empty Upcoming Shows."""
+    LineupSlot.objects.create(event=site["past"], artist=site["other"])
+    html = client.get(site["other"].get_absolute_url()).content.decode()
+    assert "<h2>Past Shows</h2>" in html and "Last Party" in html
+    assert "Upcoming Shows" not in html and 'class="columns"' not in html and "No past shows." not in html
+
+
+def test_venue_pages_list_past_shows_too(client, site):
+    html = client.get(site["venue"].get_absolute_url()).content.decode()
+    assert 'class="columns"' in html
+    assert html.index("<h2>Upcoming Shows</h2>") < html.index("<h2>Past Shows</h2>") < html.index("Last Party")
 
 
 def test_the_main_picture_comes_first_in_text_order(client, site):

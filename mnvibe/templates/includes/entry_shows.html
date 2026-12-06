@@ -1,19 +1,25 @@
-{% comment %}Upcoming shows; on artist pages (with_past) past shows beside them.{% endcomment %}{% if with_past %}
+{% comment %}Upcoming shows and, on artist and venue pages, past shows: side by side when there are
+both, otherwise just the one list. An empty list isn't shown, so what follows moves up.{% endcomment %}
+{% if shows and past_shows %}
 <div class="columns">
 <section>
   <h2>Upcoming Shows</h2>
-  {% for event in shows %}{% include "includes/show_row.html" %}{% empty %}<p>No upcoming shows.</p>{% endfor %}
+  {% for event in shows %}{% include "includes/show_row.html" %}{% endfor %}
 </section>
 <section>
   <h2>Past Shows</h2>
-  {% for event in past_shows %}{% include "includes/show_row.html" %}{% empty %}<p>No past shows.</p>{% endfor %}
+  {% for event in past_shows %}{% include "includes/show_row.html" %}{% endfor %}
 </section>
 </div>
-{% if more_shows %}<p><a href="{{ more_url }}">More shows</a></p>{% endif %}
-{% elif shows or more_shows %}
+{% elif shows %}
 <section>
   <h2>Upcoming Shows</h2>
-  {% for event in shows %}{% include "includes/show_row.html" %}{% empty %}<p>No upcoming shows.</p>{% endfor %}
-  {% if more_shows %}<p><a href="{{ more_url }}">More shows</a></p>{% endif %}
+  {% for event in shows %}{% include "includes/show_row.html" %}{% endfor %}
+</section>
+{% elif past_shows %}
+<section>
+  <h2>Past Shows</h2>
+  {% for event in past_shows %}{% include "includes/show_row.html" %}{% endfor %}
 </section>
 {% endif %}
+{% if more_shows %}<p><a href="{{ more_url }}">More shows</a></p>{% endif %}
