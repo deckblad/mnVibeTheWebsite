@@ -91,7 +91,8 @@ def _tab(request, tab, title=None):
     else:
         events = Event.objects.past()
     events, filters = show_filter(request, events)
-    page = paginate(request, events.for_list(), site_settings().per_page)
+    per_page = site_settings().just_announced_per_page if tab == "just_announced" else site_settings().per_page
+    page = paginate(request, events.for_list(), per_page)
     return render(request, "events/shows.html", {
         "tab": tab, "tabs": TABS, "label": TABS[tab][0], "title": title or TABS[tab][1],
         "page": page, "by_day": tab != "just_announced", "hint": _wrong_tab(request, tab, filters), **filters,

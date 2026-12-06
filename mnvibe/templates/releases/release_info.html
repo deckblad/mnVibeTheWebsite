@@ -1,0 +1,20 @@
+{# A release's details: artists, label, genres. #}
+<section class="block">
+<h2>Info</h2>
+<div class="panel">
+<dl class="facts">
+  {% with credits=release.credits.all %}{% if credits %}
+  <dt>By</dt>
+  <dd>{% for c in credits %}<a href="{{ c.artist.get_absolute_url }}">{{ c.artist }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+  {% endif %}{% endwith %}
+  {% if release.label %}
+  <dt>Label</dt>
+  <dd><a href="{{ release.label.get_absolute_url }}">{{ release.label }}</a></dd>
+  {% endif %}
+  {% with genres=release.genres.all %}{% if genres %}
+  <dt>Genre{{ genres|length|pluralize }}</dt>
+  <dd><ul class="plain tags">{% for g in genres %}<li><a href="{% url 'genre' g.slug %}">{{ g }}</a></li>{% endfor %}</ul></dd>
+  {% endif %}{% endwith %}
+</dl>
+</div>
+</section>

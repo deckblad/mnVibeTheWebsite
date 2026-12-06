@@ -8,9 +8,10 @@ Uses PostgreSQL's own text search, so there's no extra service to run:
 * **How it matches:** word forms ("remixes" finds "remix"), the start of
   words ("techn" finds "techno"), and close spellings of titles ("dacadance"
   finds "Decadance"). Accents and case don't matter.
-* **Ranking:** title matches first, then connected names, then text.
-  Among equally good matches: directory pages, then upcoming shows, then
-  the newest. A series' dates appear once, as
+* **Ranking:** artists, venues, promoters and labels always come first;
+  then everything else. Within each group: title matches first, then
+  connected names, then text; among equally good matches, genres, then
+  upcoming shows, then the newest. A series' dates appear once, as
   the series page.
 
 Only published items are found.
@@ -43,6 +44,8 @@ LABELS = {
 }
 #: Kinds whose page gathers everything under that name.
 HUBS = {"artist", "venue", "promoter", "label", "genre"}
+#: Directory kinds: always listed before shows, audio, stuff and genres.
+DIRECTORY = {"artist", "venue", "promoter", "label"}
 #: How close a misspelt title must be to count (0-1).
 SIMILAR = 0.3
 #: Most matches taken from each kind before they're ranked together.
@@ -139,9 +142,10 @@ def search(keys: str, kind: str = "") -> list[dict]:
             upcoming = name == "show" and bool(item.starts_at) and item.starts_at >= soon
             found.append({"kind": name, "label": LABELS[name], "item": item, "url": item.get_absolute_url(),
                           "score": item.score, "upcoming": upcoming, "date": dated.timestamp() if dated else 0})
-    # Equally good matches: a directory page (the hub for that name) first,
-    # then upcoming shows, then the newest.
-    found.sort(key=lambda r: (round(r["score"] / STEP), r["kind"] in HUBS, r["upcoming"], r["date"]), reverse=True)
+    # Directory matches first; then by score. Equally good matches: a hub page
+    # (the page for that name) first, then upcoming shows, then the newest.
+    found.sort(key=lambda r: (r["kind"] in DIRECTORY, round(r["score"] / STEP), r["kind"] in HUBS, r["upcoming"],
+                              r["date"]), reverse=True)
     seen, results = set(), []
     for row in found:  # a series' dates all lead to the series page: list it once
         if row["url"] not in seen:

@@ -8,10 +8,11 @@
     {% for key, t in tabs.items %}<li><a href="{% url t.2 %}"{% if key == tab %} aria-current="page"{% endif %}>{{ t.0 }}</a></li>{% endfor %}
   </ul>
 </nav>
-<h2>{{ label }}</h2>
+<h2>{{ label }}{% if page.paginator.count %}<span class="count" aria-hidden="true">[{{ page.paginator.count }} SHOW{{ page.paginator.count|pluralize:"S" }}]</span>{% endif %}</h2>
 {% include "includes/list_filter.html" %}
 {% if hint %}<p class="hint" role="status">{{ hint.text }} <a href="{{ hint.url }}">{{ hint.link }}</a>.</p>{% endif %}
-{% if by_day %}{% include "includes/show_days.html" with events=page level=3 row_level=4 %}{% else %}
-{% for event in page %}{% include "includes/show_row.html" %}{% empty %}<p>No shows.</p>{% endfor %}{% endif %}
+{% if by_day %}{% include "includes/show_days.html" with events=page level=3 row_level=4 grid=True %}
+{% elif page %}<div class="row-grid">{% for event in page %}{% include "includes/show_row.html" %}{% endfor %}</div>
+{% else %}<p>No shows.</p>{% endif %}
 {% include "includes/pager.html" %}
 {% endblock %}

@@ -11,6 +11,7 @@ with an image is saved) or in bulk with ``manage.py make_thumbnails``.
 
 from io import BytesIO
 
+from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -46,6 +47,37 @@ def url(fieldfile, size: str) -> str:
     if default_storage.exists(name):
         return default_storage.url(name)
     return fieldfile.url
+
+
+#: A picture at least this much wider than tall is shown full width on its page.
+WIDE_RATIO = 1.25
+
+
+def is_wide(fieldfile) -> bool:
+    """True if an image is at least WIDE_RATIO times as wide as it is tall.
+
+    Reads only the file header (of the small copy when there is one), and
+    remembers the answer: an image's path changes whenever it's replaced.
+    """
+    if not fieldfile:
+        return False
+    key = f"wide:{fieldfile.name}"
+    known = cache.get(key)
+    if known is not None:
+        return known
+    small = thumb_name(fieldfile.name, "small")
+    name = small if default_storage.exists(small) else fieldfile.name
+    try:
+        with default_storage.open(name, "rb") as f:
+            image = Image.open(f)
+            width, height = image.size
+            if name != small and image.getexif().get(0x0112) in (5, 6, 7, 8):  # stored on its side
+                width, height = height, width
+    except (UnidentifiedImageError, OSError, ValueError):
+        return False
+    wide = height > 0 and width >= WIDE_RATIO * height
+    cache.set(key, wide, None)
+    return wide
 
 
 def make(name: str) -> list[str]:

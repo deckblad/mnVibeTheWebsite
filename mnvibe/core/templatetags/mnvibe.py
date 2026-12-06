@@ -3,6 +3,7 @@
 from urllib.parse import quote_plus, urlsplit
 
 from django import template
+from django.utils.safestring import mark_safe
 
 from mnvibe.core import embeds, formatting, maps, thumbnails, waveforms
 
@@ -56,7 +57,7 @@ def long_datetime(value):
 
 @register.filter
 def player(url):
-    """{"src", "height"} for a recording's embed_url, or None."""
+    """{"src", "height", "video"} for a recording's embed_url, or None."""
     return embeds.player(url)
 
 
@@ -65,6 +66,12 @@ def thumb(fieldfile, size):
     """URL of an image's resized copy ("small" or "large"), or of
     the original until the copy exists."""
     return thumbnails.url(fieldfile, size)
+
+
+@register.filter
+def is_wide(fieldfile):
+    """True for a picture at least 25% wider than it is tall (shown full width)."""
+    return thumbnails.is_wide(fieldfile)
 
 
 @register.filter
@@ -190,3 +197,37 @@ def main_menu_current(context, section):
     if here != section:
         return ""
     return "page" if name == section else "true"
+
+
+#: Day-line glyphs, Monday first, so each day of the week always gets the same mark.
+_GREY, _LINE, _MID, _ORANGE = "#a7adbb", "#4f5563", "#6b7180", "#ef9762"
+#: Every glyph's orange dot is the same size, every grey line the same weight, and a dot resting
+#: on a line sits just clear of it.
+_DOT, _W = 2, 1.2
+_REST = _DOT + _W / 2 + 0.6  # from a line's centre to the centre of a dot resting on it
+_ZIGZAG = f'd="M0 6l2.5-1 2.5 2 2.5-3 2.5 4 2.5-5 2.5 6 2.5-6" fill="none" stroke-width="{_W}" stroke-linejoin="bevel"'
+_DAY_GLYPHS = [
+    (12, (f'<circle cx="6" cy="6" r="5" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
+          f'<circle cx="6" cy="6" r="{_DOT}" fill="{_ORANGE}"/>')),                                 # Mon: standby
+    (18, (f'<path d="M0 11.4h4V9.4h4V7.4h4V5.4h6" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
+          f'<circle cx="15" cy="{5.4 - _REST}" r="{_DOT}" fill="{_ORANGE}"/>')),                    # Tue: a dot on the top stair
+    (16, (f'<path d="M0.6 11.4C2 9.5 3 9 5 9h6c2 0 3 .5 4.4 2.4" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
+          f'<circle cx="8" cy="{9 - _REST}" r="{_DOT}" fill="{_ORANGE}"/>')),                       # Wed: a dot balanced on a low hill
+    (20, (f'<path d="M0 5.4h6V7.4h4V9.4h4V11.4h6" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
+          f'<circle cx="17.5" cy="{11.4 - _REST}" r="{_DOT}" fill="{_ORANGE}"/>')),                 # Thu: a dot on the bottom stair
+    (24, f'<path {_ZIGZAG} stroke="{_GREY}"/><circle cx="21.5" cy="{_DOT}" r="{_DOT}" fill="{_ORANGE}"/>'),  # Fri: zigzag growing to a dot
+    (24, (f'<path d="M0 6l3-4 3 8 3-8 3 8 3-4" fill="none" stroke="{_GREY}" stroke-width="{_W}" stroke-linejoin="bevel"/>'
+          f'<circle cx="21" cy="6" r="{_DOT}" fill="{_ORANGE}"/>')),                                # Sat: waveform
+    (24, (f'<path {_ZIGZAG} stroke="{_GREY}" transform="matrix(-1 0 0 1 17.5 0)"/>'
+          f'<circle cx="21.5" cy="6" r="{_DOT}" fill="{_ORANGE}"/>')),                              # Sun: Friday's zigzag dying down, then a dot
+]
+
+
+@register.simple_tag
+def day_glyph(day):
+    """{% day_glyph d.day %}: the decorative mark for that day of the week (hidden from screen readers)."""
+    if not day:
+        return ""
+    width, body = _DAY_GLYPHS[day.weekday()]
+    return mark_safe(f'<svg class="day-glyph" aria-hidden="true" focusable="false" width="{width}" height="12" '
+                     f'viewBox="0 0 {width} 12" preserveAspectRatio="xMinYMid meet">{body}</svg>')

@@ -308,6 +308,20 @@ def test_article_summary_comes_after_the_description(client, staff):
     assert page.index('name="body"') < page.index('name="summary"')
 
 
+def test_featuring_an_article_in_the_edit_form_unfeatures_the_last_one(client, staff):
+    from mnvibe.articles.models import Article
+
+    old = Article.objects.create(title="Old News", status=PUBLISHED, byline=staff, featured=True)
+    new = Article.objects.create(title="New News", status=PUBLISHED, byline=staff)
+    data = {"title": "New News", "byline": staff.pk, "summary": "", "image_alt": "", "body": "<p>Hi</p>",
+            "featured": "on", "status": PUBLISHED, "slug": new.slug, **management("links")}
+    response = client.post(f"{new.get_absolute_url()}/edit", data)
+    assert response.status_code == 302
+    old.refresh_from_db()
+    new.refresh_from_db()
+    assert new.featured and not old.featured
+
+
 # --- Every add and edit page opens ------------------------------------------
 def test_every_add_and_edit_page_opens(client, staff, things):
     """A smoke test: each kind's add form, and the edit form of one item of each kind."""

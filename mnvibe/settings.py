@@ -186,6 +186,10 @@ TINYMCE_DEFAULT_CONFIG = {
     "valid_styles": {"*": ""},
 }
 
+# The version running, shown in the header's system line. deploy.sh passes the image tag
+# (git describe) to the containers; local development shows "dev".
+APP_VERSION = env("APP_VERSION", default="dev")
+
 # --- Locale ---
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "America/Chicago"

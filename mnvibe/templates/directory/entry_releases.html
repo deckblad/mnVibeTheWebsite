@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ entry.title }}: all releases{% endblock %}
 {% block content %}
-<h1><a href="{{ entry.get_absolute_url }}">{{ entry.title }}</a>: all releases</h1>
-{% for release in page %}{% include "includes/release_row.html" %}{% empty %}<p>No releases.</p>{% endfor %}
+<h1><span><a href="{{ entry.get_absolute_url }}">{{ entry.title }}</a>: all releases</span></h1>
+{% if page %}<div class="row-grid">{% for release in page %}{% include "includes/release_row.html" %}{% endfor %}</div>
+{% else %}<p>No releases.</p>{% endif %}
 {% include "includes/pager.html" %}
 {% endblock %}

@@ -1,25 +1,10 @@
-{% comment %}Upcoming shows and, on artist and venue pages, past shows: side by side when there are
-both, otherwise just the one list. An empty list isn't shown, so what follows moves up.{% endcomment %}
-{% if shows and past_shows %}
-<div class="columns">
-<section>
-  <h2>Upcoming Shows</h2>
-  {% for event in shows %}{% include "includes/show_row.html" %}{% endfor %}
-</section>
-<section>
-  <h2>Past Shows</h2>
+{% comment %}An entry's shows, latest first, two across, with a "now" line between upcoming and past ones.
+Pass more_url (the page of all its shows).{% endcomment %}
+{% if shows or past_shows or more_shows %}<section>
+{% if more_shows %}{% include "includes/section_head.html" with title="Shows" url=more_url more="shows" %}{% else %}<h2>Shows</h2>{% endif %}
+{% if shows or past_shows %}<div class="row-grid">
+  {% for event in shows reversed %}{% include "includes/show_row.html" %}{% endfor %}
+  {% if shows and past_shows %}<div class="now-line" role="separator" aria-label="Upcoming shows above, past shows below">+ NOW +</div>{% endif %}
   {% for event in past_shows %}{% include "includes/show_row.html" %}{% endfor %}
-</section>
-</div>
-{% elif shows %}
-<section>
-  <h2>Upcoming Shows</h2>
-  {% for event in shows %}{% include "includes/show_row.html" %}{% endfor %}
-</section>
-{% elif past_shows %}
-<section>
-  <h2>Past Shows</h2>
-  {% for event in past_shows %}{% include "includes/show_row.html" %}{% endfor %}
-</section>
-{% endif %}
-{% if more_shows %}<p><a href="{{ more_url }}">More shows</a></p>{% endif %}
+</div>{% endif %}
+</section>{% endif %}

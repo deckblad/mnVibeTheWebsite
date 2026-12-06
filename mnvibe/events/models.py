@@ -3,7 +3,7 @@
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -90,7 +90,8 @@ class EventQuerySet(PublishedQuerySet):
         return self.dated().filter(finishes_at__lt=timezone.now()).order_by("-starts_at", "-pk")
 
     def just_announced(self):
-        return self.upcoming().order_by("-published_at", "-pk")
+        """Every show, past ones too, most recently published first."""
+        return self.dated().order_by(F("published_at").desc(nulls_last=True), "-pk")
 
     def newest_first(self):
         return self.dated().order_by("-starts_at", "-pk")

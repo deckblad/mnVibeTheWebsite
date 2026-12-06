@@ -14,10 +14,11 @@ from .pagination import paginate
 
 
 def home(request):
-    """Upcoming shows, then the newest performances, releases and articles.
-    How many of each: Site settings."""
+    """The featured article (if any), then upcoming shows and the newest performances,
+    releases and articles. How many of each: Site settings."""
     counts = site_settings()
     return render(request, "core/home.html", {
+        "featured": Article.objects.published().filter(featured=True).first(),
         "shows": Event.objects.upcoming().for_list()[:counts.home_shows],
         "performances": releases_for_list(Release.objects.published().filter(kind=Release.Kind.PERFORMANCE))[:counts.home_performances],
         "releases": releases_for_list(Release.objects.published().filter(kind=Release.Kind.RELEASE))[:counts.home_releases],

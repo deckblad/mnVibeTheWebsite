@@ -1,7 +1,6 @@
 {% if releases %}
 <section>
-  <h2>Releases</h2>
-  {% for release in releases %}{% include "includes/release_row.html" %}{% endfor %}
-  {% if more_releases %}<p><a href="{{ more_url }}">More releases</a></p>{% endif %}
+  {% if more_releases %}{% include "includes/section_head.html" with title="Releases" url=more_url more="releases" %}{% else %}<h2>Releases</h2>{% endif %}
+  <div class="row-grid">{% for release in releases %}{% include "includes/release_row.html" %}{% endfor %}</div>
 </section>
 {% endif %}

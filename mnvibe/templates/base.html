@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% capture as page_title %}{% block title %}{% endblock %}{% endcapture %}<title>{% block page_title %}{{ page_title }} | mnVibe{% endblock %}</title>
 <link rel="stylesheet" href="{% static 'css/site.css' %}">
-<script src="{% static 'js/days.js' %}" defer></script>
 <script src="{% static 'js/menu.js' %}" defer></script>
 <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
@@ -19,6 +18,7 @@
 
 <header>
   <p><a href="{% url 'home' %}"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70" class="logo"></a></p>
+  <p class="sys-id" aria-hidden="true">44.9696°N 93.2474°W<br>MPLS — STP<br>SYS.MNV/{{ app_version }}</p>
   <nav aria-label="Main menu">
     <ul>
       {% main_menu_current "shows" as current %}<li><a href="{% url 'shows' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Shows</a></li>
@@ -62,7 +62,7 @@
       <li><a href="{% url 'labels' %}">Labels</a></li>
       <li><a href="{% url 'promoters' %}">Promoters</a></li>
       <li><a href="{% url 'venues' %}">Venues</a></li>
-      <li><a href="{% url 'feed' %}">RSS</a></li>
+      <li><a class="feed-link" href="{% url 'feed' %}">RSS</a></li>
     </ul>
   </nav>
   {% if tagline %}<p>{{ tagline }}</p>{% endif %}

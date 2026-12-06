@@ -68,6 +68,15 @@ def test_one_list_best_first_with_hubs_and_upcoming_shows_first(client):
     assert page.index(f"{(timezone.now() + timedelta(days=10)).year}") < page.index("Other Party")
 
 
+def test_directory_matches_always_come_before_shows_and_audio(client):
+    show("Acid Rain", 5)  # the title matches exactly
+    Release.objects.create(title="Acid Rain", kind=Release.Kind.PERFORMANCE, status=PUBLISHED)
+    Artist.objects.create(title="Acid Rainbow Collective", status=PUBLISHED, body="<p>Plays acid.</p>")
+    Label.objects.create(title="Acid Rain Records", status=PUBLISHED)
+    found = results(client, "acid rain")
+    assert {k for k, _ in found[:2]} == {"Artist", "Label"}
+    assert {k for k, _ in found[2:]} == {"Show", "Performance"}
+
 def test_type_filter_and_published_only(client):
     Artist.objects.create(title="Night Shift", status=PUBLISHED)
     Release.objects.create(title="Night Shift Mix", kind=Release.Kind.PERFORMANCE, status=PUBLISHED)
