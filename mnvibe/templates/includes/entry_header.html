@@ -1,6 +1,11 @@
 {% load mnvibe %}<h1>{{ entry.title }}</h1>
 {% edit_links entry %}
+{% with links=entry.links.all %}
 <div class="intro">
 {% if entry.image %}<img class="hero" src="{{ entry.image|thumb:'large' }}" alt="{{ entry.image_alt }}">{% endif %}
-<div class="intro-text prose">{{ entry.body|safe }}</div>
+{% if entry.body.strip %}<div class="intro-text prose">{{ entry.body|safe }}</div>
+{% elif entry.image and links %}<div class="intro-text">{% include "includes/links.html" %}</div>{% endif %}
 </div>
+{# Links follow the description; with a picture and no description they sit beside the picture instead. #}
+{% if entry.body.strip or not entry.image %}{% include "includes/links.html" %}{% endif %}
+{% endwith %}

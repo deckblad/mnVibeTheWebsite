@@ -5,7 +5,6 @@
 {# Name, picture, text, links, address and map, upcoming shows. #}
 <article>
   {% include "includes/entry_header.html" %}
-  {% include "includes/links.html" with links=entry.links.all %}
 
   <h2>Address</h2>
   <p>{% include "includes/address.html" with venue=entry %}</p>

@@ -5,7 +5,6 @@
 {# Name, picture, text, links, upcoming and past shows, releases. #}
 <article>
   {% include "includes/entry_header.html" %}
-  {% include "includes/links.html" with links=entry.links.all %}
   {% url 'artist-shows' entry.slug as more_url %}{% include "includes/entry_shows.html" with more_url=more_url %}
   {% url 'artist-releases' entry.slug as more_url %}{% include "includes/entry_releases.html" with more_url=more_url %}
 </article>

@@ -55,7 +55,7 @@ def player(url):
 
 @register.filter
 def thumb(fieldfile, size):
-    """URL of an image's resized copy ("icon", "small" or "large"), or of
+    """URL of an image's resized copy ("small" or "large"), or of
     the original until the copy exists."""
     return thumbnails.url(fieldfile, size)
 

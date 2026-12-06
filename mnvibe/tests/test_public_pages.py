@@ -320,3 +320,27 @@ def test_error_pages_match_the_site(client, rf):
     # The 500 page renders without the request context, so it can't rely on context processors.
     html = server_error(rf.get("/")).content.decode()
     assert "<h1>Something Went Wrong</h1>" in html and "css/site.css" in html
+
+
+def test_links_sit_beside_a_picture_when_there_is_no_description(client):
+    """Entry pages: with a picture and no description the links fill the column beside it;
+    otherwise they follow the description."""
+    def intro_and_rest(entry):
+        html = client.get(entry.get_absolute_url()).content.decode()
+        intro = html.split('<div class="intro">')[1].split("</div>\n")[0]
+        return intro, html
+
+    bare = Artist.objects.create(title="Pictured", status=PUBLISHED, image="2026-12/p.jpg")
+    bare.links.create(url="https://example.com/pictured")
+    intro, html = intro_and_rest(bare)
+    assert "<h2>Links</h2>" in intro and html.count("<h2>Links</h2>") == 1
+
+    told = Artist.objects.create(title="Described", status=PUBLISHED, image="2026-12/d.jpg", body="<p>Plays records.</p>")
+    told.links.create(url="https://example.com/described")
+    intro, html = intro_and_rest(told)
+    assert "<h2>Links</h2>" not in intro and html.count("<h2>Links</h2>") == 1
+    assert html.index("Plays records.") < html.index("<h2>Links</h2>")
+
+    plain = Venue.objects.create(title="No Picture", status=PUBLISHED)
+    plain.links.create(url="https://example.com/venue")
+    assert client.get(plain.get_absolute_url()).content.decode().count("<h2>Links</h2>") == 1
