@@ -1,6 +1,6 @@
-{% load mnvibe %}<article>
-  {% if event.flyer %}<a href="{{ event.get_absolute_url }}"><img class="thumb" src="{{ event.flyer|thumb:'small' }}" alt="{{ event.flyer_alt }}" loading="lazy"></a>{% endif %}
-  <h3><a href="{{ event.get_absolute_url }}">{{ event.title }}</a></h3>
+{% load mnvibe %}<article class="row">
+  {% if event.flyer %}<a href="{{ event.get_absolute_url }}" class="row-thumb"><img class="thumb" src="{{ event.flyer|thumb:'small' }}" alt="{{ event.flyer_alt }}" loading="lazy"></a>{% endif %}
+  <h{{ row_level|default:3 }}><a href="{{ event.get_absolute_url }}">{{ event.title }}</a></h{{ row_level|default:3 }}>
   <p>{% if event.cancelled %}<strong>Cancelled:</strong> {% endif %}{% show_dates event True %}</p>
   {% with presenters=event.presenters.all %}{% if presenters %}
   <p>Promoter: {% for p in presenters %}<a href="{{ p.entity.get_absolute_url }}">{{ p.entity }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>

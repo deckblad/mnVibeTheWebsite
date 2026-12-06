@@ -1,9 +1,9 @@
-{% load mnvibe %}{% if page.has_other_pages %}
+{% load mnvibe %}{% if page.has_other_pages %}{% page_numbers page as numbers %}
 <nav aria-label="Pagination">
-  <p>
-    {% if page.has_previous %}<a href="{% page_url page.previous_page_number %}" rel="prev">Previous page</a>{% endif %}
-    Page {{ page.number }} of {{ page.paginator.num_pages }}
-    {% if page.has_next %}<a href="{% page_url page.next_page_number %}" rel="next">Next page</a>{% endif %}
-  </p>
+  <ul class="pager">
+    {% if page.has_previous %}<li><a href="{% page_url page.previous_page_number %}" rel="prev">Previous</a></li>{% endif %}
+    {% for n in numbers %}{% if n is None %}<li aria-hidden="true">…</li>{% elif n == page.number %}<li><a href="{% page_url n %}" aria-current="page" aria-label="Page {{ n }} of {{ page.paginator.num_pages }}">{{ n }}</a></li>{% else %}<li><a href="{% page_url n %}" aria-label="Page {{ n }}">{{ n }}</a></li>{% endif %}{% endfor %}
+    {% if page.has_next %}<li><a href="{% page_url page.next_page_number %}" rel="next">Next</a></li>{% endif %}
+  </ul>
 </nav>
 {% endif %}

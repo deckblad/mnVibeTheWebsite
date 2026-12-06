@@ -7,6 +7,7 @@ URLs follow the legacy site: /artists, /artists/b, /artist/<slug>,
 from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from mnvibe.core.models import site_settings
 from mnvibe.core.pagination import paginate
@@ -86,10 +87,12 @@ def _entry(request, model, slug):
 def _detail(request, model, slug, template):
     entry = _entry(request, model, slug)
     shows = shows_for(entry)
+    upcoming = list(shows.filter(finishes_at__gte=timezone.now()).order_by("starts_at", "pk")[:BLOCK])
     releases = releases_for(entry)
     return render(request, template, {
         "entry": entry,
-        "shows": shows[:BLOCK], "more_shows": shows.count() > BLOCK,
+        # Upcoming shows only; "More shows" opens all of them, past included.
+        "shows": upcoming, "more_shows": shows.count() > len(upcoming),
         "releases": releases[:BLOCK], "more_releases": releases.count() > BLOCK,
     })
 

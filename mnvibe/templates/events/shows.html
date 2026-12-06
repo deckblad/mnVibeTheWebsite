@@ -1,25 +1,17 @@
 {% extends "base.html" %}
 {% block feeds %}<link rel="alternate" type="application/rss+xml" title="mnVibe: Upcoming Shows" href="{% url 'feed-shows' %}">{% endblock %}
-{% block title %}Shows{% endblock %}
+{% block title %}{{ title }}{% endblock %}
 {% block content %}
 <h1>Shows</h1>
-
-<section>
-  <h2>Upcoming Shows</h2>
-  {% include "includes/genre_filter.html" %}
-  {% for event in upcoming %}{% include "includes/show_row.html" %}{% empty %}<p>No shows.</p>{% endfor %}
-  <p><a href="{% url 'shows-upcoming' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}">See more upcoming shows</a></p>
-</section>
-
-<section>
-  <h2>Just Announced</h2>
-  {% for event in just_announced %}{% include "includes/show_row.html" %}{% endfor %}
-  <p><a href="{% url 'shows-just-announced' %}">See more new shows</a></p>
-</section>
-
-<section>
-  <h2>Past Shows</h2>
-  {% for event in past %}{% include "includes/show_row.html" %}{% endfor %}
-  <p><a href="{% url 'shows-past' %}">See more past shows</a></p>
-</section>
+<nav aria-label="Shows">
+  <ul>
+    {% for key, t in tabs.items %}<li><a href="{% url t.2 %}"{% if key == tab %} aria-current="page"{% endif %}>{{ t.0 }}</a></li>{% endfor %}
+  </ul>
+</nav>
+<h2>{{ label }}</h2>
+{% include "includes/list_filter.html" %}
+{% if hint %}<p class="hint" role="status">{{ hint.text }} <a href="{{ hint.url }}">{{ hint.link }}</a>.</p>{% endif %}
+{% if by_day %}{% include "includes/show_days.html" with events=page level=3 row_level=4 %}{% else %}
+{% for event in page %}{% include "includes/show_row.html" %}{% empty %}<p>No shows.</p>{% endfor %}{% endif %}
+{% include "includes/pager.html" %}
 {% endblock %}

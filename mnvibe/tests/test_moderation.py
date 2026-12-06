@@ -62,7 +62,7 @@ def test_new_item_waits_in_the_queue_and_approving_publishes_it(client, people, 
     queue = client.get("/moderation/").content.decode()
     assert f'<a href="/moderation/{submission.pk}/">Night Shift</a>' in queue
     assert "<td>Artist</td>" in queue and "<td>Pending review</td>" in queue and "<td>ann (ann)</td>" in queue
-    menu = client.get("/account/").content.decode().split('aria-label="Main menu"')[1].split("</nav>")[0]
+    menu = client.get("/account/").content.decode().split('aria-label="Account menu"')[1].split("</nav>")[0]
     assert menu.index('<a href="/moderation/">Moderation (1)</a>') < menu.index('<a href="/account/">Account</a>')         < menu.index(">Log out<")
     page = client.get(f"/moderation/{submission.pk}/").content.decode()
     assert "Preview the page" in page and ">Approve</button>" in page
@@ -107,7 +107,7 @@ def test_rejecting_keeps_the_item_with_the_note(client, people, mailoutbox, djan
     page = client.get(act.get_absolute_url()).content.decode()
     assert "<strong>Publication Status:</strong> Rejected" in page and "Add a photo." in page
     my = client.get("/account/rejected").content.decode()
-    assert "<legend>Rejected</legend>" in my and "Note: Add a photo." in my and ">Rejected (1)</a>" in my
+    assert "<h2>Rejected</h2>" in my and "Note: Add a photo." in my and ">Rejected (1)</a>" in my
 
     # Fixing it sends it back for review.
     client.post(f"/artist/{act.slug}/edit", edit_data(act, body="<p>Now with more.</p>"))

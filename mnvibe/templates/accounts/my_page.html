@@ -1,20 +1,21 @@
-{% extends "base.html" %}
-{% block title %}Account settings{% endblock %}
+{% extends "base.html" %}{% load mnvibe %}
+{% block title %}Account: {% if tab == "my" %}Submissions{% elif tab == "my_invites" %}Invites{% else %}Rejected{% endif %}{% endblock %}
 {% block content %}
-<h1>Account settings</h1>
+<h1>Account</h1>
 {% include "accounts/settings_nav.html" %}
 
 {% if tab == "my" %}
-<fieldset>
-  <legend>Submissions</legend>
+<section>
+  <h2>Submissions</h2>
   {% if add_links %}
   <p>Add:</p>
-  <ul>{% for link in add_links %}<li><a href="{{ link.url }}">{{ link.text }}</a></li>{% endfor %}</ul>
+  <ul class="plain tags">{% for link in add_links %}<li><a href="{{ link.url }}">{{ link.text }}</a></li>{% endfor %}</ul>
   {% if not publishes_directly %}<p>A moderator reviews what you add before it's public. Until then, only you can see it.</p>{% endif %}
   {% else %}
   <p>Your account can't add or change content. If you think that's a mistake, contact us.</p>
   {% endif %}
   {% if mine %}
+  <div class="table-scroll">
   <table class="listing">
     <caption class="visually-hidden">Items you own or help edit</caption>
     <thead>
@@ -34,21 +35,23 @@
         <th scope="row"><a href="{{ row.item.get_absolute_url }}">{{ row.item }}</a></th>
         <td>{% if row.item.status and row.item.status != "published" %}<strong>{{ row.item.get_status_display }}</strong>{% else %}Published{% endif %}{% if row.waiting %}; <strong>your changes are waiting for review</strong>{% elif row.returned %}; <strong>your changes were sent back to you</strong>{% endif %}</td>
         <td>{{ row.role }}</td>
-        <td>{{ row.updated_at|default:row.item.updated_at|date:"M j Y, g:i a" }}</td>
+        <td>{{ row.updated_at|default:row.item.updated_at|short_datetime }}</td>
         <td>{% if row.edit_url %}<a href="{{ row.edit_url }}" aria-label="Edit {{ row.item }}">Edit</a>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+  </div>
   {% else %}
   <p>Nothing yet. What you add, and items you're made an editor of, are listed here.</p>
   {% endif %}
-</fieldset>
+</section>
 
 {% elif tab == "my_invites" %}
-<fieldset>
-  <legend>Invites</legend>
+<section>
+  <h2>Invites</h2>
   {% if invites %}
+  <div class="table-scroll">
   <table class="listing">
     <caption class="visually-hidden">Invitations to be an author</caption>
     <thead>
@@ -57,7 +60,7 @@
         <th scope="col">Name</th>
         <th scope="col">Role</th>
         <th scope="col">Invited by</th>
-        <th scope="col">Date</th>
+        <th scope="col">Invited</th>
         <th scope="col"><span class="visually-hidden">Answer</span></th>
       </tr>
     </thead>
@@ -68,7 +71,7 @@
         <th scope="row"><a href="{{ row.item.get_absolute_url }}">{{ row.item }}</a></th>
         <td>{{ row.role }}</td>
         <td>{{ row.membership.invited_by|default:"" }}</td>
-        <td>{{ row.membership.created_at|date:"M j Y" }}</td>
+        <td>{{ row.membership.created_at|short_date }}</td>
         <td>
           <form method="post" class="inline">
             {% csrf_token %}
@@ -81,21 +84,22 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
   {% else %}
   <p>No invitations.</p>
   {% endif %}
-</fieldset>
+</section>
 
 {% elif tab == "my_rejected" %}
-<fieldset>
-  <legend>Rejected</legend>
+<section>
+  <h2>Rejected</h2>
   {% if rejections %}
   <p>What the moderators turned down in the last {{ rejected_days }} days, with their notes.</p>
-  <ul>{% for entry in rejections %}<li>{% for row in entry.rows %}{{ row.what }}: <a href="{{ row.url }}">{{ row.item }}</a>{% if not forloop.last %}; {% endif %}{% endfor %} ({{ entry.submission.reviewed_at|date:"M j" }}){% if entry.submission.moderator_note %}. Note: {{ entry.submission.moderator_note }}{% endif %}</li>{% endfor %}</ul>
+  <ul>{% for entry in rejections %}<li>{% for row in entry.rows %}{{ row.what }}: <a href="{{ row.url }}">{{ row.item }}</a>{% if not forloop.last %}; {% endif %}{% endfor %} ({{ entry.submission.reviewed_at|short_date }}){% if entry.submission.moderator_note %}. Note: {{ entry.submission.moderator_note }}{% endif %}</li>{% endfor %}</ul>
   {% else %}
   <p>Nothing rejected in the last {{ rejected_days }} days.</p>
   {% endif %}
-</fieldset>
+</section>
 
 {% endif %}
 {% endblock %}

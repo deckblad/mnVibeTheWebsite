@@ -1,5 +1,5 @@
-{% load mnvibe %}<article>
-  {% if release.cover %}<a href="{{ release.get_absolute_url }}"><img class="thumb" src="{{ release.cover|thumb:'small' }}" alt="{{ release.cover_alt }}" loading="lazy"></a>{% endif %}
+{% load mnvibe %}<article class="row">
+  {% if release.cover %}<a href="{{ release.get_absolute_url }}" class="row-thumb"><img class="thumb" src="{{ release.cover|thumb:'small' }}" alt="{{ release.cover_alt }}" loading="lazy"></a>{% endif %}
   <h3><a href="{{ release.get_absolute_url }}">{{ release.title }}</a></h3>
   {% with credits=release.credits.all %}{% if credits %}
   <p>By {% for c in credits %}<a href="{{ c.artist.get_absolute_url }}">{{ c.artist }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>

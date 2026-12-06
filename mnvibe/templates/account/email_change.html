@@ -2,10 +2,11 @@
 {# allauth's page, with its heading and the account settings menu at the top. #}
 {% load i18n %}
 {% load allauth %}
-{% block head_title %}Account settings{% endblock head_title %}
+{% block head_title %}Account: Email address{% endblock head_title %}
 {% block content %}
-    <h1>Account settings</h1>
+    <h1>Account</h1>
     {% include "accounts/settings_nav.html" %}
+    <h2>Email address</h2>
     {% if not emailaddresses %}
         {% include "account/snippets/warn_no_email.html" %}
     {% endif %}
@@ -13,8 +14,6 @@
     {% element form method="post" action=action_url %}
         {% slot body %}
             {% csrf_token %}
-            <fieldset>
-            <legend>Email address</legend>
             {% if current_emailaddress %}
                 {% element field id="current_email" disabled=True type="email" value=current_emailaddress.email %}
                     {% slot label %}
@@ -49,8 +48,7 @@
                     {% translate "Change to" %}:
                 {% endslot %}
             {% endelement %}
-            </fieldset>
-        {% endslot %}
+                    {% endslot %}
         {% slot actions %}
             <p>
             {% element button name="action_add" type="submit" %}

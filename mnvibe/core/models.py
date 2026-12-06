@@ -112,6 +112,10 @@ class Publishable(models.Model):
             from .html import clean_html
 
             self.body = clean_html(self.body)
+        if hasattr(self, "summary"):
+            from .html import clean_html
+
+            self.summary = clean_html(self.summary)
         if self.status == Status.PUBLISHED and self.published_at is None:
             self.published_at = timezone.now()
         super().save(*args, **kwargs)
@@ -208,6 +212,7 @@ class SiteSettings(models.Model):
     home_shows = models.PositiveSmallIntegerField("Upcoming shows", default=3, validators=[MinValueValidator(1)])
     home_performances = models.PositiveSmallIntegerField("Performances", default=5, validators=[MinValueValidator(1)])
     home_releases = models.PositiveSmallIntegerField("Releases", default=4, validators=[MinValueValidator(1)])
+    home_articles = models.PositiveSmallIntegerField("Stuff", default=3, validators=[MinValueValidator(1)])
     # --- Lists ---
     per_page = models.PositiveSmallIntegerField("Items per page", default=10, validators=[MinValueValidator(1)])
     az_per_page = models.PositiveSmallIntegerField("A-Z items per page", default=50, validators=[MinValueValidator(1)])

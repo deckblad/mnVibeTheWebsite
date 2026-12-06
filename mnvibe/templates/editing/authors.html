@@ -5,6 +5,7 @@
 {% block content %}
 <h1>Authors: <a href="{{ item.get_absolute_url }}">{{ item }}</a></h1>
 
+<div class="table-scroll">
 <table class="listing">
   <caption class="visually-hidden">Authors of {{ item }}</caption>
   <thead>
@@ -39,6 +40,7 @@
     {% endfor %}
   </tbody>
 </table>
+</div>
 
 {% if inviting %}
 <form method="post">

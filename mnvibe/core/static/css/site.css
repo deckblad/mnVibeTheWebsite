@@ -1,24 +1,165 @@
-/* Essentials only. The visual design comes later. */
+/* Block layout: arrangement and spacing only. Colours, type and effects come later;
+   the greys here just show where the blocks are. */
+
+/* --- Base --------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+:root { --gap: 1rem; --line: #ccc; --muted: #f3f3f3; --page: 72rem; }
+body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; }
+h1, h2, h3 { line-height: 1.2; margin: 1.25em 0 0.5em; }
+h1 { margin-top: 0.5em; }
+p, ul, ol, dl, table { margin: 0 0 var(--gap); }
+
+/* Skip link: off screen until it gets focus. */
+body > a[href="#main"] { position: absolute; left: -999px; }
+body > a[href="#main"]:focus { left: var(--gap); top: var(--gap); z-index: 100; background: #fff; padding: 0.5em; }
+
+/* --- Page frame --------------------------------------------------------- */
+header, main, footer { max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
+header { display: grid; gap: 0.5rem var(--gap); padding-top: var(--gap); padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line);
+  grid-template-areas: "logo" "account" "main" "search"; }
+header > p:first-child { grid-area: logo; margin: 0; }
+header nav[aria-label="Main menu"] { grid-area: main; }
+header nav[aria-label="Account menu"] { grid-area: account; }
+.site-search { grid-area: search; display: flex; gap: 0.5rem; }
+.site-search input { flex: 1; min-width: 0; }
+.logo { width: 16rem; max-width: 100%; display: block; }
+nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; }
+nav li { margin: 0; }
+@media (min-width: 30rem) { header nav[aria-label="Main menu"] a { font-size: 1.15rem; } }
+@media (min-width: 48rem) {
+  header { grid-template-columns: 1fr auto; align-items: center;
+    grid-template-areas: "logo account" "main search"; }
+  .logo { width: 20rem; }
+  .site-search input { width: 14rem; flex: none; }
+}
+main { padding-top: 0.5rem; padding-bottom: 2rem; }
+footer { border-top: 1px solid var(--line); padding-top: var(--gap); padding-bottom: 2rem;
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 2rem; }
+footer p { margin: 0; }
+
+/* Messages after an action ("Saved."). */
+main > div[role="status"] { border: 1px solid var(--line); background: var(--muted); padding: 0.5rem var(--gap);
+  margin: var(--gap) 0; }
+main > div[role="status"] ul { margin: 0; }
+
+/* Tabs (Account, Moderation). */
+nav[aria-label="Account settings"], nav[aria-label="Moderation"], nav[aria-label="Shows"] { border-bottom: 1px solid var(--line);
+  padding-bottom: 0.5rem; margin-bottom: var(--gap); }
+nav [aria-current="page"] { font-weight: bold; text-decoration: none; }
+
+/* --- Rows in lists (shows, performances, releases, articles) ------------ */
+.row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: var(--gap);
+  padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+.row > * { grid-column: 2; margin: 0 0 0.15rem; }
+.row > .row-thumb { grid-column: 1; grid-row: 1 / span 8; align-self: start; }
+.row > :is(h3, h4) { margin: 0 0 0.25rem; font-size: 1.1rem; }
+
+/* Shows grouped by day; the day heading opens and closes its shows. */
+.day-heading { margin: 1.25rem 0 0; padding-bottom: 0.25rem; border-bottom: 2px solid var(--line); font-size: 1.15rem; }
+.day-toggle { all: unset; cursor: pointer; display: block; width: 100%; }
+.day-toggle:focus-visible { outline: 2px solid; outline-offset: 2px; }
+.day-toggle::before { content: "▾ " / ""; }
+.day-toggle[aria-expanded="false"]::before { content: "▸ " / ""; }
+/* A day's shows sit indented under its heading, lined up with the date text. */
+.day-shows { padding-left: 1.25rem; }
+@media (min-width: 48rem) { .day-shows { padding-left: 1.5rem; } }
+.thumb { width: 100%; display: block; }
+@media (min-width: 48rem) {
+  .row { grid-template-columns: 8rem minmax(0, 1fr); }
+}
+section > p:last-child > a:only-child { display: inline-block; margin-top: 0.5rem; } /* "More ..." */
+
+/* A-Z pages: a grid of small square pictures with names under them. */
+.az-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--gap); }
+.az-grid .thumb { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; margin-bottom: 0.25rem; }
+.az-grid .no-picture { display: block; background: var(--muted); border: 1px solid var(--line); }
+.az-grid li { overflow-wrap: anywhere; }
+
+/* Home: two columns of sections on wide screens. */
+@media (min-width: 64rem) {
+  .home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; }
+}
+
+/* --- Content pages -------------------------------------------------------- */
+article > h1 { margin-bottom: 0.5rem; }
+/* The main picture, with its key details beside it on wide screens. */
+.hero { display: block; width: 100%; max-width: 32rem; margin: 0 0 var(--gap); }
+.intro-text > :first-child { margin-top: 0; }
+@media (min-width: 48rem) {
+  .intro:has(.hero) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 2rem;
+    align-items: start; }
+  .intro .hero { max-width: none; }
+}
+
+/* Key facts: label column and value column. */
+dl.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem var(--gap); }
+dl.facts dt { grid-column: 1; font-weight: bold; }
+dl.facts dd { grid-column: 2; margin: 0; }
+
+/* Long text keeps to a readable line length. */
+.prose { max-width: 42rem; }
+.prose img { height: auto; }
+
+/* Players fill the column, up to a comfortable width. */
+article iframe:not(.map) { width: 100%; max-width: 48rem; display: block; margin-bottom: var(--gap); }
+
+/* Short lists on one line (genres). */
+ul.tags { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+
+/* Publication status, notes and the Edit link, together. */
+.item-status { border: 1px dashed var(--line); padding: 0.5rem var(--gap); margin: 0 0 var(--gap); }
+.item-status p { margin: 0.25rem 0; }
+
+/* Paging: Previous, page numbers (the current one marked), Next. */
+ul.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem;
+  border-top: 1px solid var(--line); padding-top: 0.5rem; margin-top: var(--gap); }
+ul.pager a { display: inline-block; min-width: 2rem; padding: 0.25rem 0.4rem; text-align: center; }
+ul.pager [aria-current="page"] { font-weight: bold; text-decoration: none; border: 1px solid var(--line); }
+
+/* A pointer to the other Shows tab when the dates chosen belong there. */
+.hint { border-left: 3px solid var(--line); padding: 0.25rem 0 0.25rem 0.75rem; }
+
+/* Filter panel (dates, genres). */
+.list-filter { border: 1px solid var(--line); padding: 0.5rem var(--gap); margin-bottom: var(--gap); }
+.list-filter summary { cursor: pointer; }
+.list-filter form { margin-top: 0.5rem; }
+.list-filter fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 0.25rem 1.25rem; }
+.list-filter .date-range .field { margin: 0; }
+
+/* Tables scroll sideways on small screens instead of squashing. */
+.table-scroll { overflow-x: auto; position: relative; margin-bottom: var(--gap); }
+table.listing { width: 100%; min-width: 40rem; margin: 0; }
+
+/* Form fields: the label above its box (tick boxes keep theirs beside); boxes full
+   width on phones, a comfortable line on wide screens. */
+div.field > label { display: block; }
+div.field.check > label, div.field:has(> input[type=checkbox]) > label { display: inline; }
+.rows .field { max-width: 100%; }
+.rows input:not([type=checkbox]) { max-width: 100%; }
+div.field > input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=time]):not([type=file]),
+div.field > textarea, div.field > select, div.field > .token-box { width: 100%; max-width: 40rem; }
+div.field > .token-box { display: block; }
+.token-box > input { width: 100%; }
+fieldset { min-width: 0; }
+
+/* Table controls (Moderation) stay in view while a wide table scrolls sideways. */
+tr.controls .queue-controls { position: sticky; left: 0; max-width: calc(100vw - 2 * var(--gap)); }
+
 
 /* Pictures and players never overflow the screen. */
 img, iframe, video { max-width: 100%; }
 img { height: auto; }
 
-/* The logo scales down on narrow screens. */
-.logo { width: 440px; }
 
-/* Pictures in lists are thumbnails, not full-size flyers. */
-.thumb { width: 150px; }
 
-/* Artist pictures beside their names in a lineup. */
-.icon { width: 48px; vertical-align: middle; }
+/* Artist pictures beside their names in a lineup; names line up with or without one. */
+.icon { width: 3rem; height: 3rem; object-fit: cover; display: inline-block; vertical-align: middle; }
+ul.lineup li { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
 
 /* Lists of links read as lists, without bullets. */
 nav ul, ul.plain { list-style: none; padding-left: 0; }
 nav li { display: inline; margin-right: 1em; }
-/* The main menu on one row, with search at its far right. */
-header nav ul { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 0; }
-header nav .menu-search { margin-left: auto; margin-right: 0; }
 /* Search results: one list, each row labelled with its type. */
 .search-results li { margin-bottom: 0.75em; }
 .result-type { display: inline-block; min-width: 7em; font-size: 0.85em; }
@@ -57,8 +198,8 @@ ol.rows > li.dragging { opacity: 0.5; }
 .suggestions li { padding: 0.25em 0.5em; cursor: pointer; }
 .suggestions li:hover, .suggestions li[aria-selected="true"] { background: #def; }
 .errorlist { color: #a00; }
-/* Required fields: a red asterisk to the right of the box. */
-.field.required::after { content: " *"; color: #a00; }
+/* Required fields: a red asterisk after the label. */
+.field.required > label::after { content: " *"; color: #a00; }
 /* Date + time boxes come as a small group; show it like any other field. */
 .field > fieldset:has(input[type=date]) { display: inline; border: 0; margin: 0; padding: 0; }
 .field > fieldset:has(input[type=date]) > legend { display: inline; float: left; padding: 0; margin-right: 0.3em; }

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% capture as page_title %}{% block title %}{% endblock %}{% endcapture %}<title>{% block page_title %}{{ page_title }} | mnVibe{% endblock %}</title>
 <link rel="stylesheet" href="{% static 'css/site.css' %}">
+<script src="{% static 'js/days.js' %}" defer></script>
 <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
 <link rel="alternate" type="application/rss+xml" title="mnVibe" href="{% url 'feed' %}">
@@ -19,11 +20,19 @@
   <p><a href="{% url 'home' %}"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70" class="logo"></a></p>
   <nav aria-label="Main menu">
     <ul>
-      <li><a href="{% url 'home' %}">Home</a></li>
       <li><a href="{% url 'shows' %}">Shows</a></li>
       <li><a href="{% url 'mixes' %}">Performances</a></li>
       <li><a href="{% url 'releases' %}">Releases</a></li>
       <li><a href="{% url 'articles' %}">Stuff</a></li>
+    </ul>
+  </nav>
+  <form action="{% url 'search' %}" method="get" role="search" class="site-search">
+    <label for="search-keys" class="visually-hidden">Search</label>
+    <input type="search" id="search-keys" name="keys" value="{{ keys|default:'' }}">
+    <button type="submit">Search</button>
+  </form>
+  <nav aria-label="Account menu">
+    <ul>
       {% if user.is_authenticated %}
       {% if moderates %}<li><a href="{% url 'moderation:queue' %}">Moderation ({{ moderation_count }})</a></li>{% endif %}
       <li><a href="{% url 'my' %}">Account</a></li>
@@ -32,13 +41,6 @@
       <li><a href="{% url 'account_login' %}">Log in</a></li>
       <li><a href="{% url 'account_signup' %}">Sign up</a></li>
       {% endif %}
-      <li class="menu-search">
-        <form action="{% url 'search' %}" method="get" role="search">
-          <label for="search-keys" class="visually-hidden">Search</label>
-          <input type="search" id="search-keys" name="keys" value="{{ keys|default:'' }}">
-          <button type="submit">Search</button>
-        </form>
-      </li>
     </ul>
   </nav>
 </header>
@@ -61,6 +63,7 @@
       <li><a href="{% url 'venues' %}">Venues</a></li>
     </ul>
   </nav>
+  <p><a href="{% url 'feed' %}">RSS</a></p>
   {% if tagline %}<p>{{ tagline }}</p>{% endif %}
 </footer>
 </body>

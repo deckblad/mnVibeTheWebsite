@@ -17,6 +17,6 @@
 
 <form method="post">
   {% csrf_token %}
-  <p><button type="submit">Delete permanently</button> <a href="{{ item.get_absolute_url }}">Cancel</a></p>
+  <p><button type="submit">Delete permanently</button> <a href="{{ item.get_absolute_url }}" class="cancel">Cancel</a></p>
 </form>
 {% endblock %}

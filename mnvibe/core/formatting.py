@@ -8,24 +8,28 @@ Examples (America/Chicago):
 >>> s = datetime(2026, 12, 12, 22, 0, tzinfo=tz)
 >>> e = datetime(2026, 12, 13, 6, 0, tzinfo=tz)
 >>> date_range(s, e, with_time=True)
-'Sat, Dec 12 2026, 10pm - Sun, Dec 13 2026, 6am'
+'Sat, Dec 12th 2026, 10pm - Sun, Dec 13th 2026, 6am'
 >>> date_range(s, e)
-'Sat, Dec 12 - Sun, Dec 13 2026'
+'Sat, Dec 12th - Sun, Dec 13th 2026'
 >>> date_range(s, s.replace(hour=23, minute=30), with_time=True)
-'Sat, Dec 12 2026, 10pm - 11:30pm'
+'Sat, Dec 12th 2026, 10pm - 11:30pm'
 >>> date_range(s, None)
-'Sat, Dec 12 2026'
+'Sat, Dec 12th 2026'
 >>> date_range(datetime(2026, 12, 31, 21, tzinfo=tz), datetime(2027, 1, 1, 4, tzinfo=tz))
-'Thu, Dec 31 2026 - Fri, Jan 1 2027'
+'Thu, Dec 31st 2026 - Fri, Jan 1st 2027'
 >>> long_datetime(s)
-'Saturday, December 12, 2026 - 10:00pm'
+'Saturday, December 12th, 2026 - 10:00pm'
 """
+
+from datetime import datetime
 
 from django.utils import timezone
 
 
 def _local(value):
-    return timezone.localtime(value) if timezone.is_aware(value) else value
+    if isinstance(value, datetime) and timezone.is_aware(value):
+        return timezone.localtime(value)
+    return value
 
 
 def short_time(value) -> str:
@@ -36,11 +40,31 @@ def short_time(value) -> str:
     return f"{hour}{minutes}{'am' if value.hour < 12 else 'pm'}"
 
 
+def ordinal(day: int) -> str:
+    """1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st..."""
+    suffix = "th" if 11 <= day % 100 <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(day % 10, "th")
+    return f"{day}{suffix}"
+
+
 def short_date(value, *, year=True) -> str:
-    """Sat, Dec 12 2026."""
+    """Sat, Dec 12th 2026."""
     value = _local(value)
-    text = f"{value:%a}, {value:%b} {value.day}"
+    text = f"{value:%a}, {value:%b} {ordinal(value.day)}"
     return f"{text} {value.year}" if year else text
+
+
+def day_heading(value, *, today=None) -> str:
+    """Sat Dec 5th, with the year when it isn't this year (Sat Dec 5th 2025)."""
+    value = _local(value)
+    day = value.date() if isinstance(value, datetime) else value
+    this_year = (today or timezone.localdate()).year
+    text = f"{day:%a} {day:%b} {ordinal(day.day)}"
+    return text if day.year == this_year else f"{text} {day.year}"
+
+
+def short_datetime(value) -> str:
+    """Sat, Dec 12th 2026, 10pm (tables, moderation)."""
+    return f"{short_date(value)}, {short_time(value)}"
 
 
 def date_range(start, end, *, with_time=False) -> str:
@@ -63,7 +87,7 @@ def date_range(start, end, *, with_time=False) -> str:
 
 
 def long_datetime(value) -> str:
-    """Wednesday, September 24, 2025 - 12:27pm (article dates)."""
+    """Wednesday, September 24th, 2025 - 12:27pm (article dates)."""
     value = _local(value)
     hour = value.hour % 12 or 12
-    return f"{value:%A}, {value:%B} {value.day}, {value.year} - {hour}:{value.minute:02d}{'am' if value.hour < 12 else 'pm'}"
+    return f"{value:%A}, {value:%B} {ordinal(value.day)}, {value.year} - {hour}:{value.minute:02d}{'am' if value.hour < 12 else 'pm'}"
