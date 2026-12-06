@@ -201,16 +201,25 @@ def main_menu_current(context, section):
 
 #: Day-line glyphs, Monday first, so each day of the week always gets the same mark.
 _GREY, _LINE, _MID, _ORANGE = "#a7adbb", "#4f5563", "#6b7180", "#ef9762"
+#: Every glyph's orange dot is the same size, every grey line the same weight, and a dot resting
+#: on a line sits just clear of it.
+_DOT, _W = 2, 1.2
+_REST = _DOT + _W / 2 + 0.6  # from a line's centre to the centre of a dot resting on it
+_ZIGZAG = f'd="M0 6l2.5-1 2.5 2 2.5-3 2.5 4 2.5-5 2.5 6 2.5-6" fill="none" stroke-width="{_W}" stroke-linejoin="bevel"'
 _DAY_GLYPHS = [
-    (34, (f'<path d="M0 11L7 1H11L4 11Z" fill="{_LINE}"/><path d="M11 11L18 1H22L15 11Z" fill="{_MID}"/>'
-          f'<path d="M22 11L29 1H33L26 11Z" fill="{_GREY}"/>')),                                    # Mon: triple slash
-    (22, f'<path d="M1 1h6v10H1" fill="none" stroke="{_GREY}"/><rect x="12" y="4" width="4" height="4" fill="{_ORANGE}"/>'),  # Tue: end bracket
-    (30, f'<path d="M0 6h29M1 2v8M8 4v4M15 2v8M22 4v4M29 2v8" stroke="{_GREY}"/>'),           # Wed: ruler ticks
-    (20, f'<path d="M1 1l5 5-5 5M9 1l5 5-5 5" fill="none" stroke="{_ORANGE}" stroke-width="1.5"/>'),  # Thu: double chevron
-    (34, f'<path d="M5 2v8M1 6h8M17 2v8M13 6h8M29 2v8M25 6h8" stroke="{_GREY}"/>'),           # Fri: plus marks
-    (12, f'<path d="M0 1h11v10" fill="none" stroke="{_GREY}" stroke-width="1.5"/>'),          # Sat: corner tick
-    (26, (f'<circle cx="3" cy="6" r="2.5" fill="{_GREY}"/><circle cx="12" cy="6" r="1.8" fill="{_GREY}"/>'
-          f'<circle cx="20" cy="6" r="1.1" fill="{_GREY}"/>')),                                    # Sun: dot trail
+    (12, (f'<circle cx="6" cy="6" r="5" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
+          f'<circle cx="6" cy="6" r="{_DOT}" fill="{_ORANGE}"/>')),                                 # Mon: standby
+    (18, (f'<path d="M0 11.4h4V9.4h4V7.4h4V5.4h6" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
+          f'<circle cx="15" cy="{5.4 - _REST}" r="{_DOT}" fill="{_ORANGE}"/>')),                    # Tue: a dot on the top stair
+    (16, (f'<path d="M0.6 11.4C2 9.5 3 9 5 9h6c2 0 3 .5 4.4 2.4" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
+          f'<circle cx="8" cy="{9 - _REST}" r="{_DOT}" fill="{_ORANGE}"/>')),                       # Wed: a dot balanced on a low hill
+    (20, (f'<path d="M0 5.4h6V7.4h4V9.4h4V11.4h6" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
+          f'<circle cx="17.5" cy="{11.4 - _REST}" r="{_DOT}" fill="{_ORANGE}"/>')),                 # Thu: a dot on the bottom stair
+    (24, f'<path {_ZIGZAG} stroke="{_GREY}"/><circle cx="21.5" cy="{_DOT}" r="{_DOT}" fill="{_ORANGE}"/>'),  # Fri: zigzag growing to a dot
+    (24, (f'<path d="M0 6l3-4 3 8 3-8 3 8 3-4" fill="none" stroke="{_GREY}" stroke-width="{_W}" stroke-linejoin="bevel"/>'
+          f'<circle cx="21" cy="6" r="{_DOT}" fill="{_ORANGE}"/>')),                                # Sat: waveform
+    (24, (f'<path {_ZIGZAG} stroke="{_GREY}" transform="matrix(-1 0 0 1 17.5 0)"/>'
+          f'<circle cx="21.5" cy="6" r="{_DOT}" fill="{_ORANGE}"/>')),                              # Sun: Friday's zigzag dying down, then a dot
 ]
 
 
@@ -221,4 +230,4 @@ def day_glyph(day):
         return ""
     width, body = _DAY_GLYPHS[day.weekday()]
     return mark_safe(f'<svg class="day-glyph" aria-hidden="true" focusable="false" width="{width}" height="12" '
-                     f'viewBox="0 0 {width} 12">{body}</svg>')
+                     f'viewBox="0 0 {width} 12" preserveAspectRatio="xMinYMid meet">{body}</svg>')

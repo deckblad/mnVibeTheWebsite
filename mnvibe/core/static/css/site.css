@@ -232,8 +232,13 @@ nav [aria-current="page"] { text-decoration: none; }
 /* Shows grouped by day, each day's heading led by that weekday's glyph and followed by a dashed rule. */
 .day-heading { margin: 1.25rem 0 0.6rem; font-size: 1.15rem; font-weight: 400; }
 .day-heading { display: flex; align-items: center; gap: 0.6rem; }
-.day-rule { flex: 1; border-top: 1px dashed var(--line); }
-.day-glyph { display: block; flex: none; }
+/* Articles: a small orange diamond between the byline and the date. */
+.byline-sep { color: var(--link); font-size: 0.75em; margin: 0 0.4em; }
+/* Straight under a section heading (home page), no extra space above the first day. */
+.section-head + .day > .day-heading { margin-top: 0; }
+.day-rule { flex: 0 0 20%; border-top: 1px dashed var(--line); }
+/* Every glyph gets the widest one's slot, left-aligned, so the dates line up. */
+.day-glyph { display: block; flex: none; width: 34px; height: 12px; }
 /* Shows on entry pages: a dashed line marked "+ NOW +" between upcoming and past shows, across the grid. */
 .now-line { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.65rem;
   grid-column: 1 / -1; margin: 0.25rem 0; }
