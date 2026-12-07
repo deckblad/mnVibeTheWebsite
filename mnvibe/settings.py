@@ -23,6 +23,11 @@ CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in (SITE_DOMAIN, *EXTRA_HOSTS)]
 # Caddy (and Cloudflare in front of it) terminate HTTPS and say so in this header.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
+# Browsers that have seen the site over HTTPS refuse plain HTTP for a year.
+# Only this hostname, not subdomains; the http-to-https redirect itself is
+# done by Cloudflare (or Caddy, on a VM that faces the internet directly).
+SECURE_HSTS_SECONDS = 0 if ENVIRONMENT == "dev" else 365 * 24 * 60 * 60
+SILENCED_SYSTEM_CHECKS = ["security.W008"]  # SECURE_SSL_REDIRECT: see above
 CSRF_FAILURE_VIEW = "mnvibe.core.views.csrf_failure"
 
 INSTALLED_APPS = [
@@ -100,6 +105,19 @@ PASSWORD_HASHERS = [
     "mnvibe.legacy.hashers.DrupalBcryptPasswordHasher",
     "mnvibe.legacy.hashers.DrupalSHA512PasswordHasher",
 ]
+# Checked when a password is set (sign-up, change, reset), not at log-in, so
+# migrated accounts keep working until their owners change their passwords.
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 10}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+# allauth's sign-in and sign-up rate limits count per visitor address. Behind
+# Caddy every request comes from Caddy's address, so Caddy passes the
+# visitor's real one in this header (see Caddyfile). Dev has no Caddy.
+if ENVIRONMENT != "dev":
+    ALLAUTH_TRUSTED_CLIENT_IP_HEADER = "X-Client-IP"
 ACCOUNT_LOGIN_METHODS = {"email", "username"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
@@ -107,7 +125,12 @@ ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 # old one is removed once the new one is confirmed; until then the old one
 # still works.
 ACCOUNT_CHANGE_EMAIL = True
-ACCOUNT_FORMS = {"signup": "mnvibe.accounts.forms.SignupForm"}
+ACCOUNT_FORMS = {
+    "signup": "mnvibe.accounts.forms.SignupForm",
+    "change_password": "mnvibe.accounts.forms.ChangePasswordForm",
+    "set_password": "mnvibe.accounts.forms.SetPasswordForm",
+    "reset_password_from_key": "mnvibe.accounts.forms.ResetPasswordKeyForm",
+}
 ACCOUNT_ADAPTER = "mnvibe.accounts.adapters.AccountAdapter"
 # Links in emails and the Google/Facebook return address. Servers are
 # reached over HTTPS through Cloudflare even where Caddy itself sees HTTP.

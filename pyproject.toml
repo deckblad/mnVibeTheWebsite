@@ -13,7 +13,7 @@ dependencies = [
     "django-tasks~=0.12",       # background jobs (backport of Django 6's tasks)
     "django-tasks-db~=0.13",    # ...stored in Postgres, so no Redis
     "gunicorn~=23.0",
-    "Pillow~=11.0",             # image fields
+    "Pillow~=13.0",             # image fields
     "django-tinymce~=5.0",      # rich text editor (bundles TinyMCE 7, self-hosted)
     "nh3~=0.2",                 # HTML sanitizing for rich text
     "python-dateutil~=2.9",     # RRULE expansion for recurring events
@@ -23,7 +23,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest~=8.3",
+    "pytest~=9.0",
     "pytest-django~=4.9",
     "ruff~=0.8",
 ]

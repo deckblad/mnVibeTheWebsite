@@ -197,21 +197,30 @@ def too_big_message(kind: str = "audio") -> str:
     return f"Audio files can be up to {site_settings().audio_max_mb:,} MB."
 
 
+def too_many_pixels_message() -> str:
+    return f"Pictures can be up to {site_settings().image_max_megapixels:,} megapixels."
+
+
 def wrong_type_message(kind: str = "audio") -> str:
     if kind == "image":
         return "Use a picture of one of these types: " + ", ".join(e.upper() for e in IMAGE_EXTENSIONS) + "."
     return "Use an audio file of one of these types: " + ", ".join(e.upper() for e in waveforms.AUDIO_EXTENSIONS) + "."
 
 
-def _is_picture(path: str) -> bool:
-    from PIL import Image, UnidentifiedImageError
+def _picture_problem(path: str) -> str | None:
+    """Why the uploaded file can't be used as a picture, or None if it can."""
+    from PIL import Image
+
+    from mnvibe.core.thumbnails import UNREADABLE, open_picture
 
     try:
         with default_storage.open(path, "rb") as f:
-            Image.open(f).verify()
-    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
-        return False
-    return True
+            open_picture(f).verify()
+    except Image.DecompressionBombError:
+        return too_many_pixels_message()
+    except UNREADABLE:
+        return "That file isn't a picture this site can read."
+    return None
 
 
 @login_required
@@ -276,7 +285,8 @@ def upload_chunk(request):
     with open(local, "ab") as f:
         f.writelines(chunk.chunks())
     received += chunk.size
-    if received == total and kind == "image" and not _is_picture(path):
+    problem = _picture_problem(path) if received == total and kind == "image" else None
+    if problem:
         discard(path)
-        return JsonResponse({"error": "That file isn't a picture this site can read."}, status=400)
+        return JsonResponse({"error": problem}, status=400)
     return JsonResponse({"token": token, "received": received, "done": received == total})

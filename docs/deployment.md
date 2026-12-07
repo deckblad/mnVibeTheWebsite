@@ -448,6 +448,11 @@ Production can use a tunnel the same way (`SITE_ADDRESS=:80`,
 `COMPOSE_PROFILES=tunnel`), or face the internet directly on ports 80/443
 with Caddy's automatic HTTPS.
 
+Either way Caddy passes the visitor's real address to Django in
+`X-Client-IP` (from Cloudflare's `CF-Connecting-IP` when the request comes
+through the tunnel), and allauth's sign-in limits count by it. See
+[security.md](security.md) for the other headers.
+
 ## Branches and releases
 
 | Branch | What it is | Deployed to |

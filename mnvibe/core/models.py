@@ -268,6 +268,15 @@ class SiteSettings(models.Model):
                                                           validators=[MinValueValidator(1)])
     upload_window_minutes = models.PositiveSmallIntegerField("…in this many minutes", default=10,
                                                              validators=[MinValueValidator(1)])
+    image_max_megapixels = models.PositiveSmallIntegerField("Largest picture (megapixels)", default=60,
+                                                            validators=[MinValueValidator(1)])
+    # --- Pictures: the resized copies pages show (mnvibe/core/thumbnails.py) ---
+    thumbnail_small_width = models.PositiveSmallIntegerField("Small copy width (px)", default=300,
+                                                             validators=[MinValueValidator(50)])
+    thumbnail_large_width = models.PositiveSmallIntegerField("Large copy width (px)", default=1200,
+                                                             validators=[MinValueValidator(50)])
+    thumbnail_quality = models.PositiveSmallIntegerField("Copy quality (1-100)", default=80,
+                                                         validators=[MinValueValidator(1), MaxValueValidator(100)])
 
     class Meta:
         verbose_name = verbose_name_plural = "site settings"
@@ -286,6 +295,12 @@ class SiteSettings(models.Model):
     @property
     def from_email(self) -> str:
         return self.email_sender or settings.DEFAULT_FROM_EMAIL
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        from django.core.cache import cache
+
+        cache.delete("thumbnail-sizes")  # other server processes notice within a minute
 
     @classmethod
     def load(cls) -> "SiteSettings":

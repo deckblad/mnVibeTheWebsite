@@ -16,12 +16,17 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-#: Name -> width in pixels (twice the CSS size, for sharp high-density screens).
-SIZES = {
-    "small": 300,   # pictures in lists (150px)
-    "large": 1200,  # the main picture on a detail page
-}
-QUALITY = 80
+#: What opening a picture the site can't or won't read raises.
+UNREADABLE = (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError)
+
+
+def open_picture(f):
+    """Image.open, refusing pictures bigger than Site settings allow. A small
+    file can unpack into a huge picture and use up the server's memory."""
+    from mnvibe.core.models import site_settings
+
+    Image.MAX_IMAGE_PIXELS = site_settings().image_max_megapixels * 1_000_000 // 2  # Pillow raises at twice this
+    return Image.open(f)
 
 #: Every model field that holds an image, as (app_label.Model, field name).
 IMAGE_FIELDS = [
@@ -36,8 +41,24 @@ IMAGE_FIELDS = [
 ]
 
 
+def sizes() -> dict[str, int]:
+    """Name -> width in pixels, from Site settings: "small" for pictures in lists,
+    "large" for the main picture on a page. Twice the CSS size, for sharp
+    high-density screens. Remembered for a minute, since every picture on a
+    page asks. After a change, ``manage.py make_thumbnails`` makes the new
+    copies; pages show the originals until then."""
+    known = cache.get("thumbnail-sizes")
+    if known is None:
+        from mnvibe.core.models import site_settings
+
+        settings = site_settings()
+        known = {"small": settings.thumbnail_small_width, "large": settings.thumbnail_large_width}
+        cache.set("thumbnail-sizes", known, 60)
+    return known
+
+
 def thumb_name(name: str, size: str) -> str:
-    return f"thumbs/{SIZES[size]}/{name}.webp"
+    return f"thumbs/{sizes()[size]}/{name}.webp"
 
 
 def url(fieldfile, size: str) -> str:
@@ -70,11 +91,11 @@ def is_wide(fieldfile) -> bool:
     name = small if default_storage.exists(small) else fieldfile.name
     try:
         with default_storage.open(name, "rb") as f:
-            image = Image.open(f)
+            image = open_picture(f)
             width, height = image.size
             if name != small and image.getexif().get(0x0112) in (5, 6, 7, 8):  # stored on its side
                 width, height = height, width
-    except (UnidentifiedImageError, OSError, ValueError):
+    except UNREADABLE:
         return False
     wide = height > 0 and width >= WIDE_RATIO * height
     cache.set(key, wide, None)
@@ -87,26 +108,30 @@ def make(name: str) -> list[str]:
     Missing or unreadable originals are skipped (e.g. on a dev machine
     without the media files).
     """
-    wanted = {size: thumb_name(name, size) for size in SIZES}
+    widths = sizes()
+    wanted = {size: thumb_name(name, size) for size in widths}
     wanted = {size: n for size, n in wanted.items() if not default_storage.exists(n)}
     if not wanted or not default_storage.exists(name):
         return []
     try:
         with default_storage.open(name, "rb") as f:
-            original = Image.open(f)
+            original = open_picture(f)
             original.load()
-    except (UnidentifiedImageError, OSError):
+    except UNREADABLE:
         return []
     original = ImageOps.exif_transpose(original)  # honour phone-camera rotation
     if original.mode not in ("RGB", "RGBA"):
         original = original.convert("RGBA" if "transparency" in original.info or original.mode in ("LA", "P", "PA") else "RGB")
 
+    from mnvibe.core.models import site_settings
+
+    quality = site_settings().thumbnail_quality
     made = []
     for size, target in wanted.items():
         copy = original.copy()
-        copy.thumbnail((SIZES[size], SIZES[size] * 4))  # width-bound; never enlarges
+        copy.thumbnail((widths[size], widths[size] * 4))  # width-bound; never enlarges
         buffer = BytesIO()
-        copy.save(buffer, "WEBP", quality=QUALITY, method=4)
+        copy.save(buffer, "WEBP", quality=quality, method=4)
         default_storage.save(target, ContentFile(buffer.getvalue()))
         made.append(target)
     return made
