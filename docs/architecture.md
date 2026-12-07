@@ -61,7 +61,7 @@ See [data-model.md](data-model.md) for fields and relationships.
 
 ## Page layout
 
-Every page has the same frame. The **header** holds the logo (the link home), the **main menu** (Shows, Performances, Releases, Stuff, Network), search, and the **account menu** (Moderation, Account, Log out; or Log in, Sign up) behind a menu button to the right of Search, with a badge for moderators counting what's waiting (`js/menu.js`; without JavaScript the links stay in the header). On narrower screens the search bar drops below the main menu before the main menu wraps. The **footer** holds the directory (Artists, Labels, Promoters, Venues), the RSS link and a tagline.
+Every page has the same frame. The **header** holds the logo (the link home), the **main menu** (Shows, Performances, Releases, Stuff, Network), search, and the **account menu** (Moderation, Account, Log out; or Log in, Sign up) behind a menu button to the right of Search, with a badge for moderators counting what's waiting (`js/menu.js`; without JavaScript the links stay in the header). Search and the menu button sit on their own row above the main menu (on the right on wider screens, full width on phones). The **footer** holds the directory (Artists, Labels, Promoters, Venues), the RSS link and a tagline.
 
 Content pages share one shape: title, the status box (publication status, notes and the Edit link) for those who can edit, then the picture with the most useful facts beside it, each group in a notched panel under its blue heading (`{% panel %}`, `core/templatetags/mnvibe.py`). A wide picture goes full width, with the panels below it.
 
