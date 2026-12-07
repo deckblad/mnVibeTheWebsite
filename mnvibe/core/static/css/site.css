@@ -126,8 +126,10 @@ body > a[href="#main"]:focus { left: var(--gap); top: var(--gap); z-index: 100; 
 /* --- Page frame --------------------------------------------------------- */
 header, .main-menu, main, footer { width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
 header { display: grid; gap: 0.5rem var(--gap); padding-top: var(--gap); padding-bottom: calc(0.75rem + 6px);
-  position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
-  grid-template-areas: "logo sys sys" "search search account"; }
+  position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  grid-template-areas: "logo sys" "tools tools"; }
+/* Search and the menu button share a row of their own, on the right, so they never move the logo. */
+.header-tools { grid-area: tools; display: flex; justify-content: flex-end; align-items: center; gap: var(--gap); min-width: 0; }
 /* A dark violet behind the header, the full width of the window, with pink halftone dots that fade out toward the stripe. */
 header::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw;
   background: linear-gradient(180deg, rgba(29, 26, 38, 0) 0%, rgba(29, 26, 38, 0.4) 50%, #1d1a26 100%),
@@ -141,7 +143,7 @@ header::after { content: ""; position: absolute; bottom: 0; left: calc(50% - 50v
   border-right: 1px solid var(--line); padding-right: 0.75rem; }
 header > p:first-child { grid-area: logo; margin: 0; }
 /* The menu button sits after Search, as tall as the Search button. */
-header nav[aria-label="Account menu"] { grid-area: account; justify-self: end; align-self: center; position: relative; }
+header nav[aria-label="Account menu"] { flex: none; position: relative; }
 /* The menu button (three lines) and the list it opens under it, lined up on the right. */
 .menu-toggle, .site-search button { --fill: var(--muted); --edge-light: var(--line); --edge-dark: var(--shade); color: var(--text);
   background: linear-gradient(225deg, transparent 0 5.54px, var(--fill) 0) padding-box,
@@ -166,9 +168,11 @@ nav.has-toggle > ul :is(a, button.link):hover { background: var(--line); color: 
 nav.has-toggle form.inline { display: block; }
 /* Search: a fixed-width box on the right, beside the menu button, the same size at every width
    (it gives way only on a screen too narrow for it). */
-.site-search { grid-area: search; display: flex; gap: 0.5rem; align-self: center; justify-self: end; min-width: 0; max-width: 100%; }
+.site-search { display: flex; gap: 0.5rem; min-width: 0; }
 .site-search input { flex: 0 1 14rem; width: 14rem; min-width: 0; }
-.logo { width: 16rem; max-width: 100%; display: block; } /* orange, in the SVG itself; the same size at every width */
+.logo { width: 17rem; max-width: none; height: auto; display: block; } /* orange, in the SVG itself; the same size at every width */
+/* Too narrow for both: the logo keeps its size and the lat/lon block goes. */
+@media (max-width: 28.5rem) { .sys-id { display: none; } header { grid-template-areas: "logo logo" "tools tools"; } }
 header a, header button.link { color: var(--text); }
 header a:hover, header button.link:hover { color: #fff; }
 nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; }
