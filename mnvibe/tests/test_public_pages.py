@@ -247,7 +247,7 @@ def test_shows_has_upcoming_just_announced_and_past_tabs(client, site):
         tabs = html.split('<nav class="tabs" aria-label="Shows">')[1].split("</nav>")[0]
         assert tabs.index(">Upcoming<") < tabs.index(">Just Announced<") < tabs.index(">Past<")
         assert f'aria-current="page">{current}</a>' in tabs and tabs.count("aria-current") == 1
-        assert html.index("<h1>Shows</h1>") < html.index('<nav class="tabs" aria-label="Shows">') < html.index(f"<h2>{current}")
+        assert html.index("<h1>Shows</h1>") < html.index('<nav class="tabs" aria-label="Shows">') < html.index(f'<h2 class="visually-hidden">{current}')
         assert f"<title>{title} | mnVibe</title>" in html
     assert 'href="/shows"' in client.get("/shows-past").content.decode().split('<nav class="tabs" aria-label="Shows">')[1]
     assert "Last Party" in client.get("/shows-past").content.decode()
