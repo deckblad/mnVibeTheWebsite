@@ -34,8 +34,8 @@ def _kind_list(request, kind, heading, feed):
 
 
 def performances(request):
-    return _kind_list(request, Release.Kind.PERFORMANCE, "New Performances", feed="feed-performances")
+    return _kind_list(request, Release.Kind.PERFORMANCE, "Performances", feed="feed-performances")
 
 
 def releases(request):
-    return _kind_list(request, Release.Kind.RELEASE, "New Releases", feed="feed-releases")
+    return _kind_list(request, Release.Kind.RELEASE, "Releases", feed="feed-releases")
