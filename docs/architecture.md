@@ -61,7 +61,7 @@ See [data-model.md](data-model.md) for fields and relationships.
 
 ## Page layout
 
-Every page has the same frame. The **header** holds the logo (the link home), the **main menu** (Shows, Performances, Releases, Stuff, Network), search, and the **account menu** (Moderation, Account, Log out; or Log in, Sign up) behind a menu button to the right of Search, with a badge for moderators counting what's waiting (`js/menu.js`; without JavaScript the links stay in the header). Search and the menu button sit on their own row above the main menu (on the right on wider screens, full width on phones). The **footer** holds the directory (Artists, Labels, Promoters, Venues), the RSS link and a tagline.
+Every page has the same frame. The **header** holds the logo (the link home), search, and the **account menu** (Moderation, Account, Log out; or Log in, Sign up) behind a menu button to the right of Search, with a badge for moderators counting what's waiting (`js/menu.js`; without JavaScript the links stay in the header). Search sits beside the menu button (on the right on wider screens, full width on phones). The **main menu** (Shows, Performances, Releases, Stuff, Network) runs just below the header's orange-to-pink stripe. The header and main menu stay pinned to the top of the window while the page scrolls beneath them (`.site-top`; `menu.js` keeps `--top-h` at their height so links to anchors land below them). The **footer** holds the directory (Artists, Labels, Promoters, Venues), the RSS link and a tagline.
 
 Content pages share one shape: title, the status box (publication status, notes and the Edit link) for those who can edit, then the picture with the most useful facts beside it, each group in a notched panel under its blue heading (`{% panel %}`, `core/templatetags/mnvibe.py`). A wide picture goes full width, with the panels below it.
 
@@ -185,7 +185,7 @@ else's is recorded as approved straight away and kept as history.
 
 ## Site search
 
-`/search?keys=…&type=…` (`mnvibe/core/search.py`), with the search box in the header, between the main menu and the account menu. One list, best match first, each row labelled with its type (and a show's date and venue, a release's artists, a venue's city); the **Type** filter narrows it to Shows, Artists, Venues, Promoters, Labels, Performances, Releases, Stuff or Genres. 25 per page by default (Site settings).
+`/search?keys=…&type=…` (`mnvibe/core/search.py`), with the search box in the header, beside the account menu. One list, best match first, each row labelled with its type (and a show's date and venue, a release's artists, a venue's city); the **Type** filter narrows it to Shows, Artists, Venues, Promoters, Labels, Performances, Releases, Stuff or Genres. 25 per page by default (Site settings).
 
 - PostgreSQL text search, nothing extra to run: the `pg_trgm` and `unaccent` extensions are turned on by a migration (`core/0002`).
 - Searches titles, text, and connected names: a show by its venue, lineup, city and genres; a release by its artists, label and genres; a venue by its city; an article by its summary.

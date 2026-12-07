@@ -33,10 +33,18 @@
   --page-bg: #23262e; /* average of the scanline texture */
   --panel: #33363f; /* notched list panels and notices */
   --deep: #1c1e24; /* footer */
+  --deep-edge: #121317; /* darker bevel edge under the main menu's bar */
   --shade: #2a2d35; /* darker bevel edges of the grey panels */
   --shade-low: #27292f; /* darker bevel edges of the darker filter and page-number boxes */
   color-scheme: dark;
 }
+/* Always keep room for the scrollbar, so short pages (an empty list) line up with long ones instead of shifting right. */
+html { scrollbar-gutter: stable; }
+/* The header and the main menu stay at the top of the window; the page scrolls beneath them. Jumps to a
+   spot on the page (the skip link, #anchors) stop below them: --top-h is their height, kept by menu.js. */
+.site-top { position: sticky; top: 0; z-index: 40; }
+.site-top > header { position: relative; z-index: 1; }
+html { scroll-padding-top: calc(var(--top-h, 0px) + 0.5rem); }
 body { margin: 0; font-family: "Share Tech Mono", ui-monospace, monospace; line-height: 1.5; color: var(--text);
   background: var(--page-bg) url("../img/bg-scanlines.webp") repeat;
   /* The footer sits at the bottom of short pages; the stripe and footer band reach past the column. */
@@ -106,7 +114,7 @@ button.danger:focus-visible, button.remove-row:focus-visible { outline: 2px soli
 button.playpause { --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange); min-width: 6rem; }
 button.playpause:hover { --fill: var(--link-hover); }
 a.cancel { display: inline-block; text-decoration: none; margin-left: 0.5em; }
-:is(a.cancel, .add-links a, nav.has-toggle a, header nav a):is(:hover, :focus-visible) { text-decoration: none; }
+:is(a.cancel, .add-links a, nav.has-toggle a, header nav a, .main-menu a):is(:hover, :focus-visible) { text-decoration: none; }
 input[type=file]::file-selector-button { margin-right: 0.75rem; }
 h1 { margin-top: 0.5em; }
 p, ul, ol, dl, table { margin: 0 0 var(--gap); }
@@ -116,10 +124,10 @@ body > a[href="#main"] { position: absolute; left: -999px; }
 body > a[href="#main"]:focus { left: var(--gap); top: var(--gap); z-index: 100; background: var(--bg); padding: 0.5em; }
 
 /* --- Page frame --------------------------------------------------------- */
-header, main, footer { width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
+header, .main-menu, main, footer { width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
 header { display: grid; gap: 0.5rem var(--gap); padding-top: var(--gap); padding-bottom: calc(0.75rem + 6px);
   position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
-  grid-template-areas: "logo sys sys" "search search account" "main main main"; }
+  grid-template-areas: "logo sys sys" "search search account"; }
 /* A dark violet behind the header, the full width of the window, with pink halftone dots that fade out toward the stripe. */
 header::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw;
   background: linear-gradient(180deg, rgba(29, 26, 38, 0) 0%, rgba(29, 26, 38, 0.4) 50%, #1d1a26 100%),
@@ -132,7 +140,6 @@ header::after { content: ""; position: absolute; bottom: 0; left: calc(50% - 50v
 .sys-id { grid-area: sys; align-self: start; justify-self: end; margin: 0; font-size: 0.65rem; line-height: 1.5; color: var(--text-muted); text-align: right;
   border-right: 1px solid var(--line); padding-right: 0.75rem; }
 header > p:first-child { grid-area: logo; margin: 0; }
-header nav[aria-label="Main menu"] { grid-area: main; }
 /* The menu button sits after Search, as tall as the Search button. */
 header nav[aria-label="Account menu"] { grid-area: account; justify-self: end; align-self: center; position: relative; }
 /* The menu button (three lines) and the list it opens under it, lined up on the right. */
@@ -157,29 +164,30 @@ nav.has-toggle > ul :is(a, button.link) { display: block; width: 100%; text-alig
   text-decoration: none; }
 nav.has-toggle > ul :is(a, button.link):hover { background: var(--line); color: #fff; }
 nav.has-toggle form.inline { display: block; }
-.site-search { grid-area: search; display: flex; gap: 0.5rem; align-self: center; }
-.site-search input { flex: 1; min-width: 0; }
-.logo { width: 16rem; max-width: 100%; display: block; } /* orange, in the SVG itself */
+/* Search: a fixed-width box on the right, beside the menu button, the same size at every width
+   (it gives way only on a screen too narrow for it). */
+.site-search { grid-area: search; display: flex; gap: 0.5rem; align-self: center; justify-self: end; min-width: 0; max-width: 100%; }
+.site-search input { flex: 0 1 14rem; width: 14rem; min-width: 0; }
+.logo { width: 16rem; max-width: 100%; display: block; } /* orange, in the SVG itself; the same size at every width */
 header a, header button.link { color: var(--text); }
 header a:hover, header button.link:hover { color: #fff; }
 nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; }
 nav li { margin: 0; }
-/* Main menu: bold Michroma capitals without underlines (Michroma has no bold, so a thin
+/* Main menu, under the stripe: bold Michroma capitals without underlines (Michroma has no bold, so a thin
    outline thickens it). The current section is white with a green underline. */
-header nav[aria-label="Main menu"] a { font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase;
+/* Its bar is the footer's colour, the full width of the window like the stripe above it, with a darker
+   bevel edge along the bottom like the panels'. */
+.main-menu { position: relative; isolation: isolate; padding-top: 0.6rem; padding-bottom: 0.75rem; }
+.main-menu::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw;
+  background: var(--deep); border-bottom: 2px solid var(--deep-edge); }
+.main-menu a { color: var(--text); font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase;
   letter-spacing: 0.04em; font-size: 0.85rem; text-decoration: none; -webkit-text-stroke: 0.04em currentColor;
   display: inline-block; padding: 0.2rem 0 0.35rem; }
-header nav[aria-label="Main menu"] a:hover { color: #fff; text-decoration: none; }
-header nav[aria-label="Main menu"] a[aria-current] { color: #fff; font-weight: normal; box-shadow: inset 0 -3px var(--accent); }
-header nav[aria-label="Main menu"] ul { gap: 0.25rem 2rem; }
-header nav[aria-label="Main menu"] li { margin-right: 0; }
-@media (min-width: 30rem) { header nav[aria-label="Main menu"] a { font-size: 0.95rem; } }
-@media (min-width: 48rem) { .logo { width: 20rem; } }
-/* Search sits above the main menu, beside the menu button; on wider screens a fixed-width box on the right. */
-@media (min-width: 48rem) {
-  .site-search { justify-self: end; }
-  .site-search input { width: 16rem; flex: none; }
-}
+.main-menu a:hover { color: #fff; text-decoration: none; }
+.main-menu a[aria-current] { color: #fff; font-weight: normal; box-shadow: inset 0 -3px var(--accent); }
+.main-menu ul { gap: 0.25rem 2rem; }
+.main-menu li { margin-right: 0; }
+@media (min-width: 30rem) { .main-menu a { font-size: 0.95rem; } }
 main { flex: 1 0 auto; padding-top: 1rem; padding-bottom: 2rem; }
 footer { background: var(--deep); box-shadow: 0 0 0 100vmax var(--deep); clip-path: inset(0 -100vmax);
   padding-top: var(--gap); padding-bottom: 1.5rem;
@@ -244,11 +252,12 @@ nav.tabs [aria-current="page"] {
 .now-line { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.65rem;
   grid-column: 1 / -1; margin: 0.25rem 0; }
 .now-line::before, .now-line::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
-/* Page titles: a ruled line after the title, ending in a small glyph. */
-main h1 { display: flex; align-items: center; gap: 0.9rem; }
-main h1::after { content: ""; flex: 1 0 5rem; height: 12px;
-  background: url("../img/glyph-title.svg") right center / 58px 12px no-repeat,
-    linear-gradient(var(--line), var(--line)) left center / calc(100% - 70px) 1px no-repeat; }
+/* Page titles (and the featured article's title on the home page): a ruled line after the title, ending in
+   the colour squares. The line is never shorter than the squares need. */
+main h1, .featured > h2 { display: flex; align-items: center; gap: 0.9rem; }
+:is(main h1, .featured > h2)::after { content: ""; flex: 1 0 7rem; height: 12px;
+  background: url("../img/glyph-title.svg") right center / 88px 12px no-repeat,
+    linear-gradient(var(--line), var(--line)) left center / calc(100% - 100px) 1px no-repeat; }
 /* A section's item count beside its heading, e.g. [12 SHOWS]. */
 .count { font-family: "Share Tech Mono", ui-monospace, monospace; font-size: 0.7rem; color: var(--text-muted); margin-left: 0.6rem; vertical-align: 0.2em; }
 .thumb { width: 100%; display: block; }
