@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "mnvibe.moderation",
     "mnvibe.editing",
     "mnvibe.legacy",
+    "mnvibe.network",
 ]
 
 MIDDLEWARE = [

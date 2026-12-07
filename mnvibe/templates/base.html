@@ -25,6 +25,7 @@
       {% main_menu_current "performances" as current %}<li><a href="{% url 'performances' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Performances</a></li>
       {% main_menu_current "releases" as current %}<li><a href="{% url 'releases' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Releases</a></li>
       {% main_menu_current "articles" as current %}<li><a href="{% url 'articles' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Stuff</a></li>
+      {% main_menu_current "network" as current %}<li><a href="{% url 'network' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Network</a></li>
     </ul>
   </nav>
   <form action="{% url 'search' %}" method="get" role="search" class="site-search">

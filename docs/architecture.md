@@ -55,12 +55,13 @@ widely used open-source component with good documentation.
 | `moderation` | `Submission` and `Change`; the review queue at `/moderation/`; the members list at `/moderation/members`; held changes to published items; the notification emails |
 | `editing` | The shared add/edit/delete forms, uploads (`uploads.py`), `Upload` log |
 | `legacy` | `LegacyPath` redirects, Drupal password hashers, `import_drupal` and `check_urls` commands |
+| `network` | `NetworkLink` ("Link" on the site) and the `/network` page |
 
 See [data-model.md](data-model.md) for fields and relationships.
 
 ## Page layout
 
-Every page has the same frame. The **header** holds the logo (the link home), the **main menu** (Shows, Performances, Releases, Stuff), search, and the **account menu** (Moderation, Account, Log out; or Log in, Sign up) behind a menu button to the right of Search, with a badge for moderators counting what's waiting (`js/menu.js`; without JavaScript the links stay in the header). On narrower screens the search bar drops below the main menu before the main menu wraps. The **footer** holds the directory (Artists, Labels, Promoters, Venues), the RSS link and a tagline.
+Every page has the same frame. The **header** holds the logo (the link home), the **main menu** (Shows, Performances, Releases, Stuff, Network), search, and the **account menu** (Moderation, Account, Log out; or Log in, Sign up) behind a menu button to the right of Search, with a badge for moderators counting what's waiting (`js/menu.js`; without JavaScript the links stay in the header). On narrower screens the search bar drops below the main menu before the main menu wraps. The **footer** holds the directory (Artists, Labels, Promoters, Venues), the RSS link and a tagline.
 
 Content pages share one shape: title, the status box (publication status, notes and the Edit link) for those who can edit, then the picture with the most useful facts beside it, each group in a notched panel under its blue heading (`{% panel %}`, `core/templatetags/mnvibe.py`). A wide picture goes full width, with the panels below it.
 
@@ -68,6 +69,7 @@ Content pages share one shape: title, the status box (publication status, notes 
 - **Performance / release:** cover (left out when the embed is a video, which takes its place); the player, then **Info** (By, Label, Genres); **Desc.** and **Links**.
 - **Article:** byline and date (separated by an orange diamond); picture; the text in a panel.
 - **Directory entry:** picture with **Bio.** (artists) or **Desc.** and **Links**; (venues) **Address** with the map; **Shows**, upcoming then past with a NOW line between, and a "More" link to the full list; **Releases**.
+- **Network** (`/network`): links to other sites of the scene, each a picture, a name and its site's address, alphabetically, three across on wide screens. Entries have no page of their own: each goes straight to its site. Only Admins add, edit and delete them ("Add a link" on the page, and a small grey Edit link on each). The picture and address are required. Every Admin sees every link under Account → Submissions (as Owner if they added it, otherwise as Admin); links have no Authors list.
 - **Home:** the featured article (picture, title, summary and "[read more]"; only one article is featured at a time), then Upcoming Shows, Performances, Releases and Stuff, each with a "More" link.
 
 The shared pieces live in `templates/includes/` (hero picture, description, links, row thumbnail, genre tags, byline, the NOW line), so each appears the same everywhere. Tab menus use `nav.tabs`.
@@ -141,6 +143,7 @@ only read published content.
   is under their name; Moderators and Admins can change the byline.
 - Genres are shared: members who publish directly may add one;
   Moderators and Admins edit them.
+- The Network page's links are Admin-only: nobody else adds or edits them.
 - A member with no role (a restricted account) can sign in but not add or edit.
 - New sign-ups get **User**. **Trusted** is given by hand, from the Members tab
   of Moderation (members past the threshold first, with their published and rejected counts) or the back office.

@@ -33,6 +33,7 @@ from mnvibe.core.sort_names import seed_sort_name
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events import series
 from mnvibe.events.models import Event, EventPrice, EventSeries, LineupSlot, Presenter
+from mnvibe.network.models import NetworkLink
 from mnvibe.releases.models import Release, ReleaseCredit
 
 from . import uploads
@@ -821,6 +822,16 @@ class GenreForm(forms.ModelForm):
 
     layout = ContentForm.layout
     section_note = ContentForm.section_note
+
+
+# --- The Network page's links (Admins only) -------------------------------
+class NetworkLinkForm(ContentForm):
+    class Meta:
+        formfield_callback = formfield
+        model = NetworkLink
+        fields = ["title", "url", "image", "image_alt", "slug"]
+
+    fieldsets = [("Link", ["title", "url", "image", "image_alt"]), ("Publishing", ["slug"])]
 
 
 # --- Links (any item) ----------------------------------------------------

@@ -17,6 +17,7 @@ rules live in one place. The roles are described in
 * Owners may un-publish their items; editors may only edit.
 * Genres are shared by everyone: members who publish directly may add one;
   Moderators and Admins edit them.
+* The Network page's links are Admins' only.
 """
 
 from django.contrib.contenttypes.models import ContentType
@@ -57,6 +58,12 @@ def _is_genre(model) -> bool:
     return model is Genre or isinstance(model, Genre)
 
 
+def _is_network_link(model) -> bool:
+    from mnvibe.network.models import NetworkLink
+
+    return model is NetworkLink or isinstance(model, NetworkLink)
+
+
 def team(item) -> dict:
     """{user: role} for the item's active owners and editors."""
     from mnvibe.accounts.models import Membership
@@ -82,7 +89,7 @@ def can_add(user, model) -> bool:
     """May ``user`` create a new ``model`` item?"""
     if is_admin(user):
         return True
-    if not can_submit(user):
+    if not can_submit(user) or _is_network_link(model):
         return False
     if _is_article(model):
         return has_role(user, CONTRIBUTOR)
@@ -95,7 +102,7 @@ def can_edit(user, item) -> bool:
     """May ``user`` edit ``item``?"""
     if is_admin(user):
         return True
-    if not can_submit(user):
+    if not can_submit(user) or _is_network_link(item):
         return False
     if _is_genre(item):
         return moderates(user)

@@ -20,6 +20,7 @@ urlpatterns = [
     path("", include("mnvibe.releases.urls")),  # /media/, /performances, /releases
     path("", include("mnvibe.directory.urls")),  # /artist/, /venue/, /artists ...
     path("", include("mnvibe.articles.urls")),  # /article/, /articles
+    path("", include("mnvibe.network.urls")),  # /network
     path("", include("mnvibe.core.urls")),  # /, /genre/, /search
 ]
 

@@ -52,6 +52,7 @@ Directory entries (`Artist`, `Venue`, `Promoter`, `Label`) add `index_letter` (t
 | `Label` | `/label/<slug>` | |
 | `Article` | `/article/<slug>` | `byline` (user), `summary` (or, when blank, the start of `body` as its teaser), `body`, `image`, `featured` (at most one article, enforced by the database) |
 | `Genre` | `/genre/<slug>` | `name`, `legacy_tid` |
+| `NetworkLink` | listed on `/network` (no page of its own; edited at `/network/<slug>/edit`) | `title` ("Name"), `url` and `image` (both required), `image_alt`, owners (`memberships`). Called "Link" on the site; Admins only |
 | `Link` | — | URL + optional title on any item, ordered |
 | `Tagline` | — | footer catch phrases |
 | `Upload` | — | log of uploads started (back office, kept 90 days); used for the upload limits |

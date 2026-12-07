@@ -53,6 +53,7 @@ from mnvibe.core.models import site_settings
 from mnvibe.core.permissions import can_add
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
+from mnvibe.network.models import NetworkLink
 from mnvibe.releases.models import Release
 
 from .models import Upload
@@ -67,7 +68,7 @@ CHUNK_BYTES = 8 * 1024 * 1024
 #: Picture types accepted, by file extension.
 IMAGE_EXTENSIONS = ("jpg", "jpeg", "png", "gif", "webp")
 #: Items with pictures, and the item with audio: who may add one may upload.
-IMAGE_MODELS = (Event, Artist, Venue, Promoter, Label, Release, Article)
+IMAGE_MODELS = (Event, Artist, Venue, Promoter, Label, Release, Article, NetworkLink)
 
 
 def new_path(filename: str, user) -> str:

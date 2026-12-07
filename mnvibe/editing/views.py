@@ -24,6 +24,7 @@ from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
 from mnvibe.legacy.models import LegacyPath
 from mnvibe.moderation import held, records
+from mnvibe.network.models import NetworkLink
 from mnvibe.releases.models import Release
 
 from . import forms
@@ -73,6 +74,7 @@ KINDS = {
     ], "releases"),
     "article": Kind(Article, forms.ArticleForm, [], "articles"),
     "genre": Kind(Genre, forms.GenreForm, [], "home"),
+    "network": Kind(NetworkLink, forms.NetworkLinkForm, [], "network"),
 }
 
 

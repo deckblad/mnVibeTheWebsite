@@ -171,13 +171,14 @@ header nav[aria-label="Main menu"] a { font-family: "Michroma", system-ui, sans-
   display: inline-block; padding: 0.2rem 0 0.35rem; }
 header nav[aria-label="Main menu"] a:hover { color: #fff; text-decoration: none; }
 header nav[aria-label="Main menu"] a[aria-current] { color: #fff; font-weight: normal; box-shadow: inset 0 -3px var(--accent); }
-header nav[aria-label="Main menu"] ul { gap: 0.25rem 1.6rem; }
+header nav[aria-label="Main menu"] ul { gap: 0.25rem 2rem; }
+header nav[aria-label="Main menu"] li { margin-right: 0; }
 @media (min-width: 30rem) { header nav[aria-label="Main menu"] a { font-size: 0.95rem; } }
 @media (min-width: 48rem) { .logo { width: 20rem; } }
 /* Search joins the menu's row only once the whole menu fits beside it; until then it sits below. */
-@media (min-width: 68rem) {
+@media (min-width: 72rem) {
   header { grid-template-areas: "logo sys sys" "main search account"; }
-  .site-search input { width: 14rem; flex: none; }
+  .site-search input { width: 12rem; flex: none; }
 }
 main { flex: 1 0 auto; padding-top: 1rem; padding-bottom: 2rem; }
 footer { background: var(--deep); box-shadow: 0 0 0 100vmax var(--deep); clip-path: inset(0 -100vmax);
@@ -224,11 +225,11 @@ nav.tabs [aria-current="page"] {
 .no-picture { background: repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px); }
 .row-thumb.no-picture { display: block; aspect-ratio: 1 / 1; }
 .row-id { position: absolute; top: 14px; right: 16px; font-size: 0.65rem; color: var(--text-muted); }
-.row:has(.row-id) > :is(h3, h4) { padding-right: 4.5rem; }
+.row:has(.row-id) > :is(h2, h3, h4) { padding-right: 4.5rem; }
 /* Details under the title: tight lines with a small gap between them. */
 .row > * { grid-column: 2; margin: 0 0 5px; line-height: 1.2; }
 .row > .row-thumb { grid-column: 1; grid-row: 1 / span 8; align-self: start; }
-.row > :is(h3, h4) { margin: 0 0 5px; font-size: 1.3125rem; }
+.row > :is(h2, h3, h4) { margin: 0 0 5px; font-size: 1.3125rem; }
 
 /* Shows grouped by day, each day's heading led by that weekday's glyph and followed by a dashed rule. */
 .day-heading { display: flex; align-items: center; gap: 0.6rem; margin: 1.25rem 0 0.6rem; font-size: 1.15rem; font-weight: 400; }
@@ -260,6 +261,12 @@ main h1::after { content: ""; flex: 1 0 5rem; height: 12px;
   .row-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem var(--gap); }
   .row-grid > .row { margin: 0; }
 }
+/* The Network page: three across once the page is at its full width; Admins get a small grey Edit link. */
+.edit-link { color: var(--text-muted); font-size: 0.85rem; }
+.edit-link:hover { color: var(--text); }
+@media (min-width: 72rem) {
+  .row-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 /* A section heading followed by "... [more]" in the muted grey of the header's coordinates. */
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; }
 .section-head .more-dots, .section-head .more { font-size: 0.8rem; color: var(--text-muted); }
@@ -281,7 +288,7 @@ main h1::after { content: ""; flex: 1 0 5rem; height: 12px;
 .featured .more:hover, .featured .more:focus-visible { color: var(--text); }
 
 /* Home page: two columns of sections on wide screens. */
-@media (min-width: 64rem) {
+@media (min-width: 72rem) {
   .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 3rem; }
 }
 
