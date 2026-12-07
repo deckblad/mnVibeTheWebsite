@@ -7,8 +7,11 @@ from .sitemaps import SITEMAPS
 urlpatterns = [
     path("", views.home, name="home"),
     path("genre/<str:slug>", views.genre_detail, name="genre"),
+    path("genre/<str:slug>/performances", views.genre_detail, {"tab": "performances"}, name="genre-performances"),
+    path("genre/<str:slug>/releases", views.genre_detail, {"tab": "releases"}, name="genre-releases"),
     path("search", views.search, name="search"),
     path("search/node", views.legacy_search),
+    path("search/suggest", views.search_suggest, name="search-suggest"),
     path("sitemap.xml", sitemap, {"sitemaps": SITEMAPS}, name="sitemap"),
     path("robots.txt", robots.robots_txt, name="robots"),
     path("favicon.ico", robots.favicon),

@@ -13,16 +13,10 @@
 </form>
 
 {% if keys %}
-<ul class="plain search-results">
-  {% for row in page %}
-  <li>
-    <span class="result-type">{{ row.label }}</span>
-    <div class="result-main"><a href="{{ row.url }}">{{ row.item }}</a>{% if row.detail %}<span class="result-detail">{{ row.detail }}</span>{% endif %}</div>
-  </li>
-  {% empty %}
-  <li class="no-results">No results for “{{ keys }}”.</li>
-  {% endfor %}
-</ul>
+{% if page %}<div class="row-grid three search-results">
+  {% for row in page %}{% include "includes/card.html" with item=row.item image=row.image alt=row.alt about=row.about %}{% endfor %}
+</div>
+{% else %}<p class="no-results">No results for “{{ keys }}”.</p>{% endif %}
 {% include "includes/pager.html" %}
 {% endif %}
 {% endblock %}

@@ -1,5 +1,5 @@
 {% load mnvibe %}<article class="row{% if event.cancelled %} cancelled{% endif %}">
-  {% include "includes/row_thumb.html" with url=event.get_absolute_url image=event.flyer alt=event.flyer_alt pk=event.pk %}
+  {% include "includes/row_thumb.html" with url=event.get_absolute_url image=event.flyer alt=event.flyer_alt item=event %}
   <h{{ row_level|default:3 }}><a href="{{ event.get_absolute_url }}">{{ event.title }}</a></h{{ row_level|default:3 }}>
   {% if event.cancelled %}<p><strong class="badge-cancelled">Cancelled</strong></p>{% endif %}
   {% with presenters=event.presenters.all %}{% if presenters %}

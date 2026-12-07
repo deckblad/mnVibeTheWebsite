@@ -3,6 +3,7 @@
 from urllib.parse import quote_plus, urlsplit
 
 from django import template
+from django.contrib.contenttypes.models import ContentType
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
@@ -89,9 +90,9 @@ def web_url(url):
 
 
 @register.filter
-def host_name(url):
-    """The site part of an address, without "www.": "https://www.example.com/x" -> "example.com"."""
-    return (urlsplit(url or "").hostname or "").removeprefix("www.")
+def item_number(item):
+    """A card's item number, unique across the site: its content type's ID and its own, "18-001293"."""
+    return f"{ContentType.objects.get_for_model(item).pk}-{item.pk:06d}"
 
 
 @register.filter

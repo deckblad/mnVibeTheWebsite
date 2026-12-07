@@ -1,7 +1,7 @@
 """Home page, genre pages and search."""
 
 from django.conf import settings
-from django.http import HttpResponsePermanentRedirect
+from django.http import HttpResponsePermanentRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -29,11 +29,23 @@ def home(request):
     })
 
 
-def genre_detail(request, slug):
+#: The genre page's tabs: key -> (label, URL name).
+GENRE_TABS = {"shows": ("Shows", "genre"), "performances": ("Performances", "genre-performances"),
+              "releases": ("Releases", "genre-releases")}
+
+
+def genre_detail(request, slug, tab="shows"):
+    """A genre's shows (newest date first), performances and releases, one tab each."""
     genre = get_object_or_404(Genre, slug=slug)
-    page = paginate(request, Event.objects.newest_first().filter(genres=genre).for_list(), site_settings().per_page)
-    has_recordings = Release.objects.published().filter(genres=genre).exists()
-    return render(request, "core/genre_detail.html", {"genre": genre, "page": page, "has_recordings": has_recordings})
+    if tab == "shows":
+        items = Event.objects.newest_first().filter(genres=genre).for_list()
+    else:
+        kind = Release.Kind.PERFORMANCE if tab == "performances" else Release.Kind.RELEASE
+        items = releases_for_list(Release.objects.published().filter(kind=kind, genres=genre))
+    return render(request, "core/genre_detail.html", {
+        "genre": genre, "tab": tab, "tabs": GENRE_TABS, "label": GENRE_TABS[tab][0],
+        "page": paginate(request, items, site_settings().per_page),
+    })
 
 
 
@@ -46,10 +58,21 @@ def search(request):
         kind = ""
     page = paginate(request, site_search.search(keys, kind) if keys else [], site_settings().search_per_page)
     for row in page:
-        row["detail"] = site_search.describe(row)
+        detail = site_search.describe(row)
+        row["about"] = f"{row['label']} · {detail}" if detail else row["label"]
+        row["image"], row["alt"] = site_search.picture(row)
     return render(request, "core/search.html", {
         "keys": keys, "kind": kind, "types": site_search.TYPES, "page": page,
     })
+
+
+def search_suggest(request):
+    """Suggestions while typing in the header search box (menu.js): JSON, best first."""
+    rows = site_search.suggest(request.GET.get("keys", "")[:100])
+    return JsonResponse({"results": [
+        {"title": str(row["item"]), "label": row["label"], "detail": site_search.describe(row), "url": row["url"]}
+        for row in rows
+    ]})
 
 
 def legacy_search(request):

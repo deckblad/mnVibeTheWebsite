@@ -1,5 +1,5 @@
 {% load mnvibe %}<article class="row">
-  {% include "includes/row_thumb.html" with url=release.get_absolute_url image=release.cover alt=release.cover_alt pk=release.pk %}
+  {% include "includes/row_thumb.html" with url=release.get_absolute_url image=release.cover alt=release.cover_alt item=release %}
   <h3><a href="{{ release.get_absolute_url }}">{{ release.title }}</a></h3>
   {% with credits=release.credits.all %}{% if credits %}
   <p>By {% linked_names credits "artist" %}</p>

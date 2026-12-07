@@ -83,7 +83,7 @@ input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; verti
 /* The lit edge is four straight strips, so light and dark meet square at the corners
    (the top strip covers the top-left corner, the bottom strip the bottom-right). A cut corner
    gets its own layer: light where it faces up and right, half-way where it faces sideways. */
-button, a.cancel, .menu-toggle, .site-search button, .row, .notice, .panel, .list-filter, .hero,
+button, a.cancel, .menu-toggle, .site-search button, .row, .notice, .panel, .list-filter, .az-letters, .hero,
 .pager-pages, .pager-step {
   --edge-mid: color-mix(in srgb, var(--edge-light), var(--edge-dark));
   --edges: linear-gradient(var(--edge-light) 0 0) top / 100% 2px no-repeat border-box,
@@ -107,7 +107,7 @@ button[type=button], button[type=reset], button.secondary, a.cancel {
 :is(button[type=button], button[type=reset], button.secondary, a.cancel):hover { --fill: #5a6070; color: #fff; }
 input[type=file]::file-selector-button { background: var(--line); color: #fff; border: 1px solid #6b7180; border-radius: 0; }
 input[type=file]::file-selector-button:hover { background: #5a6070; }
-button.danger, button.remove-row { background: transparent; color: var(--error); border: 1px solid var(--error);
+button.danger, button.remove-row { background: var(--field); color: var(--error); border: 1px solid var(--error);
   clip-path: none; }
 button.danger:hover, button.remove-row:hover { background: var(--error); color: var(--on-orange); }
 button.danger:focus-visible, button.remove-row:focus-visible { outline: 2px solid var(--accent); }
@@ -168,7 +168,16 @@ nav.has-toggle > ul :is(a, button.link):hover { background: var(--line); color: 
 nav.has-toggle form.inline { display: block; }
 /* Search: a fixed-width box on the right, beside the menu button, the same size at every width
    (it gives way only on a screen too narrow for it). */
-.site-search { display: flex; gap: 0.5rem; min-width: 0; }
+.site-search { display: flex; gap: 0.5rem; min-width: 0; position: relative; }
+/* Suggestions while typing, under the search box (menu.js), styled like the account menu's list. */
+.search-suggestions { position: absolute; top: calc(100% + 0.35rem); left: 0; z-index: 50; width: max(100%, 22rem);
+  max-width: calc(100vw - 2 * var(--gap)); max-height: 70vh; overflow-y: auto; margin: 0; padding: 0.35rem 0; list-style: none;
+  background: var(--muted); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.35); }
+.search-suggestions li { display: block; margin: 0; padding: 0.4rem 1rem; cursor: pointer; }
+.search-suggestions li:hover, .search-suggestions li[aria-selected="true"] { background: var(--line); }
+.search-suggestions li[aria-selected="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.suggestion-title { display: block; color: var(--text); }
+.suggestion-about { display: block; font-size: 0.75rem; color: var(--text-muted); }
 .site-search input { flex: 0 1 14rem; width: 14rem; min-width: 0; }
 .logo { width: 17rem; max-width: none; height: auto; display: block; } /* orange, in the SVG itself; the same size at every width */
 /* Too narrow for both: the logo keeps its size and the lat/lon block goes. */
@@ -233,11 +242,24 @@ nav.tabs [aria-current="page"] {
   background: linear-gradient(225deg, transparent 0 14.73px, var(--fill) 0) padding-box,
     linear-gradient(225deg, var(--edge-light) 0 18px, transparent 0) border-box, var(--edges);
   clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }
-.row-thumb img, .row-thumb.no-picture { border: 1px solid rgb(167 173 187 / 0.6); }
 .no-picture { background: repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px); }
+/* Card pictures sit sunken into the card: the card's lit edge turned around, as if lit from the bottom right
+   (dark top and left, light bottom and right; the top and bottom strips cover the corners, as on the card). */
+.row-thumb img, .row-thumb.no-picture { --sunk-dark: #1f2127; --sunk-light: #5d6474; padding: 2px; border: 0;
+  --sunk-edges: linear-gradient(var(--sunk-dark) 0 0) top / 100% 2px no-repeat,
+    linear-gradient(var(--sunk-light) 0 0) bottom / 100% 2px no-repeat,
+    linear-gradient(var(--sunk-light) 0 0) right / 2px 100% no-repeat,
+    linear-gradient(var(--sunk-dark) 0 0) left / 2px 100% no-repeat;
+  background: var(--sunk-edges); }
+.row-thumb.no-picture { background: var(--sunk-edges),
+  repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px) content-box; }
 .row-thumb.no-picture { display: block; aspect-ratio: 1 / 1; }
-.row-id { position: absolute; top: 14px; right: 16px; font-size: 0.65rem; color: var(--text-muted); }
-.row:has(.row-id) > :is(h2, h3, h4) { padding-right: 4.5rem; }
+/* The item number sits in the bottom right corner, leaving the title the full width; the card keeps a little
+   room under its last line so the two never meet. */
+/* The item number sits in the bottom right corner, leaving the title the full width; the card keeps a little
+   room under its last line so the two never meet. */
+.row-id { position: absolute; bottom: 6px; right: 12px; font-size: 0.65rem; line-height: 1; color: var(--text-muted); }
+.row:has(.row-id) { padding-bottom: calc(0.8rem + 0.5rem); }
 /* Details under the title: tight lines with a small gap between them. */
 .row > * { grid-column: 2; margin: 0 0 5px; line-height: 1.2; }
 .row > .row-thumb { grid-column: 1; grid-row: 1 / span 8; align-self: start; }
@@ -256,10 +278,9 @@ nav.tabs [aria-current="page"] {
 .now-line { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.65rem;
   grid-column: 1 / -1; margin: 0.25rem 0; }
 .now-line::before, .now-line::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
-/* Page titles (and the featured article's title on the home page): a ruled line after the title, ending in
-   the colour squares. The line is never shorter than the squares need. */
-main h1, .featured > h2 { display: flex; align-items: center; gap: 0.9rem; }
-:is(main h1, .featured > h2)::after { content: ""; flex: 1 0 7rem; height: 12px;
+/* Page titles (and the featured article's title on the home page): a ruled line under the title, the full
+   width, ending in the colour squares, so the title itself always has the whole width. */
+:is(main h1, .featured > h2)::after { content: ""; display: block; height: 12px; margin-top: 0.35rem;
   background: url("../img/glyph-title.svg") right center / 88px 12px no-repeat,
     linear-gradient(var(--line), var(--line)) left center / calc(100% - 100px) 1px no-repeat; }
 /* A section's item count beside its heading, e.g. [12 SHOWS]. */
@@ -286,10 +307,15 @@ main h1, .featured > h2 { display: flex; align-items: center; gap: 0.9rem; }
 .section-head .more:hover, .section-head .more:focus-visible { color: var(--text); }
 
 /* A-Z pages: a grid of small square pictures with names under them. */
-.az-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--gap); }
-.az-grid .thumb { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; margin-bottom: 0.25rem; }
-.az-grid .no-picture { display: block; border: 1px solid var(--line); }
-.az-grid li { overflow-wrap: anywhere; }
+/* The A-Z letters on the directory lists: tabs in a panel like the Filter's. */
+.az-letters { padding: 0.5rem var(--gap); --edge-light: var(--line); --edge-dark: var(--shade-low);
+  border: 2px solid transparent; background: linear-gradient(#2c2f37, #2c2f37) padding-box, var(--edges); }
+.az-letters ul { gap: 0.25rem 1.1rem; }
+.az-letters li { margin-right: 0; }
+/* Underlined close under the letter, as in the main menu, so the panel stays as slim as the Filter's. */
+.az-letters li > a { display: inline-block; line-height: 1; padding-bottom: 0.25rem; }
+/* A small card's line under the name (a search result's type and details, a venue's city). */
+.card-about { font-size: 0.85rem; color: var(--text-muted); }
 
 /* Home page: the featured article's title, picture, and summary in a panel, full width, with "[read more]" in the muted grey of "[more]". */
 .featured { margin-bottom: 1.5rem; }
@@ -468,11 +494,8 @@ nav li { display: inline; margin-right: 1em; }
 /* Search results: one list, each row labelled with its type. */
 /* Two columns: the content type, then the name with its details wrapping under it. */
 /* The type column is as wide as the longest type on the page. */
-.search-results { margin-top: 2rem; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1rem; }
-.search-results li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; margin-bottom: 0.75em; }
-.result-type { font-size: 0.85em; padding-top: 0.1em; }
-.search-results li.no-results { display: block; overflow-wrap: anywhere; }
-.result-detail { display: block; font-size: 0.9em; }
+.search-results { margin-top: 1.5rem; }
+.no-results { margin-top: 1.5rem; overflow-wrap: anywhere; }
 
 /* Actions styled as links (Log out, Remove). */
 form.inline { display: inline; }

@@ -81,7 +81,27 @@ class DateAndTime(forms.SplitDateTimeWidget):
         )
 
 
-class ImageInput(forms.ClearableFileInput):
+class PendingFileInput(forms.ClearableFileInput):
+    """A file box that a waiting upload (see uploads.py) can stand in for.
+
+    While a file waits, the box itself is empty, so it mustn't be ``required``
+    or the browser refuses to send the form; ``data-required`` tells rows.js to
+    make it required again if the waiting file is removed.
+    """
+
+    def use_required_attribute(self, initial):
+        return super().use_required_attribute(initial) and not getattr(self, "pending", None)
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        widget = context["widget"]
+        widget["pending"] = getattr(self, "pending", None)
+        if widget["pending"] and self.is_required and not widget["is_initial"]:
+            widget["attrs"]["data-required"] = True
+        return context
+
+
+class ImageInput(PendingFileInput):
     """File input that shows the current picture as a thumbnail, linking to
     the original in a new tab."""
 
@@ -93,11 +113,10 @@ class ImageInput(forms.ClearableFileInput):
         context = super().get_context(name, value, attrs)
         if context["widget"]["is_initial"]:
             context["widget"]["thumb_url"] = thumbnails.url(value, "small")
-        context["widget"]["pending"] = getattr(self, "pending", None)
         return context
 
 
-class AudioInput(forms.ClearableFileInput):
+class AudioInput(PendingFileInput):
     """File input for audio: names the current file, and (with rows.js)
     sends a newly chosen one to the server in pieces, with progress."""
 
@@ -108,7 +127,6 @@ class AudioInput(forms.ClearableFileInput):
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
         widget = context["widget"]
-        widget["pending"] = getattr(self, "pending", None)
         if widget["is_initial"]:
             widget["file_name"] = posixpath.basename(value.name)
             try:
@@ -155,6 +173,7 @@ class ContentForm(forms.ModelForm):
             if image in self.fields:
                 self.fields[image].widget = ImageInput(
                     attrs={"accept": ",".join(f".{e}" for e in uploads.IMAGE_EXTENSIONS) + ",image/*"})
+                self.fields[image].widget.is_required = self.fields[image].required
                 self.fields[alt].label = "Alt Text"
                 self.fields[alt].help_text = ""
                 # Filled in from the title as you leave it (rows.js), if empty.
@@ -743,6 +762,7 @@ class ReleaseForm(ContentForm):
                 "accept": ",".join(f".{e}" for e in waveforms.AUDIO_EXTENSIONS) + ",audio/*",
                 **self._upload_attrs("audio_file", "audio"),
             })
+            self.fields["audio_file"].widget.is_required = self.fields["audio_file"].required
         self.fields["embed_url"].help_text = (
             "Paste the link to the track, mix or video (SoundCloud, Bandcamp, Mixcloud, YouTube, Vimeo…), "
             "or the site's embed code."
@@ -829,9 +849,10 @@ class NetworkLinkForm(ContentForm):
     class Meta:
         formfield_callback = formfield
         model = NetworkLink
-        fields = ["title", "url", "image", "image_alt", "slug"]
+        fields = ["title", "image", "image_alt", "url", "description", "slug"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
 
-    fieldsets = [("Link", ["title", "url", "image", "image_alt"]), ("Publishing", ["slug"])]
+    fieldsets = [("Link", ["title", "image", "image_alt", "url", "description"]), ("Publishing", ["slug"])]
 
 
 # --- Links (any item) ----------------------------------------------------

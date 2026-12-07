@@ -8,13 +8,21 @@ Uses PostgreSQL's own text search, so there's no extra service to run:
 * **How it matches:** word forms ("remixes" finds "remix"), the start of
   words ("techn" finds "techno"), and close spellings of titles ("dacadance"
   finds "Decadance"). Accents and case don't matter.
-* **Ranking:** artists, venues, promoters and labels always come first;
-  then everything else. Within each group: title matches first, then
-  connected names, then text; among equally good matches, genres, then
-  upcoming shows, then the newest. A series' dates appear once, as
-  the series page.
+* **Ranking:** artists, venues, promoters, labels and genres whose name
+  matches come first, best match first; then shows, performances and
+  releases whose title or a connected name matches, together, newest first
+  (a show by its date, media by when it was published); then everything
+  else, best match first, including anything found only through its text
+  (a bio naming acts it played with, say) or a close spelling of its name. Best match: title matches first, then connected names,
+  then text; among equally good matches, genres, then the newest. A
+  series' dates appear once, as the series page.
 
 Only published items are found.
+
+Suggestions under the header search box (:func:`suggest`) are quicker and
+narrower: names and titles only, matched at the start of their words, in
+the same groups as the results. A show is also suggested when an artist in
+its lineup matches.
 """
 
 import re
@@ -23,8 +31,7 @@ import unicodedata
 from django.contrib.postgres.expressions import ArraySubquery
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector, TrigramSimilarity
 from django.db.models import F, FloatField, Func, OuterRef, Q, TextField, Value
-from django.db.models.functions import Coalesce, Greatest
-from django.utils import timezone
+from django.db.models.functions import Coalesce, Greatest, Length
 
 from mnvibe.articles.models import Article
 from mnvibe.core.models import Genre
@@ -46,12 +53,18 @@ LABELS = {
 HUBS = {"artist", "venue", "promoter", "label", "genre"}
 #: Directory kinds: always listed before shows, audio, stuff and genres.
 DIRECTORY = {"artist", "venue", "promoter", "label"}
+#: Kinds listed first when their name matches: directory pages and genres.
+TOP = DIRECTORY | {"genre"}
+#: Kinds listed together after those, newest first: shows by their date, media by when they were published.
+DATED = {"show", "performance", "release"}
+#: Most suggestions under the header search box.
+SUGGESTIONS = 8
 #: How close a misspelt title must be to count (0-1).
 SIMILAR = 0.3
 #: Most matches taken from each kind before they're ranked together.
 PER_KIND = 200
 #: Scores are compared in steps of this size; within a step, directory
-#: pages come first, then upcoming shows, then the newest.
+#: pages come first, then the newest.
 STEP = 0.05
 CONFIG = "english"
 
@@ -116,13 +129,44 @@ def kinds():
     ]
 
 
+def _group(row) -> int:
+    """Directory and genre pages whose name matches first, then shows and media matched by name (their title or a
+    connected name, not just their text), then everything else."""
+    if not row["named"]:
+        return 2
+    return 0 if row["kind"] in TOP else 1 if row["kind"] in DATED else 2
+
+
+def _starts_words(words: list[str], text: str) -> bool:
+    """Every one of ``words`` starts a word of ``text`` (already plain)."""
+    names = re.findall(r"\w+", text)
+    return all(any(name.startswith(word) for name in names) for word in words)
+
+
+def _word_starts(field: str, words: list[str]) -> Q:
+    """Database version of _starts_words, accents and case ignored."""
+    q = Q()
+    for word in words:
+        q &= Q(**{f"{field}__unaccent__iregex": rf"(^|\W){re.escape(word)}"})
+    return q
+
+
+def _ranked(row):
+    """Shows and media newest first; the others by score, and among equally good matches a hub page (the page for
+    that name) first, then the newest."""
+    group = _group(row)
+    if group == 1:
+        return (1, -row["date"])
+    return (group, -round(row["score"] / STEP), row["kind"] not in HUBS, -row["date"])
+
+
 def search(keys: str, kind: str = "") -> list[dict]:
     """Matches for ``keys``, best first: [{"kind", "label", "item", "url", "score"}]."""
     query = query_for(keys)
     if query is None:
         return []
+    words = re.findall(r"\w+", plain(keys))
     text = plain(keys.strip())
-    soon = timezone.now() - timezone.timedelta(hours=12)  # tonight's show still counts
     found = []
     for name, queryset, document in kinds():
         if kind and name != kind:
@@ -134,24 +178,76 @@ def search(keys: str, kind: str = "") -> list[dict]:
                 Q(similarity__gte=SIMILAR) | Q(**{f"{title}__unaccent__icontains": text}))
         else:
             rank = SearchRank(document, query)
-            matches = queryset.annotate(document=document, rank=rank, similarity=similarity).filter(
+            # The same, with the text (weight D) left out: above 0 when a title or connected name matches.
+            by_name = SearchRank(document, query, weights=[0.0, 0.4, 0.4, 1.0])
+            matches = queryset.annotate(document=document, rank=rank, by_name=by_name, similarity=similarity).filter(
                 Q(document=query) | Q(similarity__gte=SIMILAR))
             matches = matches.annotate(score=Greatest(F("rank"), F("similarity"), output_field=FloatField()))
         for item in matches.order_by("-score")[:PER_KIND]:
             dated = getattr(item, "starts_at", None) or getattr(item, "published_at", None)
-            upcoming = name == "show" and bool(item.starts_at) and item.starts_at >= soon
+            # Every typed word starts a word of the name; a close spelling still finds it, but lower down.
+            named = _starts_words(words, plain(getattr(item, title)))
+            if name in DATED:  # a show or medium also counts when its lineup, venue, artists, label or genres match
+                named = named or item.by_name > 0
             found.append({"kind": name, "label": LABELS[name], "item": item, "url": item.get_absolute_url(),
-                          "score": item.score, "upcoming": upcoming, "date": dated.timestamp() if dated else 0})
-    # Directory matches first; then by score. Equally good matches: a hub page
-    # (the page for that name) first, then upcoming shows, then the newest.
-    found.sort(key=lambda r: (r["kind"] in DIRECTORY, round(r["score"] / STEP), r["kind"] in HUBS, r["upcoming"],
-                              r["date"]), reverse=True)
+                          "score": item.score, "date": dated.timestamp() if dated else 0, "named": named})
+    found.sort(key=_ranked)
     seen, results = set(), []
     for row in found:  # a series' dates all lead to the series page: list it once
         if row["url"] not in seen:
             seen.add(row["url"])
             results.append(row)
     return results
+
+
+def suggest(keys: str) -> list[dict]:
+    """Names and titles where every typed word starts a word, for the header search box.
+
+    In the results' groups: artists, venues, promoters and labels; then shows, newest date first; then the rest.
+    Within the other groups, names that start with what was typed first, then the shortest.
+    [{"kind", "label", "item", "url"}], at most SUGGESTIONS.
+    """
+    words = re.findall(r"\w+", plain(keys))
+    if not words:
+        return []
+    typed = " ".join(words)
+    found = []
+    for name, queryset, _ in kinds():
+        title = "name" if name == "genre" else "title"
+        found_by = _word_starts(title, words)
+        if name == "show":  # or by an artist in the lineup
+            found_by |= Q(pk__in=LineupSlot.objects.filter(_word_starts("artist__title", words)).values("event"))
+        matches = queryset.filter(found_by)
+        newest = {"show": "-starts_at", "performance": "-published_at", "release": "-published_at"}
+        order = [newest[name]] if name in newest else [Length(title), title]
+        for item in matches.order_by(*order)[:SUGGESTIONS * 2]:
+            text = " ".join(re.findall(r"\w+", plain(getattr(item, title))))
+            row = {"kind": name, "label": LABELS[name], "item": item, "url": item.get_absolute_url(), "named": True}
+            if name in DATED:
+                dated = item.starts_at if name == "show" else item.published_at
+                row["sort"] = (1, -(dated.timestamp() if dated else 0))
+            else:
+                row["sort"] = (_group(row), not text.startswith(typed), len(text))
+            found.append(row)
+    found.sort(key=lambda r: r["sort"])
+    seen, results = set(), []
+    for row in found:
+        if row["url"] not in seen:
+            seen.add(row["url"])
+            results.append(row)
+    return results[:SUGGESTIONS]
+
+
+#: Each kind's picture field (genres have none).
+PICTURES = {"show": "flyer", "performance": "cover", "release": "cover"}
+
+
+def picture(row):
+    """A result's picture and its description: (file, alt), or (None, "")."""
+    if row["kind"] == "genre":
+        return None, ""
+    field = PICTURES.get(row["kind"], "image")
+    return getattr(row["item"], field), getattr(row["item"], f"{field}_alt")
 
 
 def describe(row) -> str:

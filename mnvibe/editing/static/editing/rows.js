@@ -304,6 +304,8 @@
     var csrf = form.querySelector("input[name=csrfmiddlewaretoken]").value;
     var allowed = (input.getAttribute("accept") || "").split(",").filter(function (a) { return a[0] === "."; });
     var run = 0;  // a newer choice stops an older upload
+    // A required box stops being required while an uploaded file stands in for it.
+    var required = input.required || input.hasAttribute("data-required");
     var busy = false;
 
     function say(text) { if (status) status.textContent = text; }
@@ -350,6 +352,7 @@
         if (mine !== run) return;
         setBusy(false);
         input.value = "";
+        input.required = required;
         if (newUpload) newUpload.hidden = true;
         say("Upload failed: " + text + " Choose the file again to retry.");
       }
@@ -359,6 +362,7 @@
         if (offset >= file.size) {
           pending.value = token;
           input.value = "";  // the token stands in for the file now
+          input.required = false;
           setBusy(false);
           say(file.name + " is uploaded and will be saved with the form.");
           return;
@@ -412,6 +416,7 @@
       }
       pending.value = "";
       input.value = "";
+      input.required = required;
       if (newUpload) newUpload.hidden = true;
       holder.querySelectorAll("p.pending").forEach(function (p) { p.hidden = true; });
       holder.querySelectorAll("a.preview").forEach(function (a) { if (!a.closest("p.pending")) a.hidden = false; });

@@ -1,0 +1,7 @@
+{% comment %}A small card: picture (or striped placeholder) and #ID, the name, and an optional line under it (a
+search result's type and details, a venue's city). Pass item, image, alt; optionally about, level (heading, 2).
+{% endcomment %}<article class="row">
+  {% include "includes/row_thumb.html" with url=item.get_absolute_url image=image alt=alt item=item %}
+  <h{{ level|default:2 }}><a href="{{ item.get_absolute_url }}">{{ item }}</a></h{{ level|default:2 }}>
+  {% if about %}<p class="card-about">{{ about }}</p>{% endif %}
+</article>

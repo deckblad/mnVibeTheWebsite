@@ -3,20 +3,16 @@
 {% block content %}
 <h1>{{ heading }}</h1>
 
-<nav aria-label="{{ heading }} A to Z">
+<nav class="tabs az-letters" aria-label="{{ heading }} A to Z">
   <ul>
-    {% for g in glossary %}
-    <li>{% if g.letter == letter %}<strong>{{ g.letter }}</strong>{% else %}<a href="{% url section|add:'-letter' g.url %}">{{ g.letter }}</a>{% endif %} ({{ g.count }})</li>
-    {% endfor %}
+    {% for g in glossary %}<li><a href="{% url section|add:'-letter' g.url %}"{% if g.letter == letter %} aria-current="page"{% endif %}>{{ g.letter }}</a></li>{% endfor %}
   </ul>
 </nav>
 
 {% if letter %}<h2>{{ letter }}</h2>{% endif %}
-<ul class="plain az-grid">
-  {% for entry in page %}
-  <li>{% if entry.image %}<a href="{{ entry.get_absolute_url }}"><img class="thumb" src="{{ entry.image|thumb:'small' }}" alt="{{ entry.image_alt }}" loading="lazy"></a> {% else %}<span class="thumb no-picture" aria-hidden="true"></span>{% endif %}<a href="{{ entry.get_absolute_url }}">{{ entry.title }}</a></li>
-  {% empty %}<li>No {{ heading|lower }}.</li>
-  {% endfor %}
-</ul>
+{% if page %}<div class="row-grid three">
+  {% for entry in page %}{% include "includes/card.html" with item=entry image=entry.image alt=entry.image_alt about=entry.city level=letter|yesno:"3,2" %}{% endfor %}
+</div>
+{% else %}<p>No {{ heading|lower }}.</p>{% endif %}
 {% include "includes/pager.html" %}
 {% endblock %}
