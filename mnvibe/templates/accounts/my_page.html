@@ -6,7 +6,7 @@
 
 {% if tab == "my" %}
 <section>
-  <h2>Content</h2>
+  <h2 class="visually-hidden">Content</h2>
   {% if add_links %}
   <div class="add-links"><span id="add-label">Add:</span>
     <ul class="plain tags" aria-labelledby="add-label">{% for link in add_links %}<li><a href="{{ link.url }}">{{ link.text }}</a></li>{% endfor %}</ul>
@@ -77,7 +77,7 @@
 
 {% elif tab == "my_invites" %}
 <section>
-  <h2>Co-Author Invites</h2>
+  <h2 class="visually-hidden">Co-Author Invites</h2>
   {% if invites %}
   <div class="table-scroll">
   <table class="listing">
@@ -120,7 +120,7 @@
 
 {% elif tab == "my_rejected" %}
 <section>
-  <h2>My Rejected Content</h2>
+  <h2 class="visually-hidden">My Rejected Content</h2>
   {% if rejections %}
   <p>What the moderators turned down in the last {{ rejected_days }} days, with their notes.</p>
   <ul>{% for entry in rejections %}<li>{% for row in entry.rows %}{{ row.what }}: <a href="{{ row.url }}">{{ row.item }}</a>{% if not forloop.last %}; {% endif %}{% endfor %} ({{ entry.submission.reviewed_at|short_date }}){% if entry.submission.moderator_note %}. Note: {{ entry.submission.moderator_note }}{% endif %}</li>{% endfor %}</ul>
@@ -131,4 +131,5 @@
 </section>
 
 {% endif %}
+</div>
 {% endblock %}

@@ -191,7 +191,7 @@ def test_content_and_rejected_are_the_first_account_tabs(client):
         menu = page.split('<nav class="tabs" aria-label="Account settings">')[1].split("</nav>")[0]
         assert f'<a href="{url}" aria-current="page">{label}</a>' in menu
         assert menu.index(">Content<") < menu.index(">My Rejected Content (0)<") < menu.index(">Display name<")
-        assert menu and page.index('aria-label="Account settings"') < page.index(f"<h2>{legend}</h2>")
+        assert menu and page.index('aria-label="Account settings"') < page.index(f'<h2 class="visually-hidden">{legend}</h2>')
         assert "<fieldset>" not in page
     assert ">Moderation (" not in client.get("/account/").content.decode()  # members don't moderate
 
@@ -219,7 +219,7 @@ def test_notification_choices(client):
     assert not choices.published and not choices.rejected and choices.queue == Notifications.Queue.NONE
     client.force_login(ann)
     page = client.get("/account/settings/notifications").content.decode()
-    assert "<h2>Notifications</h2>" in page and "<legend>Submissions</legend>" in page and "Email me" not in page
+    assert '<h2 class="visually-hidden">Notifications</h2>' in page and "<legend>Submissions</legend>" in page and "Email me" not in page
     assert '<label for="id_published">Published</label>' in page and '<label for="id_rejected">Rejected</label>' in page
     assert "approved" not in page and "moderation queue" not in page
     assert '<p><button type="button" data-all-off hidden>All Off</button> <button type="submit">Save</button></p>' in page
@@ -317,7 +317,7 @@ def test_one_email_address_per_account(client, settings):
         assert html.count("<h1>") == 1
         assert html.index("<h1>Account</h1>") < html.index('<nav class="tabs" aria-label="Account settings">')
         assert f'aria-current="page">{current}</a>' in html
-        assert html.index('<nav class="tabs" aria-label="Account settings">') < html.index(f"<h2>{current}</h2>")
+        assert html.index('<nav class="tabs" aria-label="Account settings">') < html.index(f'<h2 class="visually-hidden">{current}</h2>')
     # Changing it: the new address waits for confirmation; then it replaces the old one.
     client.post("/accounts/email/", {"action_add": "", "email": "ann.new@example.com"})
     new = EmailAddress.objects.get(email="ann.new@example.com")

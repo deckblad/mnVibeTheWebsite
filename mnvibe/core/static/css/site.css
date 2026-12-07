@@ -83,7 +83,7 @@ input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; verti
 /* The lit edge is four straight strips, so light and dark meet square at the corners
    (the top strip covers the top-left corner, the bottom strip the bottom-right). A cut corner
    gets its own layer: light where it faces up and right, half-way where it faces sideways. */
-button, a.cancel, .menu-toggle, .site-search button, .row, .notice, .panel, fieldset::before, .list-filter, .az-letters, .hero,
+button, a.cancel, .menu-toggle, .site-search button, .row, .notice, .panel, .tab-card, fieldset::before, .list-filter, .az-letters, .hero,
 .pager-pages, .pager-step {
   --edge-mid: color-mix(in srgb, var(--edge-light), var(--edge-dark));
   --edges: linear-gradient(var(--edge-light) 0 0) top / 100% 2px no-repeat border-box,
@@ -195,7 +195,7 @@ nav li { margin: 0; }
   background: var(--deep); border-bottom: 2px solid var(--deep-edge); }
 .main-menu a { color: var(--text); font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase;
   letter-spacing: 0.04em; font-size: 0.85rem; text-decoration: none; -webkit-text-stroke: 0.04em currentColor;
-  display: inline-block; padding: 0.2rem 0 0.35rem; }
+  display: inline-block; padding: 0.2rem 0 0.2rem; }
 .main-menu a:hover { color: #fff; text-decoration: none; }
 .main-menu a[aria-current] { color: #fff; font-weight: normal; box-shadow: inset 0 -3px var(--accent); }
 .main-menu ul { gap: 0.25rem 2rem; }
@@ -236,12 +236,25 @@ nav.tabs [aria-current="page"] {
 /* --- Rows in lists (shows, performances, releases, articles) ------------ */
 .row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: var(--gap);
   position: relative; padding: 0.8rem; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
-/* Notched panels with a bevelled edge: the same two-layer trick as the buttons, notch top right. */
-.row, .notice, .panel, fieldset::before { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--shade);
+/* Notched panels with a bevelled edge: the same two-layer trick as the buttons, notch top right.
+   The notch's diagonal edge is a little lighter than the top and right edges; the bottom edge a little darker than the left, the left a little lighter than before. */
+.row, .notice, .panel, .tab-card, fieldset::before { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--shade);
   border: 2px solid transparent;
   background: linear-gradient(225deg, transparent 0 14.73px, var(--fill) 0) padding-box,
-    linear-gradient(225deg, var(--edge-light) 0 18px, transparent 0) border-box, var(--edges);
+    linear-gradient(225deg, color-mix(in srgb, var(--edge-light), #fff 20%) 0 18px, transparent 0) border-box,
+    linear-gradient(color-mix(in srgb, var(--edge-dark), #000 10%) 0 0) bottom / 100% 2px no-repeat border-box,
+    linear-gradient(color-mix(in srgb, var(--edge-dark), #fff 15%) 0 0) left / 2px 100% no-repeat border-box, var(--edges);
   clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }
+/* Tabbed pages (Shows, Account): the tabs and everything under them in one notched card, a shade
+   darker than the cards and filter inside it. The tabs sit in a bar like the main menu's: its colour,
+   the card's full width, its padding and its black edge below. The bar's fill stops at the notch the
+   same way the card's does, so the notch's edge still shows. */
+.tab-card { --fill: var(--shade-low); --edge-dark: var(--deep-edge); padding: 0 var(--gap) var(--gap); margin-bottom: var(--gap); }
+.tab-card > nav.tabs { margin: 0 calc(-1 * var(--gap)) var(--gap); padding: 0.6rem 24px 0.6rem var(--gap); /* 24px: clear of the notch */
+  background: linear-gradient(225deg, transparent 0 14.73px, var(--deep) 0); border-bottom: 2px solid var(--deep-edge); }
+.tab-card > nav.tabs li { margin-right: 0.6em; }
+.tab-card > nav.tabs li > a { padding: 0.2rem 0 0.05rem; } /* the underline as close under the letters as the main menu's */
+.tab-card > :last-child, .tab-card > section > :last-child { margin-bottom: 0; }
 .no-picture { background: repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px); }
 /* Card pictures sit sunken into the card: the card's lit edge turned around, as if lit from the bottom right
    (dark top and left, light bottom and right; the top and bottom strips cover the corners, as on the card). */
@@ -282,8 +295,6 @@ nav.tabs [aria-current="page"] {
 :is(main h1, .featured > h2)::after { content: ""; display: block; height: 12px; margin-top: 0.35rem;
   background: url("../img/glyph-title.svg") right center / 88px 12px no-repeat,
     linear-gradient(var(--line), var(--line)) left center / calc(100% - 100px) 1px no-repeat; }
-/* A section's item count beside its heading, e.g. [12 SHOWS]. */
-.count { font-family: "Share Tech Mono", ui-monospace, monospace; font-size: 0.7rem; color: var(--text-muted); margin-left: 0.6rem; vertical-align: 0.2em; }
 .thumb { width: 100%; display: block; }
 @media (min-width: 48rem) {
   .row { grid-template-columns: 8rem minmax(0, 1fr); }

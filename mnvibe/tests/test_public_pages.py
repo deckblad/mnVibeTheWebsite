@@ -247,7 +247,7 @@ def test_shows_has_upcoming_just_announced_and_past_tabs(client, site):
         tabs = html.split('<nav class="tabs" aria-label="Shows">')[1].split("</nav>")[0]
         assert tabs.index(">Upcoming<") < tabs.index(">Just Announced<") < tabs.index(">Past<")
         assert f'aria-current="page">{current}</a>' in tabs and tabs.count("aria-current") == 1
-        assert html.index("<h1>Shows</h1>") < html.index('<nav class="tabs" aria-label="Shows">') < html.index(f"<h2>{current}")
+        assert html.index("<h1>Shows</h1>") < html.index('<nav class="tabs" aria-label="Shows">') < html.index(f'<h2 class="visually-hidden">{current}')
         assert f"<title>{title} | mnVibe</title>" in html
     assert 'href="/shows"' in client.get("/shows-past").content.decode().split('<nav class="tabs" aria-label="Shows">')[1]
     assert "Last Party" in client.get("/shows-past").content.decode()
@@ -468,9 +468,9 @@ def test_rows_show_the_database_id_and_a_placeholder_without_a_picture(client, s
     assert '<span class="row-thumb no-picture" aria-hidden="true"></span>' in row
 
 
-def test_shows_heading_counts_the_shows(client, site):
+def test_shows_tab_names_its_list_without_a_visible_heading_or_count(client, site):
     html = client.get("/shows").content.decode()
-    assert '<span class="count" aria-hidden="true">[2 SHOWS]</span>' in html
+    assert '<h2 class="visually-hidden">Upcoming</h2>' in html and 'class="count"' not in html
 
 
 def test_header_shows_the_running_version(client, site, settings):

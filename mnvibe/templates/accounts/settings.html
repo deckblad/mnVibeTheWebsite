@@ -5,7 +5,7 @@
 {% block content %}
 <h1>Account</h1>
 {% include "accounts/settings_nav.html" %}
-<h2>{% if panel == "notifications" %}Notifications{% else %}Display name{% endif %}</h2>
+<h2 class="visually-hidden">{% if panel == "notifications" %}Notifications{% else %}Display name{% endif %}</h2>
 
 {% if form.errors %}
 <div role="alert"><p><strong>Nothing was saved yet.</strong> Please fix the problems marked below.</p></div>
@@ -45,4 +45,5 @@
   {% endif %}
   <p>{% if panel == "notifications" %}<button type="button" data-all-off hidden>All Off</button> {% endif %}<button type="submit">Save</button></p>
 </form>
+</div>
 {% endblock %}
