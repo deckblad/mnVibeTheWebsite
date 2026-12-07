@@ -15,6 +15,6 @@ urlpatterns = [
     path("rss.xml", feeds.SiteFeed(), name="feed"),
     path("articles/rss.xml", feeds.ArticlesFeed(), name="feed-articles"),
     path("shows/rss.xml", feeds.ShowsFeed(), name="feed-shows"),
-    path("mixes/rss.xml", feeds.PerformancesFeed(), name="feed-mixes"),
+    path("performances/rss.xml", feeds.PerformancesFeed(), name="feed-performances"),
     path("releases/rss.xml", feeds.ReleasesFeed(), name="feed-releases"),
 ]

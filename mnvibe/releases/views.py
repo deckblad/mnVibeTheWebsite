@@ -1,4 +1,4 @@
-"""Media (audio and video): /media/<slug>, /mixes (Performances) and /releases."""
+"""Media (audio and video): /media/<slug>, /performances and /releases."""
 
 from django.shortcuts import get_object_or_404, render
 
@@ -33,8 +33,8 @@ def _kind_list(request, kind, heading, feed):
     })
 
 
-def mixes(request):
-    return _kind_list(request, Release.Kind.PERFORMANCE, "New Performances", feed="feed-mixes")
+def performances(request):
+    return _kind_list(request, Release.Kind.PERFORMANCE, "New Performances", feed="feed-performances")
 
 
 def releases(request):

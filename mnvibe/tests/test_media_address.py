@@ -49,3 +49,16 @@ def test_check_urls_counts_planned_moves():
     assert _by_design("/audio/x", "/media/x") == "audio → media"
     assert _by_design("/event/x", "/show/x") == "event → show"
     assert _by_design("/artist/x", "/artist/y") == "redirected"
+
+
+def test_performances_list_and_the_old_mixes_address(client):
+    from mnvibe.legacy.models import LegacyPath
+
+    Release.objects.create(title="Deep Mix", kind=Release.Kind.PERFORMANCE, status=Status.PUBLISHED)
+    LegacyPath.objects.create(path="/mixes", target="/performances")  # made by the importer
+    page = client.get("/performances").content.decode()
+    assert "Deep Mix" in page and '<a href="/performances" aria-current="page">Performances</a>' in page
+    assert '<a href="/performances" aria-current="true">Performances</a>' in client.get("/media/deep-mix").content.decode()
+    old = client.get("/mixes?genre=techno&page=2")
+    assert old.status_code == 301 and old["Location"] == "/performances?genre=techno&page=2"
+    assert _by_design("/mixes", "/performances") == "mixes → performances"

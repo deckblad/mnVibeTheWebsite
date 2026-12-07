@@ -76,13 +76,13 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 | `/audio/<slug>` (all Performances and Releases) | 301 → `/media/<slug>` by prefix rule, same slug (the owner's choice: they can be video too) |
 | `/artist/…`, `/venue/…`, `/promoter/…`, `/label/…`, `/article/…` | Same path |
 | `/shows`, `/shows_upcoming`, `/shows-just-announced`, `/shows-past` | Same paths |
-| `/mixes`, `/releases`, `/articles` | Same paths. `/performances` → 301 `/mixes` |
+| `/performances`, `/releases`, `/articles` | Same paths. The old `/mixes` → 301 `/performances` (the owner's choice: the list is named for its content type), keeping `?genre=` and `?page=` |
 | `/artists`, `/artists/<letter>` (also labels, promoters, venues) | Same paths. Entries starting with a digit, or with no letter, are under `/artists/%23`; the old digit pages (`/venues/1`) and `/artists/~` redirect there |
 | `/artist/<slug>/releases`, `/artist/<slug>/artist-shows`, `/venue/<slug>/venue-shows`, `/promoter/<slug>/promoter-shows` | Same paths |
 | `/taxonomy/term/<tid>` | 301 → `/genre/<slug>` |
 | `/node/<nid>` | 301 → the item's URL |
 | `?page=N` on listings | Same parameter, now counted from 1 (Drupal counted from 0), so old list links land one page off |
-| `/rss.xml` | Site-wide feed (kept). Per-section feeds added: `/articles/rss.xml`, `/shows/rss.xml`, `/mixes/rss.xml`, `/releases/rss.xml` |
+| `/rss.xml` | Site-wide feed (kept). Per-section feeds added: `/articles/rss.xml`, `/shows/rss.xml`, `/performances/rss.xml`, `/releases/rss.xml` |
 | `/sitemap.xml` | Same path |
 | `/sites/default/files/…` | Not served any more (the owner's choice). The same files are at `/files/…`, same layout; pictures in imported text are rewritten to `/files/` by the importer |
 | `/user/<uid>`, `/chillwat` | 404. No public user pages |
@@ -92,7 +92,7 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 
 1. Final Drupal dump → import into prod: `bash scripts/import-legacy.sh` (production keeps real emails).
 2. Run the importer's verify step: every migrated Drupal alias returns 200 or 301.
-   Then save the old site's `/sitemap.xml` and run `check_urls` (above): every old address should be "served" (opens at the same address), "event → show" or "audio → media" (the old `/event/` and `/audio/` addresses, redirected by design); anything else needs a look, apart from items deliberately not migrated. Content added to the old site after the dump is ignored.
+   Then save the old site's `/sitemap.xml` and run `check_urls` (above): every old address should be "served" (opens at the same address), "event → show", "audio → media" or "mixes → performances" (the old `/event/` and `/audio/` addresses and the `/mixes` list, redirected by design); anything else needs a look, apart from items deliberately not migrated. Content added to the old site after the dump is ignored.
 3. Copy `sites/default/files` into the media folder (`MEDIA_DIR`, default `./data/media`).
    Then queue the resized copies for the worker: `docker compose exec web python manage.py make_thumbnails`.
 4. Point the public hostname (Cloudflare Tunnel or DNS) at the new production VM.

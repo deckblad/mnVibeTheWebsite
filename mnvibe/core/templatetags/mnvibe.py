@@ -180,7 +180,7 @@ def rejected_count(user):
 #: Main menu sections, and the pages that belong to each: url name -> section.
 SECTIONS = {
     "shows": "shows", "shows-upcoming": "shows", "shows-just-announced": "shows", "shows-past": "shows",
-    "show": "shows", "mixes": "mixes", "releases": "releases", "articles": "articles", "article": "articles",
+    "show": "shows", "performances": "performances", "releases": "releases", "articles": "articles", "article": "articles",
 }
 
 
@@ -193,7 +193,7 @@ def main_menu_current(context, section):
     name = match.url_name if match else ""
     here = SECTIONS.get(name, "")
     if name == "release" and context.get("release") is not None:
-        here = "mixes" if context["release"].kind == "performance" else "releases"
+        here = "performances" if context["release"].kind == "performance" else "releases"
     if here != section:
         return ""
     return "page" if name == section else "true"

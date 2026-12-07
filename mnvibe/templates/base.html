@@ -22,7 +22,7 @@
   <nav aria-label="Main menu">
     <ul>
       {% main_menu_current "shows" as current %}<li><a href="{% url 'shows' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Shows</a></li>
-      {% main_menu_current "mixes" as current %}<li><a href="{% url 'mixes' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Performances</a></li>
+      {% main_menu_current "performances" as current %}<li><a href="{% url 'performances' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Performances</a></li>
       {% main_menu_current "releases" as current %}<li><a href="{% url 'releases' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Releases</a></li>
       {% main_menu_current "articles" as current %}<li><a href="{% url 'articles' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Stuff</a></li>
     </ul>

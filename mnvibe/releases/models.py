@@ -8,10 +8,10 @@ from mnvibe.core.models import Publishable
 
 
 class Release(Publishable):
-    """Public URL: /media/<slug>. Listed on /mixes or /releases by ``kind``."""
+    """Public URL: /media/<slug>. Listed on /performances or /releases by ``kind``."""
 
     class Kind(models.TextChoices):
-        PERFORMANCE = "performance", "Performance"  # mixes, live sets -> /mixes
+        PERFORMANCE = "performance", "Performance"  # mixes, live sets -> /performances
         RELEASE = "release", "Release"              # records, EPs, tracks -> /releases
 
     url_prefix = "media"
