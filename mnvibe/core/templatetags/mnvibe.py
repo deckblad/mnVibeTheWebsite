@@ -216,12 +216,12 @@ _ZIGZAG = f'd="M0 6l2.5-1 2.5 2 2.5-3 2.5 4 2.5-5 2.5 6 2.5-6" fill="none" strok
 _DAY_GLYPHS = [
     (12, (f'<circle cx="6" cy="6" r="5" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
           f'<circle cx="6" cy="6" r="{_DOT}" fill="{_ORANGE}"/>')),                                 # Mon: standby
-    (18, (f'<path d="M0 11.4h4V9.4h4V7.4h4V5.4h6" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
-          f'<circle cx="15" cy="{5.4 - _REST}" r="{_DOT}" fill="{_ORANGE}"/>')),                    # Tue: a dot on the top stair
-    (16, (f'<path d="M0.6 11.4C2 9.5 3 9 5 9h6c2 0 3 .5 4.4 2.4" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
-          f'<circle cx="8" cy="{9 - _REST}" r="{_DOT}" fill="{_ORANGE}"/>')),                       # Wed: a dot balanced on a low hill
-    (20, (f'<path d="M0 5.4h6V7.4h4V9.4h4V11.4h6" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
-          f'<circle cx="17.5" cy="{11.4 - _REST}" r="{_DOT}" fill="{_ORANGE}"/>')),                 # Thu: a dot on the bottom stair
+    (16, (f'<path d="M0 11.4h5V8.4h5V5.4h6" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
+          f'<circle cx="13" cy="{5.4 - _REST}" r="{_DOT}" fill="{_ORANGE}"/>')),                    # Tue: stairs up, a dot on the top stair
+    (16, (f'<path d="M0.6 11.4V6.4H15.4V11.4" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
+          f'<circle cx="8" cy="{6.4 - _REST}" r="{_DOT}" fill="{_ORANGE}"/>')),                     # Wed: a dot on a roof
+    (16, (f'<path d="M0 5.4h5V8.4h5V11.4h6" fill="none" stroke="{_GREY}" stroke-width="{_W}"/>'
+          f'<circle cx="13" cy="{11.4 - _REST}" r="{_DOT}" fill="{_ORANGE}"/>')),                   # Thu: Tuesday's stairs going down, a dot on the bottom stair
     (24, f'<path {_ZIGZAG} stroke="{_GREY}"/><circle cx="21.5" cy="{_DOT}" r="{_DOT}" fill="{_ORANGE}"/>'),  # Fri: zigzag growing to a dot
     (24, (f'<path d="M0 6l3-4 3 8 3-8 3 8 3-4" fill="none" stroke="{_GREY}" stroke-width="{_W}" stroke-linejoin="bevel"/>'
           f'<circle cx="21" cy="6" r="{_DOT}" fill="{_ORANGE}"/>')),                                # Sat: waveform
