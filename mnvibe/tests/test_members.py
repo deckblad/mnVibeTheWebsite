@@ -188,7 +188,7 @@ def test_submissions_and_rejected_are_the_first_account_tabs(client):
     for url, label, legend in (("/account/", "Submissions", "Submissions"), ("/account/rejected", "Rejected Submissions (0)", "Rejected Submissions")):
         page = client.get(url).content.decode()
         assert page.index("<h1>Account</h1>") < page.index("Signed in as ann (ann).")
-        menu = page.split('<nav aria-label="Account settings">')[1].split("</nav>")[0]
+        menu = page.split('<nav class="tabs" aria-label="Account settings">')[1].split("</nav>")[0]
         assert f'<a href="{url}" aria-current="page">{label}</a>' in menu
         assert menu.index(">Submissions<") < menu.index(">Rejected Submissions (0)<") < menu.index(">Display name<")
         assert menu and page.index('aria-label="Account settings"') < page.index(f"<h2>{legend}</h2>")
@@ -315,9 +315,9 @@ def test_one_email_address_per_account(client, settings):
                          ("/accounts/email/", "Email address"), ("/accounts/password/change/", "Password")):
         html = client.get(url).content.decode()
         assert html.count("<h1>") == 1
-        assert html.index("<h1>Account</h1>") < html.index('<nav aria-label="Account settings">')
+        assert html.index("<h1>Account</h1>") < html.index('<nav class="tabs" aria-label="Account settings">')
         assert f'aria-current="page">{current}</a>' in html
-        assert html.index('<nav aria-label="Account settings">') < html.index(f"<h2>{current}</h2>")
+        assert html.index('<nav class="tabs" aria-label="Account settings">') < html.index(f"<h2>{current}</h2>")
     # Changing it: the new address waits for confirmation; then it replaces the old one.
     client.post("/accounts/email/", {"action_add": "", "email": "ann.new@example.com"})
     new = EmailAddress.objects.get(email="ann.new@example.com")

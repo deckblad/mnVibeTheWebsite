@@ -13,7 +13,7 @@
 </div>
 {% endif %}
 
-<p>Deleting removes it for good, and its web address stops working. To hide it but keep it, <a href="{% url kind|add:'-edit' item.slug %}">edit it</a> and set its status to Archived instead.</p>
+<p>Deleting removes it for good, and its web address stops working. To hide it but keep it, <a href="{{ item.edit_url }}">edit it</a> and set its status to Archived instead.</p>
 
 <form method="post">
   {% csrf_token %}

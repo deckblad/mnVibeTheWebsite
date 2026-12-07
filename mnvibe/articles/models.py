@@ -2,6 +2,7 @@
 
 from django.conf import settings
 from django.db import models, transaction
+from django.utils.text import Truncator
 
 from mnvibe.core.models import Publishable
 
@@ -24,6 +25,11 @@ class Article(Publishable):
             models.UniqueConstraint(fields=["slug"], name="article_slug_unique"),
             models.UniqueConstraint(fields=["featured"], condition=models.Q(featured=True), name="one_featured_article"),
         ]
+
+    @property
+    def teaser(self) -> str:
+        """The summary, or else the first 40 words of the text (HTML)."""
+        return self.summary or Truncator(self.body).words(40, html=True, truncate=" …")
 
     def validate_constraints(self, exclude=None):
         """Featuring an article in a form is fine even when another is featured: save() takes it over."""

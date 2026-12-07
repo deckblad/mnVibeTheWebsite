@@ -26,9 +26,8 @@ class ContentAdmin(admin.ModelAdmin):
         obj = self.get_object(request, object_id)
         if obj is None:
             return super().change_view(request, object_id, form_url, extra_context)
-        return redirect(f"/{obj.url_prefix}/{obj.slug}/edit")
+        return redirect(obj.edit_url)
 
     @admin.display(description="Edit")
     def edit_link(self, obj):
-        return format_html('<a href="/{}/{}/edit">Edit</a> · <a href="{}">View</a>',
-                           obj.url_prefix, obj.slug, obj.get_absolute_url())
+        return format_html('<a href="{}">Edit</a> · <a href="{}">View</a>', obj.edit_url, obj.get_absolute_url())

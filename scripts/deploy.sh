@@ -103,6 +103,9 @@ docker compose run --rm web python manage.py collectstatic --noinput
 
 echo "==> Restarting services"
 docker compose up -d --remove-orphans
+# Caddy reads the Caddyfile only at start, and a checkout replaces the file,
+# which a running container doesn't see: restart it so a changed one applies.
+docker compose restart caddy
 
 # Quick when there's nothing to do: files that already have them are skipped.
 echo "==> Queueing any missing audio waveforms"

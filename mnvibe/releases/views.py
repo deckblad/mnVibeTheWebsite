@@ -1,4 +1,4 @@
-"""Recordings: /audio/<slug>, /mixes (Performances) and /releases."""
+"""Media (audio and video): /media/<slug>, /mixes (Performances) and /releases."""
 
 from django.shortcuts import get_object_or_404, render
 

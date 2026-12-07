@@ -5,9 +5,9 @@
 {% if featured %}
 <section class="featured" aria-labelledby="featured-title">
   <h2 id="featured-title"><a href="{{ featured.get_absolute_url }}">{{ featured.title }}</a></h2>
-  {% if featured.image %}<a href="{{ featured.get_absolute_url }}" tabindex="-1"><img class="hero wide" src="{{ featured.image|thumb:'large' }}" alt="{{ featured.image_alt }}"></a>{% endif %}
+  {% if featured.image %}<a href="{{ featured.get_absolute_url }}" tabindex="-1">{% include "includes/hero.html" with image=featured.image alt=featured.image_alt wide=True %}</a>{% endif %}
   <div class="panel">
-    <div class="prose">{% if featured.summary %}{{ featured.summary|safe }}{% else %}{{ featured.body|safe|truncatewords_html:40 }}{% endif %}</div>
+    <div class="prose">{{ featured.teaser|safe }}</div>
     <a class="more" href="{{ featured.get_absolute_url }}" aria-label="Read more: {{ featured.title }}">[read more]</a>
   </div>
 </section>

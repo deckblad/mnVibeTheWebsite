@@ -1,7 +1,6 @@
 {% load mnvibe %}{# A release's audio: the embedded player (or a link to it) and the uploaded file's player. Needs embed (the player filter's answer). #}
 {% if embed and not embed.video or not embed and release.embed_url|web_url or release.audio_file %}
-<section class="block" aria-label="Audio">
-<div class="panel">
+{% panel label="Audio" %}
 {% if embed and not embed.video %}
 <iframe src="{{ embed.src }}" title="Player: {{ release.title }}" width="560" height="{{ embed.height }}" loading="lazy" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 {% elif not embed and release.embed_url|web_url %}
@@ -18,6 +17,5 @@
   <div class="waveform" hidden tabindex="0" role="slider" aria-label="Position in {{ release.title }}" aria-valuemin="0"></div>
 </div>
 {% endif %}
-</div>
-</section>
+{% endpanel %}
 {% endif %}

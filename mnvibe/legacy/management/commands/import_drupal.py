@@ -25,7 +25,9 @@ the public repository. Format::
     <nid> = "Sort Name"                          # override the seeded A-Z sort name
 
 Unpublished content is never imported. Skipped items leave no trace: their
-old URLs return the ordinary 404. Files are imported in a later phase.
+old URLs return the ordinary 404. Pictures and audio are linked by path; the
+files themselves are copied into the media folder separately (see
+docs/migration.md, cut-over checklist).
 """
 
 from django.core.management.base import BaseCommand, CommandError

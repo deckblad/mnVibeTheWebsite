@@ -6,8 +6,8 @@
 <article>
   {% edit_links article %}
   <h1>{{ article.title }}</h1>
-  <p>{% if article.byline %}By {{ article.byline }}<span class="visually-hidden">,</span> <span class="byline-sep" aria-hidden="true">&#9670;</span> {% endif %}<time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|long_datetime }}</time></p>
-  {% if article.image %}<img class="hero{% if article.image|is_wide %} wide{% endif %}" src="{{ article.image|thumb:'large' }}" alt="{{ article.image_alt }}">{% endif %}
+  {% include "includes/byline.html" %}
+  {% if article.image %}{% include "includes/hero.html" with image=article.image alt=article.image_alt %}{% endif %}
   <div class="panel"><div class="prose">{{ article.body|safe }}</div></div>
 </article>
 {% endblock %}

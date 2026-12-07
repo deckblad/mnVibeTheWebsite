@@ -1,8 +1,9 @@
 # Audio files and the waveform player
 
-Recordings (Performances and Releases) can have an uploaded audio file as
-well as, or instead of, a SoundCloud/Bandcamp/Mixcloud/YouTube link. The
-recording's page plays it in a waveform player, like the old site's.
+Media items (Performances and Releases, at `/media/<slug>`) can have an
+uploaded audio file as well as, or instead of, a SoundCloud/Bandcamp/
+Mixcloud/YouTube link. The item's page plays it in a waveform player, like
+the old site's.
 
 ## How it works
 
@@ -11,8 +12,8 @@ recording's page plays it in a waveform player, like the old site's.
 | Upload | MP3, WAV, FLAC, OGG or Opus, up to 1 GB, into the same dated folders as pictures (`2026-12/…`). Files already on the server may be bigger. | `ReleaseForm`, largest audio file in Site settings |
 | Sent in pieces | The browser sends the file in 8 MB pieces as soon as it's chosen, showing progress. Saving waits until it's done. | `mnvibe/editing/uploads.py`, `rows.js` |
 | Waveform | [audiowaveform](https://github.com/bbc/audiowaveform) (BBC, GPL-3.0) reads the file and writes a small JSON file, `waveforms/<audio path>.json` (about 30 KB for a 90-minute mix). | `mnvibe/core/waveforms.py` |
-| Background job | Saving a recording with audio queues the waveform job for the `worker` container. A 90-minute MP3 takes about 10 seconds. | `make_waveform` task |
-| Player | [wavesurfer.js](https://wavesurfer.xyz) 8.1.1 (BSD-3-Clause, kept in the repo, no CDN) draws the waveform, in its default colours, and plays the file as it streams. | `releases/static/releases/player.js` |
+| Background job | Saving a media item with audio queues the waveform job for the `worker` container. A 90-minute MP3 takes about 10 seconds. | `make_waveform` task |
+| Player | [wavesurfer.js](https://wavesurfer.xyz) 8.1.1 (BSD-3-Clause, kept in the repo, no CDN) draws the waveform, in the site's colours (`--wave` and `--wave-played` in the stylesheet), and plays the file as it streams. | `releases/static/releases/player.js` |
 
 Pictures use the same upload path: they're sent the moment they're chosen
 or pasted with Ctrl+V, up to 20 MB
@@ -60,7 +61,7 @@ docker compose logs worker | tail                     # waveform jobs finishing
 The Drupal site's uploaded audio is linked by the importer. Its files are
 already in the media folder. After re-running the import
 (`bash scripts/import-legacy.sh`, which also queues the waveforms), the
-recording pages show the player. The old site's own waveform files, such
+media pages show the player. The old site's own waveform files, such
 as `Eckblad%20-%20The%20Great%20Beyond%202021.json`, aren't used; new ones
 are drawn into `waveforms/`.
 

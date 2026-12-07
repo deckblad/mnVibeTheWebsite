@@ -1,12 +1,7 @@
 {% comment %}The description (under the heading ``title``) and the links, each in a notched panel: side by side,
 half each, when there are both. Pass title, body, links.{% endcomment %}{% if body.strip or links %}
 <div class="desc-links{% if body.strip and links %} both{% endif %}">
-{% if body.strip %}<section class="block">
-<h2>{{ title }}</h2>
-<div class="panel">
-<div class="prose">{{ body|safe }}</div>
-</div>
-</section>{% endif %}
-{% include "includes/links.html" with panel=True %}
+{% include "includes/desc.html" %}
+{% include "includes/links.html" %}
 </div>
 {% endif %}

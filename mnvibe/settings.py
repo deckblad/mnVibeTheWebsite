@@ -212,7 +212,7 @@ else:
         "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
         "staticfiles": {"BACKEND": "mnvibe.core.storage.DevStaticStorage"},
     }
-MEDIA_URL = "/media/"
+MEDIA_URL = "/files/"
 # Largest audio file that can be uploaded. Files already on the server may
 # be bigger. Uploads are sent in 8 MB pieces (mnvibe/editing/uploads.py).
 # Google Maps Embed API key for venue maps (mnvibe/core/maps.py). Blank: no maps.

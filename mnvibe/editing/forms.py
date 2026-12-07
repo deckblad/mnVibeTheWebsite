@@ -1,4 +1,4 @@
-"""The editing forms, shared by staff and (from Phase B) members.
+"""The editing forms, shared by staff and members.
 
 Everyone uses the same form for a given kind of item. What differs by role
 is decided in :mod:`mnvibe.core.permissions` and by ``STAFF_FIELDS`` here:
@@ -306,31 +306,17 @@ class DirectoryForm(ContentForm):
 STATUS_FIELDS = ("Publishing", ["status", "slug"])
 
 
-class ArtistForm(DirectoryForm):
-    class Meta:
-        model = Artist
-        fields = [*DIRECTORY_FIELDS, "status", "slug"]
-        labels = DIRECTORY_LABELS
-
-    fieldsets = [("Artist", DIRECTORY_FIELDS), "links", STATUS_FIELDS]
-
-
-class LabelForm(DirectoryForm):
-    class Meta:
-        model = Label
-        fields = [*DIRECTORY_FIELDS, "status", "slug"]
-        labels = DIRECTORY_LABELS
-
-    fieldsets = [("Label", DIRECTORY_FIELDS), "links", STATUS_FIELDS]
+def _directory_form(model):
+    """The edit form of a directory entry with nothing of its own beyond the shared fields and links."""
+    meta = type("Meta", (), {"model": model, "fields": [*DIRECTORY_FIELDS, "status", "slug"],
+                             "labels": DIRECTORY_LABELS})
+    fieldsets = [(model._meta.verbose_name.title(), DIRECTORY_FIELDS), "links", STATUS_FIELDS]
+    return type(f"{model.__name__}Form", (DirectoryForm,), {"Meta": meta, "fieldsets": fieldsets, "__module__": __name__})
 
 
-class PromoterForm(DirectoryForm):
-    class Meta:
-        model = Promoter
-        fields = [*DIRECTORY_FIELDS, "status", "slug"]
-        labels = DIRECTORY_LABELS
-
-    fieldsets = [("Promoter", DIRECTORY_FIELDS), "links", STATUS_FIELDS]
+ArtistForm = _directory_form(Artist)
+LabelForm = _directory_form(Label)
+PromoterForm = _directory_form(Promoter)
 
 
 class MapPreview(forms.Widget):

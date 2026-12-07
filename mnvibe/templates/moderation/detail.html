@@ -27,7 +27,7 @@
     </table>
     {% else %}<p>These changes don't change anything visible.</p>{% endif %}
   {% elif pending %}
-    <p><a href="{{ row.url }}">Preview the page</a> · <a href="/{{ row.item.url_prefix }}/{{ row.item.slug }}/edit">Edit it first</a> (fix small things yourself before publishing)</p>
+    <p><a href="{{ row.url }}">Preview the page</a> · <a href="{{ row.item.edit_url }}">Edit it first</a> (fix small things yourself before publishing)</p>
   {% endif %}
 </section>
 {% endfor %}

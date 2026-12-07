@@ -11,7 +11,7 @@ widely used open-source component with good documentation.
                │ 80/443
                │ (optionally via Cloudflare Tunnel)
         ┌──────▼──────┐   static files, uploaded media,
-        │    Caddy    │   automatic HTTPS, legacy /sites/default/files paths
+        │    Caddy    │   automatic HTTPS (uploads served under /files/)
         └──────┬──────┘
                │ :8000
         ┌──────▼──────┐        ┌──────────────┐
@@ -60,33 +60,37 @@ See [data-model.md](data-model.md) for fields and relationships.
 
 ## Page layout
 
-Every page has the same frame. The **header** holds the logo (the link home), the **main menu** (Shows, Performances, Releases, Stuff), search, and the **account menu** (Moderation, Account, Log out; or Log in, Sign up). The **footer** holds the directory (Artists, Labels, Promoters, Venues), the RSS link and a tagline.
+Every page has the same frame. The **header** holds the logo (the link home), the **main menu** (Shows, Performances, Releases, Stuff), search, and the **account menu** (Moderation, Account, Log out; or Log in, Sign up) behind a menu button to the right of Search, with a badge for moderators counting what's waiting (`js/menu.js`; without JavaScript the links stay in the header). On narrower screens the search bar drops below the main menu before the main menu wraps. The **footer** holds the directory (Artists, Labels, Promoters, Venues), the RSS link and a tagline.
 
-Content pages share one shape: title, the status box (publication status, notes and the Edit link) for those who can edit, then the most useful facts first.
+Content pages share one shape: title, the status box (publication status, notes and the Edit link) for those who can edit, then the picture with the most useful facts beside it, each group in a notched panel under its blue heading (`{% panel %}`, `core/templatetags/mnvibe.py`). A wide picture goes full width, with the panels below it.
 
-- **Show:** flyer; key facts (When, Where, Price, Age, Tickets); Lineup; About; Dates (series); Presented by; Genres; Links.
-- **Performance / release:** By; the player; cover; Label and Genres; About; Links.
-- **Article:** byline and date; picture; text.
-- **Directory entry:** picture and text; Links; (venues) address and map; Upcoming Shows, with "More shows" for the full list; Releases.
-- **Home:** Shows, Performances, Releases, Stuff, each with a "More" link.
+- **Show:** flyer; **Info** (Presented by, When, Where, Price, Age, Tickets, Genres) and **Lineup**; then **Desc.** and **Links** side by side; **Dates** for a repeating show. A cancelled show says so under its title.
+- **Performance / release:** cover (left out when the embed is a video, which takes its place); the player, then **Info** (By, Label, Genres); **Desc.** and **Links**.
+- **Article:** byline and date (separated by an orange diamond); picture; the text in a panel.
+- **Directory entry:** picture with **Bio.** (artists) or **Desc.** and **Links**; (venues) **Address** with the map; **Shows**, upcoming then past with a NOW line between, and a "More" link to the full list; **Releases**.
+- **Home:** the featured article (picture, title, summary and "[read more]"; only one article is featured at a time), then Upcoming Shows, Performances, Releases and Stuff, each with a "More" link.
 
-Lists fold their genre filter into a "Filter by genre" panel, open when a filter is in use.
+The shared pieces live in `templates/includes/` (hero picture, description, links, row thumbnail, genre tags, byline, the NOW line), so each appears the same everywhere. Tab menus use `nav.tabs`.
+
+Lists fold their filters into a "Filter" panel, open when a filter is in use: genres, and on the Shows tabs a date range too.
 
 **Shows** (`/shows`) has three tabs, each a full list a page at a time: **Upcoming** (`/shows`, also at the old `/shows_upcoming`, with the genre filter), **Just Announced** (`/shows-just-announced`) and **Past** (`/shows-past`).
 
-Upcoming and past shows (home and the Shows tabs) are grouped under a heading per day they start ("Sat Dec 5th", with the year when it isn't this year); days without shows aren't listed. Each day heading opens and closes its shows (`js/days.js`); without JavaScript every day stays open. Just Announced isn't grouped: it's in the order shows were added. Day numbers carry their suffix everywhere dates are shown ("Dec 5th").
+Upcoming and past shows (home and the Shows tabs) are grouped under a heading per day they start ("Sat Dec 5th", with the year when it isn't this year); days without shows aren't listed. Each day heading starts with that weekday's small glyph (the same mark every week, `day_glyph`) and ends in a short dashed rule. Just Announced isn't grouped: it's in the order shows were added. Each tab's heading counts its shows. Day numbers carry their suffix everywhere dates are shown ("Dec 5th").
 
 Member pages with tabs (Account, Moderation) share one shape: the page heading ("Account", "Moderation"), the tabs, then the tab's own heading (e.g. "Submissions", "Content"). Dates in tables use the site's short form ("Sat, Dec 12 2026, 10pm").
 
 ## One set of editing forms
 
 Everyone edits with the **same forms** (`mnvibe.editing`), next to
-the public pages: `/show/add`, `/artist/<slug>/edit`, `/audio/<slug>/delete`
+the public pages: `/show/add`, `/artist/<slug>/edit`, `/media/<slug>/delete`
 and so on. Public pages show an Edit link to anyone allowed to edit.
 What a person may do is decided in one place, `mnvibe.core.permissions`,
 not by which form they use. Moderators and Admins also see the status,
-web address (slug), featured and byline boxes; owners get a
-status box too (see Un-publishing below); other members don't.
+featured and byline boxes, and only Admins see the web address (slug)
+box; owners get a status box too (see Un-publishing below); other
+members don't. Ticking Featured on an article un-features the one featured
+before.
 
 Moderators, Admins and an item's own team can preview unpublished items
 at their public URL, with "Publication Status:" and its status above the
@@ -172,9 +176,9 @@ else's is recorded as approved straight away and kept as history.
 
 ## URLs and slugs
 
-- Public URLs match the legacy site exactly, e.g. `/show/<slug>`, `/artist/<slug>`, `/audio/<slug>`. See [migration.md](migration.md#url-map).
+- Public URLs match the legacy site exactly, e.g. `/show/<slug>`, `/artist/<slug>`, with two planned moves: the old `/event/<slug>` is now `/show/<slug>`, and `/audio/<slug>` is now `/media/<slug>` (Performances and Releases can be video as well as audio). Both old forms redirect permanently. See [migration.md](migration.md#url-map).
 - Slugs are generated with the legacy Drupal rules (`mnvibe/core/slugs.py`), which reproduce 3,545 of 3,546 existing URLs.
-- Any slug can be set by hand. Uniqueness is validated per URL prefix.
+- Admins can set any slug by hand. Uniqueness is validated per URL prefix.
 
 ## Site search
 

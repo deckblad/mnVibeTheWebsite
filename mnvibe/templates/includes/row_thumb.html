@@ -1,0 +1,2 @@
+{% comment %}A list row's picture (or striped placeholder) and its #ID. Pass url, image, alt, pk.{% endcomment %}{% load mnvibe %}{% if image %}<a href="{{ url }}" class="row-thumb"><img class="thumb" src="{{ image|thumb:'small' }}" alt="{{ alt }}" loading="lazy"></a>{% else %}<span class="row-thumb no-picture" aria-hidden="true"></span>{% endif %}
+  <span class="row-id" aria-hidden="true">#{{ pk|stringformat:"06d" }}</span>

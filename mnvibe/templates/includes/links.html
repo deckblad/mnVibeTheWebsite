@@ -1,10 +1,7 @@
-{% load mnvibe %}{% comment %}Pass links; panel=True puts them in a notched panel.{% endcomment %}{% if links %}
-{% if panel %}<section class="block links-panel">{% endif %}
-<h2>Links</h2>
-{% if panel %}<div class="panel">{% endif %}
-<ul class="plain{% if panel %} link-list{% endif %}">
+{% load mnvibe %}{% comment %}An item's links in a notched panel under "Links". Pass links.{% endcomment %}{% if links %}
+{% panel "Links" css="links-panel" %}
+<ul class="plain link-list">
   {% for link in links %}<li><a href="{{ link.url }}" rel="noopener">{{ link|link_text }}</a></li>{% endfor %}
 </ul>
-{% if panel %}</div>
-</section>{% endif %}
+{% endpanel %}
 {% endif %}

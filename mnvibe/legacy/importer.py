@@ -117,6 +117,8 @@ _FB_EMOJI_RE = re.compile(r'<img[^>]*src="[^"]*fbcdn\.net/images/emoji[^"]*"[^>]
 _ALT_RE = re.compile(r'alt="([^"]*)"')
 _IFRAME_RE = re.compile(r'<iframe[^>]*src="([^"]+)"[^>]*>(?:</iframe>)?')
 _YOUTUBE_EMBED_RE = re.compile(r"https?://(?:www\.)?youtube(?:-nocookie)?\.com/embed/([\w-]+)")
+#: The old site's file addresses, absolute or not; uploaded files now live under /files/.
+LEGACY_FILES_RE = re.compile(r"(?:https?://(?:www\.)?mnvibe\.com)?/sites/default/files/")
 
 
 def clean_legacy_body(html: str | None) -> str:
@@ -124,6 +126,7 @@ def clean_legacy_body(html: str | None) -> str:
 
     * Facebook emoji pasted as <img> become the emoji character (their alt).
     * YouTube iframes become a plain link to the video.
+    * Pictures from the old site's /sites/default/files/ point to /files/.
     """
     if not html:
         return ""
@@ -139,6 +142,7 @@ def clean_legacy_body(html: str | None) -> str:
 
     html = _FB_EMOJI_RE.sub(emoji, html)
     html = _IFRAME_RE.sub(iframe, html)
+    html = LEGACY_FILES_RE.sub("/files/", html)
     return clean_html(html)
 
 

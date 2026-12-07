@@ -440,7 +440,7 @@ container makes an outbound connection to Cloudflare, and visitors to
    TUNNEL_TOKEN=<token>
    ```
 4. `docker compose up -d`.
-5. **Recommended:** put staging behind **Cloudflare Access** (Zero Trust → Access → Applications) so only you and invited testers can open it. It's free for small teams and needs no code.
+5. **Recommended:** put staging behind **Cloudflare Access** (Zero Trust → Access → Applications) so only you and invited testers can open it. It's free for small teams and needs no code. To reach it without signing in from a fixed address (your own public IP), add a **Bypass** policy for that IP to the application.
 
 Staging also sends `X-Robots-Tag: noindex` so search engines ignore it.
 

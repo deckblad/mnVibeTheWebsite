@@ -8,13 +8,13 @@ from mnvibe.core.models import Publishable
 
 
 class Release(Publishable):
-    """Public URL: /audio/<slug>. Listed on /mixes or /releases by ``kind``."""
+    """Public URL: /media/<slug>. Listed on /mixes or /releases by ``kind``."""
 
     class Kind(models.TextChoices):
         PERFORMANCE = "performance", "Performance"  # mixes, live sets -> /mixes
         RELEASE = "release", "Release"              # records, EPs, tracks -> /releases
 
-    url_prefix = "audio"
+    url_prefix = "media"
 
     kind = models.CharField(max_length=12, choices=Kind.choices)
     artists = models.ManyToManyField("directory.Artist", through="ReleaseCredit", related_name="releases")

@@ -1,0 +1,1 @@
+{% comment %}An article's author and date. Pass article.{% endcomment %}{% load mnvibe %}<p>{% if article.byline %}By {{ article.byline }}<span class="visually-hidden">,</span> <span class="byline-sep" aria-hidden="true">&#9670;</span> {% endif %}<time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|long_datetime }}</time></p>

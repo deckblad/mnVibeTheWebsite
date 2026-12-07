@@ -1,0 +1,1 @@
+{% comment %}Genres as a row of links. Pass genres.{% endcomment %}<ul class="plain tags">{% for g in genres %}<li><a href="{% url 'genre' g.slug %}">{{ g }}</a></li>{% endfor %}</ul>

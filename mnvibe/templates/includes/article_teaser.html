@@ -1,8 +1,7 @@
 {% load mnvibe %}<article class="row">
-  {% if article.image %}<a href="{{ article.get_absolute_url }}" class="row-thumb"><img class="thumb" src="{{ article.image|thumb:'small' }}" alt="{{ article.image_alt }}" loading="lazy"></a>{% else %}<span class="row-thumb placeholder" aria-hidden="true"></span>{% endif %}
-  <span class="row-id" aria-hidden="true">#{{ article.pk|stringformat:"06d" }}</span>
+  {% include "includes/row_thumb.html" with url=article.get_absolute_url image=article.image alt=article.image_alt pk=article.pk %}
   <h3><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></h3>
-  <p>{% if article.byline %}By {{ article.byline }}<span class="visually-hidden">,</span> <span class="byline-sep" aria-hidden="true">&#9670;</span> {% endif %}<time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|long_datetime }}</time></p>
-  {% if article.summary %}{{ article.summary|safe }}{% else %}{{ article.body|safe|truncatewords_html:40 }}{% endif %}
+  {% include "includes/byline.html" %}
+  {{ article.teaser|safe }}
   <p><a href="{{ article.get_absolute_url }}">Read more<span class="visually-hidden"> about {{ article.title }}</span></a></p>
 </article>
