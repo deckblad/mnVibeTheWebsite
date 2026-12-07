@@ -1,8 +1,10 @@
 """Sign-up (with a password, or with Google or Facebook) and account settings."""
 
+from allauth.account import forms as allauth_forms
 from allauth.account.forms import SignupForm as AllauthSignupForm
 from allauth.socialaccount.forms import SignupForm as AllauthSocialSignupForm
 from django import forms
+from django.contrib.auth import password_validation
 
 from . import turnstile
 from .models import DISPLAY_NAME_HELP, Notifications, User
@@ -17,6 +19,28 @@ def display_name_field():
     )
 
 
+class NoPasswordRules:
+    """No list of password rules under the password box; a password that
+    breaks one is refused with a message saying which."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "password1" in self.fields:
+            self.fields["password1"].help_text = ""
+
+
+class ChangePasswordForm(NoPasswordRules, allauth_forms.ChangePasswordForm):
+    pass
+
+
+class SetPasswordForm(NoPasswordRules, allauth_forms.SetPasswordForm):
+    pass
+
+
+class ResetPasswordKeyForm(NoPasswordRules, allauth_forms.ResetPasswordKeyForm):
+    pass
+
+
 class SignupForm(AllauthSignupForm):
     """allauth's form plus a display name and (when keys are set) the
     Turnstile check. The adapter saves the display name."""
@@ -26,6 +50,9 @@ class SignupForm(AllauthSignupForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["display_name"] = display_name_field()
+        if "password1" in self.fields:
+            # Plain sentences: allauth's list can't sit inside the paragraph each field is drawn in.
+            self.fields["password1"].help_text = " ".join(password_validation.password_validators_help_texts())
         if turnstile.enabled():
             self.fields["turnstile"] = turnstile.TurnstileField()
         self.order_fields(FIELD_ORDER)

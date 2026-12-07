@@ -35,7 +35,9 @@ class SiteSettingsAdmin(admin.ModelAdmin):
         ("Shows", {"fields": ["just_announced_per_page", "series_ahead"]}),
         ("Members", {"fields": ["invitations_max", "member_suggestions", "member_suggest_after", "rejected_days"]}),
         ("Moderation", {"fields": ["trusted_threshold", "summary_hour", "queue_rows"]}),
-        ("Uploads", {"fields": ["image_max_mb", "audio_max_mb", "uploads_per_window", "upload_window_minutes"]}),
+        ("Uploads", {"fields": ["image_max_mb", "audio_max_mb", "uploads_per_window", "upload_window_minutes",
+                                 "image_max_megapixels"]}),
+        ("Pictures", {"fields": ["thumbnail_small_width", "thumbnail_large_width", "thumbnail_quality"]}),
     ]
 
     def has_add_permission(self, request):

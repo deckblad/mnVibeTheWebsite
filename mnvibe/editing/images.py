@@ -21,7 +21,9 @@ from io import BytesIO
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps
+
+from mnvibe.core.thumbnails import UNREADABLE, open_picture
 
 from .models import ImageEdit
 
@@ -66,10 +68,10 @@ def upright_size(name: str):
     """(width, height) of a stored picture once upright, or None if it can't be read."""
     try:
         with default_storage.open(name, "rb") as f:
-            image = Image.open(f)
+            image = open_picture(f)
             size = image.size
             orientation = image.getexif().get(0x0112, 1)
-    except (UnidentifiedImageError, OSError):
+    except UNREADABLE:
         return None
     return (size[1], size[0]) if orientation in (5, 6, 7, 8) else size
 
@@ -78,8 +80,8 @@ def editable(name: str) -> bool:
     """Animated pictures aren't offered for editing: a crop would keep only the first frame."""
     try:
         with default_storage.open(name, "rb") as f:
-            return not getattr(Image.open(f), "is_animated", False)
-    except (UnidentifiedImageError, OSError):
+            return not getattr(open_picture(f), "is_animated", False)
+    except UNREADABLE:
         return False
 
 
@@ -127,10 +129,10 @@ def _edited_copy(original: str, edit: dict):
     if the edit changes nothing, or None if the picture can't be read."""
     try:
         with default_storage.open(original, "rb") as f:
-            image = Image.open(f)
+            image = open_picture(f)
             animated = getattr(image, "is_animated", False)
             image.load()
-    except (UnidentifiedImageError, OSError):
+    except UNREADABLE:
         log.warning("Couldn't open %s to edit it", original)
         return None
     if animated:

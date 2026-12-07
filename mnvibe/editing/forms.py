@@ -309,10 +309,18 @@ class ContentForm(forms.ModelForm):
             upload = cleaned.get(image)
             if isinstance(upload, UploadedFile) and upload.size > site_settings().image_max_bytes:
                 self.add_error(image, uploads.too_big_message("image"))
+            elif isinstance(upload, UploadedFile) and _megapixels(upload) > site_settings().image_max_megapixels:
+                self.add_error(image, uploads.too_many_pixels_message())
             # A picture without alt text is described by the title.
             if image in self.fields and cleaned.get(image) and not (cleaned.get(alt) or "").strip():
                 cleaned[alt] = (cleaned.get("title") or "")[: self.instance._meta.get_field(alt).max_length]
         return cleaned
+
+
+def _megapixels(upload) -> float:
+    """Size of an uploaded picture; Django's image check has already read its header."""
+    width, height = getattr(getattr(upload, "image", None), "size", (0, 0))
+    return width * height / 1_000_000
 
 
 # --- Directory -----------------------------------------------------------

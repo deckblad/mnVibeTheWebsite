@@ -1,6 +1,7 @@
 """Fixtures shared by the test modules."""
 
 import pytest
+from django.core.cache import cache
 
 from mnvibe.accounts.models import User
 from mnvibe.core.models import Genre, Status
@@ -14,6 +15,8 @@ def isolated(settings, tmp_path):
     """Every test: uploads go to a temporary folder, and background jobs
     (thumbnails, waveforms, emails) run straight away."""
     settings.MEDIA_ROOT = tmp_path
+    cache.clear()  # e.g. picture sizes remembered from Site settings
+    settings.ALLAUTH_TRUSTED_CLIENT_IP_HEADER = None  # no Caddy in tests, whatever DJANGO_ENV says
     settings.TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
 
 

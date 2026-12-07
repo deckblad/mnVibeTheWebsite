@@ -11,6 +11,10 @@
 		# Trust X-Forwarded-* headers from cloudflared / LAN proxies so Django
 		# knows the visitor used HTTPS.
 		trusted_proxies static private_ranges
+		# The visitor's real address, as cloudflared reports it. Only read
+		# from trusted proxies; anyone else's header is ignored.
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+		trusted_proxies_strict
 	}
 }
 
@@ -26,17 +30,28 @@
 	handle_path /static/* {
 		root * /srv/static
 		header Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options nosniff
 		file_server
 	}
 
 	# Uploaded files (pictures, audio, waveforms), in the same layout as the
 	# old site's sites/default/files folder.
+	# Anyone signed in can upload, so a file opened directly can't run
+	# scripts or be taken for a different type than its name says.
 	handle_path /files/* {
 		root * /srv/media
+		header X-Content-Type-Options nosniff
+		header Content-Security-Policy "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox"
 		file_server
 	}
 
 	handle {
-		reverse_proxy web:8000
+		# Pages can't be framed by other sites or load plugins, and relative
+		# links can't be pointed elsewhere.
+		header Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+		reverse_proxy web:8000 {
+			# Replaces anything the visitor sent; read by allauth's rate limits.
+			header_up X-Client-IP {client_ip}
+		}
 	}
 }
