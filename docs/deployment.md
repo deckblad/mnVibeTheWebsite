@@ -526,7 +526,10 @@ the `staging` branch, production the newest version tag. It backs up the
 database, checks out the code, builds the image, runs migrations, adds any
 packaged Network links the database doesn't have (`load_network_links`, see
 [data-model.md](data-model.md)), collects static files and restarts the
-containers. Expect a few seconds of downtime.
+containers. Once the new version is checked out, the rest of the deploy runs from
+*its* `deploy.sh` (the checkout replaces the script, but bash would keep
+reading the old copy), so a step added in a release runs on the deploy that
+brings it. Expect a few seconds of downtime.
 
 **Rolling back:** deploy the previous version (`bash scripts/deploy.sh v0.1.0`).
 If a migration must be undone, restore the backup `deploy.sh` made just

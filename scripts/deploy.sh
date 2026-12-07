@@ -12,6 +12,12 @@
 # Steps: back up the database, check out the version, build the image,
 # run migrations, collect static files, restart the containers.
 # Downtime is a few seconds while containers restart.
+#
+# The checkout replaces this file, but bash keeps reading the copy it
+# started with. So once the new version is checked out, the rest of the
+# deploy is handed to its own deploy.sh (DEPLOY_CHECKED_OUT tells that copy
+# the backup, fetch and checkout are done): a new step runs on the deploy
+# that brings it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
@@ -38,29 +44,34 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "==> Backing up the database"
-if docker compose ps -q --status running db | grep -q .; then
-  bash scripts/backup.sh
-else
-  echo "    (database not running yet, skipping backup)"
-fi
-
-echo "==> Fetching the code"
-git fetch --tags --prune --force origin
 DJANGO_ENV="$(env_value DJANGO_ENV production)"
-if [ -n "${1:-}" ]; then
-  REF="$1"
-elif [ "$DJANGO_ENV" = "production" ]; then
-  REF="$(git tag --list 'v*' --sort=-v:refname | head -n1)"
-  if [ -z "$REF" ]; then
-    echo "No release tags yet (v0.1.0...). Tag a release first; see docs/deployment.md." >&2
-    exit 1
+if [ -z "${DEPLOY_CHECKED_OUT:-}" ]; then
+  echo "==> Backing up the database"
+  if docker compose ps -q --status running db | grep -q .; then
+    bash scripts/backup.sh
+  else
+    echo "    (database not running yet, skipping backup)"
   fi
-else
-  REF="origin/staging"
+
+  echo "==> Fetching the code"
+  git fetch --tags --prune --force origin
+  if [ -n "${1:-}" ]; then
+    REF="$1"
+  elif [ "$DJANGO_ENV" = "production" ]; then
+    REF="$(git tag --list 'v*' --sort=-v:refname | head -n1)"
+    if [ -z "$REF" ]; then
+      echo "No release tags yet (v0.1.0...). Tag a release first; see docs/deployment.md." >&2
+      exit 1
+    fi
+  else
+    REF="origin/staging"
+  fi
+  echo "==> Checking out $REF ($DJANGO_ENV)"
+  git checkout --detach "$REF"
+  # Carry on with the deploy.sh just checked out (see the top of this file).
+  DEPLOY_CHECKED_OUT="$REF" exec bash scripts/deploy.sh
 fi
-echo "==> Checking out $REF ($DJANGO_ENV)"
-git checkout --detach "$REF"
+REF="$DEPLOY_CHECKED_OUT"
 IMAGE_TAG="$(git describe --tags --always)"
 export IMAGE_TAG
 if git show-ref --verify --quiet "refs/tags/$REF"; then
