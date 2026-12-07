@@ -58,7 +58,9 @@ def search(request):
         kind = ""
     page = paginate(request, site_search.search(keys, kind) if keys else [], site_settings().search_per_page)
     for row in page:
-        row["detail"] = site_search.describe(row)
+        detail = site_search.describe(row)
+        row["about"] = f"{row['label']} · {detail}" if detail else row["label"]
+        row["image"], row["alt"] = site_search.picture(row)
     return render(request, "core/search.html", {
         "keys": keys, "kind": kind, "types": site_search.TYPES, "page": page,
     })

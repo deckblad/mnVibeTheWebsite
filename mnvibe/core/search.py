@@ -9,10 +9,11 @@ Uses PostgreSQL's own text search, so there's no extra service to run:
   words ("techn" finds "techno"), and close spellings of titles ("dacadance"
   finds "Decadance"). Accents and case don't matter.
 * **Ranking:** artists, venues, promoters, labels and genres whose name
-  matches come first, best match first (one found only through its text
-  goes with everything else); then shows, performances and releases
-  together, newest first (a show by its date, media by when it was
-  published); then everything else, best match first. Best match: title matches first, then connected names,
+  matches come first, best match first; then shows, performances and
+  releases whose title or a connected name matches, together, newest first
+  (a show by its date, media by when it was published); then everything
+  else, best match first, including anything found only through its text
+  (a bio naming acts it played with, say) or a close spelling of its name. Best match: title matches first, then connected names,
   then text; among equally good matches, genres, then the newest. A
   series' dates appear once, as the series page.
 
@@ -129,8 +130,11 @@ def kinds():
 
 
 def _group(row) -> int:
-    """Directory and genre pages whose name matches first, then shows and media, then everything else."""
-    return 0 if row["kind"] in TOP and row["named"] else 1 if row["kind"] in DATED else 2
+    """Directory and genre pages whose name matches first, then shows and media matched by name (their title or a
+    connected name, not just their text), then everything else."""
+    if not row["named"]:
+        return 2
+    return 0 if row["kind"] in TOP else 1 if row["kind"] in DATED else 2
 
 
 def _starts_words(words: list[str], text: str) -> bool:
@@ -150,9 +154,10 @@ def _word_starts(field: str, words: list[str]) -> Q:
 def _ranked(row):
     """Shows and media newest first; the others by score, and among equally good matches a hub page (the page for
     that name) first, then the newest."""
-    if row["kind"] in DATED:
+    group = _group(row)
+    if group == 1:
         return (1, -row["date"])
-    return (_group(row), -round(row["score"] / STEP), row["kind"] not in HUBS, -row["date"])
+    return (group, -round(row["score"] / STEP), row["kind"] not in HUBS, -row["date"])
 
 
 def search(keys: str, kind: str = "") -> list[dict]:
@@ -173,12 +178,17 @@ def search(keys: str, kind: str = "") -> list[dict]:
                 Q(similarity__gte=SIMILAR) | Q(**{f"{title}__unaccent__icontains": text}))
         else:
             rank = SearchRank(document, query)
-            matches = queryset.annotate(document=document, rank=rank, similarity=similarity).filter(
+            # The same, with the text (weight D) left out: above 0 when a title or connected name matches.
+            by_name = SearchRank(document, query, weights=[0.0, 0.4, 0.4, 1.0])
+            matches = queryset.annotate(document=document, rank=rank, by_name=by_name, similarity=similarity).filter(
                 Q(document=query) | Q(similarity__gte=SIMILAR))
             matches = matches.annotate(score=Greatest(F("rank"), F("similarity"), output_field=FloatField()))
         for item in matches.order_by("-score")[:PER_KIND]:
             dated = getattr(item, "starts_at", None) or getattr(item, "published_at", None)
-            named = _starts_words(words, plain(getattr(item, title))) or item.similarity >= SIMILAR
+            # Every typed word starts a word of the name; a close spelling still finds it, but lower down.
+            named = _starts_words(words, plain(getattr(item, title)))
+            if name in DATED:  # a show or medium also counts when its lineup, venue, artists, label or genres match
+                named = named or item.by_name > 0
             found.append({"kind": name, "label": LABELS[name], "item": item, "url": item.get_absolute_url(),
                           "score": item.score, "date": dated.timestamp() if dated else 0, "named": named})
     found.sort(key=_ranked)
@@ -226,6 +236,18 @@ def suggest(keys: str) -> list[dict]:
             seen.add(row["url"])
             results.append(row)
     return results[:SUGGESTIONS]
+
+
+#: Each kind's picture field (genres have none).
+PICTURES = {"show": "flyer", "performance": "cover", "release": "cover"}
+
+
+def picture(row):
+    """A result's picture and its description: (file, alt), or (None, "")."""
+    if row["kind"] == "genre":
+        return None, ""
+    field = PICTURES.get(row["kind"], "image")
+    return getattr(row["item"], field), getattr(row["item"], f"{field}_alt")
 
 
 def describe(row) -> str:

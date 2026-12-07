@@ -3,6 +3,7 @@
 from urllib.parse import quote_plus, urlsplit
 
 from django import template
+from django.contrib.contenttypes.models import ContentType
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
@@ -86,6 +87,12 @@ def waveform(fieldfile):
 def web_url(url):
     """``url`` if it's an http(s) address, else "" (never javascript: etc.)."""
     return url if urlsplit(url or "").scheme in ("http", "https") else ""
+
+
+@register.filter
+def item_number(item):
+    """A card's item number, unique across the site: its content type's ID and its own, "18-001293"."""
+    return f"{ContentType.objects.get_for_model(item).pk}-{item.pk:06d}"
 
 
 @register.filter

@@ -83,7 +83,7 @@ input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; verti
 /* The lit edge is four straight strips, so light and dark meet square at the corners
    (the top strip covers the top-left corner, the bottom strip the bottom-right). A cut corner
    gets its own layer: light where it faces up and right, half-way where it faces sideways. */
-button, a.cancel, .menu-toggle, .site-search button, .row, .notice, .panel, .list-filter, .hero,
+button, a.cancel, .menu-toggle, .site-search button, .row, .notice, .panel, .list-filter, .az-letters, .hero,
 .pager-pages, .pager-step {
   --edge-mid: color-mix(in srgb, var(--edge-light), var(--edge-dark));
   --edges: linear-gradient(var(--edge-light) 0 0) top / 100% 2px no-repeat border-box,
@@ -242,8 +242,17 @@ nav.tabs [aria-current="page"] {
   background: linear-gradient(225deg, transparent 0 14.73px, var(--fill) 0) padding-box,
     linear-gradient(225deg, var(--edge-light) 0 18px, transparent 0) border-box, var(--edges);
   clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }
-.row-thumb img, .row-thumb.no-picture { border: 1px solid rgb(167 173 187 / 0.6); }
 .no-picture { background: repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px); }
+/* Card pictures sit sunken into the card: the card's lit edge turned around, as if lit from the bottom right
+   (dark top and left, light bottom and right; the top and bottom strips cover the corners, as on the card). */
+.row-thumb img, .row-thumb.no-picture { --sunk-dark: #1f2127; --sunk-light: #5d6474; padding: 2px; border: 0;
+  --sunk-edges: linear-gradient(var(--sunk-dark) 0 0) top / 100% 2px no-repeat,
+    linear-gradient(var(--sunk-light) 0 0) bottom / 100% 2px no-repeat,
+    linear-gradient(var(--sunk-light) 0 0) right / 2px 100% no-repeat,
+    linear-gradient(var(--sunk-dark) 0 0) left / 2px 100% no-repeat;
+  background: var(--sunk-edges); }
+.row-thumb.no-picture { background: var(--sunk-edges),
+  repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px) content-box; }
 .row-thumb.no-picture { display: block; aspect-ratio: 1 / 1; }
 /* The item number sits in the bottom right corner, leaving the title the full width; the card keeps a little
    room under its last line so the two never meet. */
@@ -298,10 +307,15 @@ nav.tabs [aria-current="page"] {
 .section-head .more:hover, .section-head .more:focus-visible { color: var(--text); }
 
 /* A-Z pages: a grid of small square pictures with names under them. */
-.az-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--gap); }
-.az-grid .thumb { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; margin-bottom: 0.25rem; }
-.az-grid .no-picture { display: block; border: 1px solid var(--line); }
-.az-grid li { overflow-wrap: anywhere; }
+/* The A-Z letters on the directory lists: tabs in a panel like the Filter's. */
+.az-letters { padding: 0.5rem var(--gap); --edge-light: var(--line); --edge-dark: var(--shade-low);
+  border: 2px solid transparent; background: linear-gradient(#2c2f37, #2c2f37) padding-box, var(--edges); }
+.az-letters ul { gap: 0.25rem 1.1rem; }
+.az-letters li { margin-right: 0; }
+/* Underlined close under the letter, as in the main menu, so the panel stays as slim as the Filter's. */
+.az-letters li > a { display: inline-block; line-height: 1; padding-bottom: 0.25rem; }
+/* A small card's line under the name (a search result's type and details, a venue's city). */
+.card-about { font-size: 0.85rem; color: var(--text-muted); }
 
 /* Home page: the featured article's title, picture, and summary in a panel, full width, with "[read more]" in the muted grey of "[more]". */
 .featured { margin-bottom: 1.5rem; }
@@ -480,11 +494,8 @@ nav li { display: inline; margin-right: 1em; }
 /* Search results: one list, each row labelled with its type. */
 /* Two columns: the content type, then the name with its details wrapping under it. */
 /* The type column is as wide as the longest type on the page. */
-.search-results { margin-top: 2rem; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1rem; }
-.search-results li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; margin-bottom: 0.75em; }
-.result-type { font-size: 0.85em; padding-top: 0.1em; }
-.search-results li.no-results { display: block; overflow-wrap: anywhere; }
-.result-detail { display: block; font-size: 0.9em; }
+.search-results { margin-top: 1.5rem; }
+.no-results { margin-top: 1.5rem; overflow-wrap: anywhere; }
 
 /* Actions styled as links (Log out, Remove). */
 form.inline { display: inline; }

@@ -21,8 +21,9 @@ PUBLISHED = Status.PUBLISHED
 
 def results(client, keys, **params):
     page = client.get("/search", {"keys": keys, **params}).content.decode()
-    return [(kind, title) for kind, title in re.findall(
-        r'class="result-type">([^<]+)</span>\s*<div class="result-main"><a href="[^"]+">([^<]+)</a>', page)]
+    # Each result is a card: the name, then its type (and any details after a "·").
+    return [(kind, title) for title, kind in re.findall(
+        r'<h2><a href="[^"]+">([^<]+)</a></h2>\s*<p class="card-about">([^<·]+?)(?: · [^<]*)?</p>', page)]
 
 
 def test_finds_titles_text_and_connected_names(client):
@@ -59,16 +60,19 @@ def test_directory_first_then_shows_and_media_newest_first(client):
     Promoter.objects.create(title="Jumpsuit", status=PUBLISHED)
     show("Jumpsuit", -100)
     show("Jumpsuit", 10)
-    show("Other Party", 3, body="<p>After the jumpsuit show.</p>")
+    LineupSlot.objects.create(event=show("Basement", 3), artist=Artist.objects.create(title="DJ Jumpsuit",
+                                                                                     status=PUBLISHED))
+    show("Other Party", 5, body="<p>After the jumpsuit show.</p>")
     Release.objects.create(title="Jumpsuit Mix", kind=Release.Kind.PERFORMANCE, status=PUBLISHED,
                            published_at=timezone.now() - timedelta(days=50))
     Article.objects.create(title="Jumpsuit Report", status=PUBLISHED)
     found = results(client, "jumpsuit")
-    assert found[0] == ("Promoter", "Jumpsuit")  # directory pages first
-    # Then shows (by their date) and media (by when published) together, newest first, however well they match.
-    assert found[1:5] == [("Show", "Jumpsuit"), ("Show", "Other Party"), ("Performance", "Jumpsuit Mix"),
+    assert found[:2] == [("Artist", "DJ Jumpsuit"), ("Promoter", "Jumpsuit")] or         found[:2] == [("Promoter", "Jumpsuit"), ("Artist", "DJ Jumpsuit")]  # directory pages first
+    # Then shows (by their date) and media (by when published) whose title or lineup matches, newest first.
+    assert found[2:6] == [("Show", "Jumpsuit"), ("Show", "Basement"), ("Performance", "Jumpsuit Mix"),
                           ("Show", "Jumpsuit")]
-    assert found[5] == ("Stuff", "Jumpsuit Report")  # then the rest
+    # Then the rest, with what only mentions it in its text.
+    assert set(found[6:]) == {("Stuff", "Jumpsuit Report"), ("Show", "Other Party")}
     page = client.get("/search", {"keys": "jumpsuit"}).content.decode()
     assert page.index(f"{(timezone.now() + timedelta(days=10)).year}") < page.index("Other Party")
 
@@ -88,9 +92,17 @@ def test_directory_pages_go_first_only_when_their_name_matches(client):
     show("Warehouse", 5, body="<p>DVS1 all night.</p>")
     Release.objects.create(title="DVS1 Live", kind=Release.Kind.PERFORMANCE, status=PUBLISHED)
     found = results(client, "dvs1")
-    assert found[0] == ("Artist", "DVS1")
-    assert found[1] == ("Show", "Warehouse")
-    assert found[-1] == ("Artist", "Autokinetic")  # only its bio mentions DVS1
+    assert found[:2] == [("Artist", "DVS1"), ("Performance", "DVS1 Live")]
+    # Only their text mentions DVS1 (a bio, a show's description): at the bottom.
+    assert set(found[2:]) == {("Artist", "Autokinetic"), ("Show", "Warehouse")}
+
+
+def test_close_spellings_are_found_but_not_ranked_as_name_matches(client):
+    Artist.objects.create(title="DJ Neko", status=PUBLISHED)
+    Artist.objects.create(title="DJ Nobu", status=PUBLISHED)  # close enough to "neko" to be found
+    LineupSlot.objects.create(event=show("Cat Party", 5), artist=Artist.objects.get(title="DJ Neko"))
+    found = results(client, "dj neko")
+    assert found == [("Artist", "DJ Neko"), ("Show", "Cat Party"), ("Artist", "DJ Nobu")]
 
 
 def test_genres_go_first_when_their_name_matches(client):

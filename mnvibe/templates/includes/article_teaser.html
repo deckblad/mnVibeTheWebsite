@@ -1,5 +1,5 @@
 {% load mnvibe %}<article class="row">
-  {% include "includes/row_thumb.html" with url=article.get_absolute_url image=article.image alt=article.image_alt pk=article.pk %}
+  {% include "includes/row_thumb.html" with url=article.get_absolute_url image=article.image alt=article.image_alt item=article %}
   <h3><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></h3>
   {% include "includes/byline.html" %}
   {{ article.teaser|safe }}

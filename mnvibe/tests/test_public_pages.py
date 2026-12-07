@@ -4,6 +4,7 @@ shapes, and list things in the right order."""
 from datetime import timedelta
 
 import pytest
+from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
 
 from mnvibe.articles.models import Article
@@ -462,7 +463,8 @@ def test_rows_show_the_database_id_and_a_placeholder_without_a_picture(client, s
     html = client.get("/shows").content.decode()
     row = html[html.rindex("<article", 0, html.index(">Next Party<")):]
     row = row[:row.index("</article>")]
-    assert f'<span class="row-id" aria-hidden="true">#{site["upcoming"].pk:06d}</span>' in row
+    show_type = ContentType.objects.get_for_model(site["upcoming"]).pk  # unique across content types
+    assert f'<span class="row-id" aria-hidden="true">#{show_type}-{site["upcoming"].pk:06d}</span>' in row
     assert '<span class="row-thumb no-picture" aria-hidden="true"></span>' in row
 
 

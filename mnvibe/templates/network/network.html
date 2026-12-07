@@ -5,7 +5,7 @@
 {% if can_add %}<p><a href="{% url 'network-add' %}">Add a link</a></p>{% endif %}
 {% if links %}<div class="row-grid three">
   {% for link in links %}<article class="row">
-    {% include "includes/row_thumb.html" with url=link.url|web_url image=link.image alt=link.image_alt pk=link.pk %}
+    {% include "includes/row_thumb.html" with url=link.url|web_url image=link.image alt=link.image_alt item=link %}
     <h2><a href="{{ link.url|web_url }}" rel="noopener">{{ link.title }}</a></h2>
     {% if link.description %}<p>{{ link.description|linebreaksbr }}</p>{% endif %}
     {% if can_edit %}<p><a href="{{ link.edit_url }}" class="edit-link" aria-label="Edit {{ link.title }}">Edit</a></p>{% endif %}
