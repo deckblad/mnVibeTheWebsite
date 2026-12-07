@@ -59,9 +59,11 @@ def _is_genre(model) -> bool:
 
 
 def _is_network_link(model) -> bool:
+    """Network links and footer taglines: only Admins add and edit them."""
+    from mnvibe.core.models import Tagline
     from mnvibe.network.models import NetworkLink
 
-    return model is NetworkLink or isinstance(model, NetworkLink)
+    return model in (NetworkLink, Tagline) or isinstance(model, (NetworkLink, Tagline))
 
 
 def team(item) -> dict:

@@ -3,17 +3,17 @@ The rules are in ``mnvibe.accounts.authors``. Owners un-publish on the
 edit form (its status box)."""
 
 from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 
 from mnvibe.accounts import authors
 from mnvibe.accounts.models import Membership, Role, User
 from mnvibe.core.permissions import publishes_directly, team
 
-from .views import KINDS, _deny
+from .views import KINDS, _deny, get_item
 
 
 def _item(kind, slug):
-    return get_object_or_404(KINDS[kind].model, slug=slug)
+    return get_item(KINDS[kind].model, slug)
 
 
 def member_search(request):

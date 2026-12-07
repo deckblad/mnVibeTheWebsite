@@ -1,12 +1,12 @@
 {% extends "base.html" %}{% load mnvibe %}
-{% block title %}Account: {% if tab == "my" %}Submissions{% elif tab == "my_invites" %}Co-Author Invites{% else %}Rejected Submissions{% endif %}{% endblock %}
+{% block title %}Account: {% if tab == "my" %}Content{% elif tab == "my_invites" %}Co-Author Invites{% else %}My Rejected Content{% endif %}{% endblock %}
 {% block content %}
 <h1>Account</h1>
 {% include "accounts/settings_nav.html" %}
 
 {% if tab == "my" %}
 <section>
-  <h2>Submissions</h2>
+  <h2>Content</h2>
   {% if add_links %}
   <div class="add-links"><span id="add-label">Add:</span>
     <ul class="plain tags" aria-labelledby="add-label">{% for link in add_links %}<li><a href="{{ link.url }}">{{ link.text }}</a></li>{% endfor %}</ul>
@@ -15,34 +15,61 @@
   {% else %}
   <p>Your account can't add or change content. If you think that's a mistake, contact us.</p>
   {% endif %}
+  {% if mine or filtering %}
+  <details class="list-filter"{% if filtering %} open{% endif %}>
+    <summary>Filter</summary>
+    <form method="get">
+      <fieldset>
+        <legend class="visually-hidden">Filter content</legend>
+        <div class="field"><label for="filter-type">Content type</label>
+          <select name="type" id="filter-type"><option value="">All</option>{% for value, label in type_choices %}<option value="{{ value }}"{% if value == filter.type %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="filter-status">Status</label>
+          <select name="status" id="filter-status"><option value="">All</option>{% for value, label in status_choices %}<option value="{{ value }}"{% if value == filter.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="filter-name">Name</label>
+          <input type="text" name="name" id="filter-name" value="{{ filter.name }}" maxlength="255" autocomplete="off"></div>
+        <div class="field"><label for="filter-role">Role</label>
+          <select name="role" id="filter-role"><option value="">All</option>{% for label in role_choices %}<option value="{{ label }}"{% if label == filter.role %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="filter-from">Changed from</label>
+          <input type="date" name="from" id="filter-from" value="{{ filter.from|date:'Y-m-d' }}"></div>
+        <div class="field"><label for="filter-to">Changed to</label>
+          <input type="date" name="to" id="filter-to" value="{{ filter.to|date:'Y-m-d' }}"></div>
+      </fieldset>
+      {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+      <button type="submit">Filter</button>{% if filtering %} <a href="{{ request.path }}{% if sort %}?sort={{ sort }}{% endif %}">Clear</a>{% endif %}
+    </form>
+  </details>
+  {% endif %}
   {% if mine %}
   <div class="table-scroll">
-  <table class="listing">
-    <caption class="visually-hidden">Items you own or help edit</caption>
+  <table class="listing content-table">
+    <caption class="visually-hidden">Content{% if page.paginator.num_pages > 1 %}, page {{ page.number }} of {{ page.paginator.num_pages }}{% endif %}</caption>
     <thead>
       <tr>
+        <th scope="col" class="edit-cell"><span class="visually-hidden">Edit</span></th>
         <th scope="col">Content type</th>
-        <th scope="col">Name</th>
         <th scope="col">Status</th>
+        <th scope="col"{% if sort == "name" %} aria-sort="ascending"{% elif sort == "-name" %} aria-sort="descending"{% endif %}><a href="{{ name_sort_url }}" class="sort-link">Name<span aria-hidden="true">{% if sort == "name" %} ▲{% elif sort == "-name" %} ▼{% endif %}</span></a></th>
         <th scope="col">Role</th>
-        <th scope="col">Last changed</th>
-        <th scope="col"><span class="visually-hidden">Edit</span></th>
+        <th scope="col"{% if not sort %} aria-sort="descending"{% endif %}>Last changed</th>
       </tr>
     </thead>
     <tbody>
       {% for row in mine %}
       <tr>
+        <td class="edit-cell">{% if row.edit_url %}<a href="{{ row.edit_url }}" aria-label="Edit {{ row.item }}">Edit</a>{% endif %}</td>
         <td>{{ row.noun|capfirst }}{% if row.dates %}, repeating: {{ row.dates }} date{{ row.dates|pluralize }}{% endif %}</td>
-        <th scope="row"><a href="{{ row.item.get_absolute_url }}">{{ row.item }}</a></th>
         <td>{% if row.item.status and row.item.status != "published" %}<strong>{{ row.item.get_status_display }}</strong>{% else %}Published{% endif %}{% if row.waiting %}; <strong>your changes are waiting for review</strong>{% elif row.returned %}; <strong>your changes were sent back to you</strong>{% endif %}</td>
-        <td>{{ row.role }}</td>
-        <td class="when">{{ row.updated_at|default:row.item.updated_at|short_datetime }}</td>
-        <td>{% if row.edit_url %}<a href="{{ row.edit_url }}" aria-label="Edit {{ row.item }}">Edit</a>{% endif %}</td>
+        <th scope="row">{% if row.url %}<a href="{{ row.url }}">{{ row.item }}</a>{% else %}{{ row.item }}{% endif %}</th>
+        <td>{{ row.role|default:"" }}</td>
+        <td class="when">{% if row.updated_at %}{{ row.updated_at|date:"Y/m/d h:i" }}{{ row.updated_at|date:"A"|lower }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
   </div>
+  {% include "includes/pager.html" %}
+  {% elif filtering %}
+  <p>Nothing matches.</p>
   {% else %}
   <p>Nothing yet. What you add, and items you're made an editor of, are listed here.</p>
   {% endif %}
@@ -93,10 +120,11 @@
 
 {% elif tab == "my_rejected" %}
 <section>
-  <h2>Rejected Submissions</h2>
+  <h2>My Rejected Content</h2>
   {% if rejections %}
   <p>What the moderators turned down in the last {{ rejected_days }} days, with their notes.</p>
   <ul>{% for entry in rejections %}<li>{% for row in entry.rows %}{{ row.what }}: <a href="{{ row.url }}">{{ row.item }}</a>{% if not forloop.last %}; {% endif %}{% endfor %} ({{ entry.submission.reviewed_at|short_date }}){% if entry.submission.moderator_note %}. Note: {{ entry.submission.moderator_note }}{% endif %}</li>{% endfor %}</ul>
+    {% include "includes/pager.html" %}
   {% else %}
   <p>Nothing rejected in the last {{ rejected_days }} days.</p>
   {% endif %}

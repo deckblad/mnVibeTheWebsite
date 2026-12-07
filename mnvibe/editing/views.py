@@ -18,7 +18,7 @@ from django.urls import reverse
 from mnvibe.accounts.models import Membership, Role
 from mnvibe.articles.models import Article
 from mnvibe.core import formatting
-from mnvibe.core.models import Genre, Status
+from mnvibe.core.models import Genre, Status, Tagline
 from mnvibe.core.permissions import can_add, can_delete, can_edit, moderates, publishes_directly
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
@@ -75,7 +75,15 @@ KINDS = {
     "article": Kind(Article, forms.ArticleForm, [], "articles"),
     "genre": Kind(Genre, forms.GenreForm, [], "home"),
     "network": Kind(NetworkLink, forms.NetworkLinkForm, [], "network"),
+    "tagline": Kind(Tagline, forms.TaglineForm, [], "my"),
 }
+
+
+def get_item(model, slug):
+    """The item at /<kind>/<slug>/…: footer taglines go by their id, which stands in for a slug."""
+    if model is Tagline:
+        return get_object_or_404(model, pk=int(slug) if slug.isdigit() else 0)
+    return get_object_or_404(model, slug=slug)
 
 
 def noun(model) -> str:
@@ -149,7 +157,7 @@ def _deny(request):
 
 def edit(request, kind, slug=None):
     config = KINDS[kind]
-    item = get_object_or_404(config.model, slug=slug) if slug else None
+    item = get_item(config.model, slug) if slug else None
     allowed = can_edit(request.user, item) if item else can_add(request.user, config.model)
     if not allowed:
         return _deny(request)
@@ -224,7 +232,7 @@ def discard(request, kind, slug):
     """Throw away the member's changes waiting for review, or sent back
     (POST only)."""
     config = KINDS[kind]
-    item = get_object_or_404(config.model, slug=slug)
+    item = get_item(config.model, slug)
     if not request.user.is_authenticated:
         return _deny(request)
     waiting = held.open_change(request.user, item)
@@ -283,7 +291,7 @@ def _keep_old_address(old_url, new_url):
 
 def delete(request, kind, slug):
     config = KINDS[kind]
-    item = get_object_or_404(config.model, slug=slug)
+    item = get_item(config.model, slug)
     if not can_delete(request.user, item):
         return _deny(request)
     blockers = []

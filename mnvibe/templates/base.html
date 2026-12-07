@@ -29,8 +29,9 @@
   <nav aria-label="Account menu"{% if user.is_authenticated and moderates and moderation_count %} data-waiting="{{ moderation_count }}"{% endif %}>
     <ul>
       {% if user.is_authenticated %}
-      {% if moderates %}<li><a href="{% url 'moderation:queue' %}">Moderation ({{ moderation_count }})</a></li>{% endif %}
       <li><a href="{% url 'my' %}">Account</a></li>
+      {% if moderates %}<li><a href="{% url 'moderation:queue' %}">Moderation ({{ moderation_count }})</a></li>{% endif %}
+      {% if user.is_staff %}<li><a href="{% url 'admin:index' %}">Back office</a></li>{% endif %}
       <li><form method="post" action="{% url 'account_logout' %}" class="inline">{% csrf_token %}<button type="submit" class="link">Log out</button></form></li>
       {% else %}
       <li><a href="{% url 'account_login' %}">Log in</a></li>

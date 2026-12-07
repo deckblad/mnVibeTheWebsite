@@ -190,13 +190,25 @@ class Link(models.Model):
         return self.title or self.url
 
 
-class Tagline(models.Model):
-    """The random catch phrase shown in the footer."""
+class Tagline(HasEditPage, models.Model):
+    """The random catch phrase shown in the footer. Only Admins add, edit and delete them, at
+    /tagline/<id>/edit; there's no page of its own (it's listed under Account → Content)."""
 
-    text = models.CharField(max_length=255)
+    url_prefix = "tagline"
+
+    text = models.CharField("Tagline", max_length=255)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.text
+
+    @property
+    def slug(self):
+        """Its id: the editing pages' addresses use it where other types have a slug."""
+        return str(self.pk)
+
+    def get_absolute_url(self):
+        return reverse("my") + "?type=tagline"
 
 
 def _default_email_sender():

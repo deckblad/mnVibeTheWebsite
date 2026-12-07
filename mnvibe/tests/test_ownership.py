@@ -65,7 +65,7 @@ def test_owner_invites_member_who_accepts(client, people, mailoutbox, django_cap
 
     client.force_login(people["bob"])
     tabs = client.get("/account/").content.decode().split('aria-label="Account settings"')[1].split("</nav>")[0]
-    assert tabs.index(">Submissions<") < tabs.index(">Rejected Submissions (0)<") < tabs.index(">Co-Author Invites (1)<")
+    assert tabs.index(">Content<") < tabs.index(">My Rejected Content (0)<") < tabs.index(">Co-Author Invites (1)<")
     page = client.get("/account/invites").content.decode()
     invite = Membership.objects.get(user=people["bob"])
     assert ">Night Shift</a></th>" in page and "<td>tom</td>" in page

@@ -178,7 +178,7 @@ def invites_count(user):
 @register.simple_tag
 def rejected_count(user):
     """How many of the member's submissions were rejected lately (the
-    Rejected Submissions (N) tab in Account settings)."""
+    My Rejected Content (N) tab in Account settings)."""
     from mnvibe.accounts.views import recent_rejections
 
     return recent_rejections(user).count() if user.is_authenticated else 0

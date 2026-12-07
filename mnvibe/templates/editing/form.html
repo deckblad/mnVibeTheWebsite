@@ -4,7 +4,9 @@
 {% block head %}{{ form.media }}<script src="{% static 'editing/rows.js' %}" defer></script>{% endblock %}
 {% block content %}
 <h1>{{ heading }}</h1>
-{% if item %}
+{% if item and kind == "tagline" %}{% if can_delete %}
+<p><a href="{% url kind|add:'-delete' item.slug %}">Delete</a></p>
+{% endif %}{% elif item %}
 <p><a href="{{ item.get_absolute_url }}">View this {{ noun }}</a>{% if can_delete %} · <a href="{% url kind|add:'-delete' item.slug %}">Delete</a>{% endif %}</p>
 {% endif %}
 
