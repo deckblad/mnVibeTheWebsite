@@ -23,6 +23,7 @@ CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in (SITE_DOMAIN, *EXTRA_HOSTS)]
 # Caddy (and Cloudflare in front of it) terminate HTTPS and say so in this header.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
+CSRF_FAILURE_VIEW = "mnvibe.core.views.csrf_failure"
 
 INSTALLED_APPS = [
     "django.contrib.admin",

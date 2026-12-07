@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Not Allowed{% endblock %}
+{% block content %}
+<section class="error-page">
+  <p class="error-code" aria-hidden="true">403</p>
+  <h1>Not Allowed</h1>
+  <p>You don't have permission to see this page. Try the <a href="{% url 'home' %}">home page</a>.</p>
+</section>
+{% endblock %}
