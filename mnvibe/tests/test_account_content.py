@@ -166,3 +166,14 @@ def test_only_admins_manage_taglines(client):
         assert client.post(tagline.edit_url, {"text": "Nope"}).status_code == 403
         assert '<a href="/tagline/add">' not in client.get("/account/").content.decode()
     assert Tagline.objects.get().text == "Bass in your face"
+
+
+def test_author_column_names_who_added_each_item(client, site):
+    mine = Artist.objects.get(title="Night Shift")
+    mine.created_by = site
+    mine.save()
+    client.force_login(site)
+    page = client.get("/account/").content.decode()
+    header = page[page.index("<thead>"):page.index("</thead>")]
+    assert header.index(">Author<") < header.index(">Role<")
+    assert f'<td class="author">{site}</td>' in page

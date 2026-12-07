@@ -229,7 +229,8 @@ def _full_rows(user, rows, roles, wider_role):
     """The page's rows with their items loaded, roles, edit links and any held changes flagged."""
     loaded = {}
     for model in {row["model"] for row in rows}:
-        loaded[model] = model.objects.in_bulk([row["pk"] for row in rows if row["model"] is model])
+        items = model.objects.select_related("created_by") if _has(model, "created_by") else model.objects
+        loaded[model] = items.in_bulk([row["pk"] for row in rows if row["model"] is model])
     changes = Change.objects.filter(action=Change.Action.UPDATE, submission__submitter=user)
     waiting = {(c.content_type_id, c.object_id) for c in changes.filter(submission__state=Submission.State.PENDING)}
     returned = {(c.content_type_id, c.object_id) for c in changes.filter(
@@ -243,6 +244,7 @@ def _full_rows(user, rows, roles, wider_role):
         url = "" if row["model"] is Tagline else item.get_absolute_url()  # no page of its own
         edit_url = item.edit_url if can_edit(user, item) else ""
         out.append({"item": item, "noun": noun(row["model"]), "role": roles.get(key, wider_role),
+                    "author": getattr(item, "created_by", None),  # who added it; genres, taglines and links don't say
                     "dates": row.get("dates", 0), "updated_at": row["updated_at"], "url": url, "edit_url": edit_url,
                     "waiting": key in waiting, "returned": key in returned and key not in waiting})
     return out

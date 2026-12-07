@@ -4,8 +4,9 @@
 {% block head %}<script src="{% static 'moderation/bulk.js' %}" defer></script>{% endblock %}
 {% block content %}
 <h1>Moderation</h1>
+<div class="tab-card">
 {% include "moderation/nav.html" %}
-<h2>Members</h2>
+<h2 class="visually-hidden">Members</h2>
 {# The Role filter is its own GET form; its controls sit in the table's top row, with the buttons. #}
 <form method="get" id="members-filter"></form>
 <form method="post" class="bulk" data-bulk="member">
@@ -60,4 +61,5 @@
   </table>
   </div>
 </form>
+</div>
 {% endblock %}

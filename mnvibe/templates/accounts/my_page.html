@@ -49,6 +49,7 @@
         <th scope="col">Content type</th>
         <th scope="col">Status</th>
         <th scope="col"{% if sort == "name" %} aria-sort="ascending"{% elif sort == "-name" %} aria-sort="descending"{% endif %}><a href="{{ name_sort_url }}" class="sort-link">Name<span aria-hidden="true">{% if sort == "name" %} ▲{% elif sort == "-name" %} ▼{% endif %}</span></a></th>
+        <th scope="col">Author</th>
         <th scope="col">Role</th>
         <th scope="col"{% if not sort %} aria-sort="descending"{% endif %}>Last changed</th>
       </tr>
@@ -60,6 +61,7 @@
         <td>{{ row.noun|capfirst }}{% if row.dates %}, repeating: {{ row.dates }} date{{ row.dates|pluralize }}{% endif %}</td>
         <td>{% if row.item.status and row.item.status != "published" %}<strong>{{ row.item.get_status_display }}</strong>{% else %}Published{% endif %}{% if row.waiting %}; <strong>your changes are waiting for review</strong>{% elif row.returned %}; <strong>your changes were sent back to you</strong>{% endif %}</td>
         <th scope="row">{% if row.url %}<a href="{{ row.url }}">{{ row.item }}</a>{% else %}{{ row.item }}{% endif %}</th>
+        <td class="author">{{ row.author|default:"" }}</td>
         <td>{{ row.role|default:"" }}</td>
         <td class="when">{% if row.updated_at %}{{ row.updated_at|date:"Y/m/d h:i" }}{{ row.updated_at|date:"A"|lower }}{% endif %}</td>
       </tr>
