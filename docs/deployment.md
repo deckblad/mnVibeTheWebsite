@@ -539,6 +539,43 @@ before (in `BACKUP_DIR`).
 branches, and a GitHub Actions runner on Proxmox that deploys
 automatically. `deploy.sh` stays the same.
 
+### Deploy tools (`scripts/mnv`)
+
+The everyday steps above, as one script you run on your PC from Git Bash
+(or any bash), from anywhere in the repository. Each command prints the
+commands it runs; add `-n` to see them without changing anything.
+
+| Command | What it does |
+|---|---|
+| `scripts/mnv check` | Tests (`pytest`) and lint (`ruff`) in the dev web container. |
+| `scripts/mnv stage` | From a feature branch: `check`, push the branch, merge it (`--no-ff`) into `staging`, push, and come back. Prints staging's version. |
+| `scripts/mnv deploy` | `stage`, then runs `deploy.sh` on the staging VM, checks it deployed the version just pushed, and lists the containers. |
+| `scripts/mnv release minor` / `patch` | From a feature branch: merges it into `main`, tags the next version (`minor` for new features, `patch` for fixes), pushes both, and lists what production needs (new migrations; changes to `.env.example`, `Caddyfile` or `docker-compose.yml`). Asks first. |
+| `scripts/mnv reset-staging` | Makes `staging` the same as `main` again (`reset --hard origin/main`, `push --force-with-lease`): anything only on staging is dropped. Asks first. |
+| `scripts/mnv ship minor` / `patch` | `deploy`, `release` and `reset-staging` in a row: the usual end of a feature. |
+| `scripts/mnv status` | The branch you're on, `main` and `staging` versions, the newest tag (what production deploys), the version the staging VM is running, and feature branches (marking those already on `main`). |
+
+Options: `-y` skips the questions, `-n` (`--dry-run`) changes nothing,
+`--no-tests` skips `check` (when you've just run it).
+
+Starting a feature branch and committing are plain git (see above). The
+script never deletes branches: `status` marks the feature branches already
+on `main`, which you can delete with `git branch -d` and
+`git push origin --delete`.
+
+`stage`, `deploy`, `release` and `ship` refuse to start with uncommitted
+changes, and only run from a `feature/...` branch. A failed merge is undone
+and nothing is pushed. After switching branches the script restarts the
+dev web container, so dev serves the branch you're on.
+
+**Production is never touched.** After a release, run `deploy.sh` on the
+production VM yourself.
+
+The staging VM is reached as `deploy@10.0.0.150`, through PuTTY's `plink` and
+Pageant if `plink` is installed, otherwise `ssh`. Change these with
+`MNV_STAGING_SSH`, `MNV_STAGING_DIR` (default `/srv/mnvibe`) and `MNV_SSH`
+(`plink` or `ssh`).
+
 ## Backups
 
 The site is backed up as files, not as VM images. Four things make up
