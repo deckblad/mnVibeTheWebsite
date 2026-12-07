@@ -500,7 +500,7 @@ class DrupalImporter:
     def import_legacy_paths(self):
         rows = {f"/taxonomy/term/{tid}": f"/genre/{g.slug}" for tid, g in self.genres.items()}
         rows.update(self.event_redirects)
-        rows["/performances"] = "/mixes"
+        rows["/mixes"] = "/performances"  # the old site's Performances list
         for path, target in rows.items():
             LegacyPath.objects.update_or_create(path=path, defaults={"target": target})
         self.stats["legacy redirects"] = len(rows)

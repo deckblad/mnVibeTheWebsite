@@ -17,7 +17,7 @@ urlpatterns = [
     path("moderation/", include("mnvibe.moderation.urls")),  # the review queue
     path("", include("mnvibe.editing.urls")),  # /show/add, /artist/<slug>/edit ... (before public URLs)
     path("", include("mnvibe.events.urls")),  # /show/, /shows...
-    path("", include("mnvibe.releases.urls")),  # /media/, /mixes, /releases
+    path("", include("mnvibe.releases.urls")),  # /media/, /performances, /releases
     path("", include("mnvibe.directory.urls")),  # /artist/, /venue/, /artists ...
     path("", include("mnvibe.articles.urls")),  # /article/, /articles
     path("", include("mnvibe.core.urls")),  # /, /genre/, /search

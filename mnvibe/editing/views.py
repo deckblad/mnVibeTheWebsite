@@ -297,7 +297,7 @@ def delete(request, kind, slug):
             messages.success(request, f"Deleted {noun(config.model)} “{item}”.")
             after = config.after_delete
             if isinstance(item, Release) and item.kind == Release.Kind.PERFORMANCE:
-                after = "mixes"
+                after = "performances"
             return redirect(reverse(after))
     return render(request, "editing/delete.html", {
         "item": item, "kind": kind, "noun": noun(config.model), "blockers": blockers,

@@ -59,7 +59,7 @@ def test_section_feeds(client):
     shows = client.get("/shows/rss.xml").content.decode()
     titles = re.findall(r"<item><title>([^(<]+) \(", shows)
     assert titles == ["Sooner", "Later"]
-    assert "Deep Mix" in client.get("/mixes/rss.xml").content.decode()
+    assert "Deep Mix" in client.get("/performances/rss.xml").content.decode()
     assert "Deep Mix" not in client.get("/releases/rss.xml").content.decode()
     assert client.get("/articles/rss.xml").status_code == 200
     assert 'href="/shows/rss.xml"' in client.get("/shows").content.decode()

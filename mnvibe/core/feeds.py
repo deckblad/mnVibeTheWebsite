@@ -1,6 +1,6 @@
 """RSS feeds. /rss.xml (the old site's address): the newest published
 articles, shows, performances and releases together. Each section has its
-own: /articles/rss.xml, /mixes/rss.xml and /releases/rss.xml (newest
+own: /articles/rss.xml, /performances/rss.xml and /releases/rss.xml (newest
 first), and /shows/rss.xml (upcoming shows, soonest first)."""
 
 from itertools import chain
@@ -83,8 +83,8 @@ class ReleasesFeed(SiteFeed):
 
 class PerformancesFeed(ReleasesFeed):
     title = "mnVibe: Performances"
-    path = "/mixes"
-    feed_path = "/mixes/rss.xml"
+    path = "/performances"
+    feed_path = "/performances/rss.xml"
     kind = Release.Kind.PERFORMANCE
 
 

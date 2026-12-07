@@ -20,7 +20,7 @@
 </section>
 
 <section>
-  {% url 'mixes' as url %}{% include "includes/section_head.html" with title="Performances" more="performances" %}
+  {% url 'performances' as url %}{% include "includes/section_head.html" with title="Performances" more="performances" %}
   {% for release in performances %}{% include "includes/release_row.html" %}{% empty %}<p>No performances.</p>{% endfor %}
 </section>
 

@@ -52,7 +52,7 @@ def site():
 
 @pytest.mark.parametrize("url", [
     "/", "/shows", "/shows_upcoming", "/shows-just-announced", "/shows-past",
-    "/mixes", "/releases", "/articles", "/artists", "/artists/d", "/artists/%23",
+    "/performances", "/releases", "/articles", "/artists", "/artists/d", "/artists/%23",
     "/venues", "/promoters", "/labels", "/search", "/search?keys=party",
 ])
 def test_lists_load(client, site, url):
@@ -482,7 +482,7 @@ def test_header_shows_the_running_version(client, site, settings):
 
 
 def test_performances_and_releases_lists_sit_in_a_grid(client, site):
-    for url, title in [("/mixes", "Live at Communion"), ("/releases", "Number Nine")]:
+    for url, title in [("/performances", "Live at Communion"), ("/releases", "Number Nine")]:
         html = client.get(url).content.decode()
         assert html.index('<div class="row-grid">') < html.index(title)
 
