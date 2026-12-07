@@ -6,7 +6,7 @@
 {% block content %}
     <h1>Account</h1>
     {% include "accounts/settings_nav.html" %}
-    <h2>Email address</h2>
+    <h2 class="visually-hidden">Email address</h2>
     {% if not emailaddresses %}
         {% include "account/snippets/warn_no_email.html" %}
     {% endif %}
@@ -66,4 +66,5 @@
             <input type="hidden" name="email" value="{{ new_emailaddress.email }}">
         </form>
     {% endif %}
+</div>
 {% endblock content %}

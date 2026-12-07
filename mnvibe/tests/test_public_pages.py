@@ -468,9 +468,9 @@ def test_rows_show_the_database_id_and_a_placeholder_without_a_picture(client, s
     assert '<span class="row-thumb no-picture" aria-hidden="true"></span>' in row
 
 
-def test_shows_heading_counts_the_shows(client, site):
+def test_shows_tab_names_its_list_without_a_visible_heading_or_count(client, site):
     html = client.get("/shows").content.decode()
-    assert '<span class="count" aria-hidden="true">[2 SHOWS]</span>' in html
+    assert '<h2 class="visually-hidden">Upcoming</h2>' in html and 'class="count"' not in html
 
 
 def test_header_shows_the_running_version(client, site, settings):

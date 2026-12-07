@@ -219,7 +219,7 @@ def test_notification_choices(client):
     assert not choices.published and not choices.rejected and choices.queue == Notifications.Queue.NONE
     client.force_login(ann)
     page = client.get("/account/settings/notifications").content.decode()
-    assert "<h2>Notifications</h2>" in page and "<legend>Submissions</legend>" in page and "Email me" not in page
+    assert '<h2 class="visually-hidden">Notifications</h2>' in page and "<legend>Submissions</legend>" in page and "Email me" not in page
     assert '<label for="id_published">Published</label>' in page and '<label for="id_rejected">Rejected</label>' in page
     assert "approved" not in page and "moderation queue" not in page
     assert '<p><button type="button" data-all-off hidden>All Off</button> <button type="submit">Save</button></p>' in page
