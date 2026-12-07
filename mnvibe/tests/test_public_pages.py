@@ -485,6 +485,8 @@ def test_performances_and_releases_lists_sit_in_a_grid(client, site):
     for url, title in [("/performances", "Live at Communion"), ("/releases", "Number Nine")]:
         html = client.get(url).content.decode()
         assert html.index('<div class="row-grid">') < html.index(title)
+        heading = url.strip("/").title()  # no "New" in front
+        assert f"<h1>{heading}</h1>" in html and f"<title>{heading} | mnVibe</title>" in html
 
 
 def test_show_page_sections_have_headings(client, site):
