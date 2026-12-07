@@ -55,6 +55,11 @@ class TurnstileWidget(forms.Widget):
     def value_from_datadict(self, data, files, name):
         return data.get(RESPONSE_FIELD, "")
 
+    def id_for_label(self, id_):
+        """Cloudflare draws the check in its own frame, so the label points at no box; the group is
+        named in the template instead."""
+        return ""
+
 
 class TurnstileField(forms.CharField):
     """The check, as a form field. Add it only when :func:`enabled`."""

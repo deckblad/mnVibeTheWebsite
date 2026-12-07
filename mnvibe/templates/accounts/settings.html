@@ -14,7 +14,6 @@
 <form method="post">
   {% csrf_token %}
   {% if panel == "notifications" %}
-  <p><button type="button" class="link" data-all-off hidden>All Off</button></p>
   {% if form.published %}
   <fieldset>
     <legend>Submissions</legend>
@@ -44,6 +43,6 @@
   {% else %}
   {% for field in form %}<div class="field required">{{ field.as_field_group }}</div>{% endfor %}
   {% endif %}
-  <p><button type="submit">Save</button></p>
+  <p>{% if panel == "notifications" %}<button type="button" data-all-off hidden>All Off</button> {% endif %}<button type="submit">Save</button></p>
 </form>
 {% endblock %}

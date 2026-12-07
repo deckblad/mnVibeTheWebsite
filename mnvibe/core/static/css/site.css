@@ -83,7 +83,7 @@ input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; verti
 /* The lit edge is four straight strips, so light and dark meet square at the corners
    (the top strip covers the top-left corner, the bottom strip the bottom-right). A cut corner
    gets its own layer: light where it faces up and right, half-way where it faces sideways. */
-button, a.cancel, .menu-toggle, .site-search button, .row, .notice, .panel, .list-filter, .az-letters, .hero,
+button, a.cancel, .menu-toggle, .site-search button, .row, .notice, .panel, fieldset::before, .list-filter, .az-letters, .hero,
 .pager-pages, .pager-step {
   --edge-mid: color-mix(in srgb, var(--edge-light), var(--edge-dark));
   --edges: linear-gradient(var(--edge-light) 0 0) top / 100% 2px no-repeat border-box,
@@ -237,7 +237,7 @@ nav.tabs [aria-current="page"] {
 .row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: var(--gap);
   position: relative; padding: 0.8rem; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
 /* Notched panels with a bevelled edge: the same two-layer trick as the buttons, notch top right. */
-.row, .notice, .panel { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--shade);
+.row, .notice, .panel, fieldset::before { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--shade);
   border: 2px solid transparent;
   background: linear-gradient(225deg, transparent 0 14.73px, var(--fill) 0) padding-box,
     linear-gradient(225deg, var(--edge-light) 0 18px, transparent 0) border-box, var(--edges);
@@ -374,7 +374,7 @@ dl.facts ul.tags { margin: 0; }
 article iframe:not(.map) { width: 100%; max-width: 48rem; display: block; margin-bottom: var(--gap); }
 
 /* Short lists on one line (genres). */
-ul.tags { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+ul.tags { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; }
 .genres { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin: 0 0 var(--gap); }
 .genres > ul { margin: 0; }
 .row > .genres { margin: 0 0 5px; }
@@ -498,13 +498,31 @@ nav li { display: inline; margin-right: 1em; }
 
 /* Actions styled as links (Log out, Remove). */
 form.inline { display: inline; }
+/* Long words and web addresses in text wrap instead of pushing the page sideways on phones. */
+main { overflow-wrap: break-word; }
+input[type=file] { max-width: 100%; }
 /* Every boxed group gets room below it, so what follows never touches its border. */
-fieldset { min-width: 0; margin: 0 0 1.5rem; border: 1px solid var(--line); border-radius: 4px; padding: 0.5rem var(--gap) 0.75rem; }
-fieldset > legend { font-family: "Turret Road", system-ui, sans-serif; font-weight: 700; font-size: 1.15rem; color: var(--title); padding: 0 0.4rem; }
-.field fieldset > legend { font: inherit; color: inherit; padding: 0; } /* a field's own group (date + time) reads as a label */
+/* Form sections are cards like the list items: the blue title just above, the notched panel below it
+   (drawn by ::before, so it starts under the title). */
+fieldset { --pad: calc(0.8rem + 2px); --title-h: 1.7rem; --title-gap: 0.5rem;
+  position: relative; isolation: isolate; min-width: 0; margin: 0 0 1.5rem; border: 0; padding: 0 var(--pad) var(--pad); }
+fieldset::before { content: ""; position: absolute; inset: calc(var(--title-h) + var(--title-gap)) 0 0 0; z-index: -1; }
+fieldset > legend { float: left; box-sizing: border-box; width: calc(100% + 2 * var(--pad)); height: var(--title-h);
+  margin: 0 calc(-1 * var(--pad)) calc(var(--title-gap) + var(--pad)); padding: 0; line-height: var(--title-h);
+  font-family: "Turret Road", system-ui, sans-serif; font-weight: 700; font-size: 1.15rem; color: var(--title);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+fieldset > legend ~ * { clear: both; }
+fieldset:not(:has(> legend:not(.visually-hidden))) { padding-top: var(--pad); }
+fieldset:not(:has(> legend:not(.visually-hidden)))::before { inset: 0; }
+/* A field's own group (date + time, a set of choices) stays plain and reads as a label. */
+.field fieldset { padding: 0; margin: 0; }
+.field fieldset::before { content: none; }
+.field fieldset > legend { float: none; width: auto; height: auto; margin: 0 0 0.25rem; line-height: inherit;
+  font: inherit; color: inherit; white-space: normal; }
 .helptext, .field > p[id$="_help"], .field > div[id$="_helptext"] { color: var(--text-muted); }
 button.link, .remove-upload { background: none; border: none; padding: 0; color: var(--link); text-decoration: underline;
   text-transform: none; letter-spacing: normal; cursor: pointer; font: inherit; }
+:is(button.link, .remove-upload):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Text for screen readers only (e.g. which article a "Read more" opens). */
 .visually-hidden {

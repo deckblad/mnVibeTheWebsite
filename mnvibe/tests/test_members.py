@@ -222,7 +222,7 @@ def test_notification_choices(client):
     assert "<h2>Notifications</h2>" in page and "<legend>Submissions</legend>" in page and "Email me" not in page
     assert '<label for="id_published">Published</label>' in page and '<label for="id_rejected">Rejected</label>' in page
     assert "approved" not in page and "moderation queue" not in page
-    assert '<button type="button" class="link" data-all-off hidden>All Off</button>' in page
+    assert '<p><button type="button" data-all-off hidden>All Off</button> <button type="submit">Save</button></p>' in page
     assert "accounts/notifications.js" in page
     client.post("/account/settings/notifications", {"rejected": "on"})
     saved = User.objects.get(pk=ann.pk).notifications

@@ -21,7 +21,7 @@
   <p><a href="{% url 'home' %}"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70" class="logo"></a></p>
   <p class="sys-id" aria-hidden="true">44.9696°N 93.2474°W<br>MPLS — STP<br>SYS.MNV/{{ app_version }}</p>
   <div class="header-tools">
-  <form action="{% url 'search' %}" method="get" role="search" class="site-search">
+  <form action="{% url 'search' %}" method="get" role="search" class="site-search" aria-label="Site">
     <label for="search-keys" class="visually-hidden">Search</label>
     <input type="search" id="search-keys" name="keys" value="{{ keys|default:'' }}" data-suggest="{% url 'search-suggest' %}">
     <button type="submit">Search</button>

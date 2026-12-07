@@ -5,7 +5,7 @@
   <p class="error-code" aria-hidden="true">404</p>
   <h1>Page Not Found</h1>
   <p>There's nothing at this address. Try the <a href="{% url 'home' %}">home page</a> or a search.</p>
-  <form action="{% url 'search' %}" method="get" role="search" class="error-search">
+  <form action="{% url 'search' %}" method="get" role="search" class="error-search" aria-label="Search the site">
     <label for="error-search-keys" class="visually-hidden">Search</label>
     <input type="search" id="error-search-keys" name="keys">
     <button type="submit">Search</button>
