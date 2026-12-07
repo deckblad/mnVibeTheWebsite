@@ -69,8 +69,19 @@ def test_log_out_signs_out_and_shows_the_log_in_page(client, staff):
     assert "_auth_user_id" not in client.session
 
 
-def test_back_office_is_in_the_account_settings_menu_for_staff(client, staff):
-    assert '<a href="/admin/">Back office</a>' in client.get("/account/settings").content.decode()
+def test_account_menu_order_for_staff(client, staff):
+    account = menu(client.get("/").content.decode(), "Account menu")
+    assert (account.index(">Account<") < account.index(">Moderation (") < account.index('<a href="/admin/">Back office</a>')
+            < account.index(">Log out<"))
+    tabs = client.get("/account/settings").content.decode().split('aria-label="Account settings"')[1].split("</nav>")[0]
+    assert "Back office" not in tabs
+
+
+def test_no_back_office_link_for_members(client):
+    from .helpers import member
+
+    client.force_login(member("ann"))
+    assert "Back office" not in client.get("/").content.decode()
 
 
 def test_search_box_is_in_the_header(client):

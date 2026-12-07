@@ -254,15 +254,14 @@ nav.tabs [aria-current="page"] {
 .row-thumb.no-picture { background: var(--sunk-edges),
   repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px) content-box; }
 .row-thumb.no-picture { display: block; aspect-ratio: 1 / 1; }
-/* The item number sits in the bottom right corner, leaving the title the full width; the card keeps a little
-   room under its last line so the two never meet. */
-/* The item number sits in the bottom right corner, leaving the title the full width; the card keeps a little
-   room under its last line so the two never meet. */
+/* The item number sits in the bottom right corner, leaving the title the full width. */
 .row-id { position: absolute; bottom: 6px; right: 12px; font-size: 0.65rem; line-height: 1; color: var(--text-muted); }
-.row:has(.row-id) { padding-bottom: calc(0.8rem + 0.5rem); }
+/* Room for the number goes under the text, not the whole card: where the picture is taller than the text, the
+   number sits beside the picture and the card is no taller. */
+.row:has(.row-id) > :last-child:not(.row-id) { margin-bottom: calc(5px + 0.5rem); }
 /* Details under the title: tight lines with a small gap between them. */
 .row > * { grid-column: 2; margin: 0 0 5px; line-height: 1.2; }
-.row > .row-thumb { grid-column: 1; grid-row: 1 / span 8; align-self: start; }
+.row > .row-thumb { grid-column: 1; grid-row: 1 / span 8; align-self: start; margin-bottom: 0; }
 .row > :is(h2, h3, h4) { margin: 0 0 5px; font-size: 1.3125rem; }
 
 /* Shows grouped by day, each day's heading led by that weekday's glyph and followed by a dashed rule. */
@@ -439,9 +438,9 @@ ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; --edge-ligh
   --edge-light: var(--line); --edge-dark: var(--shade-low); border: 2px solid transparent;
   background: linear-gradient(#2c2f37, #2c2f37) padding-box, var(--edges); }
 .list-filter summary { cursor: pointer; }
-.list-filter form { margin-top: 0.5rem; }
+.list-filter form { margin: 0.5rem 0 0.75rem; }
 .list-filter fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 0.25rem 1.25rem; }
-.list-filter .date-range .field { margin: 0; }
+.list-filter fieldset .field { margin: 0; }
 
 /* Tables scroll sideways on small screens instead of squashing. */
 .table-scroll { overflow-x: auto; position: relative; margin-bottom: var(--gap); }
@@ -565,6 +564,9 @@ main table thead th { color: var(--text-muted); font-size: 0.85rem; text-transfo
 main table tbody th { font-weight: normal; }
 main table tbody tr:hover > * { background: rgb(255 255 255 / 0.03); }
 table.listing td.when { white-space: nowrap; }
+table.content-table :is(th, td) { padding-right: 1.5rem; }
+table.content-table :is(th, td):last-child { padding-right: 0; }
+table.content-table .edit-cell { width: 1%; white-space: nowrap; padding-right: 1rem; }
 main table tr.controls > td { padding: 0.5rem 0; border-bottom-width: 1px; }
 
 /* Error pages (404, 500): a big code in the accent colour above the heading. */
@@ -575,12 +577,12 @@ main table tr.controls > td { padding: 0.5rem 0; border-bottom-width: 1px; }
 .error-search { display: flex; gap: 0.5rem; max-width: 30rem; }
 .error-search input { flex: 1; min-width: 0; }
 
-/* Account: the Add links as a row of outlined buttons. */
+/* Account: the Add links as a row of small buttons, filled like Cancel. */
 .add-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0 0 var(--gap); }
 .add-links ul { margin: 0; gap: 0.5rem; }
-.add-links a { display: inline-block; padding: 0.3rem 0.7rem; border: 1px solid var(--line); border-radius: 3px;
-  text-decoration: none; }
-.add-links a:hover { border-color: var(--link); background: var(--muted); }
+.add-links a { display: inline-block; padding: 0.3rem 0.7rem; border: 1px solid #6b7180; border-radius: 3px;
+  background: var(--line); color: #fff; text-decoration: none; }
+.add-links a:hover { border-color: var(--link); background: #5a6070; color: #fff; }
 
 /* Cancelled shows: a red Cancelled label and the date struck through; in lists the flyer and
    title are dimmed (in colours that still read clearly); on the show page a red-edged notice. */

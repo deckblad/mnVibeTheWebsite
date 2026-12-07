@@ -49,7 +49,7 @@ def test_admins_add_edit_and_delete_links(client, staff):
     assert "<h1>Edit link: Twin Cities Techno</h1>" in edit_page and "<legend>Authors</legend>" not in edit_page
     assert client.get(f"/network/{link.slug}/authors").status_code == 403  # no authors to manage
 
-    # The adding Admin owns it: it's in their Submissions, and Link is among the things they can add.
+    # The adding Admin owns it: it's in their Content, and Link is among the things they can add.
     account = client.get("/account/").content.decode()
     assert '<li><a href="/network/add">Link</a></li>' in account
     assert '<th scope="row"><a href="/network">Twin Cities Techno</a></th>' in account
@@ -87,13 +87,13 @@ def test_picture_and_web_address_are_required(client, staff):
     assert not NetworkLink.objects.exists()
 
 
-def test_every_admin_sees_every_link_in_their_submissions(client, staff):
+def test_every_admin_sees_every_link_in_their_content(client, staff):
     client.post("/network/add", link_data(image=png("logo.png")))  # owned by staff
     other = member("other-admin", is_superuser=True, is_staff=True)
     client.force_login(other)
     account = client.get("/account/").content.decode()
-    row = account[account.index('<th scope="row"><a href="/network">Twin Cities Techno</a></th>'):]
-    row = row[:row.index("</tr>")]
+    name = account.index('<th scope="row"><a href="/network">Twin Cities Techno</a></th>')
+    row = account[account.rindex("<tr>", 0, name):account.index("</tr>", name)]
     assert "<td>Admin</td>" in row and 'aria-label="Edit Twin Cities Techno">Edit</a>' in row
     client.force_login(staff)
     assert "<td>Owner</td>" in client.get("/account/").content.decode()

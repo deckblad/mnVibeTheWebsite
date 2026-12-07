@@ -62,7 +62,7 @@ def authors(item) -> list:
 
 
 def has_authors(item) -> bool:
-    """Items with an Authors list. The Network page's links have owners (for Account → Submissions) but no
+    """Items with an Authors list. The Network page's links have owners (for Account → Content) but no
     authors to manage: only Admins edit them."""
     from mnvibe.network.models import NetworkLink
 

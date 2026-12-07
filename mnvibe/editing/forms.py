@@ -27,7 +27,7 @@ from mnvibe.accounts.roles import CONTRIBUTOR
 from mnvibe.articles.models import Article
 from mnvibe.core import embeds, formatting, maps, thumbnails, waveforms
 from mnvibe.core.html import clean_html
-from mnvibe.core.models import Genre, Link, Status, site_settings
+from mnvibe.core.models import Genre, Link, Status, Tagline, site_settings
 from mnvibe.core.permissions import is_admin, moderates
 from mnvibe.core.sort_names import seed_sort_name
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
@@ -853,6 +853,16 @@ class NetworkLinkForm(ContentForm):
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
 
     fieldsets = [("Link", ["title", "image", "image_alt", "url", "description"]), ("Publishing", ["slug"])]
+
+
+# --- Footer taglines (Admins only) -----------------------------------------
+class TaglineForm(ContentForm):
+    class Meta:
+        formfield_callback = formfield
+        model = Tagline
+        fields = ["text"]
+
+    fieldsets = [("Tagline", ["text"])]
 
 
 # --- Links (any item) ----------------------------------------------------
