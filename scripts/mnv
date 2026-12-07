@@ -1,0 +1,252 @@
+#!/usr/bin/env bash
+# mnVibe's everyday branch, deploy and release steps, run from your own PC (Git Bash on Windows, or any
+# bash). Run from anywhere in the repository:
+#
+#   scripts/mnv check                 tests and lint in the dev container
+#   scripts/mnv stage                 check, push, merge the feature branch into staging, push
+#   scripts/mnv deploy                stage, then run deploy.sh on the staging VM
+#   scripts/mnv release minor|patch   merge the feature branch into main, tag the next version, push
+#   scripts/mnv reset-staging         make staging the same as main again (drops what's only on staging)
+#   scripts/mnv ship minor|patch      deploy, release and reset-staging, one after another
+#   scripts/mnv status                branches and versions (staging's running version too)
+#
+# Starting a branch and committing are plain git. Feature branches are never deleted by this script.
+#
+# Options (anywhere on the line):
+#   -y, --yes         don't ask before releasing or resetting staging
+#   -n, --dry-run     show what would run, change nothing
+#   --no-tests        skip `check` in stage/deploy/ship (when you've just run it)
+#
+# Production is never touched: after a release, run deploy.sh on the production VM yourself. See
+# "Branches and releases" and "Deploy tools" in docs/deployment.md.
+#
+# Settings (environment variables):
+#   MNV_STAGING_SSH   user@host of the staging VM (default deploy@10.0.0.150)
+#   MNV_STAGING_DIR   the site's folder there (default /srv/mnvibe)
+#   MNV_SSH           how to connect: "plink" (PuTTY with Pageant, the default when plink is installed)
+#                     or "ssh"
+set -euo pipefail
+
+STAGING_SSH="${MNV_STAGING_SSH:-deploy@10.0.0.150}"
+STAGING_DIR="${MNV_STAGING_DIR:-/srv/mnvibe}"
+if [ -z "${MNV_SSH:-}" ]; then
+  if command -v plink >/dev/null 2>&1; then MNV_SSH=plink; else MNV_SSH=ssh; fi
+fi
+
+YES=0 DRY=0 TESTS=1
+ARGS=()
+for arg in "$@"; do
+  case "$arg" in
+    -y|--yes) YES=1 ;;
+    -n|--dry-run) DRY=1 ;;
+    --no-tests) TESTS=0 ;;
+    -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) ARGS+=("$arg") ;;
+  esac
+done
+set -- "${ARGS[@]+"${ARGS[@]}"}"
+
+cd "$(git rev-parse --show-toplevel)"
+
+# --- Helpers ------------------------------------------------------------------
+bold() { printf '\033[1m%s\033[0m\n' "$*"; }
+step() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
+die() { printf '\033[1;31m%s\033[0m\n' "$*" >&2; exit 1; }
+# Commands that change something: shown, and skipped in a dry run.
+run() {
+  printf '\033[2m+'; printf ' %q' "$@"; printf '\033[0m\n'
+  [ "$DRY" = 1 ] || "$@"
+}
+confirm() {
+  [ "$YES" = 1 ] || [ "$DRY" = 1 ] && return 0
+  read -r -p "$1 [y/N] " answer
+  case "$answer" in y|Y|yes|YES) ;; *) die "Stopped." ;; esac
+}
+branch() { git rev-parse --abbrev-ref HEAD; }
+version_of() { git describe --tags --always "$1"; }
+on_staging() {  # run a command in the site's folder on the staging VM
+  if [ "$MNV_SSH" = plink ]; then
+    plink -batch "$STAGING_SSH" "cd $STAGING_DIR && $1"
+  else
+    ssh -o BatchMode=yes "$STAGING_SSH" "cd $STAGING_DIR && $1"
+  fi
+}
+restart_dev() {  # the dev server reads templates and code from the checked-out branch
+  if docker compose ps -q web 2>/dev/null | grep -q .; then
+    run docker compose restart web >/dev/null
+  fi
+}
+need_clean() {
+  if [ -n "$(git status --porcelain)" ]; then
+    git status --short
+    die "There are uncommitted changes. Commit (and push) them first, or stash them."
+  fi
+}
+need_feature() {
+  local b; b="$(branch)"
+  case "$b" in
+    feature/*) ;;
+    *) die "Switch to the feature branch first (you're on $b)." ;;
+  esac
+}
+latest_tag() { git tag --list 'v*' --sort=-v:refname | head -n1; }
+next_version() {  # next_version minor|patch
+  local last="${1:-}" kind="$2" major minor patch
+  last="${last#v}"
+  IFS=. read -r major minor patch <<<"${last:-0.0.0}"
+  case "$kind" in
+    minor) echo "v$major.$((minor + 1)).0" ;;
+    patch) echo "v$major.$minor.$((patch + 1))" ;;
+    *) die "Say which kind of release: minor (new features) or patch (fixes)." ;;
+  esac
+}
+
+# --- Commands -----------------------------------------------------------------
+cmd_check() {
+  step "Tests and lint (dev container)"
+  docker compose ps -q web | grep -q . || die "The dev web container isn't running: docker compose up -d"
+  run docker compose exec -T web pytest -q
+  run docker compose exec -T web ruff check .
+}
+
+cmd_stage() {
+  need_feature
+  need_clean
+  local feature; feature="$(branch)"
+  [ "$TESTS" = 1 ] && cmd_check
+  step "Pushing $feature"
+  run git push -u origin "$feature"
+  step "Merging $feature into staging"
+  run git checkout staging
+  run git pull --ff-only
+  run git merge --no-ff -m "Merge $feature into staging" "$feature" \
+    || { git merge --abort 2>/dev/null || true; git checkout "$feature"; die "The merge into staging failed (a conflict?). Nothing was pushed."; }
+  run git push origin staging
+  STAGED_VERSION="$(version_of staging)"
+  run git checkout "$feature"
+  restart_dev
+  bold "staging is at $STAGED_VERSION"
+}
+
+cmd_deploy() {
+  cmd_stage
+  step "Deploying staging on $STAGING_SSH"
+  if [ "$DRY" = 1 ]; then
+    run on_staging "bash scripts/deploy.sh"
+    return
+  fi
+  local log; log="$(mktemp)"
+  on_staging "bash scripts/deploy.sh" 2>&1 | tee "$log"
+  local result; result="$(grep -E '^Deployed ' "$log" | tail -n1 || true)"
+  rm -f "$log"
+  [ -n "$result" ] || die "deploy.sh didn't finish: see the output above."
+  case "$result" in
+    *"($STAGED_VERSION)"*) ;;
+    *) die "Staging deployed a different version than expected ($STAGED_VERSION): $result" ;;
+  esac
+  step "Containers on staging"
+  on_staging "docker compose ps --format '{{.Service}}\t{{.Status}}'"
+  bold "Staging is running $STAGED_VERSION."
+}
+
+cmd_release() {
+  local kind="${1:-}"
+  need_feature
+  need_clean
+  local feature last version
+  feature="$(branch)"
+  git fetch --tags --quiet origin
+  last="$(latest_tag)"
+  version="$(next_version "$last" "$kind")"
+  git merge-base --is-ancestor "$feature" origin/staging \
+    || bold "Note: $feature isn't on staging yet (it hasn't been deployed there)."
+  confirm "Release $feature to main as $version (after $last)?"
+  step "Merging $feature into main"
+  run git checkout main
+  run git pull --ff-only
+  run git merge --no-ff -m "Merge $feature into main" "$feature" \
+    || { git merge --abort 2>/dev/null || true; git checkout "$feature"; die "The merge into main failed (a conflict?). Nothing was pushed."; }
+  run git tag -a "$version" -m "$version"
+  run git push origin main
+  run git push origin "$version"
+  run git checkout "$feature"
+  bold "Released $version."
+  release_notes "$last" "$version"
+}
+
+release_notes() {  # what production needs, from what changed between two tags
+  local from="$1" to="$2" range
+  [ "$DRY" = 1 ] && to=HEAD
+  range="$from..$to"
+  [ -n "$from" ] || return 0
+  step "For production (changes since $from)"
+  local migrations
+  migrations="$(git diff --name-only --diff-filter=A "$range" -- '*/migrations/0*.py' || true)"
+  if [ -n "$migrations" ]; then
+    echo "New migrations (deploy.sh runs them):"
+    printf '  %s\n' $migrations
+  else
+    echo "No new migrations."
+  fi
+  for file in .env.example Caddyfile docker-compose.yml; do
+    if ! git diff --quiet "$range" -- "$file" 2>/dev/null; then
+      echo "$file changed: check production's copy (git diff $range -- $file)."
+    fi
+  done
+  echo "Then run deploy.sh on the production VM."
+}
+
+cmd_reset_staging() {
+  need_clean
+  local here; here="$(branch)"
+  git fetch --quiet origin
+  confirm "Reset staging to main (anything on staging that isn't on main is dropped)?"
+  step "Resetting staging to origin/main"
+  run git checkout staging
+  run git reset --hard origin/main
+  run git push --force-with-lease origin staging
+  run git checkout "$here"
+  restart_dev
+  bold "staging is at $(version_of origin/staging)"
+}
+
+cmd_ship() {
+  local kind="${1:-}"
+  next_version "" "$kind" >/dev/null  # check the kind before starting
+  cmd_deploy
+  cmd_release "$kind"
+  YES=1 cmd_reset_staging
+}
+
+cmd_status() {
+  git fetch --tags --quiet origin || true
+  bold "Branch: $(branch)"
+  [ -z "$(git status --porcelain)" ] || echo "  (uncommitted changes)"
+  echo "main:       $(version_of origin/main)"
+  echo "staging:    $(version_of origin/staging)"
+  echo "Production: deploys the newest tag, $(latest_tag)"
+  local running
+  running="$(on_staging "bash scripts/deploy.sh --version" 2>/dev/null || echo "couldn't connect to $STAGING_SSH")"
+  echo "Staging VM: $running"
+  local features; features="$(git branch --list 'feature/*' --format='%(refname:short)')"
+  if [ -n "$features" ]; then
+    echo "Feature branches:"
+    for f in $features; do
+      if git merge-base --is-ancestor "$f" origin/main; then echo "  $f (on main)"; else echo "  $f"; fi
+    done
+  fi
+}
+
+command="${1:-}"
+[ $# -gt 0 ] && shift
+case "$command" in
+  check) cmd_check ;;
+  stage) cmd_stage ;;
+  deploy) cmd_deploy ;;
+  release) cmd_release "$@" ;;
+  reset-staging) cmd_reset_staging ;;
+  ship) cmd_ship "$@" ;;
+  status) cmd_status ;;
+  ""|help) exec "$0" --help ;;
+  *) die "Unknown command: $command (scripts/mnv --help lists them)" ;;
+esac
