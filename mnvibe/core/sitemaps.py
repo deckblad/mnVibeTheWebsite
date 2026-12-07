@@ -61,7 +61,7 @@ class Genres(SiteSitemap):
 class Pages(SiteSitemap):
     def items(self):
         return ["home", "shows", "shows-upcoming", "shows-just-announced", "shows-past", "performances", "releases",
-                "articles", *SECTIONS]
+                "articles", "network", *SECTIONS]
 
     def location(self, name):
         return reverse(name)

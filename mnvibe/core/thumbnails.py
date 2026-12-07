@@ -31,6 +31,7 @@ IMAGE_FIELDS = [
     ("directory.Label", "image"),
     ("events.Event", "flyer"),
     ("releases.Release", "cover"),
+    ("network.NetworkLink", "image"),
     ("articles.Article", "image"),
 ]
 

@@ -40,3 +40,13 @@
   document.addEventListener("click", (e) => { if (!nav.contains(e.target)) setOpen(false); });
   nav.addEventListener("focusout", (e) => { if (e.relatedTarget && !nav.contains(e.relatedTarget)) setOpen(false); });
 })();
+
+// The header and main menu stick to the top of the window (.site-top): keep their height in --top-h, so
+// jumps to a spot on the page stop below them rather than under them.
+(() => {
+  const top = document.querySelector(".site-top");
+  if (!top || !window.ResizeObserver) return;
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--top-h", `${top.offsetHeight}px`);
+  }).observe(top);
+})();

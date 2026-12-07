@@ -62,7 +62,11 @@ def authors(item) -> list:
 
 
 def has_authors(item) -> bool:
-    return hasattr(item, "memberships") and getattr(item, "pk", None) is not None
+    """Items with an Authors list. The Network page's links have owners (for Account → Submissions) but no
+    authors to manage: only Admins edit them."""
+    from mnvibe.network.models import NetworkLink
+
+    return hasattr(item, "memberships") and getattr(item, "pk", None) is not None and not isinstance(item, NetworkLink)
 
 
 def sees_authors(user, item) -> bool:

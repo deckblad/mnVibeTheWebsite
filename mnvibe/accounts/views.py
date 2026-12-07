@@ -9,7 +9,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from mnvibe.core.models import site_settings
-from mnvibe.core.permissions import can_add, can_edit, moderates, publishes_directly
+from mnvibe.core.permissions import can_add, can_edit, is_admin, moderates, publishes_directly
 from mnvibe.editing.views import KINDS, noun
 from mnvibe.moderation import notify
 from mnvibe.moderation.models import Change, Submission
@@ -116,7 +116,8 @@ def _one_per_series(rows):
 
 
 def _mine(user):
-    """The items the member is on the team of, most recently changed first."""
+    """The items the member is on the team of, most recently changed first. Admins also get every link
+    of the Network page, which only Admins look after (role "Admin" where they aren't its owner)."""
     by_type = {}
     for membership in user.memberships.filter(state=Membership.State.ACTIVE):
         by_type.setdefault(membership.content_type_id, {})[membership.object_id] = membership.get_role_display()
@@ -125,6 +126,12 @@ def _mine(user):
         model = ContentType.objects.get_for_id(type_id).model_class()
         for item in model.objects.filter(pk__in=roles_by_pk).order_by("-updated_at")[:SHOWN]:
             items.append({"item": item, "role": roles_by_pk[item.pk], "noun": noun(model)})
+    if is_admin(user):
+        from mnvibe.network.models import NetworkLink
+
+        owned = by_type.get(ContentType.objects.get_for_model(NetworkLink).pk, {})
+        for link in NetworkLink.objects.exclude(pk__in=owned).order_by("-updated_at")[:SHOWN]:
+            items.append({"item": link, "role": "Admin", "noun": noun(NetworkLink)})
     return items
 
 

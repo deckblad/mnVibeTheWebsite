@@ -52,7 +52,7 @@ def site():
 
 @pytest.mark.parametrize("url", [
     "/", "/shows", "/shows_upcoming", "/shows-just-announced", "/shows-past",
-    "/performances", "/releases", "/articles", "/artists", "/artists/d", "/artists/%23",
+    "/performances", "/releases", "/articles", "/network", "/artists", "/artists/d", "/artists/%23",
     "/venues", "/promoters", "/labels", "/search", "/search?keys=party",
 ])
 def test_lists_load(client, site, url):

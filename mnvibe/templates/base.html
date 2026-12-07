@@ -16,17 +16,10 @@
 <body>
 <a href="#main">Skip to main content</a>
 
+<div class="site-top">
 <header>
   <p><a href="{% url 'home' %}"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70" class="logo"></a></p>
   <p class="sys-id" aria-hidden="true">44.9696°N 93.2474°W<br>MPLS — STP<br>SYS.MNV/{{ app_version }}</p>
-  <nav aria-label="Main menu">
-    <ul>
-      {% main_menu_current "shows" as current %}<li><a href="{% url 'shows' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Shows</a></li>
-      {% main_menu_current "performances" as current %}<li><a href="{% url 'performances' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Performances</a></li>
-      {% main_menu_current "releases" as current %}<li><a href="{% url 'releases' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Releases</a></li>
-      {% main_menu_current "articles" as current %}<li><a href="{% url 'articles' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Stuff</a></li>
-    </ul>
-  </nav>
   <form action="{% url 'search' %}" method="get" role="search" class="site-search">
     <label for="search-keys" class="visually-hidden">Search</label>
     <input type="search" id="search-keys" name="keys" value="{{ keys|default:'' }}">
@@ -45,6 +38,16 @@
     </ul>
   </nav>
 </header>
+<nav class="main-menu" aria-label="Main menu">
+  <ul>
+    {% main_menu_current "shows" as current %}<li><a href="{% url 'shows' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Shows</a></li>
+    {% main_menu_current "performances" as current %}<li><a href="{% url 'performances' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Performances</a></li>
+    {% main_menu_current "releases" as current %}<li><a href="{% url 'releases' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Releases</a></li>
+    {% main_menu_current "articles" as current %}<li><a href="{% url 'articles' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Stuff</a></li>
+    {% main_menu_current "network" as current %}<li><a href="{% url 'network' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Network</a></li>
+  </ul>
+</nav>
+</div>
 
 <main id="main">
 {% if messages %}

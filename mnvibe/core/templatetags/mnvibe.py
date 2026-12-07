@@ -89,6 +89,12 @@ def web_url(url):
 
 
 @register.filter
+def host_name(url):
+    """The site part of an address, without "www.": "https://www.example.com/x" -> "example.com"."""
+    return (urlsplit(url or "").hostname or "").removeprefix("www.")
+
+
+@register.filter
 def link_text(link):
     """A link's title, or its host name when the title is missing."""
     return link.title or urlsplit(link.url).hostname or link.url
@@ -180,7 +186,7 @@ def rejected_count(user):
 #: Main menu sections, and the pages that belong to each: url name -> section.
 SECTIONS = {
     "shows": "shows", "shows-upcoming": "shows", "shows-just-announced": "shows", "shows-past": "shows",
-    "show": "shows", "performances": "performances", "releases": "releases", "articles": "articles", "article": "articles",
+    "show": "shows", "performances": "performances", "releases": "releases", "articles": "articles", "article": "articles", "network": "network",
 }
 
 
