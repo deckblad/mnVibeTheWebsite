@@ -318,11 +318,57 @@
     function showPreview(file) {
       if (!preview) return;
       if (preview.src) URL.revokeObjectURL(preview.src);
+      if (chosenUrl) URL.revokeObjectURL(chosenUrl);
+      chosenUrl = URL.createObjectURL(file);
       preview.src = URL.createObjectURL(file);
       var link = holder.querySelector(".new-preview-link");
       if (link) link.href = preview.src;  // the full picture, in a new tab
       newUpload.hidden = false;
       holder.querySelectorAll("a.preview").forEach(function (a) { a.hidden = true; });  // the old picture
+    }
+
+    /* The picture editor (image_editor.js): crop and turn. Only the edit is sent, in a hidden box; the
+       file goes up as chosen, and the server makes the edited copy when the form saves (images.py). */
+    var editBox = input.dataset.edit ? document.getElementById(input.dataset.edit) : null;
+    var chosenUrl = null, chosenEditable = false;
+    function editSource() {
+      if (newUpload && !newUpload.hidden && chosenUrl) return chosenEditable ? { src: chosenUrl, img: preview } : null;
+      var waiting = holder.querySelector("p.pending:not([hidden]) a.preview");
+      if (waiting) return /\.gif$/i.test(waiting.getAttribute("href")) ? null : { src: waiting.href, img: waiting.querySelector("img") };
+      var current = holder.querySelector("a.preview:not([hidden])");
+      if (current && input.dataset.original) return { src: input.dataset.original, img: current.querySelector("img"), saved: true };
+      return null;
+    }
+    function openEditor(opener) {
+      var source = editSource();
+      if (!editBox || !source || !window.mnvibeImageEditor) return;
+      var saved = null;
+      try { saved = JSON.parse(editBox.value || (source.saved ? input.dataset.savedEdit || "" : "") || "null"); } catch (e) { saved = null; }
+      window.mnvibeImageEditor.open(source.src, saved, function (edit) {
+        var preview = edit.preview;
+        delete edit.preview;
+        editBox.value = JSON.stringify(edit);
+        if (preview && source.img) {
+          if (source.img.dataset.edited) URL.revokeObjectURL(source.img.src);
+          source.img.src = URL.createObjectURL(preview);
+          source.img.dataset.edited = "1";
+        }
+        say("Picture edited. The edit is saved with the form.");
+      }, opener);
+    }
+    var editButton = null;
+    if (editBox && kind === "image") {
+      editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "edit-picture";
+      editButton.textContent = "Edit picture";
+      editButton.addEventListener("click", function () { openEditor(editButton); });
+      holder.insertBefore(editButton, status);
+      var showEdit = function () { editButton.hidden = !editSource(); };
+      showEdit();
+      input.addEventListener("change", showEdit);
+      holder.addEventListener("click", function () { setTimeout(showEdit, 0); });
+      input.showEdit = showEdit;
     }
 
     form.addEventListener("submit", function (e) {
@@ -343,7 +389,15 @@
         say(file.name + " is " + mb(file.size) + "; " + noun + "s can be up to " + mb(maxBytes) + ".");
         return;
       }
-      if (kind === "image") showPreview(file);
+      if (kind === "image") {
+        showPreview(file);
+        if (editBox) {
+          editBox.value = "";  // a new picture starts unedited
+          chosenEditable = ext !== ".gif";
+          if (editButton) input.showEdit();
+          if (chosenEditable) openEditor(editButton || input);
+        }
+      }
       pending.value = "";
       setBusy(true);
       var token = "", offset = 0, failures = 0, lastShown = -1;
@@ -354,6 +408,8 @@
         input.value = "";
         input.required = required;
         if (newUpload) newUpload.hidden = true;
+        if (editBox) editBox.value = "";
+        if (input.showEdit) input.showEdit();
         say("Upload failed: " + text + " Choose the file again to retry.");
       }
 
@@ -417,6 +473,8 @@
       pending.value = "";
       input.value = "";
       input.required = required;
+      if (editBox) editBox.value = "";
+      chosenUrl = null;
       if (newUpload) newUpload.hidden = true;
       holder.querySelectorAll("p.pending").forEach(function (p) { p.hidden = true; });
       holder.querySelectorAll("a.preview").forEach(function (a) { if (!a.closest("p.pending")) a.hidden = false; });

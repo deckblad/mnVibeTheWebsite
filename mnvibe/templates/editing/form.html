@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{{ heading }}{% endblock %}
-{% block head %}{{ form.media }}<script src="{% static 'editing/rows.js' %}" defer></script>{% endblock %}
+{% block head %}{{ form.media }}<script src="{% static 'editing/image_editor.js' %}" defer></script><script src="{% static 'editing/rows.js' %}" defer></script>{% endblock %}
 {% block content %}
 <h1>{{ heading }}</h1>
 {% if item and kind == "tagline" %}{% if can_delete %}
