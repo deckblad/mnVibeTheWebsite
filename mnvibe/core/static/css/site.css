@@ -391,7 +391,8 @@ ul.pager .pager-step:is(.cap-prev, .cap-next) { --fill: var(--line); --edge-ligh
 /* On phones Previous and Next shrink to arrows; the words stay for screen readers. */
 .pager-arrow { display: none; }
 @media (max-width: 30rem) {
-  .pager-arrow { display: inline; font-size: 1.1rem; }
+  /* The arrow glyph sits low in its font: lift it level with the page numbers. */
+  .pager-arrow { display: inline; font-size: 1.1rem; position: relative; top: -0.15em; }
   .pager-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   ul.pager .pager-step { padding: 0.4rem 0.7rem; }
   .pager-pages > ul { padding: 0.15rem 0.25rem; }
