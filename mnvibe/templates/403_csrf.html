@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Form Expired{% endblock %}
+{% block content %}
+<section class="error-page">
+  <p class="error-code" aria-hidden="true">403</p>
+  <h1>Form Expired</h1>
+  <p>This form was open too long or was sent twice. <a href="{{ request.get_full_path }}">Open it again</a> and send it once more.</p>
+</section>
+{% endblock %}

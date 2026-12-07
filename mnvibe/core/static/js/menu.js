@@ -50,3 +50,12 @@
     document.documentElement.style.setProperty("--top-h", `${top.offsetHeight}px`);
   }).observe(top);
 })();
+
+// A form sent twice at once (a password manager submits it as the button is pressed) sends only the first copy.
+document.addEventListener("submit", (event) => {
+  const form = event.target;
+  if (form.method !== "post") return;
+  const now = Date.now();
+  if (now - (form._sentAt || 0) < 3000) event.preventDefault();
+  else form._sentAt = now;
+});
