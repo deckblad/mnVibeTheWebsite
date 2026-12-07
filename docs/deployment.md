@@ -550,9 +550,9 @@ commands it runs; add `-n` to see them without changing anything.
 | `scripts/mnv check` | Tests (`pytest`) and lint (`ruff`) in the dev web container. |
 | `scripts/mnv stage` | From a feature branch: `check`, push the branch, merge it (`--no-ff`) into `staging`, push, and come back. Prints staging's version. |
 | `scripts/mnv deploy` | `stage`, then runs `deploy.sh` on the staging VM, checks it deployed the version just pushed, and lists the containers. |
-| `scripts/mnv release minor` / `patch` | From a feature branch: merges it into `main`, tags the next version (`minor` for new features, `patch` for fixes; `-m "notes"` adds notes to the tag: `v0.18.0: notes`), pushes both, and lists what production needs (new migrations; changes to `.env.example`, `Caddyfile` or `docker-compose.yml`). Asks first. |
+| `scripts/mnv release minor` / `patch` | From a feature branch: `check`, then merges it into `main`, tags the next version (`minor` for new features, `patch` for fixes; `-m "notes"` adds notes to the tag: `v0.18.0: notes`), pushes both, and lists what production needs (new migrations; changes to `.env.example`, `Caddyfile` or `docker-compose.yml`). Asks first. |
 | `scripts/mnv reset staging` | Makes an environment's branch the same as `main` again (`reset --hard origin/main`, `push --force-with-lease`): anything only there is dropped. Asks first. `staging` is the only environment for now; one added later (say, integration) goes in the script's `ENVIRONMENTS` list. Production can't be reset. |
-| `scripts/mnv ship minor` / `patch` | `deploy`, `release` and `reset staging` in a row: the usual end of a feature (`-m "notes"` too). |
+| `scripts/mnv ship minor` / `patch` | `deploy`, `release` and `reset staging` in a row: the usual end of a feature (`-m "notes"` too). The tests run once, at the start. |
 | `scripts/mnv status` | The branch you're on, `main` and `staging` versions, the newest tag (what production deploys), the version the staging VM is running, and feature branches (marking those already on `main`). |
 
 Options: `-y` skips the questions, `-n` (`--dry-run`) changes nothing,
@@ -564,7 +564,8 @@ script never deletes branches: `status` marks the feature branches already
 on `main`, which you can delete with `git branch -d` and
 `git push origin --delete`.
 
-`stage`, `deploy`, `release` and `ship` refuse to start with uncommitted
+`stage`, `deploy`, `release` and `ship` run the tests first and stop if any
+fail, before anything is merged. They refuse to start with uncommitted
 changes, and only run from a `feature/...` branch. A failed merge is undone
 and nothing is pushed. After switching branches the script restarts the
 dev web container, so dev serves the branch you're on.

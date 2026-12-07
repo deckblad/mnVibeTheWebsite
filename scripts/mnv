@@ -5,7 +5,7 @@
 #   scripts/mnv check                 tests and lint in the dev container
 #   scripts/mnv stage                 check, push, merge the feature branch into staging, push
 #   scripts/mnv deploy                stage, then run deploy.sh on the staging VM
-#   scripts/mnv release minor|patch   merge the feature branch into main, tag the next version, push
+#   scripts/mnv release minor|patch   check, merge the feature branch into main, tag the next version, push
 #   scripts/mnv reset staging         make an environment's branch the same as main again (drops what's
 #                                     only there); the environments: staging
 #   scripts/mnv ship minor|patch      deploy, release and reset staging, one after another
@@ -16,7 +16,7 @@
 # Options (anywhere on the line):
 #   -y, --yes         don't ask before releasing or resetting staging
 #   -n, --dry-run     show what would run, change nothing
-#   --no-tests        skip `check` in stage/deploy/ship (when you've just run it)
+#   --no-tests        skip `check` in stage/deploy/release/ship (when you've just run it)
 #   -m "notes"        release/ship: notes for the version tag ("v0.18.0: notes")
 #
 # Production is never touched: after a release, run deploy.sh on the production VM yourself. See
@@ -112,7 +112,7 @@ next_version() {  # next_version minor|patch
 # --- Commands -----------------------------------------------------------------
 cmd_check() {
   step "Tests and lint (dev container)"
-  docker compose ps -q web | grep -q . || die "The dev web container isn't running: docker compose up -d"
+  [ "$DRY" = 1 ] || docker compose ps -q web | grep -q . || die "The dev web container isn't running: docker compose up -d"
   run docker compose exec -T web pytest -q
   run docker compose exec -T web ruff check .
 }
@@ -163,6 +163,7 @@ cmd_release() {
   need_clean
   local feature last version
   feature="$(branch)"
+  [ "$TESTS" = 1 ] && cmd_check
   git fetch --tags --quiet origin
   last="$(latest_tag)"
   version="$(next_version "$last" "$kind")"
@@ -226,7 +227,7 @@ cmd_ship() {
   local kind="${1:-}"
   next_version "" "$kind" >/dev/null  # check the kind before starting
   cmd_deploy
-  cmd_release "$kind"
+  TESTS=0 cmd_release "$kind"  # deploy just ran them on the same code
   YES=1 cmd_reset staging
 }
 
