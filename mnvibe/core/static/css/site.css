@@ -245,7 +245,7 @@ nav.tabs [aria-current="page"] {
     linear-gradient(color-mix(in srgb, var(--edge-dark), #000 10%) 0 0) bottom / 100% 2px no-repeat border-box,
     linear-gradient(color-mix(in srgb, var(--edge-dark), #fff 15%) 0 0) left / 2px 100% no-repeat border-box, var(--edges);
   clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }
-/* Tabbed pages (Shows, Account): the tabs and everything under them in one notched card, a shade
+/* Tabbed pages (Shows, Account, Moderation): the tabs and everything under them in one notched card, a shade
    darker than the cards and filter inside it. The tabs sit in a bar like the main menu's: its colour,
    the card's full width, its padding and its black edge below. The bar's fill stops at the notch the
    same way the card's does, so the notch's edge still shows. */
@@ -604,6 +604,7 @@ table.listing td.when { white-space: nowrap; }
 table.content-table :is(th, td) { padding-right: 1.5rem; }
 table.content-table :is(th, td):last-child { padding-right: 0; }
 table.content-table .edit-cell { width: 1%; white-space: nowrap; padding-right: 1rem; }
+table.content-table .author { white-space: nowrap; }
 main table tr.controls > td { padding: 0.5rem 0; border-bottom-width: 1px; }
 
 /* Error pages (404, 500): a big code in the accent colour above the heading. */
