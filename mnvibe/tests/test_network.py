@@ -21,7 +21,7 @@ def test_network_page_lists_links_alphabetically_and_links_out(client):
     html = client.get("/network").content.decode()
     assert "<title>Network | mnVibe</title>" in html and "<h1>Network</h1>" in html
     assert html.index("Alpha Records") < html.index("zeta Radio")  # case doesn't change the order
-    assert '<div class="row-grid three">' in html
+    assert '<div class="row-grid three link-cards">' in html
     assert '<h2><a href="https://www.alpha.example/shop" rel="noopener">Alpha Records</a></h2>' in html
     assert "<p>Records &amp; tapes.<br>Open Saturdays.</p>" in html  # the description, under the name
     assert "alpha.example</p>" not in html  # the address itself isn't shown

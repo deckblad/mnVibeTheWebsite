@@ -311,6 +311,14 @@ nav.tabs [aria-current="page"] {
 @media (min-width: 72rem) {
   .row-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* On phones the Network cards stay two across, with the text under the picture. */
+@media (max-width: 47.99rem) {
+  .row-grid.link-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .row-grid.link-cards > .row { margin: 0; grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .row-grid.link-cards > .row > * { grid-column: 1; }
+  .row-grid.link-cards > .row > .row-thumb { grid-row: auto; margin-bottom: 0.5rem; }
+  .row-grid.link-cards > .row > h2 { font-size: 1.05rem; }
+}
 /* A section heading followed by "... [more]" in the muted grey of the header's coordinates. */
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; }
 .section-head .more-dots, .section-head .more { font-size: 0.8rem; color: var(--text-muted); }
