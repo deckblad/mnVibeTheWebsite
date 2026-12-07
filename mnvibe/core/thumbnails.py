@@ -25,8 +25,11 @@ def open_picture(f):
     file can unpack into a huge picture and use up the server's memory."""
     from mnvibe.core.models import site_settings
 
-    Image.MAX_IMAGE_PIXELS = site_settings().image_max_megapixels * 1_000_000 // 2  # Pillow raises at twice this
-    return Image.open(f)
+    image = Image.open(f)  # reads only the header
+    width, height = image.size
+    if width * height > site_settings().image_max_megapixels * 1_000_000:
+        raise Image.DecompressionBombError(f"{width} x {height} is over the limit in Site settings")
+    return image
 
 #: Every model field that holds an image, as (app_label.Model, field name).
 IMAGE_FIELDS = [
