@@ -269,12 +269,12 @@ def test_recording_type_and_label_by_name(client, staff):
     label = Label.objects.create(title="Æther Sound", status=PUBLISHED)
     data = {"kind": "", "title": "EP", "label": "æther sound", "status": PUBLISHED, "slug": "",
             **management("credits"), **management("links")}
-    page = client.post("/audio/add", data).content.decode()
+    page = client.post("/media/add", data).content.decode()
     assert '<option value="" selected></option>' in page and not Release.objects.exists()  # Type is required
     data["kind"] = "release"
-    assert client.post("/audio/add", data).status_code == 302
+    assert client.post("/media/add", data).status_code == 302
     assert Release.objects.get(title="EP").label == label
-    assert "No label called" in client.post("/audio/add", {**data, "title": "EP2", "label": "Nobody"}).content.decode()
+    assert "No label called" in client.post("/media/add", {**data, "title": "EP2", "label": "Nobody"}).content.decode()
 
 
 # --- The form itself: Cancel, previews, suggestions, field order --------

@@ -1,6 +1,6 @@
 {% load socialaccount mnvibe %}{% get_providers as providers %}{% invites_count user as invites %}{% rejected_count user as rejected %}{% with here=request.resolver_match.url_name %}
 <p>Signed in as {{ user }} ({{ user.username }}).</p>
-<nav aria-label="Account settings">
+<nav class="tabs" aria-label="Account settings">
   <ul>
     <li><a href="{% url 'my' %}"{% if here == "my" %} aria-current="page"{% endif %}>Submissions</a></li>
     <li><a href="{% url 'my_rejected' %}"{% if here == "my_rejected" %} aria-current="page"{% endif %}>Rejected Submissions ({{ rejected }})</a></li>

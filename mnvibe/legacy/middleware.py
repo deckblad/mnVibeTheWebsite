@@ -6,9 +6,12 @@ from django.http import HttpResponsePermanentRedirect
 from .models import LegacyPath
 
 #: Old URL prefixes that now live elsewhere, applied after exact LegacyPath
-#: matches. /event/<slug> was the original prefix for shows (until ~2022).
+#: matches. /event/<slug> was the original prefix for shows (until ~2022);
+#: /audio/<slug> was the old site's address for Performances and Releases,
+#: now /media/<slug> since they can be video too.
 PREFIX_REDIRECTS = {
     "/event/": "/show/",
+    "/audio/": "/media/",
 }
 
 
@@ -17,7 +20,8 @@ class LegacyPathMiddleware:
 
     1. An exact LegacyPath row wins (e.g. /event/decadance -> /show/decadance-11,
        /taxonomy/term/11 -> /genre/house).
-    2. Otherwise a prefix rule may apply (/event/<slug> -> /show/<slug>).
+    2. Otherwise a prefix rule may apply (/event/<slug> -> /show/<slug>,
+       /audio/<slug> -> /media/<slug>).
     3. /node/<nid> redirects to the item imported from that Drupal node.
     4. Otherwise the normal 404 stands. Content deliberately not migrated is
        simply unknown to the site.

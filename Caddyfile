@@ -1,4 +1,4 @@
-# Caddy: static/media files, reverse proxy to Django, and HTTPS when the VM
+# Caddy: static and uploaded files, reverse proxy to Django, and HTTPS when the VM
 # faces the internet directly. Behaviour comes from .env:
 #
 #   SITE_ADDRESS="www.mnvibe.com, mnvibe.com"  public VM: automatic HTTPS (ports 80/443)
@@ -29,13 +29,9 @@
 		file_server
 	}
 
-	# Uploaded files. Legacy Drupal paths (/sites/default/files/...) map to the
-	# same folder so old image links keep working.
-	handle_path /media/* {
-		root * /srv/media
-		file_server
-	}
-	handle_path /sites/default/files/* {
+	# Uploaded files (pictures, audio, waveforms), in the same layout as the
+	# old site's sites/default/files folder.
+	handle_path /files/* {
 		root * /srv/media
 		file_server
 	}

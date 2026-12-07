@@ -14,7 +14,7 @@
 {% if letter %}<h2>{{ letter }}</h2>{% endif %}
 <ul class="plain az-grid">
   {% for entry in page %}
-  <li>{% if entry.image %}<a href="{{ entry.get_absolute_url }}"><img class="thumb" src="{{ entry.image|thumb:'small' }}" alt="{{ entry.image_alt }}" loading="lazy"></a> {% else %}<span class="thumb no-picture"></span>{% endif %}<a href="{{ entry.get_absolute_url }}">{{ entry.title }}</a></li>
+  <li>{% if entry.image %}<a href="{{ entry.get_absolute_url }}"><img class="thumb" src="{{ entry.image|thumb:'small' }}" alt="{{ entry.image_alt }}" loading="lazy"></a> {% else %}<span class="thumb no-picture" aria-hidden="true"></span>{% endif %}<a href="{{ entry.get_absolute_url }}">{{ entry.title }}</a></li>
   {% empty %}<li>No {{ heading|lower }}.</li>
   {% endfor %}
 </ul>

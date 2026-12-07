@@ -49,7 +49,15 @@ class PublishedQuerySet(models.QuerySet):
 RESERVED_SLUGS = frozenset({"add"})
 
 
-class Publishable(models.Model):
+class HasEditPage:
+    """For models edited on the site at /<url_prefix>/<slug>/edit."""
+
+    @property
+    def edit_url(self):
+        return f"/{self.url_prefix}/{self.slug}/edit"
+
+
+class Publishable(HasEditPage, models.Model):
     """Base for every public content type (Event, Artist, Release, ...).
 
     Provides: title and slug, moderation status, audit fields, and the
@@ -129,7 +137,7 @@ class Publishable(models.Model):
         return self.own_url()
 
 
-class Genre(models.Model):
+class Genre(HasEditPage, models.Model):
     """Shared by events and releases. Public URL: /genre/<slug>."""
 
     url_prefix = "genre"

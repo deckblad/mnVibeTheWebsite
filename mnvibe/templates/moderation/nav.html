@@ -1,4 +1,4 @@
-{% with here=request.resolver_match.url_name %}<nav aria-label="Moderation">
+{% with here=request.resolver_match.url_name %}<nav class="tabs" aria-label="Moderation">
   <ul>
     <li><a href="{% url 'moderation:queue' %}"{% if here == "queue" %} aria-current="page"{% endif %}>Content ({{ queue_count }})</a></li>
     <li><a href="{% url 'moderation:members' %}"{% if here == "members" %} aria-current="page"{% endif %}>Members ({{ members_count }})</a></li>

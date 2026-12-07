@@ -1,7 +1,15 @@
+import re
+
 from django.conf import settings
 
 from .models import Tagline
 from .permissions import moderates
+
+
+def short_version(version: str) -> str:
+    """The release number from ``git describe``: "v0.12.0-5-gabc1234" -> "0.12.0". Anything else as it is."""
+    m = re.match(r"v?(\d+\.\d+\.\d+)", version)
+    return m.group(1) if m else version
 
 
 def site(request):
@@ -11,7 +19,7 @@ def site(request):
     The top menu's Moderation (N) shows both added together."""
     values = {"tagline": Tagline.objects.order_by("?").values_list("text", flat=True).first(),
               "moderates": moderates(request.user),
-              "app_version": settings.APP_VERSION.removeprefix("v")}
+              "app_version": short_version(settings.APP_VERSION)}
     if values["moderates"]:
         from mnvibe.moderation.members import DEFAULT, listed
         from mnvibe.moderation.notify import waiting_for

@@ -2,17 +2,18 @@
 
 The source code behind [mnvibe.com](https://www.mnvibe.com), a directory and
 blog of Minnesota's local electronic music scene: shows, artists, venues,
-promoters, labels and recordings.
+promoters, labels, and media (mixes, live sets and releases, as audio or video).
 
 It replaces the site's original Drupal build with a small, self-hosted Django
 application. It is one-way information by design: no comments, likes or
 forums.
 
-> **Status:** in development. The Drupal content imports, the public pages
-> render as plain, unstyled HTML, and everything is added and edited with
-> the site's own forms. Members can sign up and add content, and
-> moderators review new members' work in the queue. Search, RSS feeds,
-> the sitemap and owner-adjustable Site settings are in place.
+> **Status:** in development, running on staging ahead of launch. The Drupal
+> content imports, and the public pages have their themed design. Everything
+> is added and edited with the site's own forms. Members can sign up and add
+> content, and moderators review new members' work in the queue. Uploaded
+> audio plays in a waveform player. Search, RSS feeds, the sitemap and
+> owner-adjustable Site settings are in place.
 
 ## Stack
 

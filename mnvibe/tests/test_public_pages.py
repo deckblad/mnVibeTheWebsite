@@ -243,12 +243,12 @@ def test_shows_has_upcoming_just_announced_and_past_tabs(client, site):
                                 ("/shows-just-announced", "Just Announced", "Just Announced"),
                                 ("/shows-past", "Past", "Past Shows")):
         html = client.get(url).content.decode()
-        tabs = html.split('<nav aria-label="Shows">')[1].split("</nav>")[0]
+        tabs = html.split('<nav class="tabs" aria-label="Shows">')[1].split("</nav>")[0]
         assert tabs.index(">Upcoming<") < tabs.index(">Just Announced<") < tabs.index(">Past<")
         assert f'aria-current="page">{current}</a>' in tabs and tabs.count("aria-current") == 1
-        assert html.index("<h1>Shows</h1>") < html.index('<nav aria-label="Shows">') < html.index(f"<h2>{current}")
+        assert html.index("<h1>Shows</h1>") < html.index('<nav class="tabs" aria-label="Shows">') < html.index(f"<h2>{current}")
         assert f"<title>{title} | mnVibe</title>" in html
-    assert 'href="/shows"' in client.get("/shows-past").content.decode().split('<nav aria-label="Shows">')[1]
+    assert 'href="/shows"' in client.get("/shows-past").content.decode().split('<nav class="tabs" aria-label="Shows">')[1]
     assert "Last Party" in client.get("/shows-past").content.decode()
     assert "Last Party" not in client.get("/shows").content.decode()
 
@@ -373,7 +373,7 @@ def test_show_page_genres_lineup_and_description_follow_the_facts(client, site):
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
     assert "<h2>About</h2>" not in html
-    assert f'<a href="{site["artist"].get_absolute_url()}"><span class="thumb no-picture"></span> <span class="name">DJ Blue Funk</span></a>' in html
+    assert f'<a href="{site["artist"].get_absolute_url()}"><span class="thumb no-picture" aria-hidden="true"></span> <span class="name">DJ Blue Funk</span></a>' in html
 
 
 def test_show_rows_put_presented_by_above_the_date(client, site):
@@ -463,7 +463,7 @@ def test_rows_show_the_database_id_and_a_placeholder_without_a_picture(client, s
     row = html[html.rindex("<article", 0, html.index(">Next Party<")):]
     row = row[:row.index("</article>")]
     assert f'<span class="row-id" aria-hidden="true">#{site["upcoming"].pk:06d}</span>' in row
-    assert '<span class="row-thumb placeholder" aria-hidden="true"></span>' in row
+    assert '<span class="row-thumb no-picture" aria-hidden="true"></span>' in row
 
 
 def test_shows_heading_counts_the_shows(client, site):
@@ -475,6 +475,10 @@ def test_header_shows_the_running_version(client, site, settings):
     settings.APP_VERSION = "v1.0.1"
     html = client.get("/").content.decode()
     assert '<p class="sys-id" aria-hidden="true">44.9696°N 93.2474°W<br>MPLS — STP<br>SYS.MNV/1.0.1</p>' in html
+    settings.APP_VERSION = "v1.0.6-3-gabc1234"  # staging: commits after the tag
+    assert "SYS.MNV/1.0.6</p>" in client.get("/").content.decode()
+    settings.APP_VERSION = "dev"
+    assert "SYS.MNV/dev</p>" in client.get("/").content.decode()
 
 
 def test_performances_and_releases_lists_sit_in_a_grid(client, site):
@@ -543,7 +547,7 @@ def test_artist_bio_and_links_sit_in_panels(client, site):
     venue.save()
     venue_page = client.get(venue.get_absolute_url()).content.decode()
     assert "<h2>Bio.</h2>" not in venue_page and '<h2>Desc.</h2>\n<div class="panel">\n<div class="prose"><p>A bar.' in venue_page
-    assert '<section class="block">\n  <h2>Address</h2>\n  <div class="panel">' in venue_page
+    assert '<section class="block">\n<h2>Address</h2>\n<div class="panel">' in venue_page
 
 
 def test_all_shows_page_is_a_grid_with_a_now_line(client, site):

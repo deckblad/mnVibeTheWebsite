@@ -1,9 +1,8 @@
 {% load mnvibe %}<article class="row">
-  {% if release.cover %}<a href="{{ release.get_absolute_url }}" class="row-thumb"><img class="thumb" src="{{ release.cover|thumb:'small' }}" alt="{{ release.cover_alt }}" loading="lazy"></a>{% else %}<span class="row-thumb placeholder" aria-hidden="true"></span>{% endif %}
-  <span class="row-id" aria-hidden="true">#{{ release.pk|stringformat:"06d" }}</span>
+  {% include "includes/row_thumb.html" with url=release.get_absolute_url image=release.cover alt=release.cover_alt pk=release.pk %}
   <h3><a href="{{ release.get_absolute_url }}">{{ release.title }}</a></h3>
   {% with credits=release.credits.all %}{% if credits %}
-  <p>By {% for c in credits %}<a href="{{ c.artist.get_absolute_url }}">{{ c.artist }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  <p>By {% linked_names credits "artist" %}</p>
   {% endif %}{% endwith %}
   {% if show_genres %}{% with genres=release.genres.all %}{% if genres %}
   {% include "includes/genre_tags.html" %}

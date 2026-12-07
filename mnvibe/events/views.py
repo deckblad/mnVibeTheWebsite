@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from mnvibe.core.models import Genre, Status, site_settings
-from mnvibe.core.pagination import paginate
+from mnvibe.core.pagination import other_params, paginate
 from mnvibe.core.permissions import can_edit
 
 from .models import Event, EventSeries
@@ -48,8 +48,11 @@ def show_detail(request, slug):
         return series_detail(request, get_object_or_404(EventSeries, slug=slug), visible)
     if event.follows_series:
         return redirect(event.series.get_absolute_url())
-    presenters = event.presenters.select_related("promoter", "artist", "label")
-    return render(request, "events/show_detail.html", {"event": event, "presenters": presenters})
+    return render(request, "events/show_detail.html", {"event": event, "presenters": _presenters(event)})
+
+
+def _presenters(event):
+    return event.presenters.select_related("promoter", "artist", "label")
 
 
 def series_detail(request, series, visible):
@@ -65,7 +68,7 @@ def series_detail(request, series, visible):
         raise Http404
     return render(request, "events/show_detail.html", {
         "event": event,
-        "presenters": event.presenters.select_related("promoter", "artist", "label"),
+        "presenters": _presenters(event),
         "series": series,
         "can_edit_dates": can_edit(request.user, event),
         "upcoming_dates": [d for d in dates if d.ends_at and d.ends_at >= now],
@@ -105,8 +108,7 @@ def _wrong_tab(request, tab, filters):
     filter."""
     today = timezone.localdate()
     chosen = [d for d in (filters["date_from"], filters["date_to"]) if d]
-    params = request.GET.copy()
-    params.pop("page", None)
+    params = other_params(request)
     query = f"?{params.urlencode()}" if params else ""
     if tab == "upcoming" and any(d < today for d in chosen):
         return {"text": "Upcoming lists shows from today on. For earlier dates, see", "link": "Past shows",

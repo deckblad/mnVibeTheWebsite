@@ -84,7 +84,7 @@ def _yours(user):
         key = (ContentType.objects.get_for_model(row["item"]).pk, row["item"].pk)
         row["waiting"], row["returned"] = key in waiting, key in returned and key not in waiting
         item = row["item"]
-        row["edit_url"] = f"/{item.url_prefix}/{item.slug}/edit" if can_edit(user, item) else ""
+        row["edit_url"] = item.edit_url if can_edit(user, item) else ""
     return mine
 
 

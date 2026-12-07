@@ -75,7 +75,7 @@ def test_upload_in_pieces_then_save(client, staff, media, settings):
                                           "token": token, "chunk": SimpleUploadedFile("blob", halves[0])})
     assert retry.status_code == 409 and retry.json()["received"] == len(audio)
 
-    assert client.post("/audio/add", release_data(audio_file_pending=token)).status_code == 302
+    assert client.post("/media/add", release_data(audio_file_pending=token)).status_code == 302
     release = Release.objects.get(title="Live Set")
     assert release.audio_file.name.endswith("My_Set.wav") and release.audio_file.size == len(audio)
     assert not list((media / "pending").rglob("*.wav"))  # the waiting copy is gone
@@ -106,7 +106,7 @@ def test_upload_limits(client, staff, media, monkeypatch):
     wrong = client.post("/upload/chunk", {**piece, "filename": "clip.m4a", "total": 10})
     assert wrong.status_code == 400 and "MP3" in wrong.json()["error"]
     # Sent with the form (no JavaScript): the same limit.
-    page = client.post("/audio/add", release_data(audio_file=SimpleUploadedFile("big.mp3", b"x" * 1001)))
+    page = client.post("/media/add", release_data(audio_file=SimpleUploadedFile("big.mp3", b"x" * 1001)))
     assert "up to" in page.content.decode() and not Release.objects.exists()
 
 
@@ -115,7 +115,7 @@ def test_existing_files_over_the_limit_are_kept(client, staff, media, monkeypatc
     release = Release.objects.create(title="Long Mix", audio_file=name, status=Status.PUBLISHED)
     tiny_limits(monkeypatch, audio_max_mb=1000)
     data = release_data(title="Long Mix (edited)", slug=release.slug)
-    assert client.post(f"/audio/{release.slug}/edit", data).status_code == 302
+    assert client.post(f"/media/{release.slug}/edit", data).status_code == 302
     release.refresh_from_db()
     assert release.title == "Long Mix (edited)" and release.audio_file.name == name
 
@@ -134,7 +134,7 @@ def test_player_waits_for_the_waveform(client, media):
     assert 'data-peaks=""' in page and "<audio controls" in page and "wavesurfer.min.js" in page
     default_storage.save(waveforms.waveform_name(name), ContentFile(b"{}"))
     page = client.get(release.get_absolute_url()).content.decode()
-    assert 'data-peaks="/media/waveforms/2026-12/set.mp3.json"' in page
+    assert 'data-peaks="/files/waveforms/2026-12/set.mp3.json"' in page
 
 
 def png_bytes():
@@ -151,7 +151,7 @@ def test_picture_uploads_straight_away_then_saves(client, staff, media):
                                              "offset": 0, "token": "", "chunk": SimpleUploadedFile("blob", picture)})
     assert response.status_code == 200 and response.json()["done"]
     data = release_data(cover_pending=response.json()["token"], cover_alt="")
-    assert client.post("/audio/add", data).status_code == 302
+    assert client.post("/media/add", data).status_code == 302
     release = Release.objects.get(title="Live Set")
     assert release.cover.name.endswith("pasted-20261204.png") and release.cover_alt == "Live Set"
 

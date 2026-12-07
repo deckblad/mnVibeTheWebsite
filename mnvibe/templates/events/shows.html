@@ -3,7 +3,7 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <h1>Shows</h1>
-<nav aria-label="Shows">
+<nav class="tabs" aria-label="Shows">
   <ul>
     {% for key, t in tabs.items %}<li><a href="{% url t.2 %}"{% if key == tab %} aria-current="page"{% endif %}>{{ t.0 }}</a></li>{% endfor %}
   </ul>

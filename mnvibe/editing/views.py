@@ -67,7 +67,7 @@ KINDS = {
     "venue": Kind(Venue, forms.VenueForm, [LINKS], "venues"),
     "promoter": Kind(Promoter, forms.PromoterForm, [LINKS], "promoters"),
     "label": Kind(Label, forms.LabelForm, [LINKS], "labels"),
-    "audio": Kind(Release, forms.ReleaseForm, [
+    "media": Kind(Release, forms.ReleaseForm, [
         Rows("credits", forms.CreditFormSet, "By", "Credited artists, in order.", "Add another artist"),
         LINKS,
     ], "releases"),
@@ -77,16 +77,18 @@ KINDS = {
 
 
 def noun(model) -> str:
-    return "recording" if model is Release else "show" if model is Event else model._meta.verbose_name
+    return "media" if model is Release else "show" if model is Event else model._meta.verbose_name
 
 
 def add_heading(model) -> str:
-    """ "Add a Show", "Add an Artist".
+    """ "Add a Show", "Add an Artist", "Add Media".
 
-    >>> add_heading(Artist), add_heading(Event)
-    ('Add an Artist', 'Add a Show')
+    >>> add_heading(Artist), add_heading(Event), add_heading(Release)
+    ('Add an Artist', 'Add a Show', 'Add Media')
     """
     name = noun(model).title()
+    if model is Release:
+        return f"Add {name}"
     return f"Add {'an' if name[0] in 'AEIOU' else 'a'} {name}"
 
 
@@ -288,7 +290,7 @@ def delete(request, kind, slug):
             with transaction.atomic():
                 item.delete()
         except ProtectedError as e:
-            # Name the show or recording, not the lineup row or credit.
+            # Name the show or media item, not the lineup row or credit.
             parents = {getattr(o, "event", None) or getattr(o, "release", None) or o for o in e.protected_objects}
             blockers = sorted(parents, key=str)
         else:

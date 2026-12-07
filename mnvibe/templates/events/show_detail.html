@@ -9,11 +9,9 @@
   {% if event.cancelled %}<p class="notice cancelled-notice"><strong class="badge-cancelled">Cancelled</strong></p>{% endif %}
 
   <div class="intro">
-  {% if event.flyer %}<img class="hero{% if event.flyer|is_wide %} wide{% endif %}" src="{{ event.flyer|thumb:'large' }}" alt="{{ event.flyer_alt }}">{% endif %}
+  {% if event.flyer %}{% include "includes/hero.html" with image=event.flyer alt=event.flyer_alt %}{% endif %}
   <div class="intro-text">
-  <section class="block">
-  <h2>Info</h2>
-  <div class="panel">
+  {% panel "Info" %}
   <dl class="facts">
     {% if presenters %}
     <dt>Presented by</dt>
@@ -45,21 +43,17 @@
     {% endif %}
     {% with genres=event.genres.all %}{% if genres %}
     <dt>Genre{{ genres|length|pluralize }}</dt>
-    <dd><ul class="plain tags">{% for g in genres %}<li><a href="{% url 'genre' g.slug %}">{{ g }}</a></li>{% endfor %}</ul></dd>
+    <dd>{% include "includes/tag_list.html" %}</dd>
     {% endif %}{% endwith %}
   </dl>
-  </div>
-  </section>
+  {% endpanel %}
 
   {% with lineup=event.lineup.all %}{% if lineup %}
-  <section class="block lineup-panel">
-  <h2>Lineup</h2>
-  <div class="panel">
+  {% panel "Lineup" css="lineup-panel" %}
   <ul class="plain lineup">
-    {% for slot in lineup %}<li><a href="{{ slot.artist.get_absolute_url }}">{% if slot.artist.image %}<img class="thumb" src="{{ slot.artist.image|thumb:'small' }}" alt="" loading="lazy">{% else %}<span class="thumb no-picture"></span>{% endif %} <span class="name">{{ slot.artist }}</span></a></li>{% endfor %}
+    {% for slot in lineup %}<li><a href="{{ slot.artist.get_absolute_url }}">{% if slot.artist.image %}<img class="thumb" src="{{ slot.artist.image|thumb:'small' }}" alt="" loading="lazy">{% else %}<span class="thumb no-picture" aria-hidden="true"></span>{% endif %} <span class="name">{{ slot.artist }}</span></a></li>{% endfor %}
   </ul>
-  </div>
-  </section>
+  {% endpanel %}
   {% endif %}{% endwith %}
   </div>
   </div>
@@ -67,9 +61,7 @@
   {% include "includes/desc_links.html" with title="Desc." body=event.body links=event.links.all %}
 
   {% if series %}
-  <section class="block">
-  <h2>Dates</h2>
-  <div class="panel">
+  {% panel "Dates" %}
   {% if upcoming_dates %}
   <h3>Upcoming</h3>
   <ul class="plain">
@@ -82,8 +74,7 @@
     {% for d in past_dates %}{% include "events/series_date.html" %}{% endfor %}
   </ul>
   {% endif %}
-  </div>
-  </section>
+  {% endpanel %}
   {% endif %}
 </article>
 {% endblock %}

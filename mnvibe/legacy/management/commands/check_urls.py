@@ -10,6 +10,8 @@ and signed out, and sorted into:
 * **served**: the page opens at the same address (what we want);
 * **event → show**: an old /event/ address redirected to its show under
   /show/ (by design: shows live under /show/);
+* **audio → media**: an old /audio/ address redirected to the same slug under
+  /media/ (by design: Performances and Releases can be video too);
 * **redirected**: any other redirect (fix the slug rules or the import so
   the page lives at its original address, unless it's a slug clash);
 * **not migrated**: the old item was deliberately left out (unpublished,
@@ -39,7 +41,19 @@ from mnvibe.releases.models import Release
 
 MODELS = (Event, Artist, Venue, Promoter, Label, Release, Article)
 SITEMAP_NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
-ORDER = ("served", "event → show", "redirected", "missing", "migrated but hidden", "not migrated")
+ORDER = ("served", "event → show", "audio → media", "redirected", "missing", "migrated but hidden", "not migrated")
+
+
+#: Old prefixes that redirect to a new one by design: old -> (new, category).
+MOVED = {"/event/": ("/show/", "event → show"), "/audio/": ("/media/", "audio → media")}
+
+
+def _by_design(path, location):
+    """The category of a redirect: one of the planned prefix moves, or "redirected"."""
+    for old, (new, kind) in MOVED.items():
+        if path.startswith(old) and location.startswith(new):
+            return kind
+    return "redirected"
 
 
 def sitemap_paths(path):
@@ -83,8 +97,7 @@ class Command(BaseCommand):
             if response.status_code == 200:
                 kind = "served"
             elif response.status_code in (301, 302):
-                kind = "event → show" if path.startswith("/event/") and response["Location"].startswith(
-                    "/show/") else "redirected"
+                kind = _by_design(path, response["Location"])
                 what += f" → {response['Location']}"
             elif node and int(node.group(1)) not in imported:
                 kind = "not migrated"

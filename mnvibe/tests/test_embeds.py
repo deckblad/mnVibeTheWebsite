@@ -31,9 +31,9 @@ def test_unknown_embed_with_bad_scheme_is_not_linked(client):
 def test_recording_player_link_is_checked(client, staff):
     data = {"kind": "performance", "title": "Live Set", "status": PUBLISHED, "slug": "",
             "embed_url": "https://example.com/not-a-player", **management("credits"), **management("links")}
-    assert "be played here" in client.post("/audio/add", data).content.decode()
+    assert "be played here" in client.post("/media/add", data).content.decode()
     data["embed_url"] = "https://soundcloud.com/someone/live-set"
-    assert client.post("/audio/add", data).status_code == 302
+    assert client.post("/media/add", data).status_code == 302
     assert Release.objects.get(title="Live Set").embed_url.startswith("https://w.soundcloud.com/player/")
 
 

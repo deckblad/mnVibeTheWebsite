@@ -3,9 +3,11 @@
 from urllib.parse import quote_plus, urlsplit
 
 from django import template
+from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 from mnvibe.core import embeds, formatting, maps, thumbnails, waveforms
+from mnvibe.core.pagination import other_params
 
 register = template.Library()
 
@@ -110,8 +112,7 @@ def map_embed_url(venue):
 def page_url(context, number):
     """URL of page ``number``, keeping other query parameters (e.g. genre
     filters). Page 1 has no ``page`` parameter."""
-    params = context["request"].GET.copy()
-    params.pop("page", None)
+    params = other_params(context["request"])
     if number > 1:
         params["page"] = number
     query = params.urlencode()
@@ -148,10 +149,9 @@ def edit_links(context, item):
     status = getattr(item, "status", Status.PUBLISHED)
     editable = can_edit(user, item)
     note = getattr(item, "moderation_note", "") if status == Status.REJECTED else ""
-    base = f"/{item.url_prefix}/{item.slug}"
     return {
         "csrf_token": context.get("csrf_token"),
-        "edit_url": f"{base}/edit" if editable else "",
+        "edit_url": item.edit_url if editable else "",
         "status_label": item.get_status_display() if status != Status.PUBLISHED else "",
         "rejection_note": note,
         "waiting": editable and held.waiting_change(user, item) is not None,
@@ -231,3 +231,43 @@ def day_glyph(day):
     width, body = _DAY_GLYPHS[day.weekday()]
     return mark_safe(f'<svg class="day-glyph" aria-hidden="true" focusable="false" width="{width}" height="12" '
                      f'viewBox="0 0 {width} 12" preserveAspectRatio="xMinYMid meet">{body}</svg>')
+
+
+@register.simple_tag
+def linked_names(items, attr=None):
+    """{% linked_names credits "artist" %}: each item (or its ``attr``) as a link to its page, comma-separated."""
+    things = [getattr(item, attr) for item in items] if attr else list(items)
+    return format_html_join(", ", '<a href="{}">{}</a>', ((t.get_absolute_url(), t) for t in things))
+
+
+class PanelNode(template.Node):
+    def __init__(self, nodelist, title, label, css):
+        self.nodelist, self.title, self.label, self.css = nodelist, title, label, css
+
+    def render(self, context):
+        title = self.title.resolve(context) if self.title else ""
+        label = self.label.resolve(context) if self.label else ""
+        css = self.css.resolve(context) if self.css else ""
+        attrs = format_html(' aria-label="{}"', label) if label else ""
+        heading = format_html("<h2>{}</h2>\n", title) if title else ""
+        body = mark_safe(self.nodelist.render(context).strip())  # rendered by the template engine, already escaped
+        return format_html('<section class="block{}"{}>\n{}<div class="panel">\n{}\n</div>\n</section>',
+                           f" {css}" if css else "", attrs, heading, body)
+
+
+@register.tag
+def panel(parser, token):
+    """{% panel "Info" %}...{% endpanel %}: a notched panel under its blue heading. Without a heading, name it
+    for screen readers instead: {% panel label="Audio" %}. Add classes with css="lineup-panel"."""
+    bits = token.split_contents()[1:]
+    title = label = css = None
+    for bit in bits:
+        if bit.startswith("label="):
+            label = parser.compile_filter(bit[6:])
+        elif bit.startswith("css="):
+            css = parser.compile_filter(bit[4:])
+        else:
+            title = parser.compile_filter(bit)
+    nodelist = parser.parse(("endpanel",))
+    parser.delete_first_token()
+    return PanelNode(nodelist, title, label, css)
