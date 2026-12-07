@@ -59,3 +59,101 @@ document.addEventListener("submit", (event) => {
   if (now - (form._sentAt || 0) < 3000) event.preventDefault();
   else form._sentAt = now;
 });
+
+// Header search: suggestions while typing (names and titles, from /search/suggest), in a list under the box.
+// Arrow keys move through them, Enter opens the chosen one (or searches, as before, if none is chosen),
+// Escape closes the list.
+(() => {
+  const input = document.querySelector("#search-keys[data-suggest]");
+  if (!input || !window.fetch) return;
+  const form = input.form;
+  const list = document.createElement("ul");
+  list.id = "search-suggestions";
+  list.className = "search-suggestions";
+  list.setAttribute("role", "listbox");
+  list.setAttribute("aria-label", "Suggestions");
+  list.hidden = true;
+  const status = document.createElement("span");
+  status.className = "visually-hidden";
+  status.setAttribute("role", "status");
+  form.append(list, status);
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-controls", list.id);
+  input.setAttribute("aria-expanded", "false");
+  input.autocomplete = "off";
+
+  let results = [], active = -1, timer = 0, latest = 0;
+  const options = () => list.querySelectorAll("[role=option]");
+  const setActive = (index) => {
+    active = index;
+    options().forEach((option, i) => option.setAttribute("aria-selected", String(i === index)));
+    if (index >= 0) {
+      const option = options()[index];
+      input.setAttribute("aria-activedescendant", option.id);
+      option.scrollIntoView({ block: "nearest" });
+    } else {
+      input.removeAttribute("aria-activedescendant");
+    }
+  };
+  const close = () => {
+    list.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    setActive(-1);
+  };
+  const show = (rows) => {
+    results = rows;
+    list.replaceChildren(...rows.map((row, i) => {
+      const option = document.createElement("li");
+      option.id = `search-suggestion-${i}`;
+      option.setAttribute("role", "option");
+      const title = document.createElement("span");
+      title.className = "suggestion-title";
+      title.textContent = row.title;
+      const about = document.createElement("span");
+      about.className = "suggestion-about";
+      about.textContent = row.detail ? `${row.label} · ${row.detail}` : row.label;
+      option.append(title, about);
+      option.addEventListener("click", () => { window.location.href = row.url; });
+      return option;
+    }));
+    status.textContent = rows.length ? `${rows.length} suggestion${rows.length === 1 ? "" : "s"}` : "";
+    if (!rows.length) { close(); return; }
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    setActive(-1);
+  };
+  const lookUp = () => {
+    const keys = input.value.trim();
+    const mine = ++latest;
+    if (keys.length < 2) { show([]); return; }
+    fetch(`${input.dataset.suggest}?keys=${encodeURIComponent(keys)}`, { credentials: "same-origin" })
+      .then((response) => (response.ok ? response.json() : { results: [] }))
+      .then((data) => { if (mine === latest && document.activeElement === input) show(data.results || []); })
+      .catch(() => {});
+  };
+
+  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(lookUp, 150); });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (list.hidden) { if (results.length) show(results); return; }
+      e.preventDefault();
+      // Past either end, back to the box itself (nothing chosen).
+      let next = active + (e.key === "ArrowDown" ? 1 : -1);
+      if (next >= results.length) next = -1;
+      else if (next < -1) next = results.length - 1;
+      setActive(next);
+    } else if (e.key === "Enter" && !list.hidden && active >= 0) {
+      e.preventDefault();
+      window.location.href = results[active].url;
+    } else if (e.key === "Escape" && !list.hidden) {
+      e.preventDefault();
+      close();
+    }
+  });
+  // Clicking a suggestion mustn't take focus away from the box first (that would close the list).
+  list.addEventListener("mousedown", (e) => e.preventDefault());
+  input.addEventListener("blur", close);
+  input.addEventListener("focus", () => { if (results.length && input.value.trim().length >= 2) show(results); });
+})();
+

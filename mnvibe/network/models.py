@@ -18,6 +18,7 @@ class NetworkLink(HasEditPage, models.Model):
     title = models.CharField("Name", max_length=255)
     slug = models.SlugField(max_length=100, unique=True, blank=True)
     url = models.URLField("Web address", max_length=1000)
+    description = models.TextField(blank=True)
     image = models.ImageField(upload_to="%Y-%m/", max_length=255)
     image_alt = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(default=timezone.now, editable=False)

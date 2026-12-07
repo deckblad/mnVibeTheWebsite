@@ -98,6 +98,9 @@ docker compose up -d --wait db
 echo "==> Running migrations"
 docker compose run --rm web python manage.py migrate --noinput
 
+echo "==> Adding any packaged Network links"
+docker compose run --rm web python manage.py load_network_links
+
 echo "==> Collecting static files"
 docker compose run --rm web python manage.py collectstatic --noinput
 

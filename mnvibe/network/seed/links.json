@@ -1,0 +1,58 @@
+[
+  {
+    "slug": "costco",
+    "title": "Costco",
+    "url": "https://www.costco.com/",
+    "description": "Do the right thing",
+    "image_alt": "Costco",
+    "image": "costco.jpg"
+  },
+  {
+    "slug": "kyatchi",
+    "title": "Kyatchi",
+    "url": "https://kyatchi.com/",
+    "description": "Sustainable Sushi",
+    "image_alt": "Kyatchi",
+    "image": "kyatchi.png"
+  },
+  {
+    "slug": "meteor",
+    "title": "Meteor",
+    "url": "https://www.meteormpls.com/",
+    "description": "An old ass bar with good ass drinks",
+    "image_alt": "Meteor",
+    "image": "meteor.webp"
+  },
+  {
+    "slug": "nordic-dogs",
+    "title": "Nordic Dogs",
+    "url": "https://nordicdogs612.com/",
+    "description": "The world's premier heavy metal hotdog",
+    "image_alt": "Nordic Dogs",
+    "image": "nordic-dogs.png"
+  },
+  {
+    "slug": "bulldog-uptown",
+    "title": "The Bulldog Uptown",
+    "url": "https://www.thebulldoguptown.com/",
+    "description": "Uptown Restaurant & Bar",
+    "image_alt": "The Bulldog",
+    "image": "bulldog-uptown.jpg"
+  },
+  {
+    "slug": "wienery",
+    "title": "The Wienery",
+    "url": "https://www.wienery.com/",
+    "description": "Family Owned West Bank Neighborhood Diner",
+    "image_alt": "The Wienery",
+    "image": "wienery.jpg"
+  },
+  {
+    "slug": "uncle-frankys",
+    "title": "Uncle Franky's",
+    "url": "https://www.unclefrankys.com/",
+    "description": "Don’t be CraNky, EAT with FRanKY!",
+    "image_alt": "Uncle Franky's",
+    "image": "uncle-frankys.png"
+  }
+]

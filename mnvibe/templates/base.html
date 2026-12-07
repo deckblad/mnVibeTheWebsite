@@ -23,7 +23,7 @@
   <div class="header-tools">
   <form action="{% url 'search' %}" method="get" role="search" class="site-search">
     <label for="search-keys" class="visually-hidden">Search</label>
-    <input type="search" id="search-keys" name="keys" value="{{ keys|default:'' }}">
+    <input type="search" id="search-keys" name="keys" value="{{ keys|default:'' }}" data-suggest="{% url 'search-suggest' %}">
     <button type="submit">Search</button>
   </form>
   <nav aria-label="Account menu"{% if user.is_authenticated and moderates and moderation_count %} data-waiting="{{ moderation_count }}"{% endif %}>

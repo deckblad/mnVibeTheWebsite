@@ -107,7 +107,7 @@ button[type=button], button[type=reset], button.secondary, a.cancel {
 :is(button[type=button], button[type=reset], button.secondary, a.cancel):hover { --fill: #5a6070; color: #fff; }
 input[type=file]::file-selector-button { background: var(--line); color: #fff; border: 1px solid #6b7180; border-radius: 0; }
 input[type=file]::file-selector-button:hover { background: #5a6070; }
-button.danger, button.remove-row { background: transparent; color: var(--error); border: 1px solid var(--error);
+button.danger, button.remove-row { background: var(--field); color: var(--error); border: 1px solid var(--error);
   clip-path: none; }
 button.danger:hover, button.remove-row:hover { background: var(--error); color: var(--on-orange); }
 button.danger:focus-visible, button.remove-row:focus-visible { outline: 2px solid var(--accent); }
@@ -168,7 +168,16 @@ nav.has-toggle > ul :is(a, button.link):hover { background: var(--line); color: 
 nav.has-toggle form.inline { display: block; }
 /* Search: a fixed-width box on the right, beside the menu button, the same size at every width
    (it gives way only on a screen too narrow for it). */
-.site-search { display: flex; gap: 0.5rem; min-width: 0; }
+.site-search { display: flex; gap: 0.5rem; min-width: 0; position: relative; }
+/* Suggestions while typing, under the search box (menu.js), styled like the account menu's list. */
+.search-suggestions { position: absolute; top: calc(100% + 0.35rem); left: 0; z-index: 50; width: max(100%, 22rem);
+  max-width: calc(100vw - 2 * var(--gap)); max-height: 70vh; overflow-y: auto; margin: 0; padding: 0.35rem 0; list-style: none;
+  background: var(--muted); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.35); }
+.search-suggestions li { display: block; margin: 0; padding: 0.4rem 1rem; cursor: pointer; }
+.search-suggestions li:hover, .search-suggestions li[aria-selected="true"] { background: var(--line); }
+.search-suggestions li[aria-selected="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.suggestion-title { display: block; color: var(--text); }
+.suggestion-about { display: block; font-size: 0.75rem; color: var(--text-muted); }
 .site-search input { flex: 0 1 14rem; width: 14rem; min-width: 0; }
 .logo { width: 17rem; max-width: none; height: auto; display: block; } /* orange, in the SVG itself; the same size at every width */
 /* Too narrow for both: the logo keeps its size and the lat/lon block goes. */
@@ -236,8 +245,12 @@ nav.tabs [aria-current="page"] {
 .row-thumb img, .row-thumb.no-picture { border: 1px solid rgb(167 173 187 / 0.6); }
 .no-picture { background: repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px); }
 .row-thumb.no-picture { display: block; aspect-ratio: 1 / 1; }
-.row-id { position: absolute; top: 14px; right: 16px; font-size: 0.65rem; color: var(--text-muted); }
-.row:has(.row-id) > :is(h2, h3, h4) { padding-right: 4.5rem; }
+/* The item number sits in the bottom right corner, leaving the title the full width; the card keeps a little
+   room under its last line so the two never meet. */
+/* The item number sits in the bottom right corner, leaving the title the full width; the card keeps a little
+   room under its last line so the two never meet. */
+.row-id { position: absolute; bottom: 6px; right: 12px; font-size: 0.65rem; line-height: 1; color: var(--text-muted); }
+.row:has(.row-id) { padding-bottom: calc(0.8rem + 0.5rem); }
 /* Details under the title: tight lines with a small gap between them. */
 .row > * { grid-column: 2; margin: 0 0 5px; line-height: 1.2; }
 .row > .row-thumb { grid-column: 1; grid-row: 1 / span 8; align-self: start; }
@@ -256,10 +269,9 @@ nav.tabs [aria-current="page"] {
 .now-line { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.65rem;
   grid-column: 1 / -1; margin: 0.25rem 0; }
 .now-line::before, .now-line::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
-/* Page titles (and the featured article's title on the home page): a ruled line after the title, ending in
-   the colour squares. The line is never shorter than the squares need. */
-main h1, .featured > h2 { display: flex; align-items: center; gap: 0.9rem; }
-:is(main h1, .featured > h2)::after { content: ""; flex: 1 0 7rem; height: 12px;
+/* Page titles (and the featured article's title on the home page): a ruled line under the title, the full
+   width, ending in the colour squares, so the title itself always has the whole width. */
+:is(main h1, .featured > h2)::after { content: ""; display: block; height: 12px; margin-top: 0.35rem;
   background: url("../img/glyph-title.svg") right center / 88px 12px no-repeat,
     linear-gradient(var(--line), var(--line)) left center / calc(100% - 100px) 1px no-repeat; }
 /* A section's item count beside its heading, e.g. [12 SHOWS]. */

@@ -51,13 +51,15 @@ Directory entries (`Artist`, `Venue`, `Promoter`, `Label`) add `index_letter` (t
 | `Promoter` | `/promoter/<slug>` | |
 | `Label` | `/label/<slug>` | |
 | `Article` | `/article/<slug>` | `byline` (user), `summary` (or, when blank, the start of `body` as its teaser), `body`, `image`, `featured` (at most one article, enforced by the database) |
-| `Genre` | `/genre/<slug>` | `name`, `legacy_tid` |
-| `NetworkLink` | listed on `/network` (no page of its own; edited at `/network/<slug>/edit`) | `title` ("Name"), `url` and `image` (both required), `image_alt`, owners (`memberships`). Called "Link" on the site; Admins only |
+| `Genre` | `/genre/<slug>` (+ `/performances`, `/releases` tabs) | `name`, `legacy_tid` |
+| `NetworkLink` | listed on `/network` (no page of its own; edited at `/network/<slug>/edit`) | `title` ("Name"), `url` and `image` (both required), `description` (optional, plain text), `image_alt`, owners (`memberships`). Called "Link" on the site; Admins only |
 | `Link` | — | URL + optional title on any item, ordered |
 | `Tagline` | — | footer catch phrases |
 | `Upload` | — | log of uploads started (back office, kept 90 days); used for the upload limits |
 | `SiteSettings` | `/admin/` | one row of owner-adjustable values (from address, page sizes, limits, moderation threshold…), read with `site_settings()` |
 | `LegacyPath` | — | old addresses that now live elsewhere (`/node/N`, `/taxonomy/term/N`, renamed pages, re-slugged items); each a 301 |
+
+**Packaged Network links.** The links made on dev ship with the code in `mnvibe/network/seed/`: `links.json` (name, web address, description, picture description, slug, picture file) and the pictures in `images/`. After changing links on dev, run `python manage.py export_network_links` and commit the folder. `deploy.sh` (and `import-legacy.sh`) run `load_network_links`, which adds any packaged link the database doesn't have, matched by slug. Links already there are never changed or removed, so edits made on a server stay; a packaged link deleted on a server comes back on the next deploy unless it's also deleted on dev and exported again.
 
 ## What changed from Drupal, and why
 

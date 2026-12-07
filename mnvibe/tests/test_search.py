@@ -55,15 +55,20 @@ def test_partial_words_typos_and_accents(client):
     assert ("Artist", "Décadence Crew") in results(client, "decadance crew")  # close spelling
 
 
-def test_one_list_best_first_with_hubs_and_upcoming_shows_first(client):
+def test_directory_first_then_shows_and_media_newest_first(client):
     Promoter.objects.create(title="Jumpsuit", status=PUBLISHED)
     show("Jumpsuit", -100)
     show("Jumpsuit", 10)
     show("Other Party", 3, body="<p>After the jumpsuit show.</p>")
+    Release.objects.create(title="Jumpsuit Mix", kind=Release.Kind.PERFORMANCE, status=PUBLISHED,
+                           published_at=timezone.now() - timedelta(days=50))
+    Article.objects.create(title="Jumpsuit Report", status=PUBLISHED)
     found = results(client, "jumpsuit")
-    assert found[0] == ("Promoter", "Jumpsuit")  # same name: the directory page first
-    assert found[1:3] == [("Show", "Jumpsuit"), ("Show", "Jumpsuit")]
-    assert found[-1] == ("Show", "Other Party")  # only in the text
+    assert found[0] == ("Promoter", "Jumpsuit")  # directory pages first
+    # Then shows (by their date) and media (by when published) together, newest first, however well they match.
+    assert found[1:5] == [("Show", "Jumpsuit"), ("Show", "Other Party"), ("Performance", "Jumpsuit Mix"),
+                          ("Show", "Jumpsuit")]
+    assert found[5] == ("Stuff", "Jumpsuit Report")  # then the rest
     page = client.get("/search", {"keys": "jumpsuit"}).content.decode()
     assert page.index(f"{(timezone.now() + timedelta(days=10)).year}") < page.index("Other Party")
 
@@ -76,6 +81,26 @@ def test_directory_matches_always_come_before_shows_and_audio(client):
     found = results(client, "acid rain")
     assert {k for k, _ in found[:2]} == {"Artist", "Label"}
     assert {k for k, _ in found[2:]} == {"Show", "Performance"}
+
+def test_directory_pages_go_first_only_when_their_name_matches(client):
+    Artist.objects.create(title="DVS1", status=PUBLISHED)
+    Artist.objects.create(title="Autokinetic", status=PUBLISHED, body="<p>Played with DVS1.</p>")
+    show("Warehouse", 5, body="<p>DVS1 all night.</p>")
+    Release.objects.create(title="DVS1 Live", kind=Release.Kind.PERFORMANCE, status=PUBLISHED)
+    found = results(client, "dvs1")
+    assert found[0] == ("Artist", "DVS1")
+    assert found[1] == ("Show", "Warehouse")
+    assert found[-1] == ("Artist", "Autokinetic")  # only its bio mentions DVS1
+
+
+def test_genres_go_first_when_their_name_matches(client):
+    show("Techno Bunker", 5)
+    Artist.objects.create(title="Technodoll", status=PUBLISHED)
+    Genre.objects.create(name="Techno")
+    found = results(client, "techno")
+    assert found[0] == ("Genre", "Techno") and found[1] == ("Artist", "Technodoll")
+    assert found[-1] == ("Show", "Techno Bunker")
+
 
 def test_type_filter_and_published_only(client):
     Artist.objects.create(title="Night Shift", status=PUBLISHED)

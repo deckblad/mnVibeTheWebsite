@@ -523,8 +523,10 @@ git push --force-with-lease
 
 **Deploying.** `deploy.sh` reads `DJANGO_ENV` from `.env`: staging deploys
 the `staging` branch, production the newest version tag. It backs up the
-database, checks out the code, builds the image, runs migrations, collects
-static files and restarts the containers. Expect a few seconds of downtime.
+database, checks out the code, builds the image, runs migrations, adds any
+packaged Network links the database doesn't have (`load_network_links`, see
+[data-model.md](data-model.md)), collects static files and restarts the
+containers. Expect a few seconds of downtime.
 
 **Rolling back:** deploy the previous version (`bash scripts/deploy.sh v0.1.0`).
 If a migration must be undone, restore the backup `deploy.sh` made just

@@ -1,9 +1,14 @@
 {% extends "base.html" %}{% load mnvibe %}
-{% block title %}{{ genre.name }}{% endblock %}
+{% block title %}{{ genre.name }}{% if tab != "shows" %} {{ label }}{% endif %}{% endblock %}
 {% block content %}
 {% edit_links genre %}
 <h1>{{ genre.name }}</h1>
-{% if has_recordings %}<p><a href="{% url 'performances' %}?genre={{ genre.slug }}">{{ genre.name }} performances</a> · <a href="{% url 'releases' %}?genre={{ genre.slug }}">{{ genre.name }} releases</a></p>{% endif %}
-{% for event in page %}{% include "includes/show_row.html" %}{% empty %}<p>No shows.</p>{% endfor %}
+<nav class="tabs" aria-label="{{ genre.name }}">
+  <ul>
+    {% for key, t in tabs.items %}<li><a href="{% url t.1 genre.slug %}"{% if key == tab %} aria-current="page"{% endif %}>{{ t.0 }}</a></li>{% endfor %}
+  </ul>
+</nav>
+{% if page %}<div class="row-grid">{% for item in page %}{% if tab == "shows" %}{% include "includes/show_row.html" with event=item %}{% else %}{% include "includes/release_row.html" with release=item %}{% endif %}{% endfor %}</div>
+{% else %}<p>No {{ label|lower }}.</p>{% endif %}
 {% include "includes/pager.html" %}
 {% endblock %}
