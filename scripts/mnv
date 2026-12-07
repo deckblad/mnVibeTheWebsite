@@ -6,8 +6,9 @@
 #   scripts/mnv stage                 check, push, merge the feature branch into staging, push
 #   scripts/mnv deploy                stage, then run deploy.sh on the staging VM
 #   scripts/mnv release minor|patch   merge the feature branch into main, tag the next version, push
-#   scripts/mnv reset-staging         make staging the same as main again (drops what's only on staging)
-#   scripts/mnv ship minor|patch      deploy, release and reset-staging, one after another
+#   scripts/mnv reset staging         make an environment's branch the same as main again (drops what's
+#                                     only there); the environments: staging
+#   scripts/mnv ship minor|patch      deploy, release and reset staging, one after another
 #   scripts/mnv status                branches and versions (staging's running version too)
 #
 # Starting a branch and committing are plain git. Feature branches are never deleted by this script.
@@ -16,6 +17,7 @@
 #   -y, --yes         don't ask before releasing or resetting staging
 #   -n, --dry-run     show what would run, change nothing
 #   --no-tests        skip `check` in stage/deploy/ship (when you've just run it)
+#   -m "notes"        release/ship: notes for the version tag ("v0.18.0: notes")
 #
 # Production is never touched: after a release, run deploy.sh on the production VM yourself. See
 # "Branches and releases" and "Deploy tools" in docs/deployment.md.
@@ -33,16 +35,22 @@ if [ -z "${MNV_SSH:-}" ]; then
   if command -v plink >/dev/null 2>&1; then MNV_SSH=plink; else MNV_SSH=ssh; fi
 fi
 
-YES=0 DRY=0 TESTS=1
+# Environments that `reset` may reset, and the branch each one deploys. Production (main) is never one.
+# An integration environment before staging would be added here, e.g. [integration]=integration.
+declare -A ENVIRONMENTS=([staging]=staging)
+
+YES=0 DRY=0 TESTS=1 NOTES=""
 ARGS=()
-for arg in "$@"; do
-  case "$arg" in
+while [ $# -gt 0 ]; do
+  case "$1" in
     -y|--yes) YES=1 ;;
     -n|--dry-run) DRY=1 ;;
     --no-tests) TESTS=0 ;;
+    -m|--message) [ $# -ge 2 ] || { echo "-m needs the notes after it" >&2; exit 1; }; NOTES="$2"; shift ;;
     -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) ARGS+=("$arg") ;;
+    *) ARGS+=("$1") ;;
   esac
+  shift
 done
 set -- "${ARGS[@]+"${ARGS[@]}"}"
 
@@ -166,7 +174,7 @@ cmd_release() {
   run git pull --ff-only
   run git merge --no-ff -m "Merge $feature into main" "$feature" \
     || { git merge --abort 2>/dev/null || true; git checkout "$feature"; die "The merge into main failed (a conflict?). Nothing was pushed."; }
-  run git tag -a "$version" -m "$version"
+  run git tag -a "$version" -m "$version${NOTES:+: $NOTES}"
   run git push origin main
   run git push origin "$version"
   run git checkout "$feature"
@@ -196,18 +204,22 @@ release_notes() {  # what production needs, from what changed between two tags
   echo "Then run deploy.sh on the production VM."
 }
 
-cmd_reset_staging() {
+cmd_reset() {
+  local env="${1:-}" target
+  [ -n "$env" ] || die "Say which environment: scripts/mnv reset <$(echo "${!ENVIRONMENTS[@]}" | tr ' ' '|')>"
+  target="${ENVIRONMENTS[$env]:-}"
+  [ -n "$target" ] || die "Can't reset \"$env\": the environments are ${!ENVIRONMENTS[*]} (never production)."
   need_clean
   local here; here="$(branch)"
   git fetch --quiet origin
-  confirm "Reset staging to main (anything on staging that isn't on main is dropped)?"
-  step "Resetting staging to origin/main"
-  run git checkout staging
+  confirm "Reset $env ($target) to main (anything on $target that isn't on main is dropped)?"
+  step "Resetting $target to origin/main"
+  run git checkout "$target"
   run git reset --hard origin/main
-  run git push --force-with-lease origin staging
+  run git push --force-with-lease origin "$target"
   run git checkout "$here"
   restart_dev
-  bold "staging is at $(version_of origin/staging)"
+  bold "$target is at $(version_of "origin/$target")"
 }
 
 cmd_ship() {
@@ -215,7 +227,7 @@ cmd_ship() {
   next_version "" "$kind" >/dev/null  # check the kind before starting
   cmd_deploy
   cmd_release "$kind"
-  YES=1 cmd_reset_staging
+  YES=1 cmd_reset staging
 }
 
 cmd_status() {
@@ -244,7 +256,7 @@ case "$command" in
   stage) cmd_stage ;;
   deploy) cmd_deploy ;;
   release) cmd_release "$@" ;;
-  reset-staging) cmd_reset_staging ;;
+  reset) cmd_reset "$@" ;;
   ship) cmd_ship "$@" ;;
   status) cmd_status ;;
   ""|help) exec "$0" --help ;;

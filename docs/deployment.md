@@ -550,13 +550,14 @@ commands it runs; add `-n` to see them without changing anything.
 | `scripts/mnv check` | Tests (`pytest`) and lint (`ruff`) in the dev web container. |
 | `scripts/mnv stage` | From a feature branch: `check`, push the branch, merge it (`--no-ff`) into `staging`, push, and come back. Prints staging's version. |
 | `scripts/mnv deploy` | `stage`, then runs `deploy.sh` on the staging VM, checks it deployed the version just pushed, and lists the containers. |
-| `scripts/mnv release minor` / `patch` | From a feature branch: merges it into `main`, tags the next version (`minor` for new features, `patch` for fixes), pushes both, and lists what production needs (new migrations; changes to `.env.example`, `Caddyfile` or `docker-compose.yml`). Asks first. |
-| `scripts/mnv reset-staging` | Makes `staging` the same as `main` again (`reset --hard origin/main`, `push --force-with-lease`): anything only on staging is dropped. Asks first. |
-| `scripts/mnv ship minor` / `patch` | `deploy`, `release` and `reset-staging` in a row: the usual end of a feature. |
+| `scripts/mnv release minor` / `patch` | From a feature branch: merges it into `main`, tags the next version (`minor` for new features, `patch` for fixes; `-m "notes"` adds notes to the tag: `v0.18.0: notes`), pushes both, and lists what production needs (new migrations; changes to `.env.example`, `Caddyfile` or `docker-compose.yml`). Asks first. |
+| `scripts/mnv reset staging` | Makes an environment's branch the same as `main` again (`reset --hard origin/main`, `push --force-with-lease`): anything only there is dropped. Asks first. `staging` is the only environment for now; one added later (say, integration) goes in the script's `ENVIRONMENTS` list. Production can't be reset. |
+| `scripts/mnv ship minor` / `patch` | `deploy`, `release` and `reset staging` in a row: the usual end of a feature (`-m "notes"` too). |
 | `scripts/mnv status` | The branch you're on, `main` and `staging` versions, the newest tag (what production deploys), the version the staging VM is running, and feature branches (marking those already on `main`). |
 
 Options: `-y` skips the questions, `-n` (`--dry-run`) changes nothing,
-`--no-tests` skips `check` (when you've just run it).
+`--no-tests` skips `check` (when you've just run it), `-m "notes"` for
+`release` and `ship`.
 
 Starting a feature branch and committing are plain git (see above). The
 script never deletes branches: `status` marks the feature branches already
