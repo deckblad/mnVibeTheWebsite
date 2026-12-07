@@ -53,7 +53,7 @@ widely used open-source component with good documentation.
 | `releases` | `Release` (Performance or Release), `ReleaseCredit` |
 | `articles` | `Article` (news / "Stuff") |
 | `moderation` | `Submission` and `Change`; the review queue at `/moderation/`; the members list at `/moderation/members`; held changes to published items; the notification emails |
-| `editing` | The shared add/edit/delete forms, uploads (`uploads.py`), `Upload` log |
+| `editing` | The shared add/edit/delete forms, uploads (`uploads.py`), the picture editor (`images.py`, `ImageEdit`), `Upload` log |
 | `legacy` | `LegacyPath` redirects, Drupal password hashers, `import_drupal` and `check_urls` commands |
 | `network` | `NetworkLink` ("Link" on the site) and the `/network` page |
 
@@ -102,6 +102,16 @@ at their public URL, with "Publication Status:" and its status above the
 page. Published pages don't show it. Changing an
 item's web address adds a redirect from the old one. Rich text is
 sanitized on every save.
+
+**Picture editor** (`editing/static/editing/image_editor.js`, `mnvibe/editing/images.py`): choosing or
+pasting a picture opens a modal to crop it (free, or Square, Portrait 4:5, Landscape 16:9) and turn it
+a quarter at a time; **Edit picture** reopens it, also for a saved picture. The browser sends only the
+edit (a hidden `<field>_edit` box); the file goes up unchanged. When the form saves, the server makes
+the edited copy from the file as uploaded, next to it with `-edited` in its name, and that copy is
+the item's picture everywhere (thumbnails included). The file as uploaded is kept and remembered in
+`ImageEdit` with the crop, so later edits start from it. Animated GIFs aren't offered for editing.
+Held changes carry the edit and it's applied when they're published. The media form calls its
+picture "Image".
 
 - **Account** (account menu, `/account/`): account settings, in tabs: **Content** (`/account/`: add links, then a table of the items the member owns or helps edit, with their status and an edit link), **My Rejected Content (N)** (`/account/rejected`, the last 30 days by default (Site settings), with the moderators' notes; every member has it, since Moderators can reject anyone's work), **Co-Author Invites (N)** (`/account/invites`, invitations to be an author, to accept or decline), **Display name** (`/account/settings`), **Notifications** (`/account/settings/notifications`, where every email is a choice; **All Off** clears them all, then Save), **Email address**, **Password** and Google/Facebook sign-in (allauth's pages). The account menu also has Moderation (Moderators and Admins), with the number waiting in the queue plus the number of members past the Trusted threshold, Back office (staff), and Log out.
 - **Back office** (`/admin/`, staff status only): members and their roles, submissions (read-only), Site settings, taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.

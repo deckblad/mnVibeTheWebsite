@@ -36,7 +36,7 @@ from mnvibe.events.models import Event, EventPrice, EventSeries, LineupSlot, Pre
 from mnvibe.network.models import NetworkLink
 from mnvibe.releases.models import Release, ReleaseCredit
 
-from . import uploads
+from . import images, uploads
 from .fields import (
     NameChoiceField,
     NameListField,
@@ -184,6 +184,7 @@ class ContentForm(forms.ModelForm):
         for image in IMAGE_ALT:
             if image in self.fields:
                 self.fields[image].widget.attrs.update(self._upload_attrs(image, "image"))
+                self._image_editor(image)
         #: File field -> storage path of a file kept from an earlier try.
         self._pending = {}
         if self.is_bound:
@@ -199,6 +200,33 @@ class ContentForm(forms.ModelForm):
             "data-pending": self[f"{name}_pending"].auto_id,
             "data-chunk-bytes": uploads.CHUNK_BYTES, "data-max-bytes": limit,
         }
+
+    def _image_editor(self, name):
+        """The picture editor's hidden box for ``name`` (see images.py), and for a saved picture, the
+        file as uploaded and its current edit, so the editor starts from them."""
+        self.fields[f"{name}_edit"] = forms.CharField(required=False, widget=forms.HiddenInput)
+        attrs = self.fields[name].widget.attrs
+        attrs["data-edit"] = self[f"{name}_edit"].auto_id
+        current = getattr(self.instance, name, None)
+        if not current:
+            return
+        record = images.saved_edit(self.instance, name)
+        original = record.original if record else current.name
+        if not images.editable(original):
+            return
+        attrs["data-original"] = default_storage.url(original)
+        size = images.upright_size(original) if record else None
+        if record and size:
+            attrs["data-saved-edit"] = images.as_json(record, size)
+
+    def finish_images(self, obj):
+        """After saving: make the edited copies of pictures edited in the picture editor."""
+        for name in IMAGE_ALT:
+            if name not in self.fields:
+                continue
+            value = self.cleaned_data.get(name)
+            images.finish(obj, name, images.parse(self.cleaned_data.get(f"{name}_edit")),
+                          new_file=bool(value) and name in self.changed_data, cleared=value is False)
 
     def _upload_fields(self):
         return [name for name in UPLOAD_FIELDS if name in self.fields]
@@ -733,7 +761,7 @@ class ReleaseForm(ContentForm):
             "kind", "title", "label", "released_on", "embed_url", "audio_file",
             "cover", "cover_alt", "genres", "body", "status", "slug",
         ]
-        labels = {"kind": "Type", "released_on": "Release date", "embed_url": "Player link"}
+        labels = {"kind": "Type", "released_on": "Release date", "embed_url": "Player link", "cover": "Image"}
         widgets = {
             "released_on": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "embed_url": forms.Textarea(attrs={"rows": 3}),

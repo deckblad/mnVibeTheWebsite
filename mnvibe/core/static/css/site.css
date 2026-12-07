@@ -613,3 +613,35 @@ main table tr.controls > td { padding: 0.5rem 0; border-bottom-width: 1px; }
 .row.cancelled > :is(h3, h4) > a:hover { color: var(--text); }
 .cancelled-notice { --edge-light: var(--error); }
 .cancelled-notice::before { content: none; }
+
+/* The picture editor (editing/image_editor.js): a modal panel with the picture, a crop box whose outside
+   is dimmed, handles at its corners and edges (corners only when a shape is locked), and the tools. */
+dialog.image-editor { max-width: min(95vw, 60rem); padding: var(--gap) calc(var(--gap) * 1.25); color: var(--text);
+  border: 2px solid var(--line); background: var(--panel); }
+dialog.image-editor::backdrop { background: rgb(10 11 14 / 0.8); }
+dialog.image-editor h2 { margin-top: 0; }
+.image-editor-stage { position: relative; overflow: hidden; margin: 0 auto var(--gap); touch-action: none;
+  background: var(--field); }
+.image-editor-stage canvas { display: block; }
+.image-editor-crop { position: absolute; box-sizing: border-box; cursor: move; outline: 2px dashed var(--accent);
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.6); }
+.image-editor-crop:focus-visible { outline: 3px solid var(--accent); }
+/* Handles sit just inside the box, so they can be grabbed even when it fills the whole picture. */
+.image-editor-crop .handle { position: absolute; width: 24px; height: 24px; }
+.image-editor-crop .handle::after { content: ""; position: absolute; inset: 6px; background: var(--accent);
+  border: 1px solid var(--on-orange); }
+.image-editor-crop .handle-n { left: calc(50% - 12px); top: 0; cursor: ns-resize; }
+.image-editor-crop .handle-s { left: calc(50% - 12px); bottom: 0; cursor: ns-resize; }
+.image-editor-crop .handle-e { right: 0; top: calc(50% - 12px); cursor: ew-resize; }
+.image-editor-crop .handle-w { left: 0; top: calc(50% - 12px); cursor: ew-resize; }
+.image-editor-crop .handle-nw { left: 0; top: 0; cursor: nwse-resize; }
+.image-editor-crop .handle-se { right: 0; bottom: 0; cursor: nwse-resize; }
+.image-editor-crop .handle-ne { right: 0; top: 0; cursor: nesw-resize; }
+.image-editor-crop .handle-sw { left: 0; bottom: 0; cursor: nesw-resize; }
+.image-editor-crop.locked :is(.handle-n, .handle-s, .handle-e, .handle-w) { display: none; }
+.image-editor-tools { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; }
+.image-editor-tools > div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.image-editor-tools button[aria-pressed="true"] { --edge-light: var(--accent); --edge-dark: var(--accent); }
+.image-editor-size { color: var(--text-muted); margin: 0.75rem 0; }
+.image-editor-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin: 0; }
+button.edit-picture { margin: 0.25rem 0.5rem 0.25rem 0; }

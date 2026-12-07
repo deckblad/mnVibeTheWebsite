@@ -129,6 +129,8 @@ def apply(form, rows, user, item, old_url, *, new_status=True):
           and form.initial.get("status") != Status.PUBLISHED):
         obj.status = records.status_for(user, obj)  # an owner publishing their draft again
     obj.save()
+    if hasattr(form, "finish_images"):
+        form.finish_images(obj)
     if item is None and hasattr(obj, "memberships"):
         obj.memberships.create(user=user, role=Role.OWNER, state=Membership.State.ACTIVE)
     form.save_m2m()
