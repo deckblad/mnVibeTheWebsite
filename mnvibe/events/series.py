@@ -187,7 +187,7 @@ def copy_details(source, target) -> None:
     for link in source.links.all():
         target.links.create(url=link.url, title=link.title, order=link.order)
     for member in source.memberships.all():
-        target.memberships.get_or_create(user=member.user, defaults={"role": member.role, "state": member.state})
+        target.memberships.update_or_create(defaults={"user": member.user})
 
 
 def _set_times(event, start: datetime, length: timedelta) -> None:

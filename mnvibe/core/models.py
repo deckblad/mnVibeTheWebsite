@@ -29,8 +29,8 @@ class PublishedQuerySet(models.QuerySet):
 
     def visible_to(self, user):
         """Published items, plus unpublished ones for people who may preview
-        them: Moderators and Admins, and members on the item's team
-        (detail pages only; lists always show published items)."""
+        them: Moderators and Admins, and the item's owner (detail pages
+        only; lists always show published items)."""
         from mnvibe.accounts.models import Membership
 
         from .permissions import sees_unpublished
@@ -40,8 +40,7 @@ class PublishedQuerySet(models.QuerySet):
         if not (user and user.is_authenticated):
             return self.published()
         theirs = Membership.objects.filter(
-            user=user, content_type=ContentType.objects.get_for_model(self.model), state=Membership.State.ACTIVE,
-        ).values("object_id")
+            user=user, content_type=ContentType.objects.get_for_model(self.model)).values("object_id")
         return self.filter(models.Q(status=Status.PUBLISHED) | models.Q(pk__in=theirs))
 
 
@@ -245,12 +244,6 @@ class SiteSettings(models.Model):
     series_ahead = models.PositiveSmallIntegerField("Repeating shows: upcoming dates", default=4,
                                                     validators=[MinValueValidator(1), MaxValueValidator(52)])
     # --- Members ---
-    invitations_max = models.PositiveSmallIntegerField("Pending invitations per member", default=10,
-                                                       validators=[MinValueValidator(1)])
-    member_suggestions = models.PositiveSmallIntegerField("Member search: suggestions", default=10,
-                                                          validators=[MinValueValidator(1)])
-    member_suggest_after = models.PositiveSmallIntegerField("Member search: letters before suggesting", default=2,
-                                                            validators=[MinValueValidator(1)])
     rejected_days = models.PositiveSmallIntegerField("Days a rejection stays on the Rejected tab", default=30,
                                                      validators=[MinValueValidator(1)])
     # --- Moderation ---

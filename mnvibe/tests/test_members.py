@@ -6,7 +6,7 @@ from django.test import RequestFactory
 
 from mnvibe.accounts import roles, turnstile
 from mnvibe.accounts.adapters import SocialAccountAdapter
-from mnvibe.accounts.models import Membership, Notifications, Role, User
+from mnvibe.accounts.models import Membership, Notifications, User
 from mnvibe.articles.models import Article
 from mnvibe.core import permissions
 from mnvibe.core.models import Genre, Status
@@ -68,7 +68,7 @@ def test_a_users_work_waits_for_review(client):
     act = Artist.objects.get()
     assert response["Location"] == act.get_absolute_url()
     assert act.status == Status.PENDING and act.created_by == ann
-    assert Membership.objects.get().role == Role.OWNER
+    assert Membership.objects.get().user == ann
     submission = Submission.objects.get()
     assert (submission.submitter, submission.state, submission.auto_approved) == (ann, "pending", False)
 
@@ -107,15 +107,14 @@ def test_trusted_members_publish_straight_away(client):
     assert 'value="pending"' not in form.split('name="status"')[1].split("</select>")[0]
 
 
-def test_only_team_members_edit_and_only_admins_delete(client):
-    owner, editor, stranger = member("own", roles.USER, roles.TRUSTED), member("ed", roles.USER), member("x", roles.USER)
+def test_only_the_owner_edits_and_only_admins_delete(client):
+    owner, stranger = member("own", roles.USER, roles.TRUSTED), member("x", roles.USER)
     act = Artist.objects.create(title="Shared", status=Status.DRAFT)
     on_team(owner, act)
-    on_team(editor, act, Role.EDITOR)
-    assert permissions.can_edit(owner, act) and permissions.can_edit(editor, act)
-    assert not permissions.can_edit(stranger, act)
-    assert permissions.can_unpublish(owner, act) and not permissions.can_unpublish(editor, act)
-    assert not any(permissions.can_delete(u, act) for u in (owner, editor, stranger))
+    assert permissions.can_edit(owner, act) and not permissions.can_edit(stranger, act)
+    assert permissions.can_unpublish(owner, act) and not permissions.can_unpublish(stranger, act)
+    assert permissions.owner(act) == owner
+    assert not any(permissions.can_delete(u, act) for u in (owner, stranger))
     assert permissions.can_delete(member("root", is_superuser=True), act)
 
 
@@ -136,13 +135,12 @@ def test_articles_are_for_contributors_and_admins(client):
     assert (article.byline, article.status) == (cora, Status.PUBLISHED)
 
 
-def test_moderators_reach_items_with_a_non_admin_on_the_team():
+def test_moderators_reach_items_owned_by_a_non_admin():
     root, mod, ann = member("root", is_superuser=True), member("mod", roles.USER, roles.MODERATOR), member("ann", roles.USER)
     admins_own = Artist.objects.create(title="Imported", status=Status.PUBLISHED)
     on_team(root, admins_own)
     shared = Artist.objects.create(title="Shared", status=Status.PUBLISHED)
-    on_team(root, shared)
-    on_team(ann, shared, Role.EDITOR)
+    on_team(ann, shared)
     nobodys = Artist.objects.create(title="No team", status=Status.PUBLISHED)
     assert not permissions.can_edit(mod, admins_own) and not permissions.can_unpublish(mod, admins_own)
     assert permissions.can_edit(mod, shared) and permissions.can_unpublish(mod, shared)

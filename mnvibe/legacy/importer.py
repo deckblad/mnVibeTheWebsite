@@ -25,7 +25,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 
 from mnvibe.accounts import roles
-from mnvibe.accounts.models import Membership, Role, User
+from mnvibe.accounts.models import Membership, User
 from mnvibe.articles.models import Article
 from mnvibe.core import slugs
 from mnvibe.core.html import clean_html
@@ -491,10 +491,7 @@ class DrupalImporter:
         for model in (Artist, Venue, Promoter, Label, Release, Event, Article):
             ct = ContentType.objects.get_for_model(model)
             for pk, user_id in model.objects.filter(legacy_nid__isnull=False, created_by__isnull=False).values_list("pk", "created_by"):
-                Membership.objects.update_or_create(
-                    user_id=user_id, content_type=ct, object_id=pk,
-                    defaults={"role": Role.OWNER, "state": Membership.State.ACTIVE},
-                )
+                Membership.objects.update_or_create(content_type=ct, object_id=pk, defaults={"user_id": user_id})
                 self.stats["memberships"] += 1
 
     def import_legacy_paths(self):

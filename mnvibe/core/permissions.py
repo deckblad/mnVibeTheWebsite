@@ -4,17 +4,16 @@ Every editing view, template link and preview asks these functions, so the
 rules live in one place. The roles are described in
 :mod:`mnvibe.accounts.roles`; in short:
 
-* Members with the User role add items and edit the items they're on the
-  team of (owner or editor). New items wait as "Pending review", hidden
+* Every item has one owner: whoever added it. Members with the User role
+  add items and edit the items they own. New items wait as "Pending review", hidden
   until a moderator publishes them; changes to a published item are held
   for review while the public keeps seeing it as it was
   (:mod:`mnvibe.moderation.held`).
 * Trusted members, Contributors and Moderators publish straight away.
 * Only Contributors and Admins write articles; only Admins delete.
-* Moderators edit and un-publish any item that has a non-admin on its
-  team. Items whose team is only Admins (most of the imported site) stay
-  Admin-only.
-* Owners may un-publish their items; editors may only edit.
+* Moderators edit and un-publish any item owned by a non-admin. Items
+  owned by an Admin or nobody (most of the imported site) stay Admin-only.
+* Owners may un-publish their items.
 * Genres are shared by everyone: members who publish directly may add one;
   Moderators and Admins edit them.
 * The Network page's links are Admins' only.
@@ -66,21 +65,25 @@ def _is_network_link(model) -> bool:
     return model in (NetworkLink, Tagline) or isinstance(model, (NetworkLink, Tagline))
 
 
-def team(item) -> dict:
-    """{user: role} for the item's active owners and editors."""
+def owner(item):
+    """The item's owner, or None."""
     from mnvibe.accounts.models import Membership
 
     if getattr(item, "pk", None) is None or not hasattr(item, "memberships"):
-        return {}
-    memberships = Membership.objects.filter(
-        content_type=ContentType.objects.get_for_model(item), object_id=item.pk, state=Membership.State.ACTIVE,
-    ).select_related("user")
-    return {m.user: m.role for m in memberships}
+        return None
+    found = Membership.objects.filter(
+        content_type=ContentType.objects.get_for_model(item), object_id=item.pk).select_related("user").first()
+    return found.user if found else None
+
+
+def owns(user, item) -> bool:
+    return bool(user and user.is_authenticated) and owner(item) == user
 
 
 def admin_only(item) -> bool:
-    """Is the item's team only Admins (or nobody)? Then Moderators can't touch it."""
-    return not any(not member.is_superuser for member in team(item))
+    """Is the item owned by an Admin (or nobody)? Then Moderators can't touch it."""
+    found = owner(item)
+    return found is None or found.is_superuser
 
 
 def _moderator_may(user, item) -> bool:
@@ -110,7 +113,7 @@ def can_edit(user, item) -> bool:
         return moderates(user)
     if _moderator_may(user, item):
         return True
-    if user not in team(item):
+    if not owns(user, item):
         return False
     # Only Contributors (and Admins) write articles.
     return not (_is_article(item) and not has_role(user, CONTRIBUTOR))
@@ -118,14 +121,12 @@ def can_edit(user, item) -> bool:
 
 def can_unpublish(user, item) -> bool:
     """May ``user`` take ``item`` down? Admins, Moderators (within their
-    reach) and the item's owners. Editors may not."""
-    from mnvibe.accounts.models import Role
-
+    reach) and the item's owner."""
     if is_admin(user):
         return True
     if not can_submit(user):
         return False
-    return _moderator_may(user, item) or team(item).get(user) == Role.OWNER
+    return _moderator_may(user, item) or owns(user, item)
 
 
 def can_delete(user, item) -> bool:

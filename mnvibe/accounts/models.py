@@ -1,4 +1,4 @@
-"""Members, their notification choices, and per-item roles (owner / editor).
+"""Members, their notification choices, and who owns each content item.
 
 Site-wide roles (User, Trusted, Contributor, Moderator, Admin) are Django
 groups; see :mod:`mnvibe.accounts.roles`.
@@ -34,8 +34,8 @@ class Notifications(models.Model):
     Notifications. Every one of these is opt-in: off
     until the member turns it on. Only account emails (confirming an
     address, resetting a password) are always sent. Emails are sent by the
-    review queue (mnvibe.moderation), by invitations (mnvibe.accounts.authors)
-    and by role changes (mnvibe.accounts.signals)."""
+    review queue (mnvibe.moderation) and by role changes
+    (mnvibe.accounts.signals)."""
 
     class Queue(models.TextChoices):
         NONE = "none", "None"
@@ -47,10 +47,6 @@ class Notifications(models.Model):
     published = models.BooleanField("Published", default=False)
     #: What the member sent in was rejected (sent back to them, with any note).
     rejected = models.BooleanField("Rejected", default=False)
-    #: Someone invited the member to be an author of an item.
-    invitations = models.BooleanField("Invitations", default=False)
-    #: Someone the member invited accepted or declined.
-    answers = models.BooleanField("Accepted/Declined", default=False)
     #: The member was given or lost the Trusted, Contributor or Moderator role.
     role_changes = models.BooleanField("Role change", default=False)
     #: Moderators and admins: submissions waiting in the moderation queue.
@@ -65,41 +61,20 @@ class Notifications(models.Model):
         return f"Notifications for {self.user}"
 
 
-class Role(models.TextChoices):
-    OWNER = "owner", "Owner"    # edit, un-publish, invite and remove authors
-    EDITOR = "editor", "Editor"  # edit content only
-
-
 class Membership(models.Model):
-    """Grants a user a role on one content item (an Artist, Venue, Event...).
-
-    Several users can share an item (bandmates, venue staff). Whoever adds
-    an item becomes its owner; owners invite others (see
-    ``mnvibe.accounts.authors``).
-    """
-
-    class State(models.TextChoices):
-        PENDING = "pending", "Pending"  # invitation waiting for an answer
-        ACTIVE = "active", "Active"
-        DECLINED = "declined", "Declined"  # kept so the item can't invite them again
+    """Who owns one content item (an Artist, Venue, Event...): whoever added
+    it. Every item has one owner at most; Admins change it in the back office."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="memberships")
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
     object_id = models.PositiveBigIntegerField()
     item = GenericForeignKey("content_type", "object_id")
-
-    role = models.CharField(max_length=10, choices=Role.choices, default=Role.EDITOR)
-    state = models.CharField(max_length=10, choices=State.choices, default=State.PENDING)
-    invited_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
-    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=["user", "content_type", "object_id"], name="one_role_per_item")
-        ]
-        indexes = [models.Index(fields=["content_type", "object_id"])]
+        verbose_name = "ownership"
+        constraints = [models.UniqueConstraint(fields=["content_type", "object_id"], name="one_owner_per_item")]
+        indexes = [models.Index(fields=["user", "content_type"])]
 
     def __str__(self):
-        return f"{self.user} {self.role} of {self.item}"
+        return f"{self.user} owns {self.item}"

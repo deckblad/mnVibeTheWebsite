@@ -593,7 +593,7 @@
 
   /* Leaving without saving. If anything was changed since the page opened
    * (a box, a row, a picture), or the form came back with problems (so what's
-   * in it was never saved), ask first: on Cancel and the Authors Edit link
+   * in it was never saved), ask first: on Cancel
    * (links marked data-cancel or data-leave), and when going anywhere else
    * (Back, another link, closing the tab), where the browser asks in its own
    * words. Saving never asks. Without JavaScript nothing asks. */

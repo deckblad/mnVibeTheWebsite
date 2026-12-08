@@ -1,9 +1,0 @@
-{% autoescape off %}Hi {{ user }},
-
-{{ membership.invited_by }} invited you to be an author of {{ item }} on mnVibe, as {{ membership.get_role_display|lower }}:
-{{ item_url }}
-
-Accept or decline: {{ invites_url }}
-
-You get this email because you asked to be emailed when you're invited to be an author. To change that: {{ site }}{% url 'account_notifications' %}
-{% endautoescape %}

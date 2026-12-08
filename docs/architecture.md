@@ -47,7 +47,7 @@ widely used open-source component with good documentation.
 | App | Contents |
 |---|---|
 | `core` | `Publishable` base model (title, slug, status, audit), `Genre`, `Link`, `Tagline`, slug and sort-name helpers, home page, search, thumbnails, waveforms, maps, feeds, sitemap, robots.txt and page metadata (`seo.py`) |
-| `accounts` | Custom `User` (display name), roles, notification choices, `Membership` (owner/editor of an item), sign-up, the Account pages and settings |
+| `accounts` | Custom `User` (display name), roles, notification choices, `Membership` (who owns an item), sign-up, the Account pages and settings |
 | `directory` | `Artist`, `Venue`, `Promoter`, `Label` and their A–Z indexes |
 | `events` | `Event`, `LineupSlot`, `Presenter`, `EventPrice`, `EventSeries` (repeating shows, `series.py`) |
 | `releases` | `Release` (Performance or Release), `ReleaseCredit` |
@@ -70,7 +70,7 @@ Content pages share one shape: title, the status box (publication status, notes 
 - **Genre:** tabs for its **Shows** (`/genre/<slug>`, newest date first), **Performances** (`/genre/<slug>/performances`) and **Releases** (`/genre/<slug>/releases`), each a two-wide list.
 - **Article:** byline and date (separated by an orange diamond); picture; the text in a panel.
 - **Directory entry:** picture with **Bio.** (artists) or **Desc.** and **Links**; (venues) **Address** with the map; **Shows**, upcoming then past with a NOW line between, and a "More" link to the full list; **Releases**.
-- **Network** (`/network`): links to other sites of the scene, each a picture and a name (both linking to the site) with an optional description under the name, alphabetically, three across on wide screens. Entries have no page of their own: each goes straight to its site. Only Admins add, edit and delete them ("Add a link" on the page, and a small grey Edit link on each). The picture and address are required. Every Admin sees every link under Account → Content (as Owner if they added it, otherwise as Admin); links have no Authors list.
+- **Network** (`/network`): links to other sites of the scene, each a picture and a name (both linking to the site) with an optional description under the name, alphabetically, three across on wide screens. Entries have no page of their own: each goes straight to its site. Only Admins add, edit and delete them ("Add a link" on the page, and a small grey Edit link on each). The picture and address are required. Every Admin sees every link under Account → Content (as Owner if they added it, otherwise as Admin).
 - **Home:** the featured article (picture, title, summary and "[read more]"; only one article is featured at a time), then Upcoming Shows, Performances, Releases and Stuff, each with a "More" link.
 
 The shared pieces live in `templates/includes/` (hero picture, description, links, row thumbnail, genre tags, byline, the NOW line), so each appears the same everywhere. Tab menus use `nav.tabs`.
@@ -81,9 +81,9 @@ Lists fold their filters into a "Filter" panel, open when a filter is in use: ge
 
 Upcoming and past shows (home and the Shows tabs) are grouped under a heading per day they start ("Sat Dec 5th", with the year when it isn't this year); days without shows aren't listed. Each day heading starts with that weekday's small glyph (the same mark every week, `day_glyph`) and ends in a short dashed rule. Just Announced isn't grouped: it's in the order shows were added. Each tab's heading counts its shows. Day numbers carry their suffix everywhere dates are shown ("Dec 5th").
 
-Member pages with tabs (Account, Moderation) share one shape: the page heading ("Account", "Moderation"), the tabs, then the tab's own heading (e.g. "Content", "Co-Author Invites"). Dates in tables use the site's short form ("Sat, Dec 12 2026, 10pm").
+Member pages with tabs (Account, Moderation) share one shape: the page heading ("Account", "Moderation"), the tabs, then the tab's own heading (e.g. "Content", "My Rejected Content"). Dates in tables use the site's short form ("Sat, Dec 12 2026, 10pm").
 
-Account → Content lists items in a table (Edit, Content type, Status, Name, Role, Last changed as yyyy/mm/dd hh:mmam), newest change first, 20 a page (My Rejected Content pages by 20 too). Members see what they're on the team of; Moderators see everything but Network links and footer taglines (role "Moderator" where they aren't on the team); Admins see everything, footer taglines included (they have no page of their own; Admins add, edit and delete them at `/tagline/add` and `/tagline/<id>/edit`). The Filter panel, in the columns' order, narrows by content type, status, name, role and a range of last-changed dates (the name contains the typed text, any case; no close spellings, which the header search covers). Items without a status of their own (genres, links, taglines) count as Published. The Name column header sorts A–Z, then Z–A.
+Account → Content lists items in a table (Edit, Content type, Status, Name, Role, Last changed as yyyy/mm/dd hh:mmam), newest change first, 20 a page (My Rejected Content pages by 20 too). Members see what they own; Moderators see everything but Network links and footer taglines (role "Moderator" where they aren't the owner); Admins see everything, footer taglines included (they have no page of their own; Admins add, edit and delete them at `/tagline/add` and `/tagline/<id>/edit`). The Filter panel, in the columns' order, narrows by content type, status, name, role and a range of last-changed dates (the name contains the typed text, any case; no close spellings, which the header search covers). Items without a status of their own (genres, links, taglines) count as Published. The Name column header sorts A–Z, then Z–A.
 
 ## One set of editing forms
 
@@ -97,7 +97,7 @@ box; owners get a status box too (see Un-publishing below); other
 members don't. Ticking Featured on an article un-features the one featured
 before.
 
-Moderators, Admins and an item's own team can preview unpublished items
+Moderators, Admins and an item's owner can preview unpublished items
 at their public URL, with "Publication Status:" and its status above the
 page. Published pages don't show it. Changing an
 item's web address adds a redirect from the old one. Rich text is
@@ -113,7 +113,7 @@ the item's picture everywhere (thumbnails included). The file as uploaded is kep
 Held changes carry the edit and it's applied when they're published. The media form calls its
 picture "Image".
 
-- **Account** (account menu, `/account/`): account settings, in tabs: **Content** (`/account/`: add links, then a table of the items the member owns or helps edit, with their status and an edit link), **My Rejected Content (N)** (`/account/rejected`, the last 30 days by default (Site settings), with the moderators' notes; every member has it, since Moderators can reject anyone's work), **Co-Author Invites (N)** (`/account/invites`, invitations to be an author, to accept or decline), **Display name** (`/account/settings`), **Notifications** (`/account/settings/notifications`, where every email is a choice; **All Off** clears them all, then Save), **Email address**, **Password** and Google/Facebook sign-in (allauth's pages). The account menu also has Moderation (Moderators and Admins), with the number waiting in the queue plus the number of members past the Trusted threshold, Back office (staff), and Log out.
+- **Account** (account menu, `/account/`): account settings, in tabs: **Content** (`/account/`: add links, then a table of the items the member owns, with their status and an edit link), **My Rejected Content (N)** (`/account/rejected`, the last 30 days by default (Site settings), with the moderators' notes; every member has it, since Moderators can reject anyone's work), **Display name** (`/account/settings`), **Notifications** (`/account/settings/notifications`, where every email is a choice; **All Off** clears them all, then Save), **Email address**, **Password** and Google/Facebook sign-in (allauth's pages). The account menu also has Moderation (Moderators and Admins), with the number waiting in the queue plus the number of members past the Trusted threshold, Back office (staff), and Log out.
 - **Back office** (`/admin/`, staff status only): members and their roles, submissions (read-only), Site settings, taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.
 
 ## Members and sign-up
@@ -146,11 +146,11 @@ only read published content.
 | User | Anything but articles | Their own items | No: waits for a moderator | Items they own | No |
 | Trusted | Anything but articles | Their own items | Yes | Items they own | No |
 | Contributor | Anything, articles too | Their own items | Yes | Items they own | No |
-| Moderator | Anything but articles | Anything with a non-admin on its team | Yes | The same | No |
+| Moderator | Anything but articles | Anything owned by a non-admin | Yes | The same | No |
 | Admin | Anything | Anything | Yes | Anything | **Yes, the only role that may** |
 
-- "Their own items" are the ones they're on the team of (owner or editor).
-- Items whose team is only Admins stay **Admin-only**. That's most of the
+- "Their own items" are the ones they own.
+- Items owned by an Admin (or nobody) stay **Admin-only**. That's most of the
   imported site, which the original admins created.
 - Only Contributors and Admins write articles. A Contributor's article
   is under their name; Moderators and Admins can change the byline.
@@ -162,19 +162,14 @@ only read published content.
   of Moderation (members past the threshold first, with their published and rejected counts) or the back office.
   Every imported Drupal account is User + Trusted.
 
-**Per-item roles** (`Membership`): several people per item.
+**One owner per item** (`Membership`, "ownership" in the back office):
 
-| Role | Can |
-|---|---|
-| Owner | Edit. Invite or remove editors and owners. Un-publish |
-| Editor | Edit only (can't un-publish) |
-
-- Whoever adds an item becomes its owner; every item has one. Imported
-  items keep their Drupal author as owner.
-- **Authors** (`mnvibe/accounts/authors.py`): an item's owners and editors are listed on its Edit page for its authors, Moderators and Admins only, with an Edit link to `/<kind>/<slug>/authors`. There owners (and Admins, and Moderators within reach) invite existing members by display name, with suggestions as they type (“Display name (username)”, from `/members/search`: only for members who may invite, after two letters, ten at most by default (Site settings), no email addresses; see the limits below), change roles and remove authors; any author who publishes directly can leave. Users see the list only, with no Edit link, and the authors page is read-only for them. The last owner can't leave or be removed. Invitees accept or decline under Account → Co-Author Invites, and are emailed only if they turned on **Invitations**; whoever invited them can choose to hear when they accept or decline (**Accepted/Declined**).
-- **Limits against spam and harassment**: only members who publish directly (Trusted, Contributors, Moderators, Admins) can invite; once a member declines an invitation, that item can't invite them again; and nobody can have more than 10 invitations waiting at once (Site settings).
+- Whoever adds an item owns it; every item has one owner at most, and only
+  its owner (plus Moderators within reach, and Admins) edits it. Imported
+  items keep their Drupal author as owner. Admins change an item's owner in
+  the back office. Moderators and Admins see the owner on the Edit page.
 - **Un-publishing**: owners get a status box (Published or Draft) on the Edit page of their published or draft item; Moderators and Admins get every status. Choosing Draft hides it from the public straight away. Choosing Published again publishes it at once for members who publish directly; a User's goes for review.
-- For a repeating show, author changes and un-publishing apply to every date that follows the series.
+- For a repeating show, un-publishing applies to every date that follows the series.
 
 **Drafts and the review queue** (`mnvibe/moderation`)
 
@@ -214,7 +209,7 @@ One back-office page, **Site settings** (`SiteSettings` in `mnvibe/core/models.p
 - **Home page:** how many upcoming shows, performances, releases and articles (Stuff).
 - **Lists:** items per page (show, release, article, genre and directory lists), A-Z items per page, search results per page, items per feed.
 - **Shows:** how many upcoming dates a repeating show keeps created.
-- **Members:** pending invitations per member; member search suggestions and letters before suggesting; days a rejection stays on the Rejected tab.
+- **Members:** days a rejection stays on the Rejected tab.
 - **Moderation:** the Past Threshold for the Members list; the daily summary hour; queue rows for views other than Pending review.
 - **Uploads:** largest picture and audio file (MB); uploads allowed per member in so many minutes.
 

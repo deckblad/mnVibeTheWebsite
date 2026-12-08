@@ -15,11 +15,17 @@ from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from mnvibe.accounts.models import Membership, Role
 from mnvibe.articles.models import Article
 from mnvibe.core import formatting
 from mnvibe.core.models import Genre, Status, Tagline
-from mnvibe.core.permissions import can_add, can_delete, can_edit, moderates, publishes_directly
+from mnvibe.core.permissions import (
+    can_add,
+    can_delete,
+    can_edit,
+    moderates,
+    owner,
+    publishes_directly,
+)
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
 from mnvibe.legacy.models import LegacyPath
@@ -132,7 +138,7 @@ def apply(form, rows, user, item, old_url, *, new_status=True):
     if hasattr(form, "finish_images"):
         form.finish_images(obj)
     if item is None and hasattr(obj, "memberships"):
-        obj.memberships.create(user=user, role=Role.OWNER, state=Membership.State.ACTIVE)
+        obj.memberships.create(user=user)
     form.save_m2m()
     for _, formset in rows:
         formset.instance = obj
@@ -210,13 +216,11 @@ def edit(request, kind, slug=None):
         # Validation copied the typed values onto the item; the heading and
         # links should show it as saved.
         item = config.model.objects.get(pk=item.pk)
-    from mnvibe.accounts import authors
-
     return render(request, "editing/form.html", {
         "heading": f"Edit {name}: {_title(item)}" if item else add_heading(config.model),
         "item": item,
-        "authors": authors.authors(item) if item is not None and authors.sees_authors(request.user, item) else None,
-        "authors_link": publishes_directly(request.user),
+        "owner": owner(item) if item is not None and moderates(request.user) and hasattr(item, "memberships") else None,
+        "shows_owner": item is not None and moderates(request.user) and hasattr(item, "memberships"),
         "kind": kind,
         "noun": name,
         "form": form,

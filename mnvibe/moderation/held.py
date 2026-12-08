@@ -1,7 +1,7 @@
 """Changes to published items, held for review.
 
 A member whose work is reviewed (see ``core.permissions.publishes_directly``)
-may edit a published item they're on the team of. Their changes never touch
+may edit a published item they own. Their changes never touch
 the live item. What they submitted, the edit form's POST data, is kept in
 a :class:`~mnvibe.moderation.models.Change` (``action=update``), and any
 new picture or audio file is copied to ``held/``, out of reach of the hourly

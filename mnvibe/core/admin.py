@@ -33,7 +33,7 @@ class SiteSettingsAdmin(admin.ModelAdmin):
         ("Home page", {"fields": ["home_shows", "home_performances", "home_releases", "home_articles"]}),
         ("Lists", {"fields": ["per_page", "az_per_page", "search_per_page", "feed_size"]}),
         ("Shows", {"fields": ["just_announced_per_page", "series_ahead"]}),
-        ("Members", {"fields": ["invitations_max", "member_suggestions", "member_suggest_after", "rejected_days"]}),
+        ("Members", {"fields": ["rejected_days"]}),
         ("Moderation", {"fields": ["trusted_threshold", "summary_hour", "queue_rows"]}),
         ("Uploads", {"fields": ["image_max_mb", "audio_max_mb", "uploads_per_window", "upload_window_minutes",
                                  "image_max_megapixels"]}),

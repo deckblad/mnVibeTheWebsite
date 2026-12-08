@@ -1,7 +1,0 @@
-{% autoescape off %}Hi {{ user }},
-
-{{ member }} {{ verb }} your invitation to be an author of {{ item }}:
-{{ item_url }}
-
-You get this email because you asked to be emailed when someone accepts or declines your invitation. To change that: {{ site }}{% url 'account_notifications' %}
-{% endautoescape %}
