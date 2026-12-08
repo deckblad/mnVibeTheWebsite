@@ -54,6 +54,18 @@ def short_datetime(value):
 
 
 @register.filter
+def table_stamp(value):
+    """2026/12/07 10:22pm (local time), for tables; the time may wrap under the date, never mid-way."""
+    if not value:
+        return ""
+    from django.utils import timezone
+
+    local = timezone.localtime(value)
+    return format_html('<span class="nowrap">{}</span> <span class="nowrap">{}</span>',
+                       local.strftime("%Y/%m/%d"), local.strftime("%I:%M%p").lower())
+
+
+@register.filter
 def long_datetime(value):
     return formatting.long_datetime(value) if value else ""
 

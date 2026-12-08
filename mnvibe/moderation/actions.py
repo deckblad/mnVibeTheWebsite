@@ -8,6 +8,10 @@ Rejecting sends the work back to the member: new items stay, marked
 Rejected, and held changes are kept for them to fix (see
 :mod:`mnvibe.moderation.held`). Saving either sends it for review again.
 The live item never changes on a rejection.
+
+A new show or media item takes the new things it uses with it
+(:mod:`mnvibe.moderation.groups`): approving, rejecting or deleting it does
+the same to them, and only the show's member is emailed, about the show.
 """
 
 from django.db import transaction
@@ -15,7 +19,7 @@ from django.utils import timezone
 
 from mnvibe.core.models import Status
 
-from . import held, notify
+from . import groups, held, notify
 from .models import Change, Submission
 
 
@@ -41,16 +45,29 @@ def _set_status(item, status, note="") -> None:
             status=status, moderation_note=note, updated_at=timezone.now())
 
 
-def approve(submission, moderator) -> None:
-    """Publish everything in ``submission``. Raises CannotApply (and changes
-    nothing) if held changes can't be applied any more."""
+def approve(submission, moderator, *, tell=True) -> None:
+    """Publish everything in ``submission``, and what's grouped under it.
+    Raises CannotApply (and changes nothing) if held changes can't be
+    applied any more."""
+    with transaction.atomic():
+        for child in groups.children(submission):
+            approve(child, moderator, tell=False)
+        _approve(submission, moderator)
+    for change in submission.changes.filter(action=Change.Action.UPDATE):
+        held.delete_files(change)
+    if tell:
+        notify.decision(submission)
+
+
+def _approve(submission, moderator) -> None:
     now = timezone.now()
     with transaction.atomic():
         for change in submission.changes.select_related("content_type"):
             item = change.item
             if item is None:
                 continue
-            if change.action == Change.Action.UPDATE:
+            if change.action == Change.Action.UPDATE and change.applied_at is None:
+                # (Already set: the moderator published them, corrected, from the review page.)
                 _, _, errors = held.replay(change, commit=True)
                 if errors:
                     raise CannotApply(errors)
@@ -59,14 +76,15 @@ def approve(submission, moderator) -> None:
             change.applied_at = now
             change.save(update_fields=["applied_at"])
         _decide(submission, moderator, Submission.State.APPROVED, "")
-    for change in submission.changes.filter(action=Change.Action.UPDATE):
-        held.delete_files(change)
-    notify.decision(submission)
 
 
-def reject(submission, moderator, note: str = "") -> None:
-    """Turn ``submission`` down, with an optional note for the member."""
+def reject(submission, moderator, note: str = "", *, tell=True) -> None:
+    """Turn ``submission`` down, with an optional note for the member. What's
+    grouped under it is turned down too, with no note of its own."""
     with transaction.atomic():
+        for child in groups.children(submission):
+            if child.state == Submission.State.PENDING:
+                reject(child, moderator, tell=False)
         for change in submission.changes.select_related("content_type"):
             item = change.item
             if item is None:
@@ -74,7 +92,8 @@ def reject(submission, moderator, note: str = "") -> None:
             if change.action == Change.Action.CREATE and getattr(item, "status", None) != Status.PUBLISHED:
                 _set_status(item, Status.REJECTED, note.strip())
         _decide(submission, moderator, Submission.State.REJECTED, note)
-    notify.decision(submission)
+    if tell:
+        notify.decision(submission)
 
 
 def _decide(submission, moderator, state, note) -> None:
@@ -93,6 +112,7 @@ def delete(submission) -> list[str]:
     if so, nothing is."""
     from django.db.models import ProtectedError
 
+    grouped = groups.children(submission)
     try:
         with transaction.atomic():
             for change in submission.changes.select_related("content_type"):
@@ -110,6 +130,8 @@ def delete(submission) -> list[str]:
             for change in submission.changes.filter(action=Change.Action.UPDATE):
                 held.delete_files(change)
             submission.delete()
+            for child in grouped:  # after the show, which used them; kept if something else still uses them
+                delete(child)
     except ProtectedError as e:
         return [f"{submission}: still used by {', '.join(sorted({str(o) for o in e.protected_objects}))}"]
     return []

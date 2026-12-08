@@ -1,0 +1,20 @@
+{% load mnvibe %}<section class="review-item{% if grouped %} grouped{% endif %}">
+  {% if grouped or rows|length > 1 %}<h2>{{ row.what }}: <a href="{{ row.url }}">{{ row.item }}</a></h2>{% endif %}
+  {% if row.diff %}
+    {% if row.diff.conflict %}<p role="status"><strong>The published page was changed on {{ row.diff.conflict|short_datetime }}, after these changes were started.</strong> Publishing them replaces it with this version.</p>{% endif %}
+    {% for note in row.diff.notes %}<p>{{ note }}</p>{% endfor %}
+    {% if row.diff.errors %}<div role="alert"><p>These changes no longer fit the page:</p><ul>{% for e in row.diff.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if row.diff.fields %}
+    <table>
+      <thead><tr><th scope="col">Field</th><th scope="col">Published now</th><th scope="col">Proposed</th></tr></thead>
+      <tbody>{% for f in row.diff.fields %}<tr><th scope="row">{{ f.label }}</th><td>{{ f.before|linebreaksbr }}</td><td>{{ f.after|linebreaksbr }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p>These changes don't change anything visible.</p>{% endif %}
+  {% endif %}
+  {% if pending %}<p><a href="{{ row.url }}">Preview the page</a></p>{% endif %}
+  {% with form=row.form.form %}
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+  {{ form.non_field_errors }}
+  {% include "editing/fields.html" with sections=row.form.sections %}
+  {% endwith %}
+</section>

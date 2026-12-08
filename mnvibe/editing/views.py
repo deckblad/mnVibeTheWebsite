@@ -120,6 +120,17 @@ def build(config, item, data, files, user):
     return form, rows
 
 
+def review_form(item, user, data=None, files=None, *, prefix, uploader):
+    """The edit form for ``item`` as its member ``user`` sees it, for the review page, where a moderator
+    (``uploader``) may correct it before publishing. Filled in with the item, or bound to ``data`` (the
+    member's held changes, or the moderator's corrections). ``prefix`` keeps several on one page apart.
+    Returns {"form", "rows", "sections", "datalists"}."""
+    config = KINDS[kind_of(type(item))]
+    form = config.form(data, files, instance=item, user=user, uploader=uploader, prefix=prefix)
+    rows = [(r, r.formset(data, files, instance=item, prefix=f"{prefix}-{r.prefix}")) for r in config.rows]
+    return {"form": form, "rows": rows, "sections": _sections(form, rows), "datalists": _datalists(form, rows)}
+
+
 def apply(form, rows, user, item, old_url, *, new_status=True):
     """Save a valid form and its rows: the item, its team, its series and
     its old address (``old_url``, noted before the form was checked, since

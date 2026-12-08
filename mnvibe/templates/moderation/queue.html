@@ -37,9 +37,9 @@
     <thead>
       <tr>
         <th scope="col"><span class="visually-hidden">Select</span></th>
-        <th scope="col">Content type</th>
-        <th scope="col">Name</th>
+        <th scope="col">Type</th>
         <th scope="col">Status</th>
+        <th scope="col">Name</th>
         <th scope="col">Author</th>
         <th scope="col">Submitted</th>
       </tr>
@@ -49,11 +49,21 @@
       <tr>
         <td><input type="checkbox" name="selected" value="{{ pk }}" id="pick-{{ pk }}" aria-labelledby="name-{{ pk }}"></td>
         <td>{% for row in entry.rows %}{{ row.kind }}{% if not forloop.last %}; {% endif %}{% endfor %}</td>
-        <th scope="row" id="name-{{ pk }}"><a href="{% url 'moderation:detail' pk %}">{% for row in entry.rows %}{{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %}</a></th>
         <td>{{ entry.status }}</td>
+        <th scope="row" id="name-{{ pk }}"><a href="{% url 'moderation:detail' pk %}">{% for row in entry.rows %}{{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %}</a></th>
         <td>{{ entry.submission.submitter }} ({{ entry.submission.submitter.username }})</td>
-        <td class="when">{{ entry.submission.submitted_at|short_datetime }}</td>
+        <td>{{ entry.submission.submitted_at|table_stamp }}</td>
       </tr>
+      {% for child in entry.children %}{% with cpk=child.submission.pk %}
+      <tr class="grouped">
+        <td></td>
+        <td>{% for row in child.rows %}{{ row.kind }}{% if not forloop.last %}; {% endif %}{% endfor %}</td>
+        <td>{{ child.status }}</td>
+        <th scope="row"><a href="{% url 'moderation:detail' cpk %}">{% for row in child.rows %}{{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %}</a></th>
+        <td>{{ child.submission.submitter }} ({{ child.submission.submitter.username }})</td>
+        <td>{{ child.submission.submitted_at|table_stamp }}</td>
+      </tr>
+      {% endwith %}{% endfor %}
       {% endwith %}{% empty %}
       <tr><td colspan="6">No submissions.</td></tr>
       {% endfor %}

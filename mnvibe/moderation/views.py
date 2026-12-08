@@ -4,13 +4,16 @@ Admins). Moderators see only submissions about items they may edit."""
 from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 
 from mnvibe.core.models import Status, site_settings
 from mnvibe.core.permissions import can_edit, is_admin, moderates
 
-from . import actions, notify, review
+from . import actions, groups, held, notify, review
 from .models import Change, Submission
 
 
@@ -68,16 +71,20 @@ def queue(request):
     else:
         found = Submission.objects.exclude(state__in=[Submission.State.DRAFT, Submission.State.PENDING]
                                            if show != "all" else [Submission.State.DRAFT])
-        shown = notify.reviewable_by(request.user, found.filter(auto_approved=False).order_by("-submitted_at"),
-                                     limit=site_settings().queue_rows if show == "all" else None)
+        shown = groups.top_level(notify.reviewable_by(
+            request.user, found.filter(auto_approved=False).order_by("-submitted_at"),
+            limit=site_settings().queue_rows if show == "all" else None))
     entries = []
     for submission in shown:
         rows = notify.describe(submission)
         if show not in ("all", Status.PENDING) and not any(
                 status_of(submission, row["item"]) == show for row in rows):
             continue
-        entries.append({"submission": submission, "rows": rows,
-                        "status": status_label(submission)})
+        # A waiting show's new venue, artists and presenters, listed under it with no checkbox of their own.
+        grouped = groups.children(submission) if submission.state == Submission.State.PENDING else []
+        entries.append({"submission": submission, "rows": rows, "status": status_label(submission),
+                        "children": [{"submission": c, "rows": notify.describe(c), "status": status_label(c)}
+                                     for c in grouped]})
     return render(request, "moderation/queue.html", {
         "show": show, "show_label": FILTERS[show], "filters": FILTERS, "entries": entries[:site_settings().queue_rows],
         "actions": bulk_actions(request.user),
@@ -119,7 +126,7 @@ def _bulk(request):
     if not chosen:
         messages.error(request, "Tick at least one submission first.")
         return
-    done, problems = 0, []
+    done, problems, published = 0, [], []
     for submission in chosen:
         reason = why_not(action, submission)
         if reason:
@@ -132,6 +139,7 @@ def _bulk(request):
             except actions.CannotApply as e:
                 problems.append(f"Submission #{submission.pk}: {'; '.join(e.errors)}")
                 continue
+            published += [row["item"] for row in notify.describe(submission)]
         elif action == "reject":
             actions.reject(submission, request.user)
         else:
@@ -140,10 +148,21 @@ def _bulk(request):
                 problems += errors
                 continue
         done += 1
-    if done:
+    if done and published:
+        messages.success(request, _published(published, f"{BULK[action][1]} {done} submission{'s' if done != 1 else ''}"))
+    elif done:
         messages.success(request, f"{BULK[action][1]}: {done} submission{'s' if done != 1 else ''}.")
     for problem in problems:
         messages.error(request, f"Not done. {problem}")
+
+
+def _published(items, heading):
+    """A message: ``heading``, then a link to each published item (a show or media item stands for the new
+    things grouped under it)."""
+    from django.utils.html import format_html, format_html_join
+
+    links = format_html_join("", '<li><a href="{}">{}</a></li>', ((i.get_absolute_url(), i) for i in items))
+    return format_html('{}:<ul class="published-links">{}</ul>', heading, links)
 
 
 def _ids(values):
@@ -160,24 +179,91 @@ def detail(request, pk):
     rows = notify.describe(submission)
     if submission.submitter_id == request.user.pk or not all(can_edit(request.user, r["item"]) for r in rows):
         raise PermissionDenied
-    pending = submission.state == Submission.State.PENDING
+    lead = groups.parent(submission)  # reviewed with the show it belongs to
+    grouped = groups.children(submission) if submission.state == Submission.State.PENDING else []
+    pending = submission.state == Submission.State.PENDING and lead is None
     problems = []
-    if request.method == "POST" and pending:
-        if request.POST.get("decision") == "approve":
+    names = ", ".join(str(r["item"]) for r in rows + [r for c in grouped for r in notify.describe(c)])
+    grouped_rows = [r for c in grouped for r in notify.describe(c)]
+    everything = rows + grouped_rows
+    posted = request.method == "POST" and pending
+    decision = request.POST.get("decision") if posted else None
+    for n, row in enumerate(everything):
+        # Bound to what was sent, if the review page's form was (a bare Approve corrects nothing).
+        sent = decision == "approve" and any(key.startswith(f"p{n}-") for key in request.POST)
+        row["form"] = _form(row, submission.submitter, request, n, bound=sent)
+        row["sent"] = sent
+    if decision == "approve":
+        forms = [row["form"] for row in everything if row["sent"]]
+        if all(_valid(f) for f in forms):
             try:
-                actions.approve(submission, request.user)
+                with transaction.atomic():
+                    for row in everything:
+                        if row["sent"]:
+                            _correct(row, submission.submitter)
+                    actions.approve(submission, request.user)
             except actions.CannotApply as e:
                 problems = e.errors
             else:
-                messages.success(request, f"Published: {', '.join(str(r['item']) for r in rows)}.")
+                for f in forms:
+                    if hasattr(f["form"], "discard_pending"):
+                        f["form"].discard_pending()
+                messages.success(request, _published([r["item"] for r in rows], "Published"))
                 return redirect("moderation:queue")
-        elif request.POST.get("decision") == "reject":
-            actions.reject(submission, request.user, request.POST.get("note", ""))
-            messages.success(request, f"Rejected: {', '.join(str(r['item']) for r in rows)}.")
-            return redirect("moderation:queue")
+        for f in forms:
+            if hasattr(f["form"], "keep_uploads"):
+                f["form"].keep_uploads()
+    elif decision == "reject":
+        actions.reject(submission, request.user, request.POST.get("note", ""))
+        messages.success(request, f"Rejected: {names}.")
+        return redirect("moderation:queue")
     for row in rows:
         if row["change"].action == Change.Action.UPDATE and pending:
             row["diff"] = review.differences(row["change"])
+    datalists = {}
+    for row in everything:
+        datalists.update(row["form"]["datalists"])
     return render(request, "moderation/detail.html", {
         "submission": submission, "rows": rows, "pending": pending, "problems": problems,
+        "lead": lead, "lead_rows": notify.describe(lead) if lead else [], "grouped_rows": grouped_rows,
+        "media": rows[0]["form"]["form"].media if rows else "", "datalists": datalists.items(),
+        "has_errors": decision == "approve",
     })
+
+
+def _form(row, member, request, n, *, bound):
+    """The item's edit form as the member filled it in (the new item as saved, or their held changes),
+    or, with ``bound``, as the moderator corrected it."""
+    from mnvibe.editing.views import review_form
+
+    change, data, files = row["change"], None, None
+    if bound:
+        data, files = request.POST, request.FILES
+    elif change.action == Change.Action.UPDATE and change.data:
+        stored, files = held.reopen(change, request.user, keep=False)
+        data = QueryDict(mutable=True)
+        for key, values in stored.lists():
+            data.setlist(f"p{n}-{key}", values)
+    found = review_form(row["item"], member, data, files, prefix=f"p{n}", uploader=request.user)
+    found["datalists"] = dict(found["datalists"])
+    return found
+
+
+def _valid(found) -> bool:
+    return all([found["form"].is_valid()] + [formset.is_valid() for _, formset in found["rows"]])
+
+
+def _correct(row, member) -> None:
+    """Save the moderator's corrections to a new item, or publish the member's held changes as corrected
+    (approving then won't replay them). An unchanged form is left to approving as usual."""
+    from mnvibe.editing.views import _own_url, apply
+
+    found, change = row["form"], row["change"]
+    form, rowsets = found["form"], found["rows"]
+    item = change.item
+    if item is None or not (form.has_changed() or any(fs.has_changed() for _, fs in rowsets)):
+        return
+    apply(form, rowsets, member, item, _own_url(item), new_status=False)
+    if change.action == Change.Action.UPDATE:
+        change.applied_at = timezone.now()
+        change.save(update_fields=["applied_at"])

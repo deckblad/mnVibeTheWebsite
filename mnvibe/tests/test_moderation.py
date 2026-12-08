@@ -428,7 +428,7 @@ def test_bulk_actions_on_decided_submissions(client, people):
     assert "Not done. Day Job: it isn&#x27;t waiting for review (it&#x27;s published)." in page.content.decode()
     # Approving a rejected one publishes it after all; approving it again is refused.
     page = client.post("/moderation/?status=rejected", {"action": "approve", "selected": [first.pk]}, follow=True)
-    assert "Published: 1 submission." in page.content.decode()
+    assert "Published 1 submission:" in page.content.decode()
     assert Artist.objects.get(title="Night Shift").status == Status.PUBLISHED
     page = client.post("/moderation/?status=all", {"action": "approve", "selected": [first.pk]}, follow=True)
     assert "Night Shift: it&#x27;s already published." in page.content.decode()

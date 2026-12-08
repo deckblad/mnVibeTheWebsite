@@ -61,13 +61,13 @@ def test_delete_page_offers_editing_instead(client, staff):
     assert f'<a href="{act.edit_url}">edit it</a>' in client.get(f"/artist/{act.slug}/delete").content.decode()
 
 
-def test_moderator_can_edit_a_submission_first(client):
+def test_moderator_can_correct_a_submission_on_the_review_page(client):
     client.force_login(member("ann", roles.USER))
     client.post("/artist/add", artist_data())
     submission = Submission.objects.get()
     client.force_login(member("mod", roles.USER, roles.MODERATOR))
     page = client.get(f"/moderation/{submission.pk}/").content.decode()
-    assert '<a href="/artist/night-shift/edit">Edit it first</a>' in page
+    assert 'name="p0-title" value="Night Shift"' in page  # the edit form itself, on the review page
 
 
 def test_series_dates_link_to_their_edit_pages(client, staff, things):

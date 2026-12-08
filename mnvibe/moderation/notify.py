@@ -124,10 +124,13 @@ def decision(submission) -> None:
 
 
 def waiting_for(person) -> list:
-    """Submissions waiting that ``person`` may review, oldest first."""
+    """Submissions waiting that ``person`` may review, oldest first; one per
+    group (a new show with the new things it uses: see groups.py)."""
+    from .groups import top_level
     from .models import Submission
 
-    return reviewable_by(person, Submission.objects.filter(state=Submission.State.PENDING).order_by("submitted_at"))
+    return top_level(reviewable_by(person, Submission.objects.filter(state=Submission.State.PENDING)
+                                   .order_by("submitted_at")))
 
 
 def reviewable_by(person, submissions, limit=None) -> list:
