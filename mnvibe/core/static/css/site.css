@@ -116,7 +116,7 @@ button.playpause:hover { --fill: var(--link-hover); }
 a.cancel { display: inline-block; text-decoration: none; margin-left: 0.5em; }
 :is(a.cancel, .add-links a, nav.has-toggle a, header nav a, .main-menu a):is(:hover, :focus-visible) { text-decoration: none; }
 input[type=file]::file-selector-button { margin-right: 0.75rem; }
-h1 { margin-top: 0.5em; }
+h1 { margin-top: 0; }
 p, ul, ol, dl, table { margin: 0 0 var(--gap); }
 
 /* Skip link: off screen until it gets focus. */
@@ -290,9 +290,8 @@ nav.tabs [aria-current="page"] {
 .now-line { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.65rem;
   grid-column: 1 / -1; margin: 0.25rem 0; }
 .now-line::before, .now-line::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
-/* Page titles (and the featured article's title on the home page): a ruled line under the title, the full
-   width, ending in the colour squares, so the title itself always has the whole width. */
-:is(main h1, .featured > h2)::after { content: ""; display: block; height: 12px; margin-top: 0.35rem;
+/* The end of every page's content: a ruled line the full width, ending in the colour squares. */
+main::after { content: ""; display: block; height: 12px; margin-top: var(--gap);
   background: url("../img/glyph-title.svg") right center / 88px 12px no-repeat,
     linear-gradient(var(--line), var(--line)) left center / calc(100% - 100px) 1px no-repeat; }
 .thumb { width: 100%; display: block; }
@@ -604,6 +603,19 @@ table.listing td.when { white-space: nowrap; }
 table.content-table :is(th, td) { padding-right: 1.5rem; }
 table.content-table :is(th, td):last-child { padding-right: 0; }
 table.content-table .edit-cell { width: 1%; white-space: nowrap; padding-right: 1rem; }
+/* Account > Profile: each setting, its current value, and a link to change it. Narrow enough for a phone. */
+table.listing.profile { min-width: 0; }
+table.profile th[scope=row] { width: 1%; white-space: nowrap; padding-right: 1.5rem; }
+table.profile td { overflow-wrap: anywhere; }
+table.profile .edit-cell { width: 1%; white-space: nowrap; text-align: right; padding-left: 1rem; }
+/* On a phone the setting's name goes above its value, so the value gets the width. */
+@media (max-width: 40rem) {
+  table.profile tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-bottom: 1px solid var(--line); }
+  table.profile :is(th, td) { border-bottom: 0; }
+  table.profile th[scope=row] { grid-column: 1 / -1; width: auto; padding-bottom: 0; color: var(--text-muted); }
+  table.profile td { padding-top: 0.15rem; }
+  table.profile .edit-cell { width: auto; padding-right: 0; }
+}
 table.content-table .author { white-space: nowrap; }
 main table tr.controls > td { padding: 0.5rem 0; border-bottom-width: 1px; }
 

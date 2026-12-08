@@ -188,7 +188,7 @@ def test_content_and_rejected_are_the_first_account_tabs(client):
         assert page.index("<h1>Account</h1>") < page.index("Signed in as ann (ann).")
         menu = page.split('<nav class="tabs" aria-label="Account settings">')[1].split("</nav>")[0]
         assert f'<a href="{url}" aria-current="page">{label}</a>' in menu
-        assert menu.index(">Content<") < menu.index(">My Rejected Content (0)<") < menu.index(">Display name<")
+        assert menu.index(">Content<") < menu.index(">My Rejected Content (0)<") < menu.index(">Notifications<") < menu.index(">Profile<")
         assert menu and page.index('aria-label="Account settings"') < page.index(f'<h2 class="visually-hidden">{legend}</h2>')
         assert "<fieldset>" not in page
     assert ">Moderation (" not in client.get("/account/").content.decode()  # members don't moderate
@@ -204,10 +204,42 @@ def test_every_member_has_the_rejected_tab(client, role):
 def test_display_name_can_be_changed(client):
     ann = member("ann", roles.USER)
     client.force_login(ann)
-    assert client.post("/account/settings", {"display_name": ""}).status_code == 200
-    client.post("/account/settings", {"display_name": "Ann B. Example"})
+    assert client.post("/account/profile/display-name", {"display_name": ""}).status_code == 200
+    response = client.post("/account/profile/display-name", {"display_name": "Ann B. Example"})
+    assert response["Location"] == "/account/profile"
     ann.refresh_from_db()
     assert ann.display_name == "Ann B. Example"
+
+
+def test_profile_tab_shows_current_values_with_links(client):
+    from allauth.account.models import EmailAddress
+
+    ann = member("ann", roles.USER, display_name="Ann Example")
+    EmailAddress.objects.create(user=ann, email=ann.email, verified=True, primary=True)
+    client.force_login(ann)
+    page = client.get("/account/profile").content.decode()
+    assert '<a href="/account/profile" aria-current="page">Profile</a>' in page
+    assert ">Display name<" not in page.split('aria-label="Account settings"')[1].split("</nav>")[0]  # no tab of its own
+    assert "<td>Ann Example</td>" in page and f"<td>{ann.email}</td>" in page and "<td>Set</td>" in page
+    for href in ("/account/profile/display-name", "/accounts/email/", "/accounts/password/change/"):
+        assert f'<a href="{href}"' in page
+    # A new address waiting for confirmation shows under the current one.
+    EmailAddress.objects.create(user=ann, email="ann.new@example.com", verified=False, primary=False)
+    assert "Changing to ann.new@example.com, waiting for confirmation" in client.get("/account/profile").content.decode()
+    # No password (signed up with Google, say): Set instead of Change.
+    ann.set_unusable_password()
+    ann.save()
+    client.force_login(ann)
+    page = client.get("/account/profile").content.decode()
+    assert "<td>Not set</td>" in page and '<a href="/accounts/password/set/"' in page
+
+
+def test_password_change_goes_back_to_profile(client):
+    ann = member("ann", roles.USER)
+    client.force_login(ann)
+    response = client.post("/accounts/password/change/", {"oldpassword": "pw", "password1": "a-Long-new-pass-42",
+                                                           "password2": "a-Long-new-pass-42"})
+    assert response["Location"] == "/account/profile"
 
 
 def test_notification_choices(client):
@@ -307,15 +339,18 @@ def test_one_email_address_per_account(client, settings):
     page = client.get("/accounts/email/").content.decode()
     assert "Make Primary" not in page and "Add Email" not in page
     assert ann.email in page and 'name="email"' in page  # one box: change it
-    assert ">Email address</a>" in client.get("/account/settings").content.decode()
-    # All four settings pages: "Account", the settings menu, then the tab's own heading.
-    for url, current in (("/account/settings", "Display name"), ("/account/settings/notifications", "Notifications"),
-                         ("/accounts/email/", "Email address"), ("/accounts/password/change/", "Password")):
+    # The settings pages: "Account", the settings menu, then the page's own heading. Display name, email
+    # address and password open from Profile, which stays the current tab.
+    for url, tab, heading in (("/account/profile", "Profile", "Profile"),
+                              ("/account/profile/display-name", "Profile", "Display name"),
+                              ("/account/settings/notifications", "Notifications", "Notifications"),
+                              ("/accounts/email/", "Profile", "Email address"),
+                              ("/accounts/password/change/", "Profile", "Password")):
         html = client.get(url).content.decode()
         assert html.count("<h1>") == 1
         assert html.index("<h1>Account</h1>") < html.index('<nav class="tabs" aria-label="Account settings">')
-        assert f'aria-current="page">{current}</a>' in html
-        assert html.index('<nav class="tabs" aria-label="Account settings">') < html.index(f'<h2 class="visually-hidden">{current}</h2>')
+        assert f'aria-current="page">{tab}</a>' in html, url
+        assert html.index('<nav class="tabs" aria-label="Account settings">') < html.index(f'<h2 class="visually-hidden">{heading}</h2>')
     # Changing it: the new address waits for confirmation; then it replaces the old one.
     client.post("/accounts/email/", {"action_add": "", "email": "ann.new@example.com"})
     new = EmailAddress.objects.get(email="ann.new@example.com")

@@ -8,6 +8,12 @@ from . import roles
 
 
 class AccountAdapter(DefaultAccountAdapter):
+    def get_password_change_redirect_url(self, request):
+        """Changing or setting a password goes back to the Profile tab."""
+        from django.urls import reverse
+
+        return reverse("account_profile")
+
     def get_from_email(self):
         """Account emails come from the sender in Site settings."""
         from mnvibe.core.models import site_settings
