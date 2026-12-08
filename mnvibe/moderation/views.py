@@ -5,13 +5,13 @@ from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
 from mnvibe.core.models import Status, site_settings
 from mnvibe.core.permissions import can_edit, is_admin, moderates
+from mnvibe.editing.views import _own_url, apply, review_form, valid
 
 from . import actions, groups, held, notify, review
 from .models import Change, Submission
@@ -202,7 +202,8 @@ def detail(request, pk):
         row["sent"] = sent
     if decision == "approve":
         forms = [row["form"] for row in everything if row["sent"]]
-        if all(_valid(f) for f in forms):
+        checked = [valid(f["form"], f["rows"]) for f in forms]  # every one, so each shows its errors
+        if all(checked):
             try:
                 with transaction.atomic():
                     for row in everything:
@@ -257,30 +258,19 @@ def _fingerprint(rows) -> str:
 def _form(row, member, request, n, *, bound):
     """The item's edit form as the member filled it in (the new item as saved, or their held changes),
     or, with ``bound``, as the moderator corrected it."""
-    from mnvibe.editing.views import review_form
-
     change, data, files = row["change"], None, None
     if bound:
         data, files = request.POST, request.FILES
     elif change.action == Change.Action.UPDATE and change.data:
-        stored, files = held.reopen(change, request.user, keep=False)
-        data = QueryDict(mutable=True)
-        for key, values in stored.lists():
-            data.setlist(f"p{n}-{key}", values)
+        data, files = held.reopen(change, request.user, keep=False, prefix=f"p{n}-")
     found = review_form(row["item"], member, data, files, prefix=f"p{n}", uploader=request.user)
     found["datalists"] = dict(found["datalists"])
     return found
 
 
-def _valid(found) -> bool:
-    return all([found["form"].is_valid()] + [formset.is_valid() for _, formset in found["rows"]])
-
-
 def _correct(row, member) -> None:
     """Save the moderator's corrections to a new item, or publish the member's held changes as corrected
     (approving then won't replay them). An unchanged form is left to approving as usual."""
-    from mnvibe.editing.views import _own_url, apply
-
     found, change = row["form"], row["change"]
     form, rowsets = found["form"], found["rows"]
     item = change.item

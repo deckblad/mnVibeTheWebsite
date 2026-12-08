@@ -73,6 +73,8 @@ def _random_file(sources, max_bytes=None):
 
 
 PICTURES = [(Artist, "image"), (Venue, "image"), (Event, "flyer"), (Release, "cover")]
+#: Every file field a mock item can have a copy in.
+FILES = [*PICTURES, (Promoter, "image"), (Label, "image"), (Release, "audio_file")]
 
 
 def _picture(field):
@@ -87,14 +89,13 @@ def _audio():
 
 def _files(item):
     """The item's own pictures and audio (copies made when it was added)."""
-    return [getattr(item, name) for name in ("image", "flyer", "cover", "audio_file") if getattr(item, name, None)]
+    return [getattr(item, name) for model, name in FILES if isinstance(item, model) and getattr(item, name)]
 
 
 def _delete_files(paths):
     """Delete the mock items' files, unless something else uses the same one."""
     for path in paths:
-        if not any(model.objects.filter(**{field: path}).exists() for model, field in [*PICTURES,
-                   (Promoter, "image"), (Label, "image"), (Release, "audio_file")]):
+        if not any(model.objects.filter(**{field: path}).exists() for model, field in FILES):
             default_storage.delete(path)
 
 

@@ -1,0 +1,4 @@
+{# Suggestions for the name boxes on the page, each list once. #}
+{% for list_id, options in datalists %}
+<datalist id="{{ list_id }}">{% for option in options %}<option value="{{ option }}">{% endfor %}</datalist>
+{% endfor %}

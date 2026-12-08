@@ -38,13 +38,12 @@
   --shade-low: #27292f; /* darker bevel edges of the darker filter and page-number boxes */
   color-scheme: dark;
 }
-/* Always keep room for the scrollbar, so short pages (an empty list) line up with long ones instead of shifting right. */
-html { scrollbar-gutter: stable; }
-/* The header and the main menu stay at the top of the window; the page scrolls beneath them. Jumps to a
+/* Always keep room for the scrollbar, so short pages (an empty list) line up with long ones instead of shifting right.
+   The header and the main menu stay at the top of the window; the page scrolls beneath them. Jumps to a
    spot on the page (the skip link, #anchors) stop below them: --top-h is their height, kept by menu.js. */
+html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--top-h, 0px) + 0.5rem); }
 .site-top { position: sticky; top: 0; z-index: 40; }
 .site-top > header { position: relative; z-index: 1; }
-html { scroll-padding-top: calc(var(--top-h, 0px) + 0.5rem); }
 body { margin: 0; font-family: "Share Tech Mono", ui-monospace, monospace; line-height: 1.5; color: var(--text);
   background: var(--page-bg) url("../img/bg-scanlines.webp") repeat;
   /* The footer sits at the bottom of short pages; the stripe and footer band reach past the column. */
@@ -58,6 +57,7 @@ a:hover { color: var(--link-hover); }
 a:is(:hover, :focus-visible), .prose a { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 h1, h2, h3 { line-height: 1.2; margin: 1.25em 0 0.5em; }
+h1 { margin-top: 0; }
 h1, h2, h3, h4, h5, h6 { font-family: "Turret Road", system-ui, sans-serif; font-weight: 700; }
 /* Page and section titles in sky blue; day headings and list rows keep the text colour. */
 main :is(h1, h2):not(.day-heading) { color: var(--title); }
@@ -84,7 +84,7 @@ input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; verti
    (the top strip covers the top-left corner, the bottom strip the bottom-right). A cut corner
    gets its own layer: light where it faces up and right, half-way where it faces sideways. */
 button, a.cancel, .menu-toggle, .site-search button, .row, .notice, .panel, .tab-card, fieldset::before, .list-filter, .az-letters, .hero,
-.pager-pages, .pager-step {
+.pager-pages, .pager-step, .tox .tox-dialog__footer .tox-button {
   --edge-mid: color-mix(in srgb, var(--edge-light), var(--edge-dark));
   --edges: linear-gradient(var(--edge-light) 0 0) top / 100% 2px no-repeat border-box,
     linear-gradient(var(--edge-dark) 0 0) bottom / 100% 2px no-repeat border-box,
@@ -105,24 +105,8 @@ button, a.cancel {
 button[type=button], button[type=reset], button.secondary, a.cancel {
   --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--bg); color: #fff; }
 :is(button[type=button], button[type=reset], button.secondary, a.cancel):hover { --fill: #5a6070; color: #fff; }
-input[type=file]::file-selector-button { background: var(--line); color: #fff; border: 1px solid #6b7180; border-radius: 0; }
-/* The text editor's dialog buttons (Close, Save) look like the site's own; TinyMCE's skin would make them blue. */
-.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon) {
-  --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33;
-  --edge-mid: color-mix(in srgb, var(--edge-light), var(--edge-dark));
-  --edges: linear-gradient(var(--edge-light) 0 0) top / 100% 2px no-repeat border-box,
-    linear-gradient(var(--edge-dark) 0 0) bottom / 100% 2px no-repeat border-box,
-    linear-gradient(var(--edge-light) 0 0) right / 2px 100% no-repeat border-box,
-    linear-gradient(var(--edge-dark) 0 0) left / 2px 100% no-repeat border-box;
-  font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em; font-weight: normal;
-  font-size: 0.75rem; line-height: 1.2; padding: 0.55rem 1rem; color: var(--on-orange); border: 2px solid transparent;
-  border-radius: 0; background: linear-gradient(135deg, transparent 0 4.83px, var(--fill) 0 calc(100% - 4.83px), transparent 0) padding-box,
-    linear-gradient(135deg, var(--edge-mid) 0 8px, transparent 0 calc(100% - 8px), var(--edge-mid) 0) border-box, var(--edges); }
-.tox .tox-dialog .tox-dialog__footer .tox-button--secondary:not(.tox-button--icon) { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--bg); color: #fff; }
-.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon):hover { --fill: var(--link-hover); color: var(--on-orange); }
-.tox .tox-dialog .tox-dialog__footer .tox-button--secondary:not(.tox-button--icon):hover { --fill: #5a6070; color: #fff; }
-.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon):focus-visible { --edge-light: var(--accent); --edge-dark: var(--accent); }
-.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon)::before { display: none; }
+input[type=file]::file-selector-button { background: var(--line); color: #fff; border: 1px solid #6b7180; border-radius: 0;
+  margin-right: 0.75rem; }
 input[type=file]::file-selector-button:hover { background: #5a6070; }
 button.danger, button.remove-row { background: var(--field); color: var(--error); border: 1px solid var(--error);
   clip-path: none; }
@@ -132,8 +116,6 @@ button.playpause { --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85
 button.playpause:hover { --fill: var(--link-hover); }
 a.cancel { display: inline-block; text-decoration: none; margin-left: 0.5em; }
 :is(a.cancel, .add-links a, nav.has-toggle a, header nav a, .main-menu a):is(:hover, :focus-visible) { text-decoration: none; }
-input[type=file]::file-selector-button { margin-right: 0.75rem; }
-h1 { margin-top: 0; }
 p, ul, ol, dl, table { margin: 0 0 var(--gap); }
 
 /* Skip link: off screen until it gets focus. */
@@ -255,13 +237,12 @@ nav.tabs [aria-current="page"] {
 .row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: var(--gap);
   position: relative; padding: 0.8rem; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
 /* Notched panels with a bevelled edge: the same two-layer trick as the buttons, notch top right.
-   The notch's diagonal edge is a little lighter than the top and right edges; the bottom edge a little darker than the left, the left a little lighter than before. */
+   The notch's diagonal edge is a little lighter than the top and right edges; the left edge darker than the card, the bottom edge darker still. */
 .row, .notice, .panel, .tab-card, fieldset::before { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--shade);
   border: 2px solid transparent;
   background: linear-gradient(225deg, transparent 0 14.73px, var(--fill) 0) padding-box,
     linear-gradient(225deg, color-mix(in srgb, var(--edge-light), #fff 20%) 0 18px, transparent 0) border-box,
-    linear-gradient(color-mix(in srgb, var(--edge-dark), #000 10%) 0 0) bottom / 100% 2px no-repeat border-box,
-    linear-gradient(color-mix(in srgb, var(--edge-dark), #fff 15%) 0 0) left / 2px 100% no-repeat border-box, var(--edges);
+    linear-gradient(color-mix(in srgb, var(--edge-dark), #000 15%) 0 0) bottom / 100% 2px no-repeat border-box, var(--edges);
   clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }
 /* Tabbed pages (Shows, Account, Moderation): the tabs and everything under them in one notched card, a shade
    darker than the cards and filter inside it. The tabs sit in a bar like the main menu's: its colour,
@@ -282,9 +263,8 @@ nav.tabs [aria-current="page"] {
     linear-gradient(var(--sunk-light) 0 0) right / 2px 100% no-repeat,
     linear-gradient(var(--sunk-dark) 0 0) left / 2px 100% no-repeat;
   background: var(--sunk-edges); }
-.row-thumb.no-picture { background: var(--sunk-edges),
+.row-thumb.no-picture { display: block; aspect-ratio: 1 / 1; background: var(--sunk-edges),
   repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px) content-box; }
-.row-thumb.no-picture { display: block; aspect-ratio: 1 / 1; }
 /* The item number sits in the bottom right corner, leaving the title the full width. */
 .row-id { position: absolute; bottom: 6px; right: 12px; font-size: 0.65rem; line-height: 1; color: var(--text-muted); }
 /* Room for the number goes under the text, not the whole card: where the picture is taller than the text, the
@@ -486,7 +466,6 @@ table.listing { width: 100%; min-width: 40rem; margin: 0; }
    width on phones, a comfortable line on wide screens. */
 div.field > label { display: block; }
 div.field.check > label, div.field:has(> input[type=checkbox]) > label { display: inline; }
-.rows .field { max-width: 100%; }
 .rows input:not([type=checkbox]) { max-width: 100%; }
 div.field > input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=time]):not([type=file]),
 div.field > textarea, div.field > select, div.field > .token-box { width: 100%; max-width: 40rem; }
@@ -567,7 +546,7 @@ button.link, .remove-upload { background: none; border: none; padding: 0; color:
 /* Anything marked hidden stays hidden, whatever other rules say. */
 [hidden] { display: none !important; }
 
-/* Editing forms: one field per line; list rows (lineup, links) on one line each. */
+/* Editing forms: one field per line; list rows (lineup, links) on one line each where they fit. */
 .field { display: block; margin: 0.5em 0; }
 /* A tick box with its label to the right; any help text under the label. */
 .field.check .helptext { margin-left: 1.75em; }
@@ -582,7 +561,7 @@ ol.rows > li > .handle { position: absolute; left: 0; top: calc(0.5em + 1.5em + 
 .rows .field > label { white-space: nowrap; }
 .rows .field:has(> input[type=checkbox]) { flex-direction: row; align-items: center; }
 ol.rows > li.dragging { opacity: 0.5; }
-.rows .field { margin: 0; }
+.rows .field { margin: 0; max-width: 100%; }
 .handle { cursor: grab; padding: 0.3rem 0.55rem; font-family: inherit; font-size: 1rem; }
 /* Names and URLs get the room left on the line (narrowing on small screens). */
 .rows .field:is([data-field="name"], [data-field="url"], [data-field="artist"], [data-field="description"]) {
@@ -719,6 +698,20 @@ dialog.image-editor h2 { margin-top: 0; }
 .image-editor-size { color: var(--text-muted); margin: 0.75rem 0; }
 .image-editor-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin: 0; }
 button.edit-picture { margin: 0.25rem 0.5rem 0.25rem 0; }
+
+/* --- The text editor (TinyMCE) --------------------------------------------- */
+/* The text editor's dialog buttons (Close, Save) look like the site's own; TinyMCE's skin would make them blue. */
+.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon) {
+  --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33;
+  font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em; font-weight: normal;
+  font-size: 0.75rem; line-height: 1.2; padding: 0.55rem 1rem; color: var(--on-orange); border: 2px solid transparent;
+  border-radius: 0; background: linear-gradient(135deg, transparent 0 4.83px, var(--fill) 0 calc(100% - 4.83px), transparent 0) padding-box,
+    linear-gradient(135deg, var(--edge-mid) 0 8px, transparent 0 calc(100% - 8px), var(--edge-mid) 0) border-box, var(--edges); }
+.tox .tox-dialog .tox-dialog__footer .tox-button--secondary:not(.tox-button--icon) { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--bg); color: #fff; }
+.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon):hover { --fill: var(--link-hover); color: var(--on-orange); }
+.tox .tox-dialog .tox-dialog__footer .tox-button--secondary:not(.tox-button--icon):hover { --fill: #5a6070; color: #fff; }
+.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon):focus-visible { --edge-light: var(--accent); --edge-dark: var(--accent); }
+.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon)::before { display: none; }
 /* The text editor's full screen covers the header and the whole width: its box (isolated for the card behind it) lets
    it out, and the page keeps no room for a scroll bar, meanwhile. */
 fieldset:has(.tox-fullscreen) { isolation: auto; }

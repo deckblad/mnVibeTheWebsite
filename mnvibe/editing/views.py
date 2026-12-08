@@ -114,11 +114,19 @@ def kind_of(model) -> str:
     return next(key for key, config in KINDS.items() if config.model is model)
 
 
-def build(config, item, data, files, user):
-    """The item's form and its lists of rows, bound to ``data`` if given."""
-    form = config.form(data, files, instance=item, user=user)
-    rows = [(r, r.formset(data, files, instance=form.instance, prefix=r.prefix)) for r in config.rows]
+def build(config, item, data, files, user, *, prefix=None, uploader=None):
+    """The item's form and its lists of rows, bound to ``data`` if given. ``prefix`` keeps several
+    forms on one page apart; ``uploader`` is whose waiting uploads it takes (see ContentForm)."""
+    extra = {"prefix": prefix, "uploader": uploader} if prefix else {}
+    form = config.form(data, files, instance=item, user=user, **extra)
+    rows = [(r, r.formset(data, files, instance=form.instance, prefix=f"{prefix}-{r.prefix}" if prefix else r.prefix))
+            for r in config.rows]
     return form, rows
+
+
+def valid(form, rows) -> bool:
+    """Are the form and all its rows valid? (Every one is checked, so each shows its errors.)"""
+    return all([form.is_valid()] + [formset.is_valid() for _, formset in rows])
 
 
 def review_form(item, user, data=None, files=None, *, prefix, uploader):
@@ -126,9 +134,7 @@ def review_form(item, user, data=None, files=None, *, prefix, uploader):
     (``uploader``) may correct it before publishing. Filled in with the item, or bound to ``data`` (the
     member's held changes, or the moderator's corrections). ``prefix`` keeps several on one page apart.
     Returns {"form", "rows", "sections", "datalists"}."""
-    config = KINDS[kind_of(type(item))]
-    form = config.form(data, files, instance=item, user=user, uploader=uploader, prefix=prefix)
-    rows = [(r, r.formset(data, files, instance=item, prefix=f"{prefix}-{r.prefix}")) for r in config.rows]
+    form, rows = build(KINDS[kind_of(type(item))], item, data, files, user, prefix=prefix, uploader=uploader)
     return {"form": form, "rows": rows, "sections": _sections(form, rows), "datalists": _datalists(form, rows)}
 
 
@@ -197,17 +203,17 @@ def edit(request, kind, slug=None):
     form, rows = build(config, item, data, files, request.user)
 
     if posted:
-        valid = [form.is_valid()] + [formset.is_valid() for _, formset in rows]
-        if all(valid) and holding and form.cleaned_data.get("status") == Status.DRAFT:
+        ok = valid(form, rows)
+        if ok and holding and form.cleaned_data.get("status") == Status.DRAFT:
             holding = False  # an owner un-publishing: saved straight away, hidden from the public
-        if all(valid) and holding:
+        if ok and holding:
             with transaction.atomic():
                 held.hold(request.user, item, form, request.POST)
             form.discard_pending()
             messages.success(request, f"Saved your changes to “{item}”. A moderator will review them; until "
                                       "they're published, everyone else still sees the page as it was.")
             return redirect(item.get_absolute_url())
-        if all(valid):
+        if ok:
             was_published = item is not None and getattr(item, "status", None) == Status.PUBLISHED
             with transaction.atomic():
                 obj = apply(form, rows, request.user, item, old_url)
