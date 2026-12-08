@@ -503,7 +503,7 @@
       if (box) box.hidden = true;
       button.hidden = false;
       button.addEventListener("click", function () {
-        if (!window.confirm("Remove this picture? It's removed straight away.")) return;
+        if (!window.confirm("Remove this picture? It's removed immediately.")) return;
         button.disabled = true;
         fetch(button.dataset.url, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": csrf } })
           .then(function (response) {
