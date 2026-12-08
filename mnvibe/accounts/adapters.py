@@ -1,8 +1,8 @@
-"""allauth hooks: what happens when someone signs up."""
+"""allauth hooks: what happens when someone signs up, and two-factor names."""
 
 from allauth.account.adapter import DefaultAccountAdapter
-from allauth.account.models import EmailAddress
-from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+from allauth.mfa.adapter import DefaultMFAAdapter
+from allauth.mfa.models import Authenticator
 
 from . import roles
 
@@ -30,23 +30,20 @@ class AccountAdapter(DefaultAccountAdapter):
         return user
 
 
-class SocialAccountAdapter(DefaultSocialAccountAdapter):
-    def save_user(self, request, sociallogin, form=None):
-        """A new member who signed up with Google or Facebook keeps one email
-        address: the one on the sign-up form (allauth would also keep the
-        provider's, if different). Accounts have one address each."""
-        user = super().save_user(request, sociallogin, form)
-        EmailAddress.objects.filter(user=user, primary=False).delete()
-        return user
+class MFAAdapter(DefaultMFAAdapter):
+    def encrypt(self, text):
+        from .two_factor import fernet
 
-    def populate_user(self, request, sociallogin, data):
-        """The name Google or Facebook gives becomes the suggested display name."""
-        user = super().populate_user(request, sociallogin, data)
-        full = " ".join(p for p in (data.get("first_name"), data.get("last_name")) if p)
-        user.display_name = (data.get("name") or full or "").strip()[:150]
-        return user
+        return fernet().encrypt(text.encode()).decode()
 
-    def get_signup_form_initial_data(self, sociallogin):
-        initial = super().get_signup_form_initial_data(sociallogin)
-        initial["display_name"] = sociallogin.user.display_name
-        return initial
+    def decrypt(self, encrypted_text):
+        from .two_factor import fernet
+
+        return fernet().decrypt(encrypted_text.encode()).decode()
+
+    def generate_authenticator_name(self, user, type):
+        """The name suggested for a member's first security key: "Primary
+        key" (allauth says "Master key"). Later ones keep allauth's names."""
+        if not Authenticator.objects.filter(user_id=user.pk, type=type).exists():
+            return "Primary key"
+        return super().generate_authenticator_name(user, type)

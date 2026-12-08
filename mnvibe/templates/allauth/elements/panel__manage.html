@@ -1,0 +1,6 @@
+{% load allauth %}{# A part of the Security tab: its heading, what's set up, and its buttons. #}
+<section class="mfa-part">
+    <h3>{% slot title %}{% endslot %}</h3>
+    {% slot body %}{% endslot %}
+    {% if slots.actions %}<p class="actions">{% for action in slots.actions %}{{ action }} {% endfor %}</p>{% endif %}
+</section>

@@ -83,39 +83,47 @@ input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; verti
 /* The lit edge is four straight strips, so light and dark meet square at the corners
    (the top strip covers the top-left corner, the bottom strip the bottom-right). A cut corner
    gets its own layer: light where it faces up and right, half-way where it faces sideways. */
-button, a.cancel, .menu-toggle, .site-search button, .row, .notice, .panel, .tab-card, fieldset::before, .list-filter, .az-letters, .hero,
+button, a.cancel, a.button, .menu-toggle, .site-search button, .row, .notice, .panel, .tab-card, fieldset::before, .list-filter, .az-letters, .hero,
 .pager-pages, .pager-step, .tox .tox-dialog__footer .tox-button {
   --edge-mid: color-mix(in srgb, var(--edge-light), var(--edge-dark));
   --edges: linear-gradient(var(--edge-light) 0 0) top / 100% 2px no-repeat border-box,
     linear-gradient(var(--edge-dark) 0 0) bottom / 100% 2px no-repeat border-box,
     linear-gradient(var(--edge-light) 0 0) right / 2px 100% no-repeat border-box,
     linear-gradient(var(--edge-dark) 0 0) left / 2px 100% no-repeat border-box; }
-button, a.cancel, input[type=file]::file-selector-button {
+button, a.cancel, a.button, input[type=file]::file-selector-button {
   font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em;
   font-size: 0.75rem; line-height: 1.2; padding: 0.55rem 1rem; cursor: pointer; }
-button, a.cancel {
+button, a.cancel, a.button {
   --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange);
   border: 2px solid transparent; border-radius: 0;
   background: linear-gradient(135deg, transparent 0 4.83px, var(--fill) 0 calc(100% - 4.83px), transparent 0) padding-box,
     linear-gradient(135deg, var(--edge-mid) 0 8px, transparent 0 calc(100% - 8px), var(--edge-mid) 0) border-box,
     var(--edges);
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
-:is(button, a.cancel):hover { --fill: var(--link-hover); }
-:is(button, a.cancel):focus-visible { outline: none; --edge-light: var(--accent); --edge-dark: var(--accent); }
-button[type=button], button[type=reset], button.secondary, a.cancel {
+:is(button, a.cancel, a.button):hover { --fill: var(--link-hover); }
+:is(button, a.cancel, a.button):focus-visible { outline: none; --edge-light: var(--accent); --edge-dark: var(--accent); }
+button[type=button], button[type=reset], button.secondary, a.cancel, a.button.secondary {
   --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--bg); color: #fff; }
-:is(button[type=button], button[type=reset], button.secondary, a.cancel):hover { --fill: #5a6070; color: #fff; }
+:is(button[type=button], button[type=reset], button.secondary, a.cancel, a.button.secondary):hover { --fill: #5a6070; color: #fff; }
 input[type=file]::file-selector-button { background: var(--line); color: #fff; border: 1px solid #6b7180; border-radius: 0;
   margin-right: 0.75rem; }
 input[type=file]::file-selector-button:hover { background: #5a6070; }
-button.danger, button.remove-row { background: var(--field); color: var(--error); border: 1px solid var(--error);
+button.show-password { margin-left: 0.5rem; padding: 0.45rem 0.8rem; vertical-align: middle; }
+#passkey_login { margin: 0 0 0 0.5rem; }  /* beside Sign In; when they wrap, below it */
+@media (max-width: 30rem) { #passkey_login { margin: 0.5rem 0 0; } }
+button.danger, a.button.danger, button.remove-row { background: var(--field); color: var(--error); border: 1px solid var(--error);
   clip-path: none; }
-button.danger:hover, button.remove-row:hover { background: var(--error); color: var(--on-orange); }
-button.danger:focus-visible, button.remove-row:focus-visible { outline: 2px solid var(--accent); }
+:is(button.danger, a.button.danger, button.remove-row):hover { background: var(--error); color: var(--on-orange); }
+:is(button.danger, a.button.danger, button.remove-row):focus-visible { outline: 2px solid var(--accent); }
 button.playpause { --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange); min-width: 6rem; }
 button.playpause:hover { --fill: var(--link-hover); }
 a.cancel { display: inline-block; text-decoration: none; margin-left: 0.5em; }
-:is(a.cancel, .add-links a, nav.has-toggle a, header nav a, .main-menu a):is(:hover, :focus-visible) { text-decoration: none; }
+a.button { display: inline-block; text-decoration: none; }
+/* Account → Security (allauth's two-factor pages) */
+.mfa-part + .mfa-part { margin-top: var(--gap); }
+.mfa-part .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+img.qr { display: block; background: #fff; padding: 0.75rem; width: 13rem; height: auto; margin: 0 0 var(--gap); }
+:is(a.cancel, a.button, .add-links a, nav.has-toggle a, header nav a, .main-menu a):is(:hover, :focus-visible) { text-decoration: none; }
 p, ul, ol, dl, table { margin: 0 0 var(--gap); }
 
 /* Skip link: off screen until it gets focus. */

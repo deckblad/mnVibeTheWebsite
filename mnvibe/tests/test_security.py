@@ -37,13 +37,13 @@ def test_a_long_passphrase_is_accepted(client, no_turnstile):
 
 
 def test_password_rules_are_listed_only_at_sign_up(client, no_turnstile):
-    assert "at least 10" in client.get("/accounts/signup/").content.decode()
+    assert "at least 15" in client.get("/accounts/signup/").content.decode()
     ann = User.objects.create_user("ann", "ann@example.com", "an old Passphrase 1")
     client.force_login(ann)
-    assert "at least 10" not in client.get("/accounts/password/change/").content.decode()
+    assert "at least 15" not in client.get("/accounts/password/change/").content.decode()
     response = client.post("/accounts/password/change/", {"oldpassword": "an old Passphrase 1",
                                                           "password1": "short1x", "password2": "short1x"})
-    assert "at least 10" in response.content.decode()
+    assert "at least 15" in response.content.decode()
     ann.refresh_from_db()
     assert ann.check_password("an old Passphrase 1")
 

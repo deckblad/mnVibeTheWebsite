@@ -5,8 +5,13 @@
 #   SITE_ADDRESS=":80"                          behind Cloudflare Tunnel: plain HTTP,
 #                                               Cloudflare handles HTTPS
 #   ROBOTS_TAG="noindex, nofollow"              keep staging out of search engines
+#   BACK_OFFICE_HOST=10.0.0.150                 the VM's home-network address: the
+#   BACK_OFFICE_PORT=8443                       back office is only on that port
 
 {
+	# Browsers send no name when connecting to an IP address (the back office
+	# below), so this says which certificate to use then.
+	default_sni {$BACK_OFFICE_HOST:localhost}
 	servers {
 		# Trust X-Forwarded-* headers from cloudflared / LAN proxies so Django
 		# knows the visitor used HTTPS.
@@ -18,7 +23,8 @@
 	}
 }
 
-{$SITE_ADDRESS} {
+# Everything the site serves, on both addresses below.
+(site) {
 	encode zstd gzip
 	header X-Robots-Tag "{$ROBOTS_TAG:all}"
 
@@ -54,4 +60,24 @@
 			header_up X-Client-IP {client_ip}
 		}
 	}
+}
+
+{$SITE_ADDRESS} {
+	# The back office isn't on the public address, only on the home network's
+	# port below (Not found here, as if it didn't exist).
+	@backoffice path /admin /admin/*
+	handle @backoffice {
+		respond "Not found" 404
+	}
+	import site
+}
+
+# The back office, on a port only the home network reaches (the tunnel and the
+# router never send anything to it). HTTPS from Caddy's own certificate
+# authority, since sign-in cookies need HTTPS; trust its root certificate once
+# on each computer (docs/deployment.md). Serves the whole site, so the back
+# office's links to the site's own pages work.
+https://{$BACK_OFFICE_HOST:localhost}:{$BACK_OFFICE_PORT:8443} {
+	tls internal
+	import site
 }

@@ -33,7 +33,7 @@ widely used open-source component with good documentation.
 | Framework | Django 5.2 LTS | Admin, auth, ORM, forms, feeds and sitemaps built in |
 | Database | PostgreSQL 17 | Relational content; built-in full-text search |
 | Background jobs | `django-tasks` (database backend) | Postgres-backed queue, so no Redis |
-| Accounts | `django-allauth` | Registration, email verification, password reset, Google and Facebook sign-in |
+| Accounts | `django-allauth` | Registration, email verification, password reset |
 | Web server | Caddy 2 | Automatic TLS, simple config, serves files |
 | Rich text editor | TinyMCE 7 via `django-tinymce` | Familiar editor, self-hosted (no Tiny Cloud), GPL-compatible. Its toolbar offers only what the sanitizer keeps |
 | HTML sanitizing | `nh3` | Rich-text fields are cleaned on save to the same tags the toolbar offers |
@@ -130,8 +130,8 @@ of the form. This is for everyone who may edit the item, members whose changes a
 a picture away can't add anything that needs reviewing); without JavaScript, the **Remove this
 picture** tick box does it with the form.
 
-- **Account** (account menu, `/account/`): account settings, in tabs: **Content** (`/account/`: add links, then a table of the items the member owns, with their status and an edit link), **My Rejected Content (N)** (`/account/rejected`, the last 30 days by default (Site settings), with the moderators' notes; every member has it, since Moderators can reject anyone's work), **Notifications** (`/account/settings/notifications`, where every email is a choice; **All Off** clears them all, then Save), **Profile** (`/account/profile`: the display name, email address (with any new one waiting for confirmation) and whether a password is set, each with Edit, Change or Set; those open the display name page, `/account/profile/display-name`, and allauth's email and password pages, with Profile still the current tab, and saving goes back to Profile, except the email page, which shows the confirmation step), and Google/Facebook sign-in (allauth's page). The account menu also has Moderation (Moderators and Admins), with the number waiting in the queue plus the number of members past the Trusted threshold, Back office (staff), and Log out.
-- **Back office** (`/admin/`, staff status only): members and their roles, submissions (read-only), Site settings, taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.
+- **Account** (account menu, `/account/`): account settings, in tabs: **Content** (`/account/`: add links, then a table of the items the member owns, with their status and an edit link), **My Rejected Content (N)** (`/account/rejected`, the last 30 days by default (Site settings), with the moderators' notes; every member has it, since Moderators can reject anyone's work), **Notifications** (`/account/settings/notifications`, where every email is a choice; **All Off** clears them all, then Save), **Profile** (`/account/profile`: the display name, email address (with any new one waiting for confirmation) and whether a password is set, each with Edit, Change or Set; those open the display name page, `/account/profile/display-name`, and allauth's email and password pages, with Profile still the current tab, and saving goes back to Profile, except the email page, which shows the confirmation step), and **Security** (`/accounts/2fa/`: allauth's two-factor pages, for an authenticator app, passkeys and recovery codes; see [security.md](security.md)). allauth's account pages (email address, password, two-factor) get the Account heading and tabs from `templates/allauth/layouts/manage.html`, and their headings, panels, buttons and fields are drawn in the site's style by the `*__manage.html` templates in `templates/allauth/elements/`. The account menu also has Moderation (Moderators and Admins), with the number waiting in the queue plus the number of members past the Trusted threshold, Back office (staff), and Log out.
+- **Back office** (`/admin/`, staff status only; on servers only at `https://<BACK_OFFICE_HOST>:8443` on the home network, which the account menu's link points to): members and their roles, submissions (read-only), Site settings, taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.
 
 ## Members and sign-up
 
@@ -144,12 +144,6 @@ confirmed. New members get the User role.
 Each account has **one email address** (`ACCOUNT_CHANGE_EMAIL`). Account
 settings → Email address changes it: the new address must be confirmed,
 and then it replaces the old one (which keeps working until then).
-
-Members can also sign up and sign in with **Google** or **Facebook**
-(each switched on by its keys in `.env`). The provider's name pre-fills the
-display name and the member still chooses a username. If an account with
-the same verified email already exists, it's signed in to and connected
-rather than duplicated.
 
 ## Permissions and moderation
 

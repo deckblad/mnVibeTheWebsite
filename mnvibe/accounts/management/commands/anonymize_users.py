@@ -7,10 +7,8 @@ email and password so the team can still log in.
 
 Names are kept, so content reads the same as on production.
 
-Every Google and Facebook connection is removed, staff's included: they
-hold sign-in tokens and the provider's copy of the person's details. Staff
-signing in with Google or Facebook on staging are connected again by their
-(unchanged) email.
+Every two-factor authenticator (app secrets, recovery codes, passkeys) is
+removed, staff's included: staff set two-factor up again on staging.
 
 Refuses to run when DJANGO_ENV is "production".
 """
@@ -34,7 +32,7 @@ class Command(BaseCommand):
             raise CommandError("Cancelled.")
 
         from allauth.account.models import EmailAddress
-        from allauth.socialaccount.models import SocialAccount, SocialToken
+        from allauth.mfa.models import Authenticator
 
         members = User.objects.filter(is_staff=False)
         count = 0
@@ -45,8 +43,7 @@ class Command(BaseCommand):
             user.save(update_fields=["email", "password"])
             EmailAddress.objects.filter(user=user).update(email=placeholder)
             count += 1
-        SocialToken.objects.all().delete()
-        connections, _ = SocialAccount.objects.all().delete()
+        authenticators, _ = Authenticator.objects.all().delete()
         self.stdout.write(self.style.SUCCESS(
             f"Anonymized {count} member accounts; staff accounts unchanged. "
-            f"Removed {connections} Google/Facebook connection records."))
+            f"Removed {authenticators} two-factor authenticators."))

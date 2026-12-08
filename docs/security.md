@@ -5,13 +5,38 @@ What protects the site, and the audit done before the v1.0.0 launch
 
 ## In place
 
-- **Sign-in** (allauth): email verification, rate limits per visitor
-  address, no telling whether an address has an account, Google/Facebook
-  linked only to verified addresses. Passwords are PBKDF2. Old Drupal hashes
-  are upgraded at the next sign-in.
-- **Password rules** (`AUTH_PASSWORD_VALIDATORS`): at least 10 characters,
-  not a common password, not all numbers, not like the username or email.
-  Checked when a password is set, so migrated accounts keep working.
+- **Sign-in** (allauth): email and password only (no sign-in through other
+  sites), email verification, rate limits per visitor address, no telling
+  whether an address has an account, and a Cloudflare Turnstile check on
+  sign-up. Passwords are PBKDF2. Old Drupal hashes are upgraded at the next
+  sign-in.
+- **Password rules** (NIST SP 800-63B, `accounts/passwords.py`): 15 to 128
+  characters of any kind, with no rules about which kinds, and no expiry. Not
+  on the list of about 103,000 breached and common passwords
+  (`accounts/data/common-passwords.txt.gz`, from SecLists), and not just the
+  username, email, display name or "mnvibe" with numbers or symbols. Checked
+  when a password is set. At sign-in only the breached list is checked: a
+  member whose password is on it must change it before doing anything else
+  (`passwords.ChangeRequired`). Password boxes have a Show button, and pasting
+  works.
+- **Two-factor sign-in** (`allauth.mfa`, `accounts/two_factor.py`): an
+  authenticator app, ten recovery codes, and passkeys, which can also sign in
+  without a password. Optional for members; Moderators, Admins and staff see
+  only Account → Security until they've set up an app or a passkey. Changing
+  it asks for the password (or the second step) again, never an emailed code.
+  Recovery codes are shown once, when they're made (a lost set is replaced by
+  making a new one). App secrets and the recovery codes' seed are encrypted in
+  the database with a key made from `SECRET_KEY` (`two_factor.fernet`), so a
+  database copy alone can't make codes; changing `SECRET_KEY` means everyone
+  sets up two-factor again. Passkeys store only a public key.
+  Members are emailed when their password, email address or two-factor
+  settings change (account emails, always sent). Lost phone and codes: an
+  Admin removes the member's authenticators in the back office.
+- **Back office** (`/admin/`): only at the VM's home-network address,
+  `https://<BACK_OFFICE_HOST>:8443` (Caddy's own certificate). The tunnel
+  never reaches that port, and both Caddy and Django
+  (`accounts/back_office.py`) answer Not found on the public address. Its
+  sign-in is the site's own, with the attempt limits and the two-factor step.
 - **Permissions:** every edit, moderation, ownership and delete view checks the
   role on the server. Only Admins delete.
 - **Rich text** is cleaned with nh3 on every save (`core/html.py`): a short
@@ -31,6 +56,8 @@ What protects the site, and the audit done before the v1.0.0 launch
   - Caddy adds `nosniff` to static files.
   - Uploaded files under `/files/` get `nosniff` and a sandboxing CSP, so an
     uploaded HTML or SVG file opened directly can't run scripts.
+- **Copies of production** (staging): `anonymize_users` also removes every
+  two-factor authenticator, staff's included.
 - **Secrets** live only in `.env` (gitignored). The git history holds only
   placeholders and Cloudflare's public test keys.
 - **Database** isn't reachable from outside the Docker network.

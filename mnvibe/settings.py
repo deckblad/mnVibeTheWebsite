@@ -18,8 +18,14 @@ SITE_DOMAIN = env("SITE_DOMAIN", default="localhost")
 #: Other hostnames this instance also answers to, e.g. a pre-launch
 #: production.mnvibe.com. They serve the same site; links still use SITE_DOMAIN.
 EXTRA_HOSTS = env.list("EXTRA_HOSTS", default=[])
-ALLOWED_HOSTS = [SITE_DOMAIN, *EXTRA_HOSTS, "localhost", "127.0.0.1", "web"]
-CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in (SITE_DOMAIN, *EXTRA_HOSTS)]
+#: The back office's home-network address (the VM's LAN address) and port.
+#: When set, /admin/ is only served there (Caddyfile, accounts/back_office.py).
+#: Blank (dev): /admin/ is on the site itself.
+BACK_OFFICE_HOST = env("BACK_OFFICE_HOST", default="")
+BACK_OFFICE_PORT = env.int("BACK_OFFICE_PORT", default=8443)
+BACK_OFFICE_ORIGIN = f"https://{BACK_OFFICE_HOST}:{BACK_OFFICE_PORT}" if BACK_OFFICE_HOST else ""
+ALLOWED_HOSTS = [SITE_DOMAIN, *EXTRA_HOSTS, "localhost", "127.0.0.1", "web", *([BACK_OFFICE_HOST] if BACK_OFFICE_HOST else [])]
+CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in (SITE_DOMAIN, *EXTRA_HOSTS)] + ([BACK_OFFICE_ORIGIN] if BACK_OFFICE_ORIGIN else [])
 # Caddy (and Cloudflare in front of it) terminate HTTPS and say so in this header.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
@@ -37,11 +43,12 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.humanize",  # allauth's passkey list ("Last used 2 days ago")
     "django.contrib.sitemaps",
     "django.contrib.postgres",  # site search (mnvibe.core.search)
     "allauth",
     "allauth.account",
-    "allauth.socialaccount",
+    "allauth.mfa",
     "django_tasks",
     "django_tasks_db",
     "tinymce",
@@ -67,6 +74,9 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    "mnvibe.accounts.passwords.ChangeRequired",  # after sign-in with a breached password
+    "mnvibe.accounts.two_factor.Required",  # Moderators and Admins set up two-factor first
+    "mnvibe.accounts.back_office.OnlyAtItsAddress",  # /admin/ only on the home-network port
     # Last: turns 404s on old Drupal URLs into 301 redirects.
     "mnvibe.legacy.middleware.LegacyPathMiddleware",
 ]
@@ -105,13 +115,17 @@ PASSWORD_HASHERS = [
     "mnvibe.legacy.hashers.DrupalBcryptPasswordHasher",
     "mnvibe.legacy.hashers.DrupalSHA512PasswordHasher",
 ]
-# Checked when a password is set (sign-up, change, reset), not at log-in, so
-# migrated accounts keep working until their owners change their passwords.
+# NIST SP 800-63B rules (mnvibe/accounts/passwords.py), checked when a password
+# is set (sign-up, change, reset). At sign-in only the breached list is
+# checked: a password on it must be changed before going on.
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 10}},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+     "OPTIONS": {"user_attributes": ["username", "display_name", "email"]}},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 15}},
+    {"NAME": "mnvibe.accounts.passwords.MaximumLengthValidator", "OPTIONS": {"max_length": 128}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
+     "OPTIONS": {"password_list_path": BASE_DIR / "mnvibe" / "accounts" / "data" / "common-passwords.txt.gz"}},
+    {"NAME": "mnvibe.accounts.passwords.ContextWordsValidator"},
 ]
 # allauth's sign-in and sign-up rate limits count per visitor address. Behind
 # Caddy every request comes from Caddy's address, so Caddy passes the
@@ -126,13 +140,32 @@ ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 # still works.
 ACCOUNT_CHANGE_EMAIL = True
 ACCOUNT_FORMS = {
+    "login": "mnvibe.accounts.forms.LoginForm",
     "signup": "mnvibe.accounts.forms.SignupForm",
     "change_password": "mnvibe.accounts.forms.ChangePasswordForm",
     "set_password": "mnvibe.accounts.forms.SetPasswordForm",
     "reset_password_from_key": "mnvibe.accounts.forms.ResetPasswordKeyForm",
 }
 ACCOUNT_ADAPTER = "mnvibe.accounts.adapters.AccountAdapter"
-# Links in emails and the Google/Facebook return address. Servers are
+# Security emails (password, email address or two-factor changed). Account
+# emails, so they always send.
+ACCOUNT_EMAIL_NOTIFICATIONS = True
+
+# Two-factor sign-in (mnvibe/accounts/two_factor.py): an authenticator app,
+# recovery codes, and passkeys, which can also sign in without a password.
+# Passkeys need HTTPS; dev allows http://localhost only.
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes", "webauthn"]
+# Before changing two-factor settings: the password, or the second step. Not
+# an emailed code, which would let anyone with the mailbox add their own app.
+ACCOUNT_REAUTHENTICATION_METHODS = ("password", "mfa")
+MFA_PASSKEY_LOGIN_ENABLED = True
+MFA_TOTP_ISSUER = "mnVibe"
+MFA_ADAPTER = "mnvibe.accounts.adapters.MFAAdapter"
+# Recovery codes are shown once, when they're made; lost ones are replaced by
+# making a new set.
+MFA_RECOVERY_CODES_SHOW_ONCE = True
+MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN = ENVIRONMENT == "dev"
+# Links in emails. Servers are
 # reached over HTTPS through Cloudflare even where Caddy itself sees HTTP.
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http" if ENVIRONMENT == "dev" else "https"
 LOGIN_REDIRECT_URL = "/account/"
@@ -145,29 +178,6 @@ ACCOUNT_LOGOUT_REDIRECT_URL = "account_login"
 TURNSTILE_SITE_KEY = env("TURNSTILE_SITE_KEY", default="")
 TURNSTILE_SECRET_KEY = env("TURNSTILE_SECRET_KEY", default="")
 
-# Sign in with Google or Facebook. A provider is switched on only when its
-# keys are in .env (see docs/deployment.md); without them its button
-# doesn't appear.
-SOCIAL_LOGIN_KEYS = {
-    "google": (env("GOOGLE_CLIENT_ID", default=""), env("GOOGLE_CLIENT_SECRET", default="")),
-    "facebook": (env("FACEBOOK_APP_ID", default=""), env("FACEBOOK_APP_SECRET", default="")),
-}
-SOCIALACCOUNT_PROVIDERS = {
-    "google": {"SCOPE": ["profile", "email"]},
-    "facebook": {"SCOPE": ["email", "public_profile"], "METHOD": "oauth2"},
-}
-for _provider, (_id, _secret) in SOCIAL_LOGIN_KEYS.items():
-    if _id and _secret:
-        INSTALLED_APPS.insert(INSTALLED_APPS.index("allauth.socialaccount") + 1, f"allauth.socialaccount.providers.{_provider}")
-        SOCIALACCOUNT_PROVIDERS[_provider]["APPS"] = [{"client_id": _id, "secret": _secret}]
-# New members still choose a username and display name (pre-filled from
-# the provider). An account with the same verified email is signed in to
-# and connected, not duplicated.
-SOCIALACCOUNT_AUTO_SIGNUP = False
-SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
-SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
-SOCIALACCOUNT_FORMS = {"signup": "mnvibe.accounts.forms.SocialSignupForm"}
-SOCIALACCOUNT_ADAPTER = "mnvibe.accounts.adapters.SocialAccountAdapter"
 
 
 # --- Email ---
