@@ -104,3 +104,20 @@ def test_a_held_picture_comes_along_on_the_review_page(client, people):
     act.refresh_from_db()
     assert act.title == "Night Shift Live"
     assert act.image and act.image.name.endswith(".png") and act.image_alt == "New photo"
+
+
+def test_changes_made_while_reviewing_stop_the_decision(client, people):
+    ann, mod = people
+    submission = sent_in(client, ann, mod)
+    page = client.get(f"/moderation/{submission.pk}/").content.decode()
+    seen = re.search(r'name="seen" value="([^"]+)"', page).group(1)
+    act = Artist.objects.get()
+    act.title = "Night Shift Live"  # the member edits it meanwhile
+    act.save()
+    page = client.post(f"/moderation/{submission.pk}/", {"decision": "approve", "seen": seen}).content.decode()
+    assert "ann changed this while you were reviewing it." in page
+    assert 'name="p0-title" value="Night Shift Live"' in page  # the latest version
+    assert Submission.objects.get().state == Submission.State.PENDING
+    seen = re.search(r'name="seen" value="([^"]+)"', page).group(1)
+    client.post(f"/moderation/{submission.pk}/", {"decision": "approve", "seen": seen})
+    assert Submission.objects.get().state == Submission.State.APPROVED

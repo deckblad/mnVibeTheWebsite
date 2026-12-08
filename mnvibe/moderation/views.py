@@ -186,8 +186,15 @@ def detail(request, pk):
     names = ", ".join(str(r["item"]) for r in rows + [r for c in grouped for r in notify.describe(c)])
     grouped_rows = [r for c in grouped for r in notify.describe(c)]
     everything = rows + grouped_rows
+    seen = _fingerprint(everything)
     posted = request.method == "POST" and pending
     decision = request.POST.get("decision") if posted else None
+    # The member changed it after this page was opened: show the latest, decide again.
+    changed_meanwhile = bool(decision and request.POST.get("seen") and request.POST["seen"] != seen)
+    if changed_meanwhile:
+        decision = None
+    for row in everything:
+        row["used_before"] = groups.uses(row["item"])  # (checking a form changes the item)
     for n, row in enumerate(everything):
         # Bound to what was sent, if the review page's form was (a bare Approve corrects nothing).
         sent = decision == "approve" and any(key.startswith(f"p{n}-") for key in request.POST)
@@ -201,6 +208,8 @@ def detail(request, pk):
                     for row in everything:
                         if row["sent"]:
                             _correct(row, submission.submitter)
+                            if row["change"].action == Change.Action.CREATE and row["change"].item is not None:
+                                groups.drop_unused(row["change"].item, row["used_before"])
                     actions.approve(submission, request.user)
             except actions.CannotApply as e:
                 problems = e.errors
@@ -227,8 +236,22 @@ def detail(request, pk):
         "submission": submission, "rows": rows, "pending": pending, "problems": problems,
         "lead": lead, "lead_rows": notify.describe(lead) if lead else [], "grouped_rows": grouped_rows,
         "media": rows[0]["form"]["form"].media if rows else "", "datalists": datalists.items(),
-        "has_errors": decision == "approve",
+        "has_errors": decision == "approve", "seen": seen, "changed_meanwhile": changed_meanwhile,
     })
+
+
+def _fingerprint(rows) -> str:
+    """What the review page shows, in short: each item as last saved, and the member's held changes.
+    If it differs when the moderator decides, the member changed something meanwhile."""
+    import hashlib
+    import json
+
+    parts = []
+    for row in rows:
+        change, item = row["change"], row["item"]
+        parts.append([change.pk, str(getattr(item, "updated_at", "")),
+                      json.dumps((change.data or {}).get("post"), sort_keys=True)])
+    return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:16]
 
 
 def _form(row, member, request, n, *, bound):

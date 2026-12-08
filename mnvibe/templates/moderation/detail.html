@@ -15,6 +15,9 @@
 </div>
 {% endif %}
 
+{% if changed_meanwhile %}
+<div role="alert"><p><strong>{{ submission.submitter }} changed this while you were reviewing it.</strong> Nothing was decided. This is the latest version: check it, then decide again.</p></div>
+{% endif %}
 {% if has_errors and not problems %}
 <div role="alert"><p><strong>Nothing was published yet.</strong> Please fix the problems marked below.</p></div>
 {% endif %}
@@ -22,6 +25,7 @@
 {# Each item in the member's own edit form, filled in as they sent it. Corrections are saved when it's approved. #}
 <form method="post" enctype="multipart/form-data" class="review"{% if not pending %} inert{% endif %}>
   {% csrf_token %}
+  <input type="hidden" name="seen" value="{{ seen }}">
   {% for row in rows %}{% include "moderation/preview.html" %}{% endfor %}
   {% for row in grouped_rows %}{% include "moderation/preview.html" with grouped=True %}{% endfor %}
   {% if pending %}

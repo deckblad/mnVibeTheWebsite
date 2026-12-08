@@ -338,7 +338,7 @@
       var link = holder.querySelector(".new-preview-link");
       if (link) link.href = preview.src;  // the full picture, in a new tab
       newUpload.hidden = false;
-      holder.querySelectorAll("a.preview").forEach(function (a) { a.hidden = true; });  // the old picture
+      holder.querySelectorAll("a.preview, .remove-picture").forEach(function (a) { a.hidden = true; });  // the old picture
     }
 
     /* The picture editor (image_editor.js): crop and turn. Only the edit is sent, in a hidden box; the
@@ -375,9 +375,11 @@
       editButton = document.createElement("button");
       editButton.type = "button";
       editButton.className = "edit-picture";
-      editButton.textContent = "Edit picture";
+      editButton.textContent = "Edit image";
       editButton.addEventListener("click", function () { openEditor(editButton); });
-      holder.insertBefore(editButton, status);
+      var actions = holder.querySelector(".picture-actions");
+      if (actions) actions.insertBefore(editButton, actions.firstChild);  // beside Remove picture
+      else holder.insertBefore(editButton, status);
       var showEdit = function () { editButton.hidden = !editSource(); };
       showEdit();
       input.addEventListener("change", showEdit);
@@ -491,10 +493,38 @@
       chosenUrl = null;
       if (newUpload) newUpload.hidden = true;
       holder.querySelectorAll("p.pending").forEach(function (p) { p.hidden = true; });
-      holder.querySelectorAll("a.preview").forEach(function (a) { if (!a.closest("p.pending")) a.hidden = false; });
+      holder.querySelectorAll("a.preview, .remove-picture").forEach(function (a) { if (!a.closest("p.pending")) a.hidden = false; });
       say("Picture removed.");
       input.focus();
     }
+    /* Remove picture: after asking, the saved picture is removed at once (not with the form). */
+    holder.querySelectorAll(".remove-picture").forEach(function (button) {
+      var box = holder.querySelector(".clear-box");
+      if (box) box.hidden = true;
+      button.hidden = false;
+      button.addEventListener("click", function () {
+        if (!window.confirm("Remove this picture? It's removed straight away.")) return;
+        button.disabled = true;
+        fetch(button.dataset.url, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": csrf } })
+          .then(function (response) {
+            if (!response.ok) throw new Error(response.status);
+            holder.querySelectorAll("a.preview, .picture-actions, .replace-label").forEach(function (el) {
+              if (!el.closest("p.pending, .new-upload")) el.remove();
+            });
+            delete input.dataset.original;
+            delete input.dataset.savedEdit;
+            if (editBox) editBox.value = "";
+            if (editButton && !editButton.isConnected) holder.insertBefore(editButton, status);
+            if (input.showEdit) input.showEdit();
+            say("Picture removed.");
+            input.focus();
+          })
+          .catch(function () {
+            button.disabled = false;
+            say("The picture couldn't be removed. Please try again.");
+          });
+      });
+    });
     holder.querySelectorAll(".remove-upload").forEach(function (button) {
       button.hidden = false;
       button.addEventListener("click", remove);
@@ -648,7 +678,45 @@
     });
   }
 
+  /* A show or media item not published yet: new things added only for it (a venue, artists...) are
+   * deleted if it stops using them. A pop-up says so as soon as one is taken off the form (a row
+   * removed, or a different name chosen). */
+  function setupOnlyHere() {
+    var data = document.getElementById("only-here");
+    if (!data) return;
+    var info = JSON.parse(data.textContent);
+    var form = data.closest("form");
+    var told = {};  // labels already warned about while they're off the form
+    function inUse() {
+      var names = {};
+      form.querySelectorAll("input[type=text], input:not([type])").forEach(function (input) {
+        var li = input.closest("ol.rows > li");
+        if (li && li.hidden) return;  // a removed row
+        input.value.split(",").forEach(function (part) { names[part.trim().toLowerCase()] = true; });
+      });
+      return names;
+    }
+    function check() {
+      var names = inUse();
+      var fresh = [];
+      info.things.forEach(function (thing) {
+        var gone = !thing.names.some(function (name) { return names[name.toLowerCase()]; });
+        if (gone && !told[thing.label]) fresh.push(thing.label);
+        told[thing.label] = gone;
+      });
+      if (!fresh.length) return;
+      var list = fresh.length === 1 ? fresh[0] : fresh.slice(0, -1).join(", ") + " and " + fresh[fresh.length - 1];
+      window.alert("Saving will delete " + list + ". " + (fresh.length === 1 ? "It was" : "They were") +
+        " only added for this " + info.noun + ", which isn't published yet.");
+    }
+    form.addEventListener("change", check);
+    form.addEventListener("click", function (e) {
+      if (e.target.closest(".remove-row")) setTimeout(check, 0);
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    setupOnlyHere();
     document.querySelectorAll("fieldset[data-rows]").forEach(setupRows);
     document.querySelectorAll("input[list]").forEach(setupTokens);
     document.querySelectorAll("input[data-upload]").forEach(setupUpload);

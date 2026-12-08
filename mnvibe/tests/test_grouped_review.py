@@ -113,3 +113,56 @@ def test_deleting_the_show_deletes_what_it_brought(client, staff, mock):
     assert not Venue.objects.filter(title="Mock Warehouse").exists()
     assert not Artist.objects.filter(title="DJ Mockingbird").exists()
     assert Venue.objects.filter(title="Black Hart").exists()
+
+
+def test_new_things_a_waiting_show_drops_are_deleted(client, things):
+    from mnvibe.accounts import roles
+
+    from .helpers import member
+    from .test_editing import show_data
+
+    ann = member("ann", roles.USER)
+    client.force_login(ann)
+    client.post("/venue/add", {"title": "New Hall", "index_letter": "N", "body": "", "image_alt": "",
+                               "street": "1 Main St", "city": "Minneapolis", "state": "MN", "postal_code": "55401",
+                               "links-TOTAL_FORMS": "0", "links-INITIAL_FORMS": "0"})
+    hall = Venue.objects.get(title="New Hall")
+    client.post("/show/add", show_data(things, venue="New Hall"))
+    show = Event.objects.get(title="Next Party")
+    assert show.venue == hall and show.status == Status.PENDING
+    unchanged_rows = {f"{p}-{k}": "0" for p in ("prices", "lineup", "presenters", "links")
+                      for k in ("TOTAL_FORMS", "INITIAL_FORMS")}
+    client.post(f"/show/{show.slug}/edit", show_data(things, venue="black hart", **unchanged_rows))  # a published one
+    assert not Venue.objects.filter(pk=hall.pk).exists()
+    assert not Submission.objects.filter(changes__object_id=hall.pk, changes__content_type__model="venue").exists()
+    assert Venue.objects.filter(title="Black Hart").exists()
+
+
+def test_dropped_new_things_stay_if_published_or_used_elsewhere(client, mock):
+    from mnvibe.moderation import groups
+
+    show, _lead = ana_show()
+    venue = Venue.objects.get(title="Mock Warehouse")
+    Event.objects.create(title="Other", starts_at=show.starts_at, ends_at=show.ends_at, venue=venue)
+    dj = Artist.objects.get(title="DJ Mockingbird")
+    before = groups.uses(show)
+    show.venue = None
+    show.save()
+    show.lineup.all().delete()
+    assert groups.drop_unused(show, before) == [dj]
+    assert Venue.objects.filter(pk=venue.pk).exists()  # another show uses it
+    assert not Artist.objects.filter(pk=dj.pk).exists()  # dropped, new, unused: deleted
+    assert Promoter.objects.filter(title="Mock Collective").exists()  # still presenting it
+
+
+def test_edit_form_knows_what_dropping_would_delete(client, mock):
+    show, lead = ana_show()
+    client.force_login(lead.submitter)
+    page = client.get(f"/show/{show.slug}/edit").content.decode()
+    assert 'id="only-here"' in page
+    for label in ("Mock Warehouse (venue)", "DJ Mockingbird (artist)", "Mock Collective (promoter)"):
+        assert label in page
+    # Mock Night Two uses published things only: no warning to give.
+    two = Event.objects.get(title="Mock Night Two")
+    client.force_login(two.memberships.get().user)
+    assert 'id="only-here"' not in client.get(f"/show/{two.slug}/edit").content.decode()

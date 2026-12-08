@@ -42,6 +42,7 @@
   </fieldset>
   {% endif %}
 
+  {% if only_here %}{{ only_here|json_script:"only-here" }}{% endif %}
   <p><button type="submit">Save</button> <a href="{% if item %}{{ item.get_absolute_url }}{% else %}{% url 'my' %}{% endif %}" class="cancel" data-cancel{% if has_errors %} data-unsaved{% endif %}>Cancel</a></p>
 </form>
 

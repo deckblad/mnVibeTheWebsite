@@ -142,7 +142,7 @@ body > a[href="#main"]:focus { left: var(--gap); top: var(--gap); z-index: 100; 
 
 /* --- Page frame --------------------------------------------------------- */
 header, .main-menu, main, footer { width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
-header { display: grid; gap: 0.5rem var(--gap); padding-top: var(--gap); padding-bottom: calc(0.75rem + 6px);
+header { display: grid; gap: 0.75rem var(--gap); padding-top: var(--gap); padding-bottom: calc(0.75rem + 6px);
   position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   grid-template-areas: "logo sys" "tools tools"; }
 /* Search and the menu button share a row of their own, on the right, so they never move the logo. */
@@ -605,6 +605,11 @@ ol.rows > li.dragging { opacity: 0.5; }
 .preview img { display: block; width: 150px; margin: 0.25em 0; }
 .new-preview { display: block; width: 150px; margin: 0.25em 0; }
 .upload-status { display: block; }
+/* Under a saved picture: Edit picture and Remove picture side by side, then Replace with. */
+.picture-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0.35rem 0 0.5rem; }
+.picture-actions:empty { display: none; }
+button.remove-picture { color: var(--error); }
+button.remove-picture:hover { color: var(--error); }
 
 /* Audio player: Play button, time and volume above the waveform. */
 .player { max-width: 800px; margin: 1em 0; }

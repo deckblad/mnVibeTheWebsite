@@ -12,6 +12,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import ProtectedError
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -29,11 +30,11 @@ from mnvibe.core.permissions import (
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
 from mnvibe.legacy.models import LegacyPath
-from mnvibe.moderation import held, records
+from mnvibe.moderation import groups, held, records
 from mnvibe.network.models import NetworkLink
 from mnvibe.releases.models import Release
 
-from . import forms
+from . import forms, images
 
 
 @dataclass
@@ -182,6 +183,7 @@ def edit(request, kind, slug=None):
         return _deny(request)
 
     old_url = _own_url(item) if item else None
+    used_before = groups.uses(item) if item else []  # (checking the form changes the item)
     holding = holds_changes(request.user, item)
     waiting = held.waiting_change(request.user, item) if holding else None
     returned = held.returned_change(request.user, item) if holding and waiting is None else None
@@ -211,6 +213,7 @@ def edit(request, kind, slug=None):
                 obj = apply(form, rows, request.user, item, old_url)
                 if getattr(obj, "status", None) != Status.DRAFT or moderates(request.user):
                     records.record(request.user, obj, was_published=was_published)
+                groups.drop_unused(obj, used_before)  # new things it no longer uses
             if hasattr(form, "discard_pending"):
                 form.discard_pending()
             if getattr(obj, "status", None) == Status.PENDING and not moderates(request.user):
@@ -242,7 +245,22 @@ def edit(request, kind, slug=None):
         "holding": holding,
         "waiting": waiting,
         "returned": returned,
+        "only_here": _only_here(item, name),
     })
+
+
+def _only_here(item, name) -> dict | None:
+    """For the edit form's warning: the new things only this unpublished show or media item uses,
+    deleted if it stops using them. Each with the names its box may show."""
+    from .fields import choice_label
+
+    things = groups.only_here(item)
+    if not things:
+        return None
+    return {"noun": name, "things": [
+        {"label": f"{t.title} ({t._meta.verbose_name})",
+         "names": sorted({t.title, choice_label(t), f"{t.title} ({t._meta.verbose_name.title()})"})}
+        for t in things]}
 
 
 def discard(request, kind, slug):
@@ -257,6 +275,26 @@ def discard(request, kind, slug):
         held.withdraw(waiting)
         messages.success(request, f"Discarded your changes to “{item}”. Nothing was published.")
     return redirect(item.get_absolute_url())
+
+
+def remove_picture(request, kind, slug, field):
+    """Remove the item's picture at once, without saving the rest of the form (POST only; the edit
+    form's Remove button, after asking). Also for members whose changes are reviewed: taking a picture
+    away can't add anything that needs reviewing."""
+    config = KINDS[kind]
+    item = get_item(config.model, slug)
+    if request.method != "POST" or field not in forms.IMAGE_ALT or not hasattr(item, field):
+        raise Http404
+    if not can_edit(request.user, item):
+        return _deny(request)
+    if getattr(item, field):
+        with transaction.atomic():
+            setattr(item, field, "")
+            item.save()
+            images.finish(item, field, None, new_file=False, cleared=True)
+            if publishes_directly(request.user):
+                records.record(request.user, item, was_published=getattr(item, "status", None) == Status.PUBLISHED)
+    return JsonResponse({"removed": True})
 
 
 def _sections(form, rows):
