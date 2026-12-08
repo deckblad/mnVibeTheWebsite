@@ -477,13 +477,13 @@ class EventForm(ContentForm):
             "title", "starts_at", "ends_at", "cancelled", "venue", "genres",
             "age_limit", "tickets_url", "flyer", "flyer_alt", "body", "status", "slug",
         ]
-        labels = {"cancelled": "This show is cancelled", "tickets_url": "Tickets link", "flyer": "Flyer"}
+        labels = {"cancelled": "This show is cancelled", "tickets_url": "URL", "flyer": "Flyer"}
 
     fieldsets = [
         ("This show repeats", ["apply_to"]),
         ("Show", ["title", "flyer", "flyer_alt"]),
         ("When", ["starts_at", "ends_at", "repeats", "repeat_every", "repeat_until"]),
-        ("Where", ["venue"]),
+        ("Venue", ["venue"]),
         "prices",
         ("Details", ["age_limit", "tickets_url", "body"]),
         ("Genres", ["genres"]),
@@ -763,7 +763,7 @@ PriceFormSet = inlineformset_factory(
 # --- Recordings ----------------------------------------------------------
 class ReleaseForm(ContentForm):
     genres = NameListField(Genre, required=False)
-    label = NameChoiceField(Label, required=False)
+    label = NameChoiceField(Label, required=False, help_text="Start typing to see suggestions.")
 
     class Meta:
         model = Release
@@ -778,10 +778,11 @@ class ReleaseForm(ContentForm):
         }
 
     fieldsets = [
-        ("Recording", ["title", "cover", "cover_alt", "kind", "label", "released_on"]),
+        ("Recording", ["kind", "title", "cover", "cover_alt"]),
         ("Player", ["embed_url", "audio_file"]),
         "credits",
-        ("Details", ["body"]),
+        ("Details", ["released_on", "body"]),
+        ("Label", ["label"]),
         ("Genres", ["genres"]),
         "links",
         STATUS_FIELDS,
@@ -911,7 +912,7 @@ class LinkForm(OrderedRowForm):
         formfield_callback = formfield
         model = Link
         fields = ["order", "url", "title"]
-        labels = {"url": "Web address", "title": "Link text (optional)"}
+        labels = {"url": "URL", "title": "Link text (optional)"}
 
 
 class OrderedGenericFormSet(OrderedRows, BaseGenericInlineFormSet):

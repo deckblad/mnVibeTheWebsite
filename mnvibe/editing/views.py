@@ -62,7 +62,7 @@ class Kind:
 
 KINDS = {
     "show": Kind(Event, forms.EventForm, [
-        Rows("prices", forms.PriceFormSet, "Price", "Enter 0 for a free show. Leave empty if the price isn't known.", "Add price entry"),
+        Rows("prices", forms.PriceFormSet, "Price", "Enter 0 for a free show. Leave empty to not display a price.", "Add price entry"),
         Rows("lineup", forms.LineupFormSet, "Lineup", "Artists in billing order. Start typing a name to see suggestions.",
              "Add another artist"),
         Rows("presenters", forms.PresenterFormSet, "Presented by",
@@ -269,7 +269,9 @@ def _sections(form, rows):
             sections.append({"rows": r, "formset": formset})
         else:
             legend, fields, note = rest
-            sections.append({"legend": legend, "fields": fields, "note": note})
+            # A section holding just the field it's named for ("Venue", "Genres"): the legend is its label.
+            bare = len(fields) == 1 and fields[0].label.lower().rstrip("s") == legend.lower().rstrip("s")
+            sections.append({"legend": legend, "fields": fields, "note": note, "bare": bare})
     assert not by_prefix, f"{type(form).__name__}.fieldsets does not place {list(by_prefix)}"
     return sections
 

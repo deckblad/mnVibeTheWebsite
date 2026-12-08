@@ -106,6 +106,23 @@ button[type=button], button[type=reset], button.secondary, a.cancel {
   --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--bg); color: #fff; }
 :is(button[type=button], button[type=reset], button.secondary, a.cancel):hover { --fill: #5a6070; color: #fff; }
 input[type=file]::file-selector-button { background: var(--line); color: #fff; border: 1px solid #6b7180; border-radius: 0; }
+/* The text editor's dialog buttons (Close, Save) look like the site's own; TinyMCE's skin would make them blue. */
+.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon) {
+  --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33;
+  --edge-mid: color-mix(in srgb, var(--edge-light), var(--edge-dark));
+  --edges: linear-gradient(var(--edge-light) 0 0) top / 100% 2px no-repeat border-box,
+    linear-gradient(var(--edge-dark) 0 0) bottom / 100% 2px no-repeat border-box,
+    linear-gradient(var(--edge-light) 0 0) right / 2px 100% no-repeat border-box,
+    linear-gradient(var(--edge-dark) 0 0) left / 2px 100% no-repeat border-box;
+  font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em; font-weight: normal;
+  font-size: 0.75rem; line-height: 1.2; padding: 0.55rem 1rem; color: var(--on-orange); border: 2px solid transparent;
+  border-radius: 0; background: linear-gradient(135deg, transparent 0 4.83px, var(--fill) 0 calc(100% - 4.83px), transparent 0) padding-box,
+    linear-gradient(135deg, var(--edge-mid) 0 8px, transparent 0 calc(100% - 8px), var(--edge-mid) 0) border-box, var(--edges); }
+.tox .tox-dialog .tox-dialog__footer .tox-button--secondary:not(.tox-button--icon) { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--bg); color: #fff; }
+.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon):hover { --fill: var(--link-hover); color: var(--on-orange); }
+.tox .tox-dialog .tox-dialog__footer .tox-button--secondary:not(.tox-button--icon):hover { --fill: #5a6070; color: #fff; }
+.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon):focus-visible { --edge-light: var(--accent); --edge-dark: var(--accent); }
+.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon)::before { display: none; }
 input[type=file]::file-selector-button:hover { background: #5a6070; }
 button.danger, button.remove-row { background: var(--field); color: var(--error); border: 1px solid var(--error);
   clip-path: none; }
@@ -542,7 +559,7 @@ button.link, .remove-upload { background: none; border: none; padding: 0; color:
 :is(button.link, .remove-upload):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Text for screen readers only (e.g. which article a "Read more" opens). */
-.visually-hidden {
+.visually-hidden, .field.bare > label {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap;
 }
@@ -555,11 +572,23 @@ button.link, .remove-upload { background: none; border: none; padding: 0; color:
 /* A tick box with its label to the right; any help text under the label. */
 .field.check .helptext { margin-left: 1.75em; }
 ol.rows { list-style: none; padding-left: 0; }
-ol.rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1em;
+ol.rows > li { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5em 1em;
   padding: 0.5em 0; border-bottom: 1px solid var(--line); }
+/* Each box with its label above, like the form's other fields; the drag handle to the left of them all. */
+ol.rows > li:has(> .handle) { padding-left: calc(2.25rem + 1em); }
+/* Level with the first box: the row's top padding, a label line and the gap under it. */
+ol.rows > li > .handle { position: absolute; left: 0; top: calc(0.5em + 1.5em + 0.25em + 1px); }
+.rows .field:not([hidden]) { display: flex; flex-direction: column; align-items: stretch; gap: 0.25em; }
+.rows .field > label { white-space: nowrap; }
+.rows .field:has(> input[type=checkbox]) { flex-direction: row; align-items: center; }
 ol.rows > li.dragging { opacity: 0.5; }
 .rows .field { margin: 0; }
 .handle { cursor: grab; padding: 0.3rem 0.55rem; font-family: inherit; font-size: 1rem; }
+/* Names and URLs get the room left on the line (narrowing on small screens). */
+.rows .field:is([data-field="name"], [data-field="url"], [data-field="artist"], [data-field="description"]) {
+  flex: 1 1 12rem; max-width: 36rem; min-width: 0; }
+.rows .field:is([data-field="name"], [data-field="url"], [data-field="artist"], [data-field="description"]) :is(input, .token-box) {
+  width: 100%; }
 /* Suggestions under a comma-separated name box (genres). */
 .token-box { position: relative; display: inline-block; }
 .suggestions { position: absolute; left: 0; right: 0; z-index: 10; margin: 0; padding: 0;
@@ -570,8 +599,8 @@ ol.rows > li.dragging { opacity: 0.5; }
 /* Required fields: an asterisk after the label. */
 .field.required > label::after, .field.required > fieldset > legend::after { content: " *"; color: var(--error); }
 /* Date + time boxes come as a small group; show it like any other field. */
-.field > fieldset:has(input[type=date]) { display: inline; border: 0; margin: 0; padding: 0; }
-.field > fieldset:has(input[type=date]) > legend { display: inline; float: left; padding: 0; margin-right: 0.3em; }
+.field > fieldset:has(input[type=date]) { display: block; border: 0; margin: 0; padding: 0; min-width: 0; }
+.field > fieldset:has(input[type=date]) > legend { display: block; padding: 0; }
 .field > fieldset:has(input[type=date]) > div { display: inline; }
 .preview img { display: block; width: 150px; margin: 0.25em 0; }
 .new-preview { display: block; width: 150px; margin: 0.25em 0; }
@@ -685,3 +714,10 @@ dialog.image-editor h2 { margin-top: 0; }
 .image-editor-size { color: var(--text-muted); margin: 0.75rem 0; }
 .image-editor-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin: 0; }
 button.edit-picture { margin: 0.25rem 0.5rem 0.25rem 0; }
+/* The text editor's full screen covers the header and the whole width: its box (isolated for the card behind it) lets
+   it out, and the page keeps no room for a scroll bar, meanwhile. */
+fieldset:has(.tox-fullscreen) { isolation: auto; }
+html:has(body.tox-fullscreen) { scrollbar-gutter: auto; }
+/* The word count under the text editor is a button to TinyMCE, but plain text here. */
+.tox .tox-statusbar__wordcount { clip-path: none; border: 0; background: none; font: inherit; text-transform: none; letter-spacing: normal;
+  padding: 0; color: inherit; }

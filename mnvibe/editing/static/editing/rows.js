@@ -83,6 +83,20 @@
       handle.setAttribute("aria-label", "Move row. Use the up and down arrow keys.");
       handle.title = "Drag to reorder";
       li.insertBefore(handle, li.firstChild);
+      // Level with the row's boxes: centred on them when they stack (links and prices on phones).
+      function placeHandle() {
+        var boxes = li.querySelectorAll('.field:not([hidden]) :is(input, select):not([type=hidden]):not([type=checkbox])');
+        if (!boxes.length || li.hidden) return;
+        var top = Infinity, bottom = -Infinity, base = li.getBoundingClientRect().top;
+        boxes.forEach(function (box) {
+          var r = box.getBoundingClientRect();
+          top = Math.min(top, r.top - base);
+          bottom = Math.max(bottom, r.bottom - base);
+        });
+        handle.style.top = Math.round((top + bottom - handle.offsetHeight) / 2) + "px";
+      }
+      if (window.ResizeObserver) new ResizeObserver(placeHandle).observe(li);
+      placeHandle();
       handle.addEventListener("mousedown", function () { li.draggable = true; });
       handle.addEventListener("touchstart", function () { li.draggable = true; }, { passive: true });
       handle.addEventListener("keydown", function (e) {
