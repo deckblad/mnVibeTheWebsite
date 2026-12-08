@@ -9,6 +9,9 @@
 #   BACK_OFFICE_PORT=8443                       back office is only on that port
 
 {
+	# Browsers send no name when connecting to an IP address (the back office
+	# below), so this says which certificate to use then.
+	default_sni {$BACK_OFFICE_HOST:localhost}
 	servers {
 		# Trust X-Forwarded-* headers from cloudflared / LAN proxies so Django
 		# knows the visitor used HTTPS.
