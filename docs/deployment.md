@@ -583,6 +583,17 @@ Pageant if `plink` is installed, otherwise `ssh`. Change these with
 `MNV_STAGING_SSH`, `MNV_STAGING_DIR` (default `/srv/mnvibe`) and `MNV_SSH`
 (`plink` or `ssh`).
 
+**Mock data for testing moderation.** A deploy doesn't load it. To add it
+on staging (or dev), run `python manage.py mock_data` in the web container:
+four mock members (`mock-ana` … `mock-dee`) and ten pending submissions with
+pictures and audio copied from existing items. `--reset` removes and remakes
+it; `--remove` deletes it and its copied files. It refuses to run on
+production.
+
+```bash
+plink -batch deploy@10.0.0.150 "cd /srv/mnvibe && docker compose exec -T web python manage.py mock_data --reset"
+```
+
 ## Backups
 
 The site is backed up as files, not as VM images. Four things make up

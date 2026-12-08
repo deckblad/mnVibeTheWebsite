@@ -1,4 +1,4 @@
-{% load mnvibe %}<section class="review-item{% if grouped %} grouped{% endif %}">
+{% load mnvibe %}<section{% if grouped %} class="grouped"{% endif %}>
   {% if grouped or rows|length > 1 %}<h2>{{ row.what }}: <a href="{{ row.url }}">{{ row.item }}</a></h2>{% endif %}
   {% if row.diff %}
     {% if row.diff.conflict %}<p role="status"><strong>The published page was changed on {{ row.diff.conflict|short_datetime }}, after these changes were started.</strong> Publishing them replaces it with this version.</p>{% endif %}

@@ -18,4 +18,6 @@ for kind in views.KINDS:
         path(f"{kind}/<str:slug>/edit", views.edit, {"kind": kind}, name=f"{kind}-edit"),
         path(f"{kind}/<str:slug>/delete", views.delete, {"kind": kind}, name=f"{kind}-delete"),
         path(f"{kind}/<str:slug>/discard", views.discard, {"kind": kind}, name=f"{kind}-discard"),
+        path(f"{kind}/<str:slug>/remove-picture/<str:field>", views.remove_picture, {"kind": kind},
+             name=f"{kind}-remove-picture"),
     ]

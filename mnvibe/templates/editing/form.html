@@ -1,7 +1,6 @@
 {% extends "base.html" %}
-{% load static %}
 {% block title %}{{ heading }}{% endblock %}
-{% block head %}{{ form.media }}<script src="{% static 'editing/image_editor.js' %}" defer></script><script src="{% static 'editing/rows.js' %}" defer></script>{% endblock %}
+{% block head %}{% include "editing/scripts.html" with media=form.media %}{% endblock %}
 {% block content %}
 <h1>{{ heading }}</h1>
 {% if item and kind == "tagline" %}{% if can_delete %}
@@ -42,10 +41,9 @@
   </fieldset>
   {% endif %}
 
+  {% if only_here %}{{ only_here|json_script:"only-here" }}{% endif %}
   <p><button type="submit">Save</button> <a href="{% if item %}{{ item.get_absolute_url }}{% else %}{% url 'my' %}{% endif %}" class="cancel" data-cancel{% if has_errors %} data-unsaved{% endif %}>Cancel</a></p>
 </form>
 
-{% for list_id, options in datalists %}
-<datalist id="{{ list_id }}">{% for option in options %}<option value="{{ option }}">{% endfor %}</datalist>
-{% endfor %}
+{% include "editing/datalists.html" %}
 {% endblock %}

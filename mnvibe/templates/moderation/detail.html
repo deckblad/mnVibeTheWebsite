@@ -1,6 +1,6 @@
-{% extends "base.html" %}{% load mnvibe static %}
+{% extends "base.html" %}{% load mnvibe %}
 {% block title %}Review: {{ rows.0.item }}{% endblock %}
-{% block head %}{{ media }}<script src="{% static 'editing/image_editor.js' %}" defer></script><script src="{% static 'editing/rows.js' %}" defer></script>{% endblock %}
+{% block head %}{% include "editing/scripts.html" with media=media %}{% endblock %}
 {% block content %}
 <h1>{% for row in rows %}{{ row.what }}: {{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %}</h1>
 <p>From {{ submission.submitter }} ({{ submission.submitter.username }}), {{ submission.submitted_at|short_datetime }}.
@@ -15,17 +15,21 @@
 </div>
 {% endif %}
 
+{% if changed_meanwhile %}
+<div role="alert"><p><strong>{{ submission.submitter }} changed this while you were reviewing it.</strong> Nothing was decided. This is the latest version: check it, then decide again.</p></div>
+{% endif %}
 {% if has_errors and not problems %}
 <div role="alert"><p><strong>Nothing was published yet.</strong> Please fix the problems marked below.</p></div>
 {% endif %}
 
 {# Each item in the member's own edit form, filled in as they sent it. Corrections are saved when it's approved. #}
-<form method="post" enctype="multipart/form-data" class="review"{% if not pending %} inert{% endif %}>
+<form method="post" enctype="multipart/form-data"{% if not pending %} inert{% endif %}>
   {% csrf_token %}
+  <input type="hidden" name="seen" value="{{ seen }}">
   {% for row in rows %}{% include "moderation/preview.html" %}{% endfor %}
   {% for row in grouped_rows %}{% include "moderation/preview.html" with grouped=True %}{% endfor %}
   {% if pending %}
-  <fieldset class="decision">
+  <fieldset>
     <legend>Decision</legend>
     <div class="field">
       <label for="id_note">Note to the member (optional)</label>
@@ -37,9 +41,7 @@
   {% endif %}
 </form>
 
-{% for list_id, options in datalists %}
-<datalist id="{{ list_id }}">{% for option in options %}<option value="{{ option }}">{% endfor %}</datalist>
-{% endfor %}
+{% include "editing/datalists.html" %}
 
 <p><a href="{% url 'moderation:queue' %}">Back to Content</a></p>
 {% endblock %}

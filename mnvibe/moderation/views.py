@@ -5,13 +5,13 @@ from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
 from mnvibe.core.models import Status, site_settings
 from mnvibe.core.permissions import can_edit, is_admin, moderates
+from mnvibe.editing.views import _own_url, apply, review_form, valid
 
 from . import actions, groups, held, notify, review
 from .models import Change, Submission
@@ -186,8 +186,15 @@ def detail(request, pk):
     names = ", ".join(str(r["item"]) for r in rows + [r for c in grouped for r in notify.describe(c)])
     grouped_rows = [r for c in grouped for r in notify.describe(c)]
     everything = rows + grouped_rows
+    seen = _fingerprint(everything)
     posted = request.method == "POST" and pending
     decision = request.POST.get("decision") if posted else None
+    # The member changed it after this page was opened: show the latest, decide again.
+    changed_meanwhile = bool(decision and request.POST.get("seen") and request.POST["seen"] != seen)
+    if changed_meanwhile:
+        decision = None
+    for row in everything:
+        row["used_before"] = groups.uses(row["item"])  # (checking a form changes the item)
     for n, row in enumerate(everything):
         # Bound to what was sent, if the review page's form was (a bare Approve corrects nothing).
         sent = decision == "approve" and any(key.startswith(f"p{n}-") for key in request.POST)
@@ -195,12 +202,15 @@ def detail(request, pk):
         row["sent"] = sent
     if decision == "approve":
         forms = [row["form"] for row in everything if row["sent"]]
-        if all(_valid(f) for f in forms):
+        checked = [valid(f["form"], f["rows"]) for f in forms]  # every one, so each shows its errors
+        if all(checked):
             try:
                 with transaction.atomic():
                     for row in everything:
                         if row["sent"]:
                             _correct(row, submission.submitter)
+                            if row["change"].action == Change.Action.CREATE and row["change"].item is not None:
+                                groups.drop_unused(row["change"].item, row["used_before"])
                     actions.approve(submission, request.user)
             except actions.CannotApply as e:
                 problems = e.errors
@@ -227,37 +237,40 @@ def detail(request, pk):
         "submission": submission, "rows": rows, "pending": pending, "problems": problems,
         "lead": lead, "lead_rows": notify.describe(lead) if lead else [], "grouped_rows": grouped_rows,
         "media": rows[0]["form"]["form"].media if rows else "", "datalists": datalists.items(),
-        "has_errors": decision == "approve",
+        "has_errors": decision == "approve", "seen": seen, "changed_meanwhile": changed_meanwhile,
     })
+
+
+def _fingerprint(rows) -> str:
+    """What the review page shows, in short: each item as last saved, and the member's held changes.
+    If it differs when the moderator decides, the member changed something meanwhile."""
+    import hashlib
+    import json
+
+    parts = []
+    for row in rows:
+        change, item = row["change"], row["item"]
+        parts.append([change.pk, str(getattr(item, "updated_at", "")),
+                      json.dumps((change.data or {}).get("post"), sort_keys=True)])
+    return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:16]
 
 
 def _form(row, member, request, n, *, bound):
     """The item's edit form as the member filled it in (the new item as saved, or their held changes),
     or, with ``bound``, as the moderator corrected it."""
-    from mnvibe.editing.views import review_form
-
     change, data, files = row["change"], None, None
     if bound:
         data, files = request.POST, request.FILES
     elif change.action == Change.Action.UPDATE and change.data:
-        stored, files = held.reopen(change, request.user, keep=False)
-        data = QueryDict(mutable=True)
-        for key, values in stored.lists():
-            data.setlist(f"p{n}-{key}", values)
+        data, files = held.reopen(change, request.user, keep=False, prefix=f"p{n}-")
     found = review_form(row["item"], member, data, files, prefix=f"p{n}", uploader=request.user)
     found["datalists"] = dict(found["datalists"])
     return found
 
 
-def _valid(found) -> bool:
-    return all([found["form"].is_valid()] + [formset.is_valid() for _, formset in found["rows"]])
-
-
 def _correct(row, member) -> None:
     """Save the moderator's corrections to a new item, or publish the member's held changes as corrected
     (approving then won't replay them). An unchanged form is left to approving as usual."""
-    from mnvibe.editing.views import _own_url, apply
-
     found, change = row["form"], row["change"]
     form, rowsets = found["form"], found["rows"]
     item = change.item

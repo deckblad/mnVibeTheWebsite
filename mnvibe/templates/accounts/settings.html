@@ -14,22 +14,23 @@
 <form method="post">
   {% csrf_token %}
   {% if panel == "notifications" %}
+  {# Each set of choices sits straight on the tab's card, like Moderation queue: no card of its own. #}
   {% if form.published %}
-  <fieldset>
+  <div class="field"><fieldset>
     <legend>Submissions</legend>
     {% for field in form %}{% if field.name == "published" or field.name == "rejected" %}
     <div class="field check">
       {{ field }} <label for="{{ field.id_for_label }}">{{ field.label }}</label>
     </div>
     {% endif %}{% endfor %}
-  </fieldset>
+  </fieldset></div>
   {% endif %}
-  <fieldset>
+  <div class="field"><fieldset>
     <legend>Roles</legend>
     <div class="field check">
       {{ form.role_changes }} <label for="{{ form.role_changes.id_for_label }}">{{ form.role_changes.label }}</label>
     </div>
-  </fieldset>
+  </fieldset></div>
   {% if form.queue %}<div class="field">{{ form.queue.as_field_group }}</div>{% endif %}
   {% else %}
   {% for field in form %}<div class="field required">{{ field.as_field_group }}</div>{% endfor %}

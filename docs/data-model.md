@@ -55,6 +55,7 @@ Directory entries (`Artist`, `Venue`, `Promoter`, `Label`) add `index_letter` (t
 | `NetworkLink` | listed on `/network` (no page of its own; edited at `/network/<slug>/edit`) | `title` ("Name"), `url` and `image` (both required), `description` (optional, plain text), `image_alt`, owner (`memberships`). Called "Link" on the site; Admins only |
 | `Link` | — | URL + optional title on any item, ordered |
 | `Tagline` | — | footer catch phrases |
+| `ImageEdit` | — | the crop and turn applied to a picture, and the file as uploaded, so a later edit starts from the original (see the picture editor in [architecture.md](architecture.md)) |
 | `Upload` | — | log of uploads started (back office, kept 90 days); used for the upload limits |
 | `SiteSettings` | `/admin/` | one row of owner-adjustable values (from address, page sizes, limits, moderation threshold…), read with `site_settings()` |
 | `LegacyPath` | — | old addresses that now live elsewhere (`/node/N`, `/taxonomy/term/N`, renamed pages, re-slugged items); each a 301 |

@@ -107,24 +107,28 @@ def hold(user, item, form, post) -> Change:
     return change
 
 
-def stored(change) -> tuple[QueryDict, dict]:
-    """The held form data, and the held files opened as if just uploaded."""
+def posted(change, prefix="") -> QueryDict:
+    """The held form data as it was posted (each name with ``prefix`` before it, if given)."""
     data = QueryDict(mutable=True)
     for key, values in change.data["post"].items():
-        data.setlist(key, values)
+        data.setlist(f"{prefix}{key}", values)
+    return data
+
+
+def stored(change) -> tuple[QueryDict, dict]:
+    """The held form data, and the held files opened as if just uploaded."""
+    data = posted(change)
     files = {key: uploads.open_file(path) for key, path in change.data["files"].items()
              if default_storage.exists(path)}
     return data, files
 
 
-def reopen(change, user, *, keep=True) -> tuple[QueryDict, dict]:
+def reopen(change, user, *, keep=True, prefix="") -> tuple[QueryDict, dict]:
     """The held version, ready for the member to keep editing. Held files
     come back as waiting uploads (the same copy each time), so saving or
     Remove work as usual. With ``keep`` False (a moderator's review page)
-    the copies are fresh each time and not remembered."""
-    data = QueryDict(mutable=True)
-    for key, values in change.data["post"].items():
-        data.setlist(key, values)
+    the copies are fresh each time and not remembered. ``prefix``: see :func:`posted`."""
+    data = posted(change, prefix)
     reopened = dict(change.data.get("reopened", {})) if keep else {}
     for key, path in change.data["files"].items():
         copy = reopened.get(key)
@@ -134,7 +138,7 @@ def reopen(change, user, *, keep=True) -> tuple[QueryDict, dict]:
             with default_storage.open(path, "rb") as held:
                 copy = default_storage.save(uploads.new_path(path, user), held)
             reopened[key] = copy
-        data[f"{key}_pending"] = uploads.token_for(copy, user)
+        data[f"{prefix}{key}_pending"] = uploads.token_for(copy, user)
     if keep and reopened != change.data.get("reopened", {}):
         change.data["reopened"] = reopened
         change.save(update_fields=["data"])
@@ -166,7 +170,7 @@ def replay(change, *, commit: bool):
     changes are saved; the item keeps its status. Without ``commit`` it's a
     dry run, used to show the moderator what would change.
     """
-    from mnvibe.editing.views import KINDS, _own_url, apply, build, kind_of
+    from mnvibe.editing.views import KINDS, _own_url, apply, build, kind_of, valid
 
     item = change.item
     old_url = _own_url(item)
@@ -174,8 +178,7 @@ def replay(change, *, commit: bool):
     data, files = stored(change)
     member = change.submission.submitter
     form, rows = build(config, item, data, files, member)
-    valid = [form.is_valid()] + [formset.is_valid() for _, formset in rows]
-    errors = [] if all(valid) else _errors(form, rows)
+    errors = [] if valid(form, rows) else _errors(form, rows)
     if commit and not errors:
         apply(form, rows, member, item, old_url, new_status=False)
     return form, rows, errors

@@ -344,3 +344,34 @@ def test_every_add_and_edit_page_opens(client, staff, things):
 def test_editor_allows_no_inline_styles(settings):
     """Pasted colours and backgrounds are dropped in the editor too, not only on save."""
     assert settings.TINYMCE_DEFAULT_CONFIG["valid_styles"] == {"*": ""}
+
+
+def test_remove_picture_removes_it_at_once(client, staff):
+    act = Artist.objects.create(title="Night Shift", status=PUBLISHED, index_letter="N",
+                                image=default_storage.save("2026-01/photo.png", png("photo.png")))
+    page = client.get(f"/artist/{act.slug}/edit").content.decode()
+    url = f"/artist/{act.slug}/remove-picture/image"
+    assert f'class="remove-picture" data-url="{url}"' in page
+    assert client.get(url).status_code == 404  # only by POST
+    response = client.post(url)
+    assert response.json() == {"removed": True}
+    act.refresh_from_db()
+    assert not act.image and act.title == "Night Shift"  # nothing else was saved
+
+
+def test_members_whose_changes_are_reviewed_remove_pictures_at_once_too(client):
+    from mnvibe.accounts import roles
+
+    from .helpers import member, on_team
+
+    ann = member("ann", roles.USER)
+    act = Artist.objects.create(title="Night Shift", status=PUBLISHED, index_letter="N",
+                                image=default_storage.save("2026-01/photo.png", png("photo.png")))
+    on_team(ann, act)
+    client.force_login(ann)
+    assert "remove-picture" in client.get(f"/artist/{act.slug}/edit").content.decode()
+    assert client.post(f"/artist/{act.slug}/remove-picture/image").status_code == 200
+    act.refresh_from_db()
+    assert not act.image and act.status == PUBLISHED
+    client.force_login(member("bob", roles.USER))  # not theirs
+    assert client.post(f"/artist/{act.slug}/remove-picture/image").status_code == 403

@@ -109,10 +109,14 @@ class ImageInput(PendingFileInput):
     clear_checkbox_label = "Remove this picture"
     input_text = "Replace with"
 
+    #: Where the Remove button sends the saved picture's removal (set by the form), if it may.
+    remove_url = None
+
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
         if context["widget"]["is_initial"]:
             context["widget"]["thumb_url"] = thumbnails.url(value, "small")
+            context["widget"]["remove_url"] = self.remove_url
         return context
 
 
@@ -187,6 +191,7 @@ class ContentForm(forms.ModelForm):
             if image in self.fields:
                 self.fields[image].widget.attrs.update(self._upload_attrs(image, "image"))
                 self._image_editor(image)
+                self.fields[image].widget.remove_url = self._remove_url(image)
         #: File field -> storage path of a file kept from an earlier try.
         self._pending = {}
         if self.is_bound:
@@ -202,6 +207,16 @@ class ContentForm(forms.ModelForm):
             "data-pending": self[f"{name}_pending"].auto_id,
             "data-chunk-bytes": uploads.CHUNK_BYTES, "data-max-bytes": limit,
         }
+
+    def _remove_url(self, name):
+        """Where the saved picture is removed at once."""
+        from .views import KINDS, kind_of
+
+        item = self.instance
+        if not item.pk or not getattr(item, "slug", None):
+            return None
+        kind = kind_of(type(item))
+        return reverse(f"{kind}-remove-picture", args=[item.slug, name]) if kind in KINDS else None
 
     def _image_editor(self, name):
         """The picture editor's hidden box for ``name`` (see images.py), and for a saved picture, the
