@@ -7,38 +7,34 @@
 <div class="tab-card">
 {% include "moderation/nav.html" %}
 <h2 class="visually-hidden">Content</h2>
-{# The Status filter is its own GET form; its controls sit in the table's top row, with the bulk actions. #}
+{# The Status filter is its own GET form; its controls sit above the table, with the bulk actions. #}
 <form method="get" id="queue-filter"></form>
 <form method="post" class="bulk" data-bulk="submission">
   {% csrf_token %}
+  <div class="queue-controls">
+    {% if entries %}
+    <div class="bulk-controls">
+      <label for="id_action">Action</label>
+      <select name="action" id="id_action">
+        <option value="">Choose…</option>
+        {% for value, label in actions.items %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+      <button type="submit">Submit</button>
+      <button type="reset">Reset</button>
+    </div>
+    {% endif %}
+    <div class="bulk-controls queue-filter">
+      <label for="id_status">Status</label>
+      <select name="status" id="id_status" form="queue-filter">
+        {% for value, label in filters.items %}<option value="{{ value }}"{% if value == show %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="secondary" form="queue-filter">Filter</button>
+    </div>
+  </div>
   <div class="table-scroll">
   <table class="listing">
     <caption class="visually-hidden">Submissions: {{ show_label }}</caption>
     <thead>
-      <tr class="controls">
-        <td colspan="6">
-          <div class="queue-controls">
-            {% if entries %}
-            <div class="bulk-controls">
-              <label for="id_action">Action</label>
-              <select name="action" id="id_action">
-                <option value="">Choose…</option>
-                {% for value, label in actions.items %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-              </select>
-              <button type="submit">Submit</button>
-              <button type="reset">Reset</button>
-            </div>
-            {% endif %}
-            <div class="bulk-controls queue-filter">
-              <label for="id_status">Status</label>
-              <select name="status" id="id_status" form="queue-filter">
-                {% for value, label in filters.items %}<option value="{{ value }}"{% if value == show %} selected{% endif %}>{{ label }}</option>{% endfor %}
-              </select>
-              <button type="submit" class="secondary" form="queue-filter">Filter</button>
-            </div>
-          </div>
-        </td>
-      </tr>
       <tr>
         <th scope="col"><span class="visually-hidden">Select</span></th>
         <th scope="col">Content type</th>
