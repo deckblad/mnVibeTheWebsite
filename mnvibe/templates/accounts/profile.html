@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Account: Profile{% endblock %}
+{% block content %}
+<h1>Account</h1>
+{% include "accounts/settings_nav.html" %}
+<h2 class="visually-hidden">Profile</h2>
+<div class="table-scroll">
+<table class="listing profile">
+  <caption class="visually-hidden">Profile</caption>
+  <tbody>
+    <tr>
+      <th scope="row">Display name</th>
+      <td>{{ user.display_name|default:"Not set" }}</td>
+      <td class="edit-cell"><a href="{% url 'account_display_name' %}" aria-label="Edit display name">Edit</a></td>
+    </tr>
+    <tr>
+      <th scope="row">Email address</th>
+      <td>{{ email }}{% if new_email %}<br>Changing to {{ new_email }}, waiting for confirmation{% endif %}</td>
+      <td class="edit-cell"><a href="{% url 'account_email' %}" aria-label="Change email address">Change</a></td>
+    </tr>
+    <tr>
+      <th scope="row">Password</th>
+      <td>{% if has_password %}Set{% else %}Not set{% endif %}</td>
+      <td class="edit-cell">{% if has_password %}<a href="{% url 'account_change_password' %}" aria-label="Change password">Change</a>{% else %}<a href="{% url 'account_set_password' %}" aria-label="Set a password">Set</a>{% endif %}</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+{% endblock %}

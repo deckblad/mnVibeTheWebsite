@@ -196,12 +196,28 @@ def _full_rows(user, rows, roles, wider_role):
 
 
 @login_required
+def profile(request):
+    """The Profile tab: the member's display name, email address and whether they have a password, each
+    with a link to the page that changes it."""
+    from allauth.account.models import EmailAddress
+
+    addresses = EmailAddress.objects.filter(user=request.user)
+    current = next((a for a in addresses if a.verified), None)
+    waiting = next((a for a in addresses if not a.verified), None)
+    return render(request, "accounts/profile.html", {
+        "email": current.email if current else request.user.email,
+        "new_email": waiting.email if waiting and (current is None or waiting.email != current.email) else "",
+        "has_password": request.user.has_usable_password(),
+    })
+
+
+@login_required
 def settings_page(request):
     form = ProfileForm(request.POST if request.method == "POST" else None, instance=request.user)
     if form.is_valid():
         form.save()
         messages.success(request, "Saved your display name.")
-        return redirect("account_settings")
+        return redirect("account_profile")
     return render(request, "accounts/settings.html", {"form": form, "panel": "profile"})
 
 

@@ -73,7 +73,7 @@ def test_account_menu_order_for_staff(client, staff):
     account = menu(client.get("/").content.decode(), "Account menu")
     assert (account.index(">Account<") < account.index(">Moderation (") < account.index('<a href="/admin/">Back office</a>')
             < account.index(">Log out<"))
-    tabs = client.get("/account/settings").content.decode().split('aria-label="Account settings"')[1].split("</nav>")[0]
+    tabs = client.get("/account/profile").content.decode().split('aria-label="Account settings"')[1].split("</nav>")[0]
     assert "Back office" not in tabs
 
 

@@ -6,10 +6,9 @@
   <ul>
     <li><a href="{% url 'my' %}"{% if here == "my" %} aria-current="page"{% endif %}>Content</a></li>
     <li><a href="{% url 'my_rejected' %}"{% if here == "my_rejected" %} aria-current="page"{% endif %}>My Rejected Content ({{ rejected }})</a></li>
-    <li><a href="{% url 'account_settings' %}"{% if here == "account_settings" %} aria-current="page"{% endif %}>Display name</a></li>
     <li><a href="{% url 'account_notifications' %}"{% if here == "account_notifications" %} aria-current="page"{% endif %}>Notifications</a></li>
-    <li><a href="{% url 'account_email' %}"{% if here == "account_email" %} aria-current="page"{% endif %}>Email address</a></li>
-    <li><a href="{% url 'account_change_password' %}"{% if here == "account_change_password" or here == "account_set_password" %} aria-current="page"{% endif %}>Password</a></li>
+    {# Profile stays the current tab on the pages it opens: display name, email address, password. #}
+    <li><a href="{% url 'account_profile' %}"{% if here == "account_profile" or here == "account_display_name" or here == "account_email" or here == "account_change_password" or here == "account_set_password" %} aria-current="page"{% endif %}>Profile</a></li>
     {% if providers %}<li><a href="{% url 'socialaccount_connections' %}"{% if here == "socialaccount_connections" %} aria-current="page"{% endif %}>Google and Facebook sign-in</a></li>{% endif %}
   </ul>
 </nav>{% endwith %}
