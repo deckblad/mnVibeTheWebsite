@@ -125,7 +125,10 @@ docker compose restart caddy
 echo "==> Queueing any missing audio waveforms"
 docker compose exec -T web python manage.py make_waveforms
 
-echo "==> Cleaning up old images"
-docker image prune -f >/dev/null
+echo "==> Cleaning up old images and build cache"
+# Images no container uses (each deploy tags a new mnvibe:<version>; a rollback
+# rebuilds its own), and build cache unused for a week. Volumes are untouched.
+docker image prune -af >/dev/null
+docker builder prune -f --filter until=168h >/dev/null
 
 echo "Deployed $WHAT ($IMAGE_TAG) to $DJANGO_ENV."
