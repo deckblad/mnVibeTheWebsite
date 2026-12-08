@@ -1,4 +1,4 @@
-{% load socialaccount mnvibe %}{% get_providers as providers %}{% rejected_count user as rejected %}{% with here=request.resolver_match.url_name %}
+{% load mnvibe %}{% rejected_count user as rejected %}{% with here=request.resolver_match.url_name %}
 <p>Signed in as {{ user }} ({{ user.username }}).</p>
 {# Opens the tab card; each page that includes this closes it (</div>) after its content. #}
 <div class="tab-card">
@@ -9,6 +9,6 @@
     <li><a href="{% url 'account_notifications' %}"{% if here == "account_notifications" %} aria-current="page"{% endif %}>Notifications</a></li>
     {# Profile stays the current tab on the pages it opens: display name, email address, password. #}
     <li><a href="{% url 'account_profile' %}"{% if here == "account_profile" or here == "account_display_name" or here == "account_email" or here == "account_change_password" or here == "account_set_password" %} aria-current="page"{% endif %}>Profile</a></li>
-    {% if providers %}<li><a href="{% url 'socialaccount_connections' %}"{% if here == "socialaccount_connections" %} aria-current="page"{% endif %}>Google and Facebook sign-in</a></li>{% endif %}
+    <li><a href="{% url 'mfa_index' %}"{% if here|slice:":4" == "mfa_" or here == "account_reauthenticate" %} aria-current="page"{% endif %}>Security</a></li>
   </ul>
 </nav>{% endwith %}

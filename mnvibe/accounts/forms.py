@@ -1,12 +1,11 @@
-"""Sign-up (with a password, or with Google or Facebook) and account settings."""
+"""Sign-in, sign-up and account settings."""
 
 from allauth.account import forms as allauth_forms
 from allauth.account.forms import SignupForm as AllauthSignupForm
-from allauth.socialaccount.forms import SignupForm as AllauthSocialSignupForm
 from django import forms
 from django.contrib.auth import password_validation
 
-from . import turnstile
+from . import passwords, turnstile
 from .models import DISPLAY_NAME_HELP, Notifications, User
 
 FIELD_ORDER = ["email", "username", "display_name", "password1", "password2", "turnstile"]
@@ -27,6 +26,18 @@ class NoPasswordRules:
         super().__init__(*args, **kwargs)
         if "password1" in self.fields:
             self.fields["password1"].help_text = ""
+
+
+class LoginForm(allauth_forms.LoginForm):
+    """Signing in with a password that's on the breached list works, but the
+    member must choose a new one before going on (`passwords.ChangeRequired`)."""
+
+    def clean(self):
+        cleaned = super().clean()
+        password = cleaned.get("password")
+        if password and not self.errors and passwords.is_breached(password):
+            self.request.session[passwords.CHANGE_REQUIRED] = True
+        return cleaned
 
 
 class ChangePasswordForm(NoPasswordRules, allauth_forms.ChangePasswordForm):
@@ -55,17 +66,6 @@ class SignupForm(AllauthSignupForm):
             self.fields["password1"].help_text = " ".join(password_validation.password_validators_help_texts())
         if turnstile.enabled():
             self.fields["turnstile"] = turnstile.TurnstileField()
-        self.order_fields(FIELD_ORDER)
-
-
-class SocialSignupForm(AllauthSocialSignupForm):
-    """Finishing a Google or Facebook sign-up: choose a username; the display
-    name starts as the name the provider gave."""
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["display_name"] = display_name_field()
-        self.initial.setdefault("display_name", self.sociallogin.user.display_name)
         self.order_fields(FIELD_ORDER)
 
 

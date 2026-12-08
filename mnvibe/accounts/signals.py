@@ -1,13 +1,15 @@
 """Emails a member (if they asked) when they gain or lose the Trusted,
 Contributor or Moderator role, whether that's done on /moderation/members
-or in the back office."""
+or in the back office. Changing a password lifts the breached-password
+block (`passwords.ChangeRequired`)."""
 
+from allauth.account.signals import password_changed, password_reset, password_set
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.db.models.signals import m2m_changed
 from django.dispatch import receiver
 
-from . import roles
+from . import passwords, roles
 
 User = get_user_model()
 
@@ -34,3 +36,10 @@ def role_changed(sender, instance, action, reverse, pk_set, **kwargs):
             notify.role_changed(member, given=names)
         else:
             notify.role_changed(member, taken=names)
+
+
+@receiver(password_changed)
+@receiver(password_set)
+@receiver(password_reset)
+def password_replaced(sender, request, user, **kwargs):
+    request.session.pop(passwords.CHANGE_REQUIRED, None)

@@ -20,6 +20,17 @@ def isolated(settings, tmp_path):
     settings.TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
 
 
+@pytest.fixture(autouse=True)
+def two_factor_set_up(request, monkeypatch):
+    """Moderators and Admins count as having two-factor sign-in set up, so
+    tests can sign them in directly. test_two_factor.py checks the real rule."""
+    if request.module.__name__.endswith("test_two_factor"):
+        return
+    from mnvibe.accounts import two_factor
+
+    monkeypatch.setattr(two_factor, "has_second_step", lambda user: True)
+
+
 @pytest.fixture
 def media(tmp_path):
     """The temporary media folder."""

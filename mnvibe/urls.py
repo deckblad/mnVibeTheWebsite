@@ -4,10 +4,15 @@ Public URL shapes are fixed by the legacy site; see docs/migration.md#url-map.
 Section URL modules are added as each app gets views.
 """
 
+from allauth.account.decorators import secure_admin_login
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+
+# The back office signs in through the site's own sign-in page, so its attempt
+# limits and two-factor step apply there too.
+admin.site.login = secure_admin_login(admin.site.login)
 
 urlpatterns = [
     path("admin/", admin.site.urls),  # staff only: owner and moderators

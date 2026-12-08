@@ -1,11 +1,8 @@
 """Members: signing up, roles, what each role may do, account settings."""
 
 import pytest
-from allauth.socialaccount.models import SocialLogin
-from django.test import RequestFactory
 
 from mnvibe.accounts import roles, turnstile
-from mnvibe.accounts.adapters import SocialAccountAdapter
 from mnvibe.accounts.models import Membership, Notifications, User
 from mnvibe.articles.models import Article
 from mnvibe.core import permissions
@@ -50,17 +47,6 @@ def test_sign_up_turnstile_check(client, settings, monkeypatch):
     assert tokens == ["bad", "good"] and User.objects.filter(username="ann").exists()
 
 
-def test_google_or_facebook_name_becomes_the_suggested_display_name():
-    sociallogin = SocialLogin(user=User())
-    request = RequestFactory().get("/")
-    SocialAccountAdapter().populate_user(request, sociallogin, {"first_name": "Ann", "last_name": "Example",
-                                                                "email": "ann@example.com"})
-    assert sociallogin.user.display_name == "Ann Example"
-    initial = SocialAccountAdapter().get_signup_form_initial_data(sociallogin)
-    assert initial["display_name"] == "Ann Example" and initial["email"] == "ann@example.com"
-
-
-# --- What each role may do -----------------------------------------------
 def test_a_users_work_waits_for_review(client):
     ann = member("ann", roles.USER)
     client.force_login(ann)
@@ -226,7 +212,7 @@ def test_profile_tab_shows_current_values_with_links(client):
     # A new address waiting for confirmation shows under the current one.
     EmailAddress.objects.create(user=ann, email="ann.new@example.com", verified=False, primary=False)
     assert "Changing to ann.new@example.com, waiting for confirmation" in client.get("/account/profile").content.decode()
-    # No password (signed up with Google, say): Set instead of Change.
+    # No password (an account made without one): Set instead of Change.
     ann.set_unusable_password()
     ann.save()
     client.force_login(ann)
@@ -268,9 +254,8 @@ def test_notification_choices(client):
 
 
 # --- Copies of production ------------------------------------------------
-def test_anonymizing_keeps_names_and_removes_google_and_facebook(settings):
+def test_anonymizing_keeps_names_and_staff_logins(settings):
     from allauth.account.models import EmailAddress
-    from allauth.socialaccount.models import SocialAccount, SocialApp, SocialToken
     from django.core.management import call_command
 
     settings.ENVIRONMENT = "staging"
@@ -279,11 +264,6 @@ def test_anonymizing_keeps_names_and_removes_google_and_facebook(settings):
     ann.save()
     EmailAddress.objects.create(user=ann, email=ann.email, verified=True, primary=True)
     boss = member("boss", is_staff=True, is_superuser=True)
-    app = SocialApp.objects.create(provider="google", name="Google", client_id="id", secret="s")
-    for user in (ann, boss):
-        account = SocialAccount.objects.create(user=user, provider="google", uid=user.username,
-                                               extra_data={"name": "Real Name"})
-        SocialToken.objects.create(account=account, app=app, token="secret")
     call_command("anonymize_users", yes=True)
     ann.refresh_from_db()
     boss.refresh_from_db()
@@ -291,7 +271,6 @@ def test_anonymizing_keeps_names_and_removes_google_and_facebook(settings):
     assert EmailAddress.objects.get(user=ann).email == ann.email
     assert ann.display_name == "Ann Example"  # content reads as on production
     assert boss.email == "boss@example.com" and boss.has_usable_password()
-    assert not SocialAccount.objects.exists() and not SocialToken.objects.exists()
 
 
 def test_trusted_members_dont_get_submission_notification_choices(client):
