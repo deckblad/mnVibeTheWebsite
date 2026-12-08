@@ -79,7 +79,7 @@ def test_filters(client, site):
     assert (form.index('name="type"') < form.index('name="status"') < form.index('name="name"')
             < form.index('name="role"') < form.index('name="from"') < form.index('name="to"'))
     head = page[page.index("<thead>"):page.index("</thead>")]
-    assert (head.index(">Edit<") < head.index(">Content type<") < head.index(">Status<") < head.index(">Name")
+    assert (head.index(">Edit<") < head.index(">Type<") < head.index(">Status<") < head.index(">Name")
             < head.index(">Role<") < head.index(">Last changed<"))
     assert re.search(r'<td class="when">\d{4}/\d\d/\d\d \d\d:\d\d[ap]m</td>', page)
 

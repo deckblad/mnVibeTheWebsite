@@ -143,9 +143,11 @@ class ContentForm(forms.ModelForm):
     #: of a list of rows (see editing.views.Rows). Fields not listed are not shown.
     fieldsets: list = []
 
-    def __init__(self, *args, user, **kwargs):
+    def __init__(self, *args, user, uploader=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
+        #: Whose waiting uploads the form takes: the user's, or a moderator's correcting it on the review page.
+        self.uploader = uploader or user
         if not moderates(user):
             for name in STAFF_FIELDS:
                 if name == "status" and self._owner_may_unpublish(user):
@@ -238,7 +240,7 @@ class ContentForm(forms.ModelForm):
     def _restore_uploads(self):
         for name in self._upload_fields():
             token = self.data.get(self.add_prefix(f"{name}_pending"))
-            path = uploads.path_from_token(token, self.user) if token else None
+            path = uploads.path_from_token(token, self.uploader) if token else None
             if path is None:
                 continue
             key = self.add_prefix(name)
@@ -257,10 +259,10 @@ class ContentForm(forms.ModelForm):
             if not upload or name in self._pending or self.has_error(name):
                 continue
             upload.seek(0)
-            path = default_storage.save(uploads.new_path(upload.name, self.user), upload)
+            path = default_storage.save(uploads.new_path(upload.name, self.uploader), upload)
             self._show_pending(name, path)
             data = data or self.data.copy()
-            data[self.add_prefix(f"{name}_pending")] = uploads.token_for(path, self.user)
+            data[self.add_prefix(f"{name}_pending")] = uploads.token_for(path, self.uploader)
         if data is not None:
             self.data = data
 
@@ -868,7 +870,7 @@ class GenreForm(forms.ModelForm):
         fields = ["name", "slug"]
         labels = {"slug": "Web address"}
 
-    def __init__(self, *args, user, **kwargs):
+    def __init__(self, *args, user, uploader=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
         self.fields["slug"].required = False

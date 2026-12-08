@@ -1,0 +1,23 @@
+{# The form's sections and lists of rows: the edit form, and the review page's preview of a submission. #}
+  {% for section in sections %}
+  {% if section.rows %}{% with rows=section.rows formset=section.formset %}
+  <fieldset data-rows="{{ formset.prefix }}">
+    <legend>{{ rows.legend }}</legend>
+    {% if rows.help %}<p>{{ rows.help }}</p>{% endif %}
+    {{ formset.management_form }}
+    {{ formset.non_form_errors }}
+    <ol class="rows">
+      {% for row in formset %}{% include "editing/row.html" %}{% endfor %}
+    </ol>
+    <template>{% include "editing/row.html" with row=formset.empty_form %}</template>
+    <p data-no-js>Need more rows? Save, and an empty row is added again.</p>
+    <p data-js hidden><button type="button" data-add>{{ rows.add_label }}</button></p>
+  </fieldset>
+  {% endwith %}{% else %}
+  <fieldset>
+    <legend>{{ section.legend }}</legend>
+    {% for field in section.fields %}<div class="field{% if field.field.required %} required{% endif %}">{{ field.as_field_group }}</div>{% endfor %}
+    {% if section.note %}<p>{{ section.note }}</p>{% endif %}
+  </fieldset>
+  {% endif %}
+  {% endfor %}

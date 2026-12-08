@@ -1,0 +1,72 @@
+"""The mock_data command: mock members and their submissions for trying out moderation."""
+
+import pytest
+from django.core.management import CommandError, call_command
+
+from mnvibe.accounts.models import User
+from mnvibe.core.models import Status
+from mnvibe.directory.models import Artist, Venue
+from mnvibe.events.models import Event
+from mnvibe.moderation.models import Submission
+from mnvibe.releases.models import Release
+
+pytestmark = pytest.mark.django_db
+
+
+def test_adds_members_whose_work_waits_for_review_and_removes_it_all(settings):
+    settings.ENVIRONMENT = "dev"
+    Venue.objects.create(title="Black Hart", status=Status.PUBLISHED)
+    Artist.objects.create(title="DJ Blue Funk", status=Status.PUBLISHED)
+    call_command("mock_data", stdout=None)
+    mock = User.objects.filter(username__startswith="mock-")
+    assert mock.count() == 4 and not any(u.has_usable_password() for u in mock)
+    waiting = Submission.objects.filter(state=Submission.State.PENDING, submitter__in=mock)
+    assert waiting.count() == 10
+    one = Event.objects.get(title="Mock Night One")
+    assert one.status == Status.PENDING and one.venue.title == "Mock Warehouse"
+    assert Event.objects.get(title="Mock Night Two").venue.title == "Black Hart"
+    assert set(Release.objects.values_list("kind", flat=True)) == {"release", "performance"}
+    # Mock Dee is past the Trusted threshold: listed on Moderation -> Members.
+    from mnvibe.moderation.members import DEFAULT, listed
+
+    dee = User.objects.get(username="mock-dee")
+    assert Submission.objects.filter(submitter=dee, state=Submission.State.APPROVED).count() == 10
+    assert dee in listed(DEFAULT)
+    with pytest.raises(CommandError):
+        call_command("mock_data")  # already there
+
+    call_command("mock_data", "--remove", stdout=None)
+    assert not User.objects.exists() and not Submission.objects.exists()
+    assert not Event.objects.exists() and not Release.objects.exists()
+    assert list(Venue.objects.values_list("title", flat=True)) == ["Black Hart"]
+    assert list(Artist.objects.values_list("title", flat=True)) == ["DJ Blue Funk"]
+
+
+def test_never_on_production(settings):
+    settings.ENVIRONMENT = "production"
+    with pytest.raises(CommandError):
+        call_command("mock_data")
+    assert not User.objects.exists()
+
+
+def test_mock_items_get_copies_of_existing_pictures_and_audio(settings, django_capture_on_commit_callbacks):
+    from django.core.files.base import ContentFile
+    from django.core.files.storage import default_storage
+
+    from .helpers import png
+
+    settings.ENVIRONMENT = "dev"
+    Artist.objects.create(title="DJ Blue Funk", status=Status.PUBLISHED,
+                          image=default_storage.save("2026-01/photo.png", png("photo.png")))
+    Release.objects.create(title="Old Mix", kind="performance", status=Status.PUBLISHED,
+                           audio_file=default_storage.save("2026-01/mix.mp3", ContentFile(b"ID3" + b"\0" * 64)))
+    call_command("mock_data", stdout=None)
+    show = Event.objects.get(title="Mock Night One")
+    mix = Release.objects.get(title="Mock Live Set")
+    assert show.flyer and show.flyer.name != "2026-01/photo.png" and default_storage.exists(show.flyer.name)
+    assert mix.audio_file and mix.cover
+    copies = [show.flyer.name, mix.audio_file.name]
+    with django_capture_on_commit_callbacks(execute=True):
+        call_command("mock_data", remove=True, stdout=None)
+    assert not any(default_storage.exists(path) for path in copies)
+    assert default_storage.exists("2026-01/photo.png")  # the originals stay

@@ -1,9 +1,11 @@
-{% extends "base.html" %}{% load mnvibe %}
+{% extends "base.html" %}{% load mnvibe static %}
 {% block title %}Review: {{ rows.0.item }}{% endblock %}
+{% block head %}{{ media }}<script src="{% static 'editing/image_editor.js' %}" defer></script><script src="{% static 'editing/rows.js' %}" defer></script>{% endblock %}
 {% block content %}
 <h1>{% for row in rows %}{{ row.what }}: {{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %}</h1>
 <p>From {{ submission.submitter }} ({{ submission.submitter.username }}), {{ submission.submitted_at|short_datetime }}.
 {% if not pending %}<strong>{% if submission.state == "approved" %}Published{% else %}{{ submission.get_state_display }}{% endif %}</strong>{% if submission.reviewed_by %} by {{ submission.reviewed_by }}{% endif %}.{% endif %}</p>
+{% if lead %}<p>Reviewed with <a href="{% url 'moderation:detail' lead.pk %}">{% for row in lead_rows %}{{ row.what }}: {{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %}</a>, which uses it.</p>{% endif %}
 {% if submission.note_to_moderator %}<p><strong>Their note:</strong> {{ submission.note_to_moderator }}</p>{% endif %}
 
 {% if problems %}
@@ -13,36 +15,31 @@
 </div>
 {% endif %}
 
-{% for row in rows %}
-<section>
-  <h2>{{ row.what }}: <a href="{{ row.url }}">{{ row.item }}</a></h2>
-  {% if row.diff %}
-    {% if row.diff.conflict %}<p role="status"><strong>The published page was changed on {{ row.diff.conflict|short_datetime }}, after these changes were started.</strong> Publishing them replaces it with this version.</p>{% endif %}
-    {% for note in row.diff.notes %}<p>{{ note }}</p>{% endfor %}
-    {% if row.diff.errors %}<div role="alert"><p>These changes no longer fit the page:</p><ul>{% for e in row.diff.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
-    {% if row.diff.fields %}
-    <table>
-      <thead><tr><th scope="col">Field</th><th scope="col">Published now</th><th scope="col">Proposed</th></tr></thead>
-      <tbody>{% for f in row.diff.fields %}<tr><th scope="row">{{ f.label }}</th><td>{{ f.before|linebreaksbr }}</td><td>{{ f.after|linebreaksbr }}</td></tr>{% endfor %}</tbody>
-    </table>
-    {% else %}<p>These changes don't change anything visible.</p>{% endif %}
-  {% elif pending %}
-    <p><a href="{{ row.url }}">Preview the page</a> · <a href="{{ row.item.edit_url }}">Edit it first</a> (fix small things yourself before publishing)</p>
+{% if has_errors and not problems %}
+<div role="alert"><p><strong>Nothing was published yet.</strong> Please fix the problems marked below.</p></div>
+{% endif %}
+
+{# Each item in the member's own edit form, filled in as they sent it. Corrections are saved when it's approved. #}
+<form method="post" enctype="multipart/form-data" class="review"{% if not pending %} inert{% endif %}>
+  {% csrf_token %}
+  {% for row in rows %}{% include "moderation/preview.html" %}{% endfor %}
+  {% for row in grouped_rows %}{% include "moderation/preview.html" with grouped=True %}{% endfor %}
+  {% if pending %}
+  <fieldset class="decision">
+    <legend>Decision</legend>
+    <div class="field">
+      <label for="id_note">Note to the member (optional)</label>
+      <textarea name="note" id="id_note" rows="3" cols="60" aria-describedby="note_help"></textarea>
+      <p id="note_help">Shown with a rejection, and in their email if they get them.</p>
+    </div>
+    <p><button type="submit" name="decision" value="approve">Approve</button> <button type="submit" class="danger" name="decision" value="reject" formnovalidate>Reject</button></p>
+  </fieldset>
   {% endif %}
-</section>
+</form>
+
+{% for list_id, options in datalists %}
+<datalist id="{{ list_id }}">{% for option in options %}<option value="{{ option }}">{% endfor %}</datalist>
 {% endfor %}
 
-{% if pending %}
-<form method="post">
-  {% csrf_token %}
-  <p><button type="submit" name="decision" value="approve">Approve</button></p>
-  <div class="field">
-    <label for="id_note">Note to the member (optional)</label>
-    <textarea name="note" id="id_note" rows="3" cols="60" aria-describedby="note_help"></textarea>
-    <p id="note_help">Shown with a rejection, and in their email if they get them.</p>
-  </div>
-  <p><button type="submit" class="danger" name="decision" value="reject">Reject</button></p>
-</form>
-{% endif %}
 <p><a href="{% url 'moderation:queue' %}">Back to Content</a></p>
 {% endblock %}

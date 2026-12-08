@@ -21,7 +21,7 @@
     <form method="get">
       <fieldset>
         <legend class="visually-hidden">Filter content</legend>
-        <div class="field"><label for="filter-type">Content type</label>
+        <div class="field"><label for="filter-type">Type</label>
           <select name="type" id="filter-type"><option value="">All</option>{% for value, label in type_choices %}<option value="{{ value }}"{% if value == filter.type %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
         <div class="field"><label for="filter-status">Status</label>
           <select name="status" id="filter-status"><option value="">All</option>{% for value, label in status_choices %}<option value="{{ value }}"{% if value == filter.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
@@ -46,7 +46,7 @@
     <thead>
       <tr>
         <th scope="col" class="edit-cell"><span class="visually-hidden">Edit</span></th>
-        <th scope="col">Content type</th>
+        <th scope="col">Type</th>
         <th scope="col">Status</th>
         <th scope="col"{% if sort == "name" %} aria-sort="ascending"{% elif sort == "-name" %} aria-sort="descending"{% endif %}><a href="{{ name_sort_url }}" class="sort-link">Name<span aria-hidden="true">{% if sort == "name" %} ▲{% elif sort == "-name" %} ▼{% endif %}</span></a></th>
         <th scope="col">Author</th>

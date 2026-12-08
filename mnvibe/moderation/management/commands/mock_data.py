@@ -1,0 +1,212 @@
+"""Mock members and their submissions, for trying out moderation on dev or staging.
+
+``manage.py mock_data`` adds three members with only the User role
+(usernames starting ``mock-``, ``@example.invalid`` addresses, no password,
+so nobody can sign in as them) and has them send in work through the real
+add forms, so everything waits in the Moderation queue as a real member's
+would:
+
+* Mock Ana: a new venue, promoter and artist, then a show using all three.
+* Mock Ben: a show at an existing venue with an existing artist.
+* Mock Cy: a release and a performance, credited to an existing artist;
+  then a new artist and label, and a release by that artist on that label.
+* Pictures (flyers, covers, artist and venue pictures) and the media's
+  audio files are copies of random files from existing records, when
+  there are any.
+* Mock Dee: past the Trusted threshold (Site settings): as many artists as
+  the threshold, each sent in and published, so Mock Dee is listed under
+  Moderation -> Members, ready to be made Trusted.
+
+``--remove`` deletes the mock members and everything they added.
+``--reset`` removes, then adds again. Refuses to run when DJANGO_ENV is
+"production".
+"""
+
+import posixpath
+import random
+import re
+
+from django.conf import settings
+from django.contrib.contenttypes.models import ContentType
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+from django.test import Client
+from django.test.utils import override_settings
+
+from mnvibe.accounts import roles
+from mnvibe.accounts.models import Membership, User
+from mnvibe.core.models import Status, site_settings
+from mnvibe.directory.models import Artist, Label, Promoter, Venue
+from mnvibe.events.models import Event
+from mnvibe.moderation import actions
+from mnvibe.moderation.models import Submission
+from mnvibe.releases.models import Release
+
+PREFIX = "mock-"
+MEMBERS = [("mock-ana", "Mock Ana"), ("mock-ben", "Mock Ben"), ("mock-cy", "Mock Cy"), ("mock-dee", "Mock Dee")]
+#: Deleted in this order, so shows and media go before the artists and venues they use.
+MODELS = [Event, Release, Artist, Venue, Promoter, Label]
+
+
+#: Audio files bigger than this aren't copied, to keep adding quick.
+AUDIO_MAX_BYTES = 40 * 1024 * 1024
+
+
+def _random_file(sources, max_bytes=None):
+    """A copy of a random file from existing records, as if just uploaded, or None.
+    ``sources``: [(model, file field)]."""
+    paths = []
+    for model, field in sources:
+        paths += model.objects.exclude(**{field: ""}).order_by("?").values_list(field, flat=True)[:20]
+    random.shuffle(paths)
+    for path in paths:
+        try:
+            if not default_storage.exists(path) or (max_bytes and default_storage.size(path) > max_bytes):
+                continue
+            with default_storage.open(path, "rb") as f:
+                return ContentFile(f.read(), name=posixpath.basename(path))
+        except OSError:
+            continue
+    return None
+
+
+PICTURES = [(Artist, "image"), (Venue, "image"), (Event, "flyer"), (Release, "cover")]
+
+
+def _picture(field):
+    found = _random_file(PICTURES)
+    return {field: found} if found else {}
+
+
+def _audio():
+    found = _random_file([(Release, "audio_file")], AUDIO_MAX_BYTES)
+    return {"audio_file": found} if found else {}
+
+
+def _files(item):
+    """The item's own pictures and audio (copies made when it was added)."""
+    return [getattr(item, name) for name in ("image", "flyer", "cover", "audio_file") if getattr(item, name, None)]
+
+
+def _delete_files(paths):
+    """Delete the mock items' files, unless something else uses the same one."""
+    for path in paths:
+        if not any(model.objects.filter(**{field: path}).exists() for model, field in [*PICTURES,
+                   (Promoter, "image"), (Label, "image"), (Release, "audio_file")]):
+            default_storage.delete(path)
+
+
+def _rows(prefix, total=0):
+    return {f"{prefix}-TOTAL_FORMS": total, f"{prefix}-INITIAL_FORMS": 0,
+            f"{prefix}-MIN_NUM_FORMS": 0, f"{prefix}-MAX_NUM_FORMS": 1000}
+
+
+def _directory(title, **extra):
+    return {"title": title, "index_letter": title[0].upper(), "body": "", "image_alt": "", **_rows("links"),
+            **_picture("image"), **extra}
+
+
+def _show(title, day, venue, artist, presenter=None):
+    data = {
+        "title": title, "starts_at_0": day, "starts_at_1": "22:00", "ends_at_0": day, "ends_at_1": "23:59",
+        "venue": venue, "genres": "", "body": "", "flyer_alt": "", "age_limit": "", "tickets_url": "",
+        **_rows("prices", 1), **_rows("lineup", 1), **_rows("presenters", 1 if presenter else 0), **_rows("links"),
+        "prices-0-description": "Door", "prices-0-amount": "15", "prices-0-order": "1",
+        "lineup-0-artist": artist, "lineup-0-order": "1", **_picture("flyer"),
+    }
+    if presenter:
+        data.update({"presenters-0-name": presenter, "presenters-0-order": "1"})
+    return data
+
+
+def _media(kind, title, artist, label=""):
+    return {"kind": kind, "title": title, "label": label, "body": "", "cover_alt": "", "embed": "",
+            **_rows("credits", 1), **_rows("links"), "credits-0-artist": artist, "credits-0-order": "1",
+            **_picture("cover"), **_audio()}
+
+
+class Command(BaseCommand):
+    help = "Add (or --remove) mock members and their submissions, for trying out moderation (never on production)."
+
+    def add_arguments(self, parser):
+        group = parser.add_mutually_exclusive_group()
+        group.add_argument("--remove", action="store_true", help="Delete the mock members and what they added.")
+        group.add_argument("--reset", action="store_true", help="Remove, then add again.")
+
+    def handle(self, *args, remove, reset, **options):
+        if settings.ENVIRONMENT == "production":
+            raise CommandError("Refusing to touch mock data when DJANGO_ENV=production.")
+        if remove or reset:
+            self.remove()
+        if remove:
+            return
+        if User.objects.filter(username__startswith=PREFIX).exists():
+            raise CommandError("Mock data is already there. Use --reset to start again, or --remove.")
+        self.add()
+
+    def remove(self):
+        mock = User.objects.filter(username__startswith=PREFIX)
+        with transaction.atomic():
+            owned = Membership.objects.filter(user__in=mock)
+            for model in MODELS:
+                pks = owned.filter(content_type=ContentType.objects.get_for_model(model)).values_list("object_id", flat=True)
+                items = model.objects.filter(pk__in=list(pks))
+                files = [f.name for item in items for f in _files(item)]
+                _, counts = items.delete()
+                transaction.on_commit(lambda files=files: _delete_files(files))
+                if counts.get(model._meta.label):
+                    self.stdout.write(f"Deleted {counts[model._meta.label]} {model._meta.verbose_name_plural}")
+            users = mock.count()
+            mock.delete()  # their submissions and ownerships go with them
+        self.stdout.write(self.style.SUCCESS(f"Removed {users} mock members."))
+
+    def add(self):
+        members = {}
+        for username, display in MEMBERS:
+            user = User.objects.create(username=username, email=f"{username}@example.invalid", display_name=display)
+            user.set_unusable_password()
+            user.save()
+            roles.give(user, roles.USER)
+            members[username] = user
+
+        # Existing published things for Ben and Cy to use; Ana's new ones on an empty database.
+        venue = Venue.objects.filter(status=Status.PUBLISHED).order_by("title").first()
+        artist = Artist.objects.filter(status=Status.PUBLISHED).order_by("title").first()
+        venue_name = venue.title if venue else "Mock Warehouse"
+        artist_name = artist.title if artist else "DJ Mockingbird"
+
+        steps = [
+            ("mock-ana", "/venue/add", _directory("Mock Warehouse", street="123 Fake St", city="Minneapolis",
+                                                  state="MN", postal_code="55401")),
+            ("mock-ana", "/promoter/add", _directory("Mock Collective")),
+            ("mock-ana", "/artist/add", _directory("DJ Mockingbird")),
+            ("mock-ana", "/show/add", _show("Mock Night One", "2027-01-16", "Mock Warehouse", "DJ Mockingbird",
+                                            "Mock Collective (Promoter)")),
+            ("mock-ben", "/show/add", _show("Mock Night Two", "2027-01-23", venue_name, artist_name)),
+            ("mock-cy", "/media/add", _media("release", "Mock EP", artist_name)),
+            ("mock-cy", "/media/add", _media("performance", "Mock Live Set", artist_name)),
+            ("mock-cy", "/artist/add", _directory("Mock Synth Unit")),
+            ("mock-cy", "/label/add", _directory("Mock Records")),
+            ("mock-cy", "/media/add", _media("release", "Mock Debut LP", "Mock Synth Unit", "Mock Records")),
+        ]
+        threshold = max(1, site_settings().trusted_threshold)
+        steps += [("mock-dee", "/artist/add", _directory(f"Mock Dee Crew {n}")) for n in range(1, threshold + 1)]
+        # The site's own forms, as the member would use them (the test client skips the CSRF check).
+        with override_settings(ALLOWED_HOSTS=["*"]):
+            for username, url, data in steps:
+                client = Client()
+                client.force_login(members[username])
+                response = client.post(url, data)
+                if response.status_code != 302:
+                    problems = re.findall(r'class="errorlist[^"]*"[^>]*>(.*?)</ul>', response.content.decode(), re.DOTALL)
+                    raise CommandError(f"{username} {url} wasn't saved: "
+                                       + "; ".join(re.sub(r"<[^>]+>", " ", p).strip() for p in problems))
+                self.stdout.write(f"{members[username].display_name}: {response['Location']}")
+        # Mock Dee's work is published, as a moderator would (no reviewer named).
+        for submission in Submission.objects.filter(submitter=members["mock-dee"]):
+            actions.approve(submission, None)
+        self.stdout.write(self.style.SUCCESS(
+            f"Added {len(MEMBERS)} mock members: 10 submissions waiting for review, and Mock Dee with {threshold} "
+            "published (past the Trusted threshold)."))

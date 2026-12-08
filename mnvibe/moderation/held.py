@@ -117,14 +117,15 @@ def stored(change) -> tuple[QueryDict, dict]:
     return data, files
 
 
-def reopen(change, user) -> tuple[QueryDict, dict]:
+def reopen(change, user, *, keep=True) -> tuple[QueryDict, dict]:
     """The held version, ready for the member to keep editing. Held files
     come back as waiting uploads (the same copy each time), so saving or
-    Remove work as usual."""
+    Remove work as usual. With ``keep`` False (a moderator's review page)
+    the copies are fresh each time and not remembered."""
     data = QueryDict(mutable=True)
     for key, values in change.data["post"].items():
         data.setlist(key, values)
-    reopened = change.data.get("reopened", {})
+    reopened = dict(change.data.get("reopened", {})) if keep else {}
     for key, path in change.data["files"].items():
         copy = reopened.get(key)
         if not (copy and default_storage.exists(copy)):
@@ -134,7 +135,7 @@ def reopen(change, user) -> tuple[QueryDict, dict]:
                 copy = default_storage.save(uploads.new_path(path, user), held)
             reopened[key] = copy
         data[f"{key}_pending"] = uploads.token_for(copy, user)
-    if reopened != change.data.get("reopened", {}):
+    if keep and reopened != change.data.get("reopened", {}):
         change.data["reopened"] = reopened
         change.save(update_fields=["data"])
     return data, {}
