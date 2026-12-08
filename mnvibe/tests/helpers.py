@@ -8,7 +8,7 @@ from django.utils import timezone
 from PIL import Image
 
 from mnvibe.accounts import roles
-from mnvibe.accounts.models import Membership, Role, User
+from mnvibe.accounts.models import Membership, User
 from mnvibe.core.models import SiteSettings, Status, site_settings
 from mnvibe.events.models import Event
 
@@ -20,8 +20,9 @@ def member(name, *role_names, **extra):
     return User.objects.get(pk=user.pk)
 
 
-def on_team(user, item, role=Role.OWNER):
-    Membership.objects.create(user=user, item=item, role=role, state=Membership.State.ACTIVE)
+def on_team(user, item):
+    """Make ``user`` the item's owner."""
+    Membership.objects.create(user=user, item=item)
 
 
 def artist_data(title="Night Shift", **extra):

@@ -167,15 +167,6 @@ def edit_links(context, item):
 
 
 @register.simple_tag
-def invites_count(user):
-    """How many invitations wait for the member (the Invites (N) tab), one
-    per repeating show."""
-    from mnvibe.accounts.views import _one_per_series, pending_invites
-
-    return len(_one_per_series(pending_invites(user))) if user.is_authenticated else 0
-
-
-@register.simple_tag
 def rejected_count(user):
     """How many of the member's submissions were rejected lately (the
     My Rejected Content (N) tab in Account settings)."""

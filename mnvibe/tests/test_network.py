@@ -46,8 +46,7 @@ def test_admins_add_edit_and_delete_links(client, staff):
     html = client.get("/network").content.decode()
     assert f'<a href="{link.edit_url}" class="edit-link" aria-label="Edit Twin Cities Techno">Edit</a>' in html
     edit_page = client.get(link.edit_url).content.decode()
-    assert "<h1>Edit link: Twin Cities Techno</h1>" in edit_page and "<legend>Authors</legend>" not in edit_page
-    assert client.get(f"/network/{link.slug}/authors").status_code == 403  # no authors to manage
+    assert "<h1>Edit link: Twin Cities Techno</h1>" in edit_page
 
     # The adding Admin owns it: it's in their Content, and Link is among the things they can add.
     account = client.get("/account/").content.decode()

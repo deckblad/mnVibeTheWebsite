@@ -41,7 +41,7 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(Membership)
 class MembershipAdmin(admin.ModelAdmin):
-    list_display = ["user", "role", "state", "content_type", "object_id", "created_at"]
-    list_filter = ["role", "state", "content_type"]
+    list_display = ["user", "content_type", "object_id", "created_at"]
+    list_filter = ["content_type"]
     search_fields = ["user__username"]
-    raw_id_fields = ["user", "invited_by"]
+    raw_id_fields = ["user"]

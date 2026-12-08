@@ -16,7 +16,6 @@ from mnvibe.moderation import notify
 from mnvibe.moderation.models import Change, Submission
 
 from .forms import NotificationsForm, ProfileForm
-from .models import Membership, Role
 
 #: Rows a page on Content and My Rejected Content.
 PER_PAGE = 20
@@ -33,39 +32,12 @@ def my_page(request, tab="my"):
             if can_add(user, config.model)
         ), key=lambda link: link["text"])
         context.update(_content(request))
-    elif tab == "my_invites":
-        if request.method == "POST":
-            return _answer(request)
-        context["invites"] = _one_per_series(pending_invites(user))
     elif tab == "my_rejected":
         page = paginate(request, recent_rejections(user), PER_PAGE)
         context["page"] = page
         context["rejections"] = [{"submission": s, "rows": notify.describe(s)} for s in page.object_list]
         context["rejected_days"] = site_settings().rejected_days
     return render(request, "accounts/my_page.html", context)
-
-
-def pending_invites(user) -> list:
-    """[{"item", "membership", "noun"}] for invitations waiting for ``user``."""
-    rows = []
-    for m in user.memberships.filter(state=Membership.State.PENDING).select_related("invited_by", "content_type"):
-        item = m.item
-        if item is not None:
-            rows.append({"item": item, "membership": m, "noun": noun(type(item)), "role": m.get_role_display()})
-    return rows
-
-
-def _answer(request):
-    from . import authors
-
-    membership = request.user.memberships.filter(
-        pk=request.POST.get("membership") or 0, state=Membership.State.PENDING).first()
-    if membership is not None and membership.item is not None:
-        accept = request.POST.get("answer") == "accept"
-        authors.answer(membership, accept)
-        verb = "You're now an author of" if accept else "Declined the invitation to"
-        messages.success(request, f"{verb} “{membership.item}”.")
-    return redirect("my_invites")
 
 
 def recent_rejections(user):
@@ -76,43 +48,16 @@ def recent_rejections(user):
     ).order_by("-reviewed_at")
 
 
-def _one_per_series(rows):
-    """Rows ({"item": ...}) most recently changed first, with the dates of a
-    repeating show that still follow it folded into one row: its next date
-    (or its last, once all are past), with ``dates`` saying how many there are."""
-    from django.utils import timezone
-
-    now = timezone.now()
-    grouped, out = {}, []
-    for row in rows:
-        item = row["item"]
-        if getattr(item, "follows_series", False):
-            if item.series_id not in grouped:
-                grouped[item.series_id] = {**row, "dates": []}
-                out.append(grouped[item.series_id])
-            grouped[item.series_id]["dates"].append(item)
-        else:
-            out.append(row)
-    for row in grouped.values():
-        dates = sorted(row["dates"], key=lambda e: e.starts_at)
-        upcoming = [e for e in dates if (e.ends_at or e.starts_at) >= now]
-        row["item"] = upcoming[0] if upcoming else dates[-1]
-        row["updated_at"] = max(e.updated_at for e in dates)
-        row["dates"] = len(dates)
-    out.sort(key=lambda row: row.get("updated_at") or row["item"].updated_at, reverse=True)
-    return out
-
-
 def _content_types(user):
-    """{key: model} of what the member's Content lists, and the role shown on items they aren't on the team
-    of: Admins see everything, Moderators everything but Network links and footer taglines, and everyone
-    else only the types they're on a team of."""
+    """{key: model} of what the member's Content lists, and the role shown on items they don't own: Admins
+    see everything, Moderators everything but Network links and footer taglines, and everyone else only the
+    types they own something of."""
     types = {key: config.model for key, config in KINDS.items()}
     if is_admin(user):
         return types, "Admin"
     if moderates(user):
         return {key: model for key, model in types.items() if key not in ("network", "tagline")}, "Moderator"
-    held = set(user.memberships.filter(state=Membership.State.ACTIVE).values_list("content_type_id", flat=True))
+    held = set(user.memberships.values_list("content_type_id", flat=True))
     return {key: model for key, model in types.items()
             if ContentType.objects.get_for_model(model).pk in held}, None
 
@@ -133,15 +78,15 @@ def _content(request):
     types, wider_role = _content_types(user)
     kind, status = request.GET.get("type", ""), request.GET.get("status", "")
     name, sort = request.GET.get("name", "").strip()[:255], request.GET.get("sort", "")
-    role_choices = [label for _, label in Role.choices] + ([wider_role] if wider_role else [])
+    role_choices = ["Owner"] + ([wider_role] if wider_role else [])
     role = request.GET.get("role", "")
     kind = kind if kind in types else ""
     status = status if status in Status.values else ""
     role = role if role in role_choices else ""
     date_from, date_to = _date(request.GET.get("from")), _date(request.GET.get("to"))
     roles = {}
-    for m in user.memberships.filter(state=Membership.State.ACTIVE):
-        roles[(m.content_type_id, m.object_id)] = m.get_role_display()
+    for type_id, object_id in user.memberships.values_list("content_type_id", "object_id"):
+        roles[(type_id, object_id)] = "Owner"
 
     rows = []
     for key, model in types.items():

@@ -56,11 +56,10 @@
   {% endif %}
   {% endfor %}
 
-  {% if authors is not None %}
-  <fieldset class="authors">
-    <legend>Authors</legend>
-    <ul>{% for m in authors %}<li>{{ m.user }}: {{ m.get_role_display }}{% if m.state == "pending" %}, invited{% endif %}</li>{% empty %}<li>No authors.</li>{% endfor %}</ul>
-    {% if authors_link %}<p><a href="{% url kind|add:'-authors' item.slug %}" data-leave>Edit</a></p>{% endif %}
+  {% if shows_owner %}
+  <fieldset class="owner">
+    <legend>Owner</legend>
+    <p>{{ owner|default:"Nobody" }}</p>
   </fieldset>
   {% endif %}
 

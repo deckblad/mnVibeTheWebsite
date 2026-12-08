@@ -19,7 +19,7 @@
 └────────┘        │ RRULE         │
                   └───────────────┘
 
-User ──Membership(role: owner|editor)──► any item (Artist, Venue, Event, ...)
+User ──Membership (owner, one per item)──► any item (Artist, Venue, Event, ...)
 ```
 
 ## Shared base: `Publishable`
@@ -34,7 +34,7 @@ Every content type has:
 | `moderation_note` | Shown to the submitter on rejection |
 | `published_at`, `created_at`, `updated_at`, `created_by` | |
 | `legacy_nid` | Drupal node id (import and `/node/N` redirects) |
-| `memberships` | Owners and editors |
+| `memberships` | The item's owner (one at most) |
 
 Directory entries (`Artist`, `Venue`, `Promoter`, `Label`) add `index_letter` (the A–Z page; the form's required "Letter to sort by"), `sort_name` (order within the letter; made from the name and that letter), `body`, `image`, `image_alt` and `links`.
 
@@ -52,7 +52,7 @@ Directory entries (`Artist`, `Venue`, `Promoter`, `Label`) add `index_letter` (t
 | `Label` | `/label/<slug>` | |
 | `Article` | `/article/<slug>` | `byline` (user), `summary` (or, when blank, the start of `body` as its teaser), `body`, `image`, `featured` (at most one article, enforced by the database) |
 | `Genre` | `/genre/<slug>` (+ `/performances`, `/releases` tabs) | `name`, `legacy_tid` |
-| `NetworkLink` | listed on `/network` (no page of its own; edited at `/network/<slug>/edit`) | `title` ("Name"), `url` and `image` (both required), `description` (optional, plain text), `image_alt`, owners (`memberships`). Called "Link" on the site; Admins only |
+| `NetworkLink` | listed on `/network` (no page of its own; edited at `/network/<slug>/edit`) | `title` ("Name"), `url` and `image` (both required), `description` (optional, plain text), `image_alt`, owner (`memberships`). Called "Link" on the site; Admins only |
 | `Link` | — | URL + optional title on any item, ordered |
 | `Tagline` | — | footer catch phrases |
 | `Upload` | — | log of uploads started (back office, kept 90 days); used for the upload limits |
@@ -71,6 +71,6 @@ Directory entries (`Artist`, `Venue`, `Promoter`, `Label`) add `index_letter` (t
 | `field_type` term (Performance/Release) | `Release.kind` choice | Two fixed values don't need a taxonomy |
 | `age_limit` vocabulary | `Event.age_limit` choice | Same |
 | `field_soundcloud` + `field_media_embed` | one `embed_url` | One player field, provider detected from the URL |
-| One author (`uid`) per item | `Membership` owners and editors | Bands, venue staff and promoter teams |
+| One author (`uid`) per item | One `Membership` owner per item | Same as before: one owner |
 | No recurrence | `EventSeries` | Weekly and monthly nights |
 | Price only | `prices` rows (description + amount) | Presale/door details had been stuffed into the body |

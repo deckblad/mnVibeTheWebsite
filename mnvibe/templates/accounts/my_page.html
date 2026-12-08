@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load mnvibe %}
-{% block title %}Account: {% if tab == "my" %}Content{% elif tab == "my_invites" %}Co-Author Invites{% else %}My Rejected Content{% endif %}{% endblock %}
+{% block title %}Account: {% if tab == "my" %}Content{% else %}My Rejected Content{% endif %}{% endblock %}
 {% block content %}
 <h1>Account</h1>
 {% include "accounts/settings_nav.html" %}
@@ -73,50 +73,7 @@
   {% elif filtering %}
   <p>Nothing matches.</p>
   {% else %}
-  <p>Nothing yet. What you add, and items you're made an editor of, are listed here.</p>
-  {% endif %}
-</section>
-
-{% elif tab == "my_invites" %}
-<section>
-  <h2 class="visually-hidden">Co-Author Invites</h2>
-  {% if invites %}
-  <div class="table-scroll">
-  <table class="listing">
-    <caption class="visually-hidden">Invitations to be an author</caption>
-    <thead>
-      <tr>
-        <th scope="col">Content type</th>
-        <th scope="col">Name</th>
-        <th scope="col">Role</th>
-        <th scope="col">Invited by</th>
-        <th scope="col">Invited</th>
-        <th scope="col"><span class="visually-hidden">Answer</span></th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in invites %}
-      <tr>
-        <td>{{ row.noun|capfirst }}{% if row.dates %}, repeating: {{ row.dates }} date{{ row.dates|pluralize }}{% endif %}</td>
-        <th scope="row"><a href="{{ row.item.get_absolute_url }}">{{ row.item }}</a></th>
-        <td>{{ row.role }}</td>
-        <td>{{ row.membership.invited_by|default:"" }}</td>
-        <td>{{ row.membership.created_at|short_date }}</td>
-        <td>
-          <form method="post" class="inline">
-            {% csrf_token %}
-            <input type="hidden" name="membership" value="{{ row.membership.pk }}">
-            <button type="submit" name="answer" value="accept" aria-label="Accept the invitation to {{ row.item }}">Accept</button>
-            <button type="submit" class="danger" name="answer" value="decline" aria-label="Decline the invitation to {{ row.item }}">Decline</button>
-          </form>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  </div>
-  {% else %}
-  <p>No co-author invites.</p>
+  <p>Nothing yet. What you add is listed here.</p>
   {% endif %}
 </section>
 

@@ -4,8 +4,6 @@ Notifications); see :class:`mnvibe.accounts.models.Notifications`.
 * Members who ticked it hear when what they submitted is published or
   rejected, with the moderator's note.
   Members whose work publishes straight away (Trusted and up) aren't sent these.
-* Members who ticked it hear when they're invited to be an author, and
-  when someone they invited accepts or declines.
 * Members who ticked it hear when they're given or lose the Trusted,
   Contributor or Moderator role (:func:`role_changed`).
 * Moderators and Admins who chose "each" get an email per new submission
@@ -93,30 +91,6 @@ def new_submission(submission) -> None:
         _send_later(person, f"Waiting for review: {rows[0]['item']}", "moderation/email/new_submission.txt", {
             "submission": submission, "rows": rows, "review_url": site_url(reverse("moderation:detail", args=[submission.pk])),
         })
-
-
-def invitation(membership) -> None:
-    """Tell a member they've been invited to be an author, if they asked to hear."""
-    member = membership.user
-    if not member.notifications.invitations:
-        return
-    item = membership.item
-    _send_later(member, f"Invitation: {item}", "moderation/email/invitation.txt", {
-        "membership": membership, "item": item, "item_url": site_url(item.get_absolute_url()),
-        "invites_url": site_url(reverse("my_invites")),
-    })
-
-
-def invitation_answered(membership, item, accepted: bool) -> None:
-    """Tell whoever sent an invitation that it was accepted or declined, if
-    they asked to hear."""
-    inviter = membership.invited_by
-    if inviter is None or not inviter.is_active or not inviter.notifications.answers:
-        return
-    verb = "accepted" if accepted else "declined"
-    _send_later(inviter, f"Invitation {verb}: {item}", "moderation/email/invitation_answered.txt", {
-        "member": membership.user, "item": item, "verb": verb, "item_url": site_url(item.get_absolute_url()),
-    })
 
 
 def role_changed(member, given=(), taken=()) -> None:

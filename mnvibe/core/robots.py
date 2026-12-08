@@ -10,7 +10,7 @@ from . import seo
 #: Pages search engines shouldn't visit: member, moderation and editing
 #: pages, uploads and search results.
 PRIVATE = ["/admin/", "/account/", "/accounts/", "/moderation/", "/members/", "/upload/", "/tinymce/",
-           "/search", "/*/add$", "/*/edit$", "/*/delete$", "/*/discard$", "/*/authors$"]
+           "/search", "/*/add$", "/*/edit$", "/*/delete$", "/*/discard$"]
 
 
 def robots_txt(request):

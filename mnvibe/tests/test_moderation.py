@@ -296,7 +296,7 @@ def test_review_lists_changed_rows_like_a_lineup(client, staff, things, people):
     Artist.objects.create(title="Third Act", status=Status.PUBLISHED, index_letter="T")
     client.post("/show/add", show_data(things))  # by the Admin
     show = Event.objects.get()
-    on_team(ann, show)
+    show.memberships.update(user=ann)  # handed to Ann
     client.force_login(ann)
     data = show_edit_data(things, show.slug, **{"lineup-TOTAL_FORMS": "1", "lineup-0-artist": "Third Act",
                                                 "lineup-0-order": "3"})

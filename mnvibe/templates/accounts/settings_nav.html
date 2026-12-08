@@ -1,4 +1,4 @@
-{% load socialaccount mnvibe %}{% get_providers as providers %}{% invites_count user as invites %}{% rejected_count user as rejected %}{% with here=request.resolver_match.url_name %}
+{% load socialaccount mnvibe %}{% get_providers as providers %}{% rejected_count user as rejected %}{% with here=request.resolver_match.url_name %}
 <p>Signed in as {{ user }} ({{ user.username }}).</p>
 {# Opens the tab card; each page that includes this closes it (</div>) after its content. #}
 <div class="tab-card">
@@ -6,7 +6,6 @@
   <ul>
     <li><a href="{% url 'my' %}"{% if here == "my" %} aria-current="page"{% endif %}>Content</a></li>
     <li><a href="{% url 'my_rejected' %}"{% if here == "my_rejected" %} aria-current="page"{% endif %}>My Rejected Content ({{ rejected }})</a></li>
-    <li><a href="{% url 'my_invites' %}"{% if here == "my_invites" %} aria-current="page"{% endif %}>Co-Author Invites ({{ invites }})</a></li>
     <li><a href="{% url 'account_settings' %}"{% if here == "account_settings" %} aria-current="page"{% endif %}>Display name</a></li>
     <li><a href="{% url 'account_notifications' %}"{% if here == "account_notifications" %} aria-current="page"{% endif %}>Notifications</a></li>
     <li><a href="{% url 'account_email' %}"{% if here == "account_email" %} aria-current="page"{% endif %}>Email address</a></li>
