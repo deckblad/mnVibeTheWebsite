@@ -480,8 +480,6 @@ main form > p > label + :is(input:not([type=checkbox], [type=radio], [type=hidde
 main form > p > .helptext { display: block; }
 .token-box > input { width: 100%; }
 
-/* Table controls (Moderation) stay in view while a wide table scrolls sideways. */
-tr.controls .queue-controls { position: sticky; left: 0; max-width: calc(100vw - 2 * var(--gap)); }
 
 
 /* Pictures and players never overflow the screen. */
@@ -590,8 +588,12 @@ iframe.map { border: 0; max-width: 100%; display: block; }
 
 /* Moderation Queue: the action list with its buttons on one line; a table of submissions. */
 .bulk-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
-.queue-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 2em; }
+/* Above the table, not in it, so they wrap to the screen while a wide table scrolls sideways. */
+.queue-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem 2em;
+  padding: 0.5rem 0 0.75rem; border-bottom: 1px solid var(--line); }
 .queue-controls .queue-filter { margin-left: auto; }
+/* On a phone the picklists give way, so each one's button stays beside it. */
+.queue-controls .bulk-controls select { flex: 1 1 6rem; min-width: 0; max-width: 14rem; }
 /* Tables: column headings in muted capitals over a heavier line; rows light up on hover. */
 main table { border-collapse: collapse; }
 main table :is(th, td) { text-align: left; vertical-align: top; padding: 0.4rem 0.75rem 0.4rem 0; border-bottom: 1px solid var(--line); }
@@ -617,7 +619,6 @@ table.profile .edit-cell { width: 1%; white-space: nowrap; text-align: right; pa
   table.profile .edit-cell { width: auto; padding-right: 0; }
 }
 table.content-table .author { white-space: nowrap; }
-main table tr.controls > td { padding: 0.5rem 0; border-bottom-width: 1px; }
 
 /* Error pages (404, 500): a big code in the accent colour above the heading. */
 .error-page { padding: 2rem 0 3rem; }
