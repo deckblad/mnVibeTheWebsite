@@ -4,6 +4,7 @@
 <h1>Account</h1>
 {% include "accounts/settings_nav.html" %}
 <h2 class="visually-hidden">Profile</h2>
+<section class="block"><h3>Info</h3><div class="panel">
 <div class="table-scroll">
 <table class="listing profile">
   <caption class="visually-hidden">Profile</caption>
@@ -26,5 +27,13 @@
   </tbody>
 </table>
 </div>
+</div></section>
+<section class="block"><h3>Preferences</h3><div class="panel">
+<form method="post" class="motion-choice" onsubmit="document.documentElement.dataset.skipTransition = 1">
+  {% csrf_token %}
+  <label><input type="checkbox" name="no_motion"{% if user.no_motion %} checked{% endif %}> Disable motion graphics</label>
+  <button type="submit">Save</button>
+</form>
+</div></section>
 </div>
 {% endblock %}

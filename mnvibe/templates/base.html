@@ -1,15 +1,20 @@
 {% load static seo mnvibe %}<!doctype html>
-<html lang="en">
+<html lang="en"{% if user.no_motion %} class="no-motion"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% capture as page_title %}{% block title %}{% endblock %}{% endcapture %}<title>{% block page_title %}{{ page_title }} | mnVibe{% endblock %}</title>
 <link rel="stylesheet" href="{% static 'css/site.css' %}">
+{# Account > Profile "Disable motion graphics" (user.no_motion; visitors who aren't signed in get motion) #}
+{% if not user.no_motion %}<link rel="stylesheet" href="{% static 'css/page-transitions.css' %}">{% endif %}
 {# The header stripe's loop runs on the clock, set before the first paint, so it carries on from page to page. #}
 <script>document.documentElement.style.setProperty("--stripe-at", -(Date.now() % 15000) + "ms");</script>
+{# Saving "Disable motion graphics" (Profile) changes whether the next page has transitions: skip this one, which the browser would otherwise drop with an error. #}
+<script>addEventListener("pageswap", (e) => { if (e.viewTransition && document.documentElement.dataset.skipTransition) e.viewTransition.skipTransition(); });</script>
 <script src="{% static 'js/menu.js' %}" defer></script>
 <script src="{% static 'js/bloom.js' %}" defer></script>
 <script src="{% static 'js/header-fx.js' %}" data-tile="{% static 'img/hot-dog.svg' %}" defer></script>
+<script src="{% static 'js/logo-glass.js' %}" data-env="{% static 'img/glass-reflection.webp' %}" defer></script>
 <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
 <link rel="alternate" type="application/rss+xml" title="mnVibe" href="{% url 'feed' %}">
@@ -22,7 +27,19 @@
 
 <div class="site-top">
 <header>
-  <p><a href="{% url 'home' %}"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70" class="logo"></a></p>
+  <p><a href="{% url 'home' %}" class="logo"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70">
+    <svg class="logo-lens" aria-hidden="true" focusable="false"><filter id="logo-lens" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+      <feImage x="0" y="0" preserveAspectRatio="none" result="map"/>
+      {% comment %}Each color bends by its own amount (logo-glass.js sets data-spread), so strong bends fringe red and blue.{% endcomment %}
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="0" data-spread="1.07" xChannelSelector="R" yChannelSelector="G" result="bent-red"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="0" data-spread="1" xChannelSelector="R" yChannelSelector="G" result="bent-green"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="0" data-spread="0.93" xChannelSelector="R" yChannelSelector="G" result="bent-blue"/>
+      <feColorMatrix in="bent-red" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red"/>
+      <feColorMatrix in="bent-green" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green"/>
+      <feColorMatrix in="bent-blue" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue"/>
+      <feComposite in="red" in2="green" operator="arithmetic" k2="1" k3="1" result="red-green"/>
+      <feComposite in="red-green" in2="blue" operator="arithmetic" k2="1" k3="1"/>
+    </filter></svg></a></p>
   <p class="sys-id" aria-hidden="true">44.9696°N 93.2474°W<br>MPLS — STP<br>SYS.MNV/{{ app_version }}</p>
   <div class="header-tools">
   <form action="{% url 'search' %}" method="get" role="search" class="site-search" aria-label="Site">

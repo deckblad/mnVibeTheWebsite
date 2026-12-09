@@ -80,13 +80,17 @@
 {% elif tab == "my_rejected" %}
 <section>
   <h2 class="visually-hidden">My Rejected Content</h2>
+  <section class="block"><h3>Rejected</h3>
   {% if rejections %}
+  <div class="panel">
   <p>What the moderators turned down in the last {{ rejected_days }} days, with their notes.</p>
   <ul>{% for entry in rejections %}<li>{% for row in entry.rows %}{{ row.what }}: <a href="{{ row.url }}">{{ row.item }}</a>{% if not forloop.last %}; {% endif %}{% endfor %} ({{ entry.submission.reviewed_at|short_date }}){% if entry.submission.moderator_note %}. Note: {{ entry.submission.moderator_note }}{% endif %}</li>{% endfor %}</ul>
+  </div>
     {% include "includes/pager.html" %}
   {% else %}
-  <p>Nothing rejected in the last {{ rejected_days }} days.</p>
+  <div class="panel"><p>Nothing rejected in the last {{ rejected_days }} days.</p></div>
   {% endif %}
+  </section>
 </section>
 
 {% endif %}
