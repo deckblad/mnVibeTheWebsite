@@ -2,6 +2,7 @@
 {% block title %}{{ heading }}{% if letter %}: {{ letter }}{% endif %}{% endblock %}
 {% block content %}
 <h1>{{ heading }}</h1>
+<div class="content-card">
 
 <nav class="tabs az-letters" aria-label="{{ heading }} A to Z">
   <ul>
@@ -15,4 +16,5 @@
 </div>
 {% else %}<p>No {{ heading|lower }}.</p>{% endif %}
 {% include "includes/pager.html" %}
+</div>
 {% endblock %}

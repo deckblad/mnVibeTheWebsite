@@ -2,10 +2,12 @@
 {% block title %}{{ entry.title }}: all shows{% endblock %}
 {% block content %}
 <h1><span><a href="{{ entry.get_absolute_url }}">{{ entry.title }}</a>: all shows</span></h1>
+<div class="content-card">
 {% if page %}<div class="row-grid">
   {% for event in page %}{% include "includes/show_row.html" with row_level=2 %}
   {% if event.pk == now_after %}{% include "includes/now_line.html" %}{% endif %}{% endfor %}
 </div>
 {% else %}<p>No shows.</p>{% endif %}
 {% include "includes/pager.html" %}
+</div>
 {% endblock %}

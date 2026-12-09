@@ -3,6 +3,7 @@
 {% block head %}{% include "editing/scripts.html" with media=form.media %}{% endblock %}
 {% block content %}
 <h1>{{ heading }}</h1>
+<div class="content-card">
 {% if item and kind == "tagline" %}{% if can_delete %}
 <p><a href="{% url kind|add:'-delete' item.slug %}">Delete</a></p>
 {% endif %}{% elif item %}
@@ -44,6 +45,7 @@
   {% if only_here %}{{ only_here|json_script:"only-here" }}{% endif %}
   <p><button type="submit">Save</button> <a href="{% if item %}{{ item.get_absolute_url }}{% else %}{% url 'my' %}{% endif %}" class="cancel" data-cancel{% if has_errors %} data-unsaved{% endif %}>Cancel</a></p>
 </form>
+</div>
 
 {% include "editing/datalists.html" %}
 {% endblock %}

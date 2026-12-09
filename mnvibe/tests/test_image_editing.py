@@ -136,7 +136,7 @@ def test_jpegs_stay_jpegs(client, staff):
 
 
 def test_animated_pictures_arent_edited(client, staff):
-    frames = [Image.new("RGB", (40, 20), colour) for colour in ("red", "blue")]
+    frames = [Image.new("RGB", (40, 20), color) for color in ("red", "blue")]
     buffer = BytesIO()
     frames[0].save(buffer, "GIF", save_all=True, append_images=frames[1:])
     upload = SimpleUploadedFile("moving.gif", buffer.getvalue(), "image/gif")

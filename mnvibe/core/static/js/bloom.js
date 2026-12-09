@@ -1,0 +1,40 @@
+// Light bloom (site.css, "Light bloom"): only what the visitor clicked glows.
+// - Menu, tab and page-number links: the clicked link is remembered for the next page, where only the
+//   matching current item in the same place (main menu, tabs or page numbers) gets the bloom class.
+// - Checkboxes and radio buttons: glow each time one is ticked.
+// - Text boxes: glow on focus, but only once the visitor has clicked or typed (not a box focused on load).
+(() => {
+  const GROUPS = { menu: ".main-menu", tabs: "nav.tabs", pager: "ul.pager" };
+  const KEY = "mnvibe-bloom";
+  const groupOf = (el) => Object.keys(GROUPS).find((name) => el.closest(GROUPS[name]));
+
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("a[href]");
+    const group = link && groupOf(link);
+    if (group) sessionStorage.setItem(KEY, JSON.stringify({ group, href: link.href }));
+  });
+
+  let clicked = null;
+  try { clicked = JSON.parse(sessionStorage.getItem(KEY)); } catch { /* nothing remembered */ }
+  sessionStorage.removeItem(KEY);
+  if (clicked && GROUPS[clicked.group]) {
+    for (const current of document.querySelectorAll(`${GROUPS[clicked.group]} a[aria-current]`)) {
+      if (current.href === clicked.href) current.classList.add("bloom");
+    }
+  }
+
+  document.addEventListener("change", (event) => {
+    const box = event.target;
+    if (!box.matches?.("input[type=checkbox], input[type=radio]") || !box.checked) return;
+    box.classList.remove("bloom");
+    void box.offsetWidth; // start the animation again on a second tick
+    box.classList.add("bloom");
+  });
+  document.addEventListener("animationend", (event) => {
+    if (event.target.matches?.("input.bloom")) event.target.classList.remove("bloom");
+  });
+
+  const ready = () => document.documentElement.classList.add("bloom-ready");
+  document.addEventListener("pointerdown", ready, { once: true, capture: true });
+  document.addEventListener("keydown", ready, { once: true, capture: true });
+})();

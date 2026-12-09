@@ -27,7 +27,7 @@ def test_one_page_in_the_back_office(client, staff):
 
 def test_defaults(settings):
     values = site_settings()
-    assert (values.home_shows, values.per_page, values.series_ahead, values.trusted_threshold) == (3, 10, 4, 10)
+    assert (values.home_shows, values.per_page, values.series_ahead, values.trusted_threshold) == (6, 10, 4, 10)
     assert values.from_email == settings.DEFAULT_FROM_EMAIL
     assert values.image_max_bytes == 20 * 1024 ** 2
 

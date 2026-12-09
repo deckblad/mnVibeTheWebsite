@@ -5,6 +5,7 @@
 {# Name, picture, text, links, upcoming shows. #}
 <article>
   {% include "includes/entry_header.html" %}
+  </div>
   {% url 'promoter-shows' entry.slug as more_url %}{% include "includes/entry_shows.html" with more_url=more_url %}
 </article>
 {% endblock %}

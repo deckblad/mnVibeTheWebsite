@@ -5,6 +5,7 @@
 {# Name, picture, bio, links; shows (latest first, a "now" line between upcoming and past); releases. #}
 <article>
   {% include "includes/entry_header.html" with desc_title="Bio." %}
+  </div>
   {% url 'artist-shows' entry.slug as more_url %}{% include "includes/entry_shows.html" with more_url=more_url %}
   {% url 'artist-releases' entry.slug as more_url %}{% include "includes/entry_releases.html" with more_url=more_url %}
 </article>

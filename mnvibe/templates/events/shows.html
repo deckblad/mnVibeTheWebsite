@@ -3,7 +3,7 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <h1>Shows</h1>
-<div class="tab-card">
+<div class="content-card">
 <nav class="tabs" aria-label="Shows">
   <ul>
     {% for key, t in tabs.items %}<li><a href="{% url t.2 %}"{% if key == tab %} aria-current="page"{% endif %}>{{ t.0 }}</a></li>{% endfor %}
@@ -12,7 +12,7 @@
 <h2 class="visually-hidden">{{ label }}</h2>
 {% include "includes/list_filter.html" %}
 {% if hint %}<p class="hint" role="status">{{ hint.text }} <a href="{{ hint.url }}">{{ hint.link }}</a>.</p>{% endif %}
-{% if by_day %}{% include "includes/show_days.html" with events=page level=3 row_level=4 grid=True %}
+{% if by_day %}{% include "includes/show_cells.html" with events=page level=3 row_level=4 %}
 {% elif page %}<div class="row-grid">{% for event in page %}{% include "includes/show_row.html" %}{% endfor %}</div>
 {% else %}<p>No shows.</p>{% endif %}
 {% include "includes/pager.html" %}

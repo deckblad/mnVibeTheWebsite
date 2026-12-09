@@ -164,6 +164,10 @@ MFA_ADAPTER = "mnvibe.accounts.adapters.MFAAdapter"
 # making a new set.
 MFA_RECOVERY_CODES_SHOW_ONCE = True
 MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN = ENVIRONMENT == "dev"
+# Dev only: DEV_SKIP_TWO_FACTOR=true in .env lets Moderators and Admins sign in
+# with just their password (no code or passkey asked, none needed). Ignored
+# anywhere DJANGO_ENV isn't dev.
+SKIP_TWO_FACTOR = ENVIRONMENT == "dev" and env.bool("DEV_SKIP_TWO_FACTOR", default=False)
 # Links in emails. Servers are
 # reached over HTTPS through Cloudflare even where Caddy itself sees HTTP.
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http" if ENVIRONMENT == "dev" else "https"
@@ -216,7 +220,7 @@ TINYMCE_DEFAULT_CONFIG = {
     # Plain tags the sanitizer keeps (TinyMCE's own underline is a styled span).
     "formats": {"underline": {"inline": "u", "exact": True}, "strikethrough": {"inline": "s", "exact": True}},
     # No inline styles at all (the sanitizer drops them on save anyway), so
-    # pasted colours, backgrounds and fonts never show while editing.
+    # pasted colors, backgrounds and fonts never show while editing.
     "valid_styles": {"*": ""},
 }
 

@@ -32,6 +32,9 @@ What protects the site, and the audit done before the v1.0.0 launch
   Members are emailed when their password, email address or two-factor
   settings change (account emails, always sent). Lost phone and codes: an
   Admin removes the member's authenticators in the back office.
+  Dev only: `DEV_SKIP_TWO_FACTOR=true` in dev's `.env` lets Moderators and
+  Admins sign in with just a password, with no second step asked or required
+  (`settings.SKIP_TWO_FACTOR`). It is ignored unless `DJANGO_ENV=dev`.
 - **Back office** (`/admin/`): on the site's own address, for staff only.
   Its sign-in is the site's own, with the attempt limits and the required
   two-factor step. Cloudflare Access (or a WAF rule) can keep everyone

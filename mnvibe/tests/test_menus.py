@@ -74,6 +74,39 @@ def test_header_dots_move_only_when_motion_is_welcome():
     assert "header.append(canvas)" in js  # never first: the logo's rule is header > p:first-child
 
 
+def test_header_motion_carries_on_across_pages():
+    """The rotozoom runs on the clock (so the next page picks up where the last left off); the stripe loops in 15s."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    assert "performance.timeOrigin + ms" in (static / "js/header-fx.js").read_text()
+    assert "stripe-slide 15s linear var(--stripe-at, 0s) infinite" in (static / "css/site.css").read_text()
+
+
+def test_pages_cross_fade_with_the_header_held_still(client):
+    """Cross-document view transitions (off for reduced motion); the stripe's clock is set before the first paint."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
+    assert "@media (prefers-reduced-motion: no-preference) {\n  @view-transition { navigation: auto; }" in css
+    assert ".site-top { view-transition-name: site-top; }" in css
+    page = client.get("/").content.decode()
+    assert '--stripe-at", -(Date.now() % 15000)' in page and page.index("--stripe-at") < page.index("<body>")
+
+
+def test_the_color_squares_end_in_black_then_white():
+    from pathlib import Path
+
+    from django.conf import settings
+
+    svg = (Path(settings.BASE_DIR) / "mnvibe/core/static/img/glyph-title.svg").read_text()
+    assert 'fill="#000" stroke="#4f5563"' in svg and svg.index('fill="#000"') < svg.index('fill="#fff"')
+
+
 def test_pages_load_the_header_effect(client):
     page = client.get(reverse("home")).content.decode()
     assert "js/header-fx.js" in page and 'data-tile="/static/img/hot-dog.svg' in page
@@ -130,3 +163,8 @@ def test_the_main_menu_marks_the_current_section(client):
     assert len(on_mix) == 1 and ">Performances<" in on_mix[0] and 'aria-current="true"' in on_mix[0]
     assert ">Stuff<" in current("/articles")[0]
 
+
+
+def test_pages_load_the_bloom_script(client):
+    """bloom.js picks what glows: only the menu, tab or page link the visitor clicked."""
+    assert "js/bloom.js" in client.get(reverse("home")).content.decode()

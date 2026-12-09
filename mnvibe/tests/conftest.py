@@ -17,6 +17,7 @@ def isolated(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
     cache.clear()  # e.g. picture sizes remembered from Site settings
     settings.ALLAUTH_TRUSTED_CLIENT_IP_HEADER = None  # no Caddy in tests, whatever DJANGO_ENV says
+    settings.SKIP_TWO_FACTOR = False  # the real two-factor rules, whatever dev's .env says
     settings.TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
 
 

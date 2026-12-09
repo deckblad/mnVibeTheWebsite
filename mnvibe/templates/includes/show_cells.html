@@ -1,0 +1,7 @@
+{% comment %}Shows grouped by day in one compact grid (home page, Upcoming and Past shows): each day's heading sits above its first show, in the same cell, so a new day doesn't start a new row.{% endcomment %}{% load mnvibe %}{% by_day events as days %}{% if days %}
+<div class="show-cells">{% for d in days %}{% for event in d.events %}
+  <div class="show-cell{% if forloop.first %} day-start{% endif %}">{% if forloop.first %}{% include "includes/day_heading.html" %}{% endif %}
+    {% include "includes/show_row.html" with row_level=row_level grouped=True %}
+  </div>{% endfor %}{% endfor %}
+</div>
+{% else %}<p>No shows.</p>{% endif %}
