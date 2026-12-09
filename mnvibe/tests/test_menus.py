@@ -150,6 +150,7 @@ def test_the_logo_sits_in_a_glass_capsule(client):
     page = client.get(reverse("home")).content.decode()
     header = page.split("<header>")[1].split("</header>")[0]
     assert '<filter id="logo-lens"' in header and "feDisplacementMap" in header and "logo-glass.js" in page
+    assert "img/glass-reflection.webp" in page  # the photo the glass reflects
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
     assert "backdrop-filter: url(#logo-lens)" in (static / "css/site.css").read_text()
     script = (static / "js/logo-glass.js").read_text()
