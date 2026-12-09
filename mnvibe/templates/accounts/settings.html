@@ -11,10 +11,11 @@
 <div role="alert"><p><strong>Nothing was saved yet.</strong> Please fix the problems marked below.</p></div>
 {% endif %}
 
-<form method="post">
+{% if panel == "notifications" %}<section class="block"><h3>Email</h3>{% endif %}
+<form method="post"{% if panel == "notifications" %} class="panel"{% endif %}>
   {% csrf_token %}
   {% if panel == "notifications" %}
-  {# Each set of choices sits straight on the tab's card, like Moderation queue: no card of its own. #}
+  {# The form and its buttons in one Ocean card; each set of choices sits plainly in it, no card of its own. #}
   {% if form.published %}
   <div class="field"><fieldset>
     <legend>Submissions</legend>
@@ -45,5 +46,6 @@
   {% endif %}
   <p>{% if panel == "notifications" %}<button type="button" data-all-off hidden>All Off</button> {% endif %}<button type="submit">Save</button></p>
 </form>
+{% if panel == "notifications" %}</section>{% endif %}
 </div>
 {% endblock %}

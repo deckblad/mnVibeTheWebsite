@@ -16,6 +16,9 @@ would:
 * Mock Dee: past the Trusted threshold (Site settings): as many artists as
   the threshold, each sent in and published, so Mock Dee is listed under
   Moderation -> Members, ready to be made Trusted.
+* Each Admin: a rejected artist, "Mock Rejected Artist", with a moderator's
+  note, on their own Account -> My Rejected Content (Admins publish
+  directly, so a mock member sends it in and it's handed to the Admin).
 
 ``--remove`` deletes the mock members and everything they added.
 ``--reset`` removes, then adds again. Refuses to run when DJANGO_ENV is
@@ -152,8 +155,11 @@ class Command(BaseCommand):
         with transaction.atomic():
             owned = Membership.objects.filter(user__in=mock)
             for model in MODELS:
-                pks = owned.filter(content_type=ContentType.objects.get_for_model(model)).values_list("object_id", flat=True)
-                items = model.objects.filter(pk__in=list(pks))
+                content_type = ContentType.objects.get_for_model(model)
+                pks = list(owned.filter(content_type=content_type).values_list("object_id", flat=True))
+                items = model.objects.filter(pk__in=pks)
+                # Submissions about mock items handed to real members (the Admins' rejected artist).
+                Submission.objects.filter(changes__content_type=content_type, changes__object_id__in=pks).delete()
                 files = [f.name for item in items for f in _files(item)]
                 _, counts = items.delete()
                 transaction.on_commit(lambda files=files: _delete_files(files))
@@ -208,6 +214,25 @@ class Command(BaseCommand):
         # Mock Dee's work is published, as a moderator would (no reviewer named).
         for submission in Submission.objects.filter(submitter=members["mock-dee"]):
             actions.approve(submission, None)
+        admins = self.rejected_for_admins(members["mock-ben"])
         self.stdout.write(self.style.SUCCESS(
-            f"Added {len(MEMBERS)} mock members: 10 submissions waiting for review, and Mock Dee with {threshold} "
-            "published (past the Trusted threshold)."))
+            f"Added {len(MEMBERS)} mock members: 10 submissions waiting for review, Mock Dee with {threshold} "
+            f"published (past the Trusted threshold), and a rejected artist for {admins} Admin(s)."))
+
+    def rejected_for_admins(self, sender):
+        """A rejected "Mock Rejected Artist" on each Admin's My Rejected Content. Admins' own work publishes
+        directly, so ``sender`` sends it in and the submission is handed to the Admin, then turned down."""
+        admins = User.objects.filter(is_superuser=True, is_active=True).exclude(username__startswith=PREFIX)
+        with override_settings(ALLOWED_HOSTS=["*"]):
+            for admin in admins:
+                client = Client()
+                client.force_login(sender)
+                response = client.post("/artist/add", _directory("Mock Rejected Artist"))
+                if response.status_code != 302:
+                    raise CommandError("The rejected artist wasn't saved.")
+                submission = Submission.objects.filter(submitter=sender).latest("pk")
+                submission.submitter = admin
+                submission.save(update_fields=["submitter"])
+                actions.reject(submission, None, "Mock note: this artist is already on the site.", tell=False)
+                self.stdout.write(f"{admin}: a rejected artist on My Rejected Content")
+        return admins.count()

@@ -17,6 +17,7 @@ def test_adds_members_whose_work_waits_for_review_and_removes_it_all(settings):
     settings.ENVIRONMENT = "dev"
     Venue.objects.create(title="Black Hart", status=Status.PUBLISHED)
     Artist.objects.create(title="DJ Blue Funk", status=Status.PUBLISHED)
+    boss = User.objects.create_superuser("boss", "boss@example.com", "x" * 20)
     call_command("mock_data", stdout=None)
     mock = User.objects.filter(username__startswith="mock-")
     assert mock.count() == 4 and not any(u.has_usable_password() for u in mock)
@@ -34,9 +35,14 @@ def test_adds_members_whose_work_waits_for_review_and_removes_it_all(settings):
     assert dee in listed(DEFAULT)
     with pytest.raises(CommandError):
         call_command("mock_data")  # already there
+    # Each Admin has a rejected artist on their own My Rejected Content.
+    from mnvibe.accounts.views import recent_rejections
+
+    [rejected] = recent_rejections(boss)
+    assert rejected.moderator_note.startswith("Mock note") and Artist.objects.get(title="Mock Rejected Artist")
 
     call_command("mock_data", "--remove", stdout=None)
-    assert not User.objects.exists() and not Submission.objects.exists()
+    assert list(User.objects.all()) == [boss] and not Submission.objects.exists()
     assert not Event.objects.exists() and not Release.objects.exists()
     assert list(Venue.objects.values_list("title", flat=True)) == ["Black Hart"]
     assert list(Artist.objects.values_list("title", flat=True)) == ["DJ Blue Funk"]

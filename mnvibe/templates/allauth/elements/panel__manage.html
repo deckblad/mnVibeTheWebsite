@@ -1,6 +1,8 @@
-{% load allauth %}{# A part of the Security tab: its heading, what's set up, and its buttons. #}
-<section class="mfa-part">
+{% load allauth %}{# A part of the Security tab: an Ocean card under its blue heading, with what's set up and its buttons. #}
+<section class="block mfa-part">
     <h3>{% slot title %}{% endslot %}</h3>
+    <div class="panel">
     {% slot body %}{% endslot %}
     {% if slots.actions %}<p class="actions">{% for action in slots.actions %}{{ action }} {% endfor %}</p>{% endif %}
+    </div>
 </section>

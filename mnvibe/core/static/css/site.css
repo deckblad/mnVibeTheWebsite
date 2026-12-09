@@ -47,22 +47,25 @@
 /* Always keep room for the scrollbar, so short pages (an empty list) line up with long ones instead of shifting right.
    The header and the main menu stay at the top of the window; the page scrolls beneath them. Jumps to a
    spot on the page (the skip link, #anchors) stop below them: --top-h is their height, kept by menu.js. */
-html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--top-h, 0px) + 0.5rem); }
+html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--top-h, 0px) + 0.5rem);
+  background: var(--page-bg); } /* flat behind the scrollbar's room; the scanlines stay on the body, lined up with the page */
 .site-top { position: sticky; top: 0; z-index: 40; }
-/* Page transitions (browsers with cross-document View Transitions; others just load the page): going to another
-   page of the site, the content crossfades while the header and main menu stay put, shown live from the new page
-   so its menu and hot dogs carry straight on. Off for visitors who ask for less motion. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-}
+/* Page transitions (css/page-transitions.css turns them on): the header and main menu stay put, shown live from
+   the new page so its menu and hot dogs carry straight on, while the content crossfades. */
 .site-top { view-transition-name: site-top; }
 ::view-transition-group(site-top), ::view-transition-new(site-top) { animation: none; }
 ::view-transition-old(site-top) { display: none; }
 .site-top > header { position: relative; z-index: 1; }
+/* Account > Profile "Disable motion graphics" (<html class="no-motion">, base.html): the header stands still and
+   page transitions aren't loaded; header-fx.js leaves the hot dogs still and bloom.js adds no glow. */
+.no-motion header::after, .no-motion .logo { animation: none; }
 body { margin: 0; font-family: "Share Tech Mono", ui-monospace, monospace; line-height: 1.5; color: var(--text);
   background: var(--page-bg) url("../img/bg-scanlines.webp") repeat;
   /* The footer sits at the bottom of short pages; the stripe and footer band reach past the column. */
-  display: flex; flex-direction: column; min-height: 100vh; overflow-x: clip; }
+  display: flex; flex-direction: column; min-height: 100vh; overflow-x: clip;
+  /* Nothing paints into the scrollbar's room (the footer and header bands stop at the body's edge), and the
+     vignette (z-index -1) stays above the body's own background. */
+  clip-path: inset(0); }
 /* Vignette: darker towards the window's corners, behind everything, fixed to the window. */
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(ellipse at center, rgb(0 0 0 / 0) 45%, rgb(0 0 0 / 0.5) 100%); }
@@ -171,8 +174,8 @@ button.playpause:hover { --fill: var(--orange-hover); }
 a.cancel { display: inline-block; text-decoration: none; margin-left: 0.5em; }
 a.button { display: inline-block; text-decoration: none; }
 /* Account → Security (allauth's two-factor pages) */
-.mfa-part + .mfa-part { margin-top: var(--gap); }
 .mfa-part .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+h2 + .mfa-part { margin-top: 1.25rem; } /* clear of the Two-Factor Authentication heading */
 img.qr { display: block; background: #fff; padding: 0.75rem; width: 13rem; height: auto; margin: 0 0 var(--gap); }
 :is(a.cancel, a.button, .add-links a, nav.has-toggle a, header nav a, .main-menu a):is(:hover, :focus-visible) { text-decoration: none; }
 p, ul, ol, dl, table { margin: 0 0 var(--gap); }
@@ -506,9 +509,13 @@ dl.facts dd { grid-column: 2; margin: 0; }
 .panel > .prose { max-width: none; }
 .panel > :first-child, .panel > .prose > :first-child { margin-top: 0; }
 .panel > :last-child, .panel > .prose > :last-child { margin-bottom: 0; }
+.panel > input[type=hidden]:first-child + * { margin-top: 0; } /* a form's first field, after its security token */
+.panel table tr:first-child > :is(th, td) { padding-top: 0; } /* a table's first row as close to the top as text */
 /* A section: its blue heading above its panel. */
 .block { margin: 0 0 1.5rem; }
-.block > h2 { margin: 0 0 0.5rem; }
+.block > :is(h2, h3) { margin: 0 0 0.5rem; }
+/* A card heading one level down (the Security tab's parts) looks like the others. */
+main .block > h3 { color: var(--title); font-size: 1.5em; }
 .block > .panel { margin: 0; }
 dl.facts ul.tags { margin: 0; }
 .lineup-panel ul.lineup { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
@@ -736,7 +743,7 @@ iframe.map { border: 0; max-width: 100%; display: block; }
   padding: 0.5rem 24px 0.5rem var(--gap); margin-bottom: var(--gap); }
 /* Moderation and Account > Content tables: in an Ocean card, its lines in the card's lit edge color. */
 .table-scroll.panel { padding: 0.4rem var(--gap) 0.6rem; }
-.table-scroll.panel table :is(th, td) { border-bottom-color: var(--card-edge-light); }
+.panel table :is(th, td) { border-bottom-color: var(--card-edge-light); }
 .queue-controls .queue-filter { margin-left: auto; }
 /* A show's new venue, artists and presenters sit under it, indented, with no line between them and it. */
 table.listing tr:has(+ tr.grouped) > *, table.listing tr.grouped:has(+ tr.grouped) > * { border-bottom-color: transparent; }
@@ -759,6 +766,8 @@ table.content-table :is(th, td):last-child { padding-right: 0; }
 table.content-table .edit-cell { width: 1%; white-space: nowrap; padding-right: 1rem; }
 /* Account > Profile: each setting, its current value, and a link to change it. Narrow enough for a phone. */
 table.listing.profile { min-width: 0; }
+/* Profile > Preferences: the "Disable motion graphics" box, its Save button below it. */
+.motion-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
 table.profile th[scope=row] { width: 1%; white-space: nowrap; padding-right: 1.5rem; }
 table.profile td { overflow-wrap: anywhere; }
 table.profile .edit-cell { width: 1%; white-space: nowrap; text-align: right; padding-left: 1rem; }

@@ -4,6 +4,7 @@
 // - Checkboxes and radio buttons: glow each time one is ticked.
 // - Text boxes: glow on focus, but only once the visitor has clicked or typed (not a box focused on load).
 (() => {
+  if (document.documentElement.classList.contains("no-motion")) return; // Account > Profile: motion graphics off
   const GROUPS = { menu: ".main-menu", tabs: "nav.tabs", pager: "ul.pager" };
   const KEY = "mnvibe-bloom";
   const groupOf = (el) => Object.keys(GROUPS).find((name) => el.closest(GROUPS[name]));

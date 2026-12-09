@@ -3,7 +3,7 @@
 // zoom and turn are measured against its smallest size (17rem), so they scale down as it grows.
 (() => {
   const logo = document.querySelector("header .logo");
-  if (!logo) return;
+  if (!logo || document.documentElement.classList.contains("no-motion")) return; // Account > Profile: motion off
   const between = (low, high) => low + Math.random() * (high - low);
   const side = () => (Math.random() < 0.5 ? -1 : 1);
   const beat = () => {
@@ -30,6 +30,7 @@
   const header = document.querySelector("header");
   const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
   if (!header || !script?.dataset.tile || !window.WebGLRenderingContext) return;
+  if (document.documentElement.classList.contains("no-motion")) return; // Account > Profile: motion graphics off
 
   const canvas = document.createElement("canvas");
   canvas.className = "header-fx";

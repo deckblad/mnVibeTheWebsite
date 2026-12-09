@@ -91,11 +91,54 @@ def test_pages_cross_fade_with_the_header_held_still(client):
 
     from django.conf import settings
 
-    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
-    assert "@media (prefers-reduced-motion: no-preference) {\n  @view-transition { navigation: auto; }" in css
-    assert ".site-top { view-transition-name: site-top; }" in css
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static/css"
+    transitions = (static / "page-transitions.css").read_text()
+    assert "@media (prefers-reduced-motion: no-preference) {\n  @view-transition { navigation: auto; }" in transitions
+    assert ".site-top { view-transition-name: site-top; }" in (static / "site.css").read_text()
     page = client.get("/").content.decode()
     assert '--stripe-at", -(Date.now() % 15000)' in page and page.index("--stripe-at") < page.index("<body>")
+    assert "css/page-transitions.css" in page and 'class="no-motion"' not in page  # visitors get motion
+
+
+def test_members_can_disable_motion_graphics(client, staff):
+    """Account > Profile: "Disable motion graphics" marks every page no-motion (no header animation, glow or
+    page transitions) until it's turned back off."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    client.force_login(staff)
+    profile = client.get("/account/profile").content.decode()
+    assert 'name="no_motion"' in profile and "Disable motion graphics" in profile
+    assert client.post("/account/profile", {"no_motion": "on"})["Location"] == "/account/profile"
+    staff.refresh_from_db()
+    page = client.get("/").content.decode()
+    assert staff.no_motion and '<html lang="en" class="no-motion">' in page and "page-transitions.css" not in page
+    client.post("/account/profile", {})
+    staff.refresh_from_db()
+    assert not staff.no_motion and "page-transitions.css" in client.get("/").content.decode()
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    assert ".no-motion header::after, .no-motion .logo { animation: none; }" in (static / "css/site.css").read_text()
+    for script in ("js/header-fx.js", "js/bloom.js"):
+        assert 'classList.contains("no-motion")' in (static / script).read_text(), script
+
+
+def test_account_tabs_sit_in_titled_ocean_cards(client, staff):
+    """Each account tab's parts are Ocean cards with a blue h3 title; Security drops its page title."""
+    client.force_login(staff)
+    cards = {
+        "/account/rejected": ["Rejected"],
+        "/account/settings/notifications": ["Email"],
+        "/account/profile": ["Info", "Preferences"],
+    }
+    for path, titles in cards.items():
+        page = client.get(path).content.decode()
+        assert 'class="panel' in page, path
+        for title in titles:
+            assert f'<section class="block"><h3>{title}</h3>' in page, (path, title)
+    security = client.get("/accounts/2fa/").content.decode()
+    assert '<h2 class="visually-hidden">Two-Factor Authentication</h2>' in security
+    assert security.count('class="block mfa-part"') == 3 and "Authenticator App" in security
 
 
 def test_the_color_squares_end_in_black_then_white():
