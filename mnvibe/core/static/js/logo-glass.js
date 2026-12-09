@@ -1,7 +1,7 @@
 // The glass around the logo (site.css, .logo; the #logo-lens filter in base.html): a solid glass cylinder lying on its
 // side with half-sphere ends. Two things are drawn here for its size, both from the shape of its surface:
 // - a displacement map, so whatever the header shows behind it (a canvas, a video, plain CSS) is refracted through
-//   it by Snell's law, plus a gentle magnifier toward the middle. Red moves a pixel sideways, green up or down, 128
+//   it by Snell's law, going in at the front and out of the back, like a glass rod. Red moves a pixel sideways, green up or down, 128
 //   stays put. Only browsers that take an SVG filter as a backdrop filter (Chrome, Edge) show the bending.
 // - a reflection of a photo (data-env on this script) bounced off the round glass, brightest at the top right, laid
 //   over the glass so only its lights show. Everyone sees this.
@@ -13,8 +13,8 @@
   if (!glass || !lens) return;
   const image = lens.querySelector("feImage");
   const bend = lens.querySelector("feDisplacementMap");
-  const MAGNIFY = 1.05; // the middle, at rest
   const GLASS = 1.5; // refractive index
+  const BEHIND = 0; // how far behind the glass the header's background is, in radii (0: touching)
   let rest = 0; // the filter scale at rest, in CSS pixels
   let photo = null; // the reflected photo's pixels
 
@@ -26,20 +26,38 @@
     return d >= r ? null : { r, cx, ox, oy, d, nz: Math.sqrt(1 - (d / r) ** 2) };
   };
 
+  // Trace a ray looking straight in through solid glass with a round cross-section: bent going in at the front,
+  // again coming out of the back, then on to the background. h is how far off the middle it enters (in radii, along
+  // the cross-section: up/down on the body, outward from the centre on the round ends); returns where it lands.
+  // Light bends both ways, so the glass is a lens: on the body it magnifies across the rod and not along it, and
+  // the ends magnify every way, like a marble.
+  const refract = (d, n, eta) => { // d: the ray, n: the surface facing it, eta: index before / after
+    const cos = -(d[0] * n[0] + d[1] * n[1]), k = 1 - eta * eta * (1 - cos * cos);
+    if (k < 0) return null; // reflected back inside
+    const f = eta * cos - Math.sqrt(k);
+    return [eta * d[0] + f * n[0], eta * d[1] + f * n[1]];
+  };
+  const trace = (h) => {
+    const front = [h, Math.sqrt(1 - h * h)]; // (across, toward us); on the unit circle, so it's also the normal
+    const inside = refract([0, -1], front, 1 / GLASS);
+    if (!inside) return h;
+    const run = -2 * (front[0] * inside[0] + front[1] * inside[1]); // to the other side of the circle
+    const back = [front[0] + inside[0] * run, front[1] + inside[1] * run];
+    const out = refract(inside, [-back[0], -back[1]], GLASS);
+    if (!out || out[1] >= 0) return h;
+    const go = (-(1 + BEHIND) - back[1]) / out[1];
+    return back[0] + out[0] * go;
+  };
+
   const refraction = (w, h) => {
     const dx = new Float32Array(w * h), dy = new Float32Array(w * h);
     let most = 0;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const s = surface(x + 0.5, y + 0.5, w, h);
-        if (!s) continue;
-        let vx = -(x + 0.5 - w / 2) * (1 - 1 / MAGNIFY), vy = -(y + 0.5 - h / 2) * (1 - 1 / MAGNIFY);
-        if (s.d > 0) {
-          const into = Math.min(Math.acos(s.nz), 1.35); // the angle between the surface and the light coming straight in
-          const out = Math.asin(Math.sin(into) / GLASS);
-          const shift = s.nz * s.r * Math.tan(into - out); // how far the ray drifts inside the glass
-          vx -= (s.ox / s.d) * shift; vy -= (s.oy / s.d) * shift; // toward the axis
-        }
+        if (!s || s.d === 0) continue;
+        const off = s.d / s.r, move = (trace(off) - off) * s.r; // along the cross-section, in pixels
+        const vx = (s.ox / s.d) * move, vy = (s.oy / s.d) * move;
         dx[y * w + x] = vx; dy[y * w + x] = vy;
         most = Math.max(most, Math.abs(vx), Math.abs(vy));
       }
