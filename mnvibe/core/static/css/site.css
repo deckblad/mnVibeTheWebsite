@@ -189,8 +189,8 @@ header, .main-menu, main, footer { width: 100%; max-width: var(--page); margin: 
 header { display: grid; gap: 0.75rem var(--gap); padding-top: var(--gap); padding-bottom: calc(0.75rem + 6px);
   position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   grid-template-areas: "logo sys" "tools tools"; container-type: inline-size; }
-/* Search and the menu button share a row of their own, on the right. On wide screens the logo grows down
-   beside them into the left of that row, so the row lets clicks through to the logo except on its own controls. */
+/* The logo top left, the lat/lon block top right, and search and the menu button on a row of their own below, on
+   the right. */
 .header-tools { grid-area: tools; display: flex; justify-content: flex-end; align-items: center; gap: var(--gap); min-width: 0;
   pointer-events: none; }
 .header-tools > * { pointer-events: auto; }
@@ -218,7 +218,7 @@ header::after { content: ""; position: absolute; bottom: 0; left: calc(50% - 50v
 /* The system line, top right: where we are and which version is running. */
 .sys-id { grid-area: sys; align-self: start; justify-self: end; margin: 0; font-size: 0.65rem; line-height: 1.5; color: var(--text-muted); text-align: right;
   border-right: 1px solid var(--line); padding-right: 0.75rem; }
-header > p:first-child { grid-area: logo; grid-row: 1 / span 2; align-self: start; margin: 2px 0 0; }
+header > p:first-child { grid-area: logo; align-self: start; margin: 2px 0 0; }
 /* The menu button sits after Search, as tall as the Search button. */
 header nav[aria-label="Account menu"] { flex: none; position: relative; }
 /* The menu button (three lines) and the list it opens under it, lined up on the right. */
@@ -269,10 +269,9 @@ nav.has-toggle form.inline { display: block; }
 .logo.painted > img { opacity: 0; } /* the painted copy (logo-glass.js) shows; the image keeps its alt text */
 .logo > img { display: block; width: 82%; height: auto; max-width: none; } /* orange, in the SVG itself */
 .logo-lens { position: absolute; width: 0; height: 0; overflow: hidden; }
-/* The logo's size follows the header's width (100cqi): 17rem (its smallest) wherever the search would
-   otherwise reach it (a 42.75rem header), growing steadily to 34.2rem by the full 70rem header. At that
-   size it is 87px tall: 18px from the stripe, the same as its gap at the top. */
-.logo { width: calc(0.89 * clamp(17rem, 17rem + (100cqi - 42.75rem) * 0.6307, 34.2rem)); } /* the glass: the logo and a little room */
+/* The logo's regular size is 34.2rem (times 0.89: the glass is the logo and a little room); in narrower windows it's
+   as wide as fits beside the lat/lon block, the same gap (var(--gap)) either side of it. */
+.logo { width: min(100%, 0.89 * 34.2rem); }
 /* The logo thumps to a silent beat at 133 BPM (60s / 133 = 0.451s a beat): a sharp hit straight on the beat,
    a quick rebound, then still until the next beat. header-fx.js gives each beat its own direction and
    strength (the --thump-* values); without it every beat is the same. Not for visitors who ask for less motion. */
@@ -290,9 +289,6 @@ nav.has-toggle form.inline { display: block; }
     rotate(calc(var(--thump-r) * 0.15)); animation-timing-function: ease-out; }
   34% { transform: none; }
 }
-/* Too narrow for both: the logo keeps its size and the lat/lon block goes. */
-@media (max-width: 28.5rem) { .sys-id { display: none; } header { grid-template-areas: "logo logo" "tools tools"; }
-  header > p:first-child { grid-row: 1; margin-top: 0; } }
 header a, header button.link { color: var(--text); }
 header a:hover, header button.link:hover { color: #fff; }
 nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; }
