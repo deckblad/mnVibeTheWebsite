@@ -144,9 +144,12 @@ body > a[href="#main"]:focus { left: var(--gap); top: var(--gap); z-index: 100; 
 header, .main-menu, main, footer { width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
 header { display: grid; gap: 0.75rem var(--gap); padding-top: var(--gap); padding-bottom: calc(0.75rem + 6px);
   position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
-  grid-template-areas: "logo sys" "tools tools"; }
-/* Search and the menu button share a row of their own, on the right, so they never move the logo. */
-.header-tools { grid-area: tools; display: flex; justify-content: flex-end; align-items: center; gap: var(--gap); min-width: 0; }
+  grid-template-areas: "logo sys" "tools tools"; container-type: inline-size; }
+/* Search and the menu button share a row of their own, on the right. On wide screens the logo grows down
+   beside them into the left of that row, so the row lets clicks through to the logo except on its own controls. */
+.header-tools { grid-area: tools; display: flex; justify-content: flex-end; align-items: center; gap: var(--gap); min-width: 0;
+  pointer-events: none; }
+.header-tools > * { pointer-events: auto; }
 /* A dark violet behind the header, the full width of the window, with pink hot dogs that fade out toward the stripe.
    With WebGL and motion allowed, header-fx.js draws the hot dogs turning and zooming on a canvas behind; the fade stays
    in front of it, and the still hot dogs below are what everyone else sees. */
@@ -171,7 +174,7 @@ header::after { content: ""; position: absolute; bottom: 0; left: calc(50% - 50v
 /* The system line, top right: where we are and which version is running. */
 .sys-id { grid-area: sys; align-self: start; justify-self: end; margin: 0; font-size: 0.65rem; line-height: 1.5; color: var(--text-muted); text-align: right;
   border-right: 1px solid var(--line); padding-right: 0.75rem; }
-header > p:first-child { grid-area: logo; margin: 0; }
+header > p:first-child { grid-area: logo; grid-row: 1 / span 2; align-self: start; margin: 2px 0 0; }
 /* The menu button sits after Search, as tall as the Search button. */
 header nav[aria-label="Account menu"] { flex: none; position: relative; }
 /* The menu button (three lines) and the list it opens under it, lined up on the right. */
@@ -209,7 +212,11 @@ nav.has-toggle form.inline { display: block; }
 .suggestion-title { display: block; color: var(--text); }
 .suggestion-about { display: block; font-size: 0.75rem; color: var(--text-muted); }
 .site-search input { flex: 0 1 14rem; width: 14rem; min-width: 0; }
-.logo { width: 17rem; max-width: none; height: auto; display: block; } /* orange, in the SVG itself; the same size at every width */
+.logo { max-width: none; height: auto; display: block; } /* orange, in the SVG itself */
+/* The logo's size follows the header's width (100cqi): 17rem (its smallest) wherever the search would
+   otherwise reach it (a 42.75rem header), growing steadily to 34.2rem by the full 70rem header. At that
+   size it is 87px tall: 18px from the stripe, the same as its gap at the top. */
+.logo { width: clamp(17rem, 17rem + (100cqi - 42.75rem) * 0.6307, 34.2rem); }
 /* The logo thumps to a silent beat at 133 BPM (60s / 133 = 0.451s a beat): a sharp hit straight on the beat,
    a quick rebound, then still until the next beat. header-fx.js gives each beat its own direction and
    strength (the --thump-* values); without it every beat is the same. Not for visitors who ask for less motion. */
@@ -228,7 +235,8 @@ nav.has-toggle form.inline { display: block; }
   34% { transform: none; }
 }
 /* Too narrow for both: the logo keeps its size and the lat/lon block goes. */
-@media (max-width: 28.5rem) { .sys-id { display: none; } header { grid-template-areas: "logo logo" "tools tools"; } }
+@media (max-width: 28.5rem) { .sys-id { display: none; } header { grid-template-areas: "logo logo" "tools tools"; }
+  header > p:first-child { grid-row: 1; margin-top: 0; } }
 header a, header button.link { color: var(--text); }
 header a:hover, header button.link:hover { color: #fff; }
 nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; }

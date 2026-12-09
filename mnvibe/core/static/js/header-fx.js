@@ -1,16 +1,23 @@
 // Logo thump (site.css, logo-thump): a new direction and strength for every beat, so it doesn't repeat.
+// The logo grows on wide screens, but it shakes by the same number of pixels on screen at any size:
+// zoom and turn are measured against its smallest size (17rem), so they scale down as it grows.
 (() => {
   const logo = document.querySelector("header .logo");
   if (!logo) return;
   const between = (low, high) => low + Math.random() * (high - low);
   const side = () => (Math.random() < 0.5 ? -1 : 1);
-  logo.addEventListener("animationiteration", () => {
+  const beat = () => {
+    const smallest = 17 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const size = Math.min(1, smallest / logo.offsetWidth); // 1 at the smallest size, less as it grows
     const strength = between(0.6, 1); // some beats land softer than others
-    logo.style.setProperty("--thump-s", (1 + 0.04 * strength).toFixed(4));
+    // Zoom and turn move more pixels on a bigger logo, so they shrink by its size; the jolt is in pixels already.
+    logo.style.setProperty("--thump-s", (1 + 0.04 * strength * size).toFixed(4));
     logo.style.setProperty("--thump-x", `${(side() * between(1, 2.5) * strength).toFixed(2)}px`);
     logo.style.setProperty("--thump-y", `${(side() * between(0.5, 1.5) * strength).toFixed(2)}px`);
-    logo.style.setProperty("--thump-r", `${(side() * between(0.3, 0.8) * strength).toFixed(2)}deg`);
-  });
+    logo.style.setProperty("--thump-r", `${(side() * between(0.3, 0.8) * strength * size).toFixed(2)}deg`);
+  };
+  beat();
+  logo.addEventListener("animationiteration", beat);
 })();
 
 // Header background: pink hot dogs turn, zoom and drift (a rotozoom), drawn with WebGL on a canvas
