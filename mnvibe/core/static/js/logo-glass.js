@@ -12,7 +12,8 @@
   const env = document.currentScript && document.currentScript.dataset.env;
   if (!glass || !lens) return;
   const image = lens.querySelector("feImage");
-  const bend = lens.querySelector("feDisplacementMap");
+  const bends = [...lens.querySelectorAll("feDisplacementMap")]; // red, green and blue, each bent by its own amount
+  const setBend = (scale) => { for (const b of bends) b.setAttribute("scale", (scale * b.dataset.spread).toFixed(2)); };
   const GLASS = 1.5; // refractive index
   const BEHIND = 0; // how far behind the glass the header's background is, in radii (0: touching)
   let rest = 0; // the filter scale at rest, in CSS pixels
@@ -76,7 +77,7 @@
     image.setAttribute("width", w);
     image.setAttribute("height", h);
     rest = most * 2; // 127/255 of the scale either way is the largest move
-    bend.setAttribute("scale", rest.toFixed(2));
+    setBend(rest);
   };
 
   const smooth = (a, b, t) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -136,12 +137,91 @@
     ctx.putImageData(out, 0, 0);
   };
 
+  // The logo, painted on the outside of the glass: laid round the curve, so from the front its top and bottom
+  // rows squeeze a little; shaded lighter where the surface faces up to the light; and raised a touch, so the edges
+  // facing the light (top right) catch a thin highlight, the far edges darken and it casts a hairline shadow. The
+  // light comes round as the glass rolls on the beat, so the highlight slides with the reflection.
+  // It's on the outside, so it isn't refracted. The <img> stays for its alt text and as the logo without script.
+  const logo = glass.querySelector("img");
+  const paint = document.createElement("canvas");
+  paint.className = "logo-paint";
+  paint.setAttribute("aria-hidden", "true");
+  glass.append(paint);
+  const layer = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  const painted = () => {
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const w = glass.offsetWidth, h = glass.offsetHeight;
+    if (!w || !h || !logo.complete || !logo.naturalWidth) return;
+    const W = Math.round(w * ratio), H = Math.round(h * ratio);
+    paint.width = W; paint.height = H;
+    const r = H / 2;
+    // Where the flat logo sits now, in canvas pixels; the painted one covers the same span on screen.
+    const lx = logo.offsetLeft * ratio, lw = logo.offsetWidth * ratio, lh = logo.offsetHeight * ratio;
+    const edge = lh / 2 / r; // the logo's top and bottom, as a share of the radius (screen)
+    const arc = Math.asin(Math.min(0.999, edge)); // ...and as an angle round the glass
+    // The flat logo, drawn at its painted (unrolled) height, then rolled onto the curve row by row.
+    const flatH = Math.round(lh * (arc / edge));
+    const flat = layer(Math.round(lw), flatH);
+    flat.getContext("2d").drawImage(logo, 0, 0, flat.width, flatH);
+    const coat = layer(W, H), cc = coat.getContext("2d");
+    for (let y = Math.floor(r - lh / 2); y < Math.ceil(r + lh / 2); y++) {
+      const sin = (y + 0.5 - r) / r;
+      if (Math.abs(sin) >= edge) continue;
+      const row = ((Math.asin(sin) + arc) / (2 * arc)) * flatH; // which painted row shows here
+      cc.drawImage(flat, 0, Math.min(flatH - 1, Math.max(0, row)), flat.width, 1, lx, y, lw, 1);
+    }
+    // Light from above: the paint brightens where the curve faces up and dims underneath.
+    cc.globalCompositeOperation = "source-atop";
+    const light = cc.createLinearGradient(0, r - lh / 2, 0, r + lh / 2);
+    light.addColorStop(0, "rgb(255 255 255 / 0.16)");
+    light.addColorStop(0.45, "rgb(255 255 255 / 0)");
+    light.addColorStop(1, "rgb(0 0 0 / 0.28)");
+    cc.fillStyle = light; cc.fillRect(0, 0, W, H);
+    const shadow = layer(W, H), sx = shadow.getContext("2d");
+    const o = Math.max(1, ratio * 0.9);
+    sx.drawImage(coat, o * 0.8, o * 1.3);
+    sx.globalCompositeOperation = "source-in"; sx.fillStyle = "rgb(0 0 0 / 0.35)"; sx.fillRect(0, 0, W, H);
+    coated = { coat, shadow, W, H, o, top: r - lh / 2, bottom: r + lh / 2, r,
+      lit: layer(W, H), dark: layer(W, H) };
+    glass.classList.add("painted");
+    lightPaint();
+  };
+  // The light on the paint's raised edges: what's left of the paint after taking away a copy nudged from the light's
+  // side. roll (radians) turns the glass, so the light comes round with it and the highlight slides.
+  let coated = null;
+  const lightPaint = (roll = 0) => {
+    if (!coated) return;
+    const { coat, shadow, W, H, o, top, bottom, r, lit, dark } = coated;
+    const angle = Math.PI / 4 + roll * 3; // from the top right, turned by the roll
+    const dx = Math.cos(angle) * o * 1.4, dy = Math.sin(angle) * o * 1.4;
+    const rim = (c, nx, ny, color) => {
+      const x = c.getContext("2d");
+      x.globalCompositeOperation = "copy"; x.drawImage(coat, 0, 0);
+      x.globalCompositeOperation = "destination-out"; x.drawImage(coat, nx, ny);
+      x.globalCompositeOperation = "source-in"; x.fillStyle = color; x.fillRect(0, 0, W, H);
+      return x;
+    };
+    const lx = rim(lit, -dx, dy, "rgb(255 244 228 / 0.95)"); // edges facing the light
+    rim(dark, dx, -dy, "rgb(40 14 0 / 0.55)"); // edges facing away
+    // Strongest where the surface turns to the light, which moves up or down the glass as it rolls.
+    lx.globalCompositeOperation = "destination-in";
+    const shift = roll * r * 2;
+    const fade = lx.createLinearGradient(0, top + shift, 0, bottom + shift);
+    fade.addColorStop(0, "rgb(0 0 0 / 1)"); fade.addColorStop(1, "rgb(0 0 0 / 0.35)");
+    lx.fillStyle = fade; lx.fillRect(0, 0, W, H);
+    const pc = paint.getContext("2d");
+    pc.clearRect(0, 0, W, H);
+    pc.drawImage(shadow, 0, 0); pc.drawImage(coat, 0, 0); pc.drawImage(dark, 0, 0); pc.drawImage(lit, 0, 0);
+  };
+  if (logo) logo.decode().then(painted, painted);
+
   const draw = () => {
     const w = Math.round(glass.offsetWidth), h = Math.round(glass.offsetHeight);
     if (!w || !h) return;
     refraction(w, h);
     measure(w, h);
     shine();
+    if (logo) painted();
   };
   draw();
   new ResizeObserver(draw).observe(glass);
@@ -185,8 +265,10 @@
     const key = `${zoom.toFixed(4)} ${e.toFixed(2)} ${f.toFixed(2)}`;
     if (key !== last) {
       last = key;
-      bend.setAttribute("scale", (rest * (1 + zoom * 12)).toFixed(2)); // a 4% zoom bends half as much again
-      shine(f * 0.14 + twist * 8, e * 0.03, zoom * 12);
+      setBend(rest * (1 + zoom * 12)); // a 4% zoom bends half as much again
+      const roll = f * 0.14 + twist * 8;
+      shine(roll, e * 0.03, zoom * 12);
+      lightPaint(roll);
     }
     requestAnimationFrame(follow);
   };

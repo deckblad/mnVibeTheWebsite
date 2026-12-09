@@ -30,7 +30,15 @@
   <p><a href="{% url 'home' %}" class="logo"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70">
     <svg class="logo-lens" aria-hidden="true" focusable="false"><filter id="logo-lens" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
       <feImage x="0" y="0" preserveAspectRatio="none" result="map"/>
-      <feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+      {% comment %}Each color bends by its own amount (logo-glass.js sets data-spread), so strong bends fringe red and blue.{% endcomment %}
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="0" data-spread="1.07" xChannelSelector="R" yChannelSelector="G" result="bent-red"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="0" data-spread="1" xChannelSelector="R" yChannelSelector="G" result="bent-green"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="0" data-spread="0.93" xChannelSelector="R" yChannelSelector="G" result="bent-blue"/>
+      <feColorMatrix in="bent-red" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red"/>
+      <feColorMatrix in="bent-green" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green"/>
+      <feColorMatrix in="bent-blue" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue"/>
+      <feComposite in="red" in2="green" operator="arithmetic" k2="1" k3="1" result="red-green"/>
+      <feComposite in="red-green" in2="blue" operator="arithmetic" k2="1" k3="1"/>
     </filter></svg></a></p>
   <p class="sys-id" aria-hidden="true">44.9696°N 93.2474°W<br>MPLS — STP<br>SYS.MNV/{{ app_version }}</p>
   <div class="header-tools">
