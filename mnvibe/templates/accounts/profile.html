@@ -31,7 +31,11 @@
 <section class="block"><h3>Preferences</h3><div class="panel">
 <form method="post" class="motion-choice" onsubmit="document.documentElement.dataset.skipTransition = 1">
   {% csrf_token %}
-  <label><input type="checkbox" name="no_motion"{% if user.no_motion %} checked{% endif %}> Disable motion graphics</label>
+  <div class="field"><fieldset>
+    <legend>Motion graphics</legend>
+    {% for value, label in user.MOTION_CHOICES %}<div><label><input type="radio" name="motion" value="{{ value }}"{% if user.motion == value %} checked{% endif %}> {{ label }}</label></div>
+    {% endfor %}
+  </fieldset></div>
   <button type="submit">Save</button>
 </form>
 </div></section>

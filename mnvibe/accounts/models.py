@@ -15,8 +15,10 @@ DISPLAY_NAME_HELP = "Your real name, shown when your name appears on the site."
 
 class User(AbstractUser):
     display_name = models.CharField(max_length=150, blank=True, help_text=DISPLAY_NAME_HELP)
-    # Account > Profile: no header animations, link glow or page transitions for this member (base.html).
-    no_motion = models.BooleanField("Disable motion graphics", default=False)
+    # Account > Profile "Motion graphics" (base.html): Off stops the header animations, link glow and page
+    # transitions; Hard Mode adds css/hard-motion.css (the page sways to the beat, colors drift, a little blur).
+    MOTION_CHOICES = [("hard", "Hard Mode"), ("normal", "Normal"), ("off", "Off")]
+    motion = models.CharField("Motion graphics", max_length=6, choices=MOTION_CHOICES, default="normal")
     legacy_uid = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
 
     def __str__(self):

@@ -6,18 +6,35 @@
   if (!logo || document.documentElement.classList.contains("no-motion")) return; // Account > Profile: motion off
   const between = (low, high) => low + Math.random() * (high - low);
   const side = () => (Math.random() < 0.5 ? -1 : 1);
+  const hard = document.documentElement.classList.contains("hard-motion");
+  const SHAKE = hard ? 1.5 : 1; // Hard Mode (css/hard-motion.css) shakes everything half as hard again
   const beat = () => {
     const smallest = 17 * parseFloat(getComputedStyle(document.documentElement).fontSize);
     const size = Math.min(1, smallest / logo.offsetWidth); // 1 at the smallest size, less as it grows
-    const strength = between(0.6, 1); // some beats land softer than others
+    const strength = between(0.6, 1) * SHAKE; // some beats land softer than others
     // Zoom and turn move more pixels on a bigger logo, so they shrink by its size; the jolt is in pixels already.
     logo.style.setProperty("--thump-s", (1 + 0.04 * strength * size).toFixed(4));
     logo.style.setProperty("--thump-x", `${(side() * between(1, 2.5) * strength).toFixed(2)}px`);
     logo.style.setProperty("--thump-y", `${(side() * between(0.5, 1.5) * strength).toFixed(2)}px`);
     logo.style.setProperty("--thump-r", `${(side() * between(0.3, 0.8) * strength * size).toFixed(2)}deg`);
   };
+  // Hard Mode (css/hard-motion.css): the page's main parts sway on the same beat, each its own way, new every beat.
+  // Big parts (the content cards, the menu bar) move less than small ones, so nothing swings far.
+  const swaying = hard
+    ? [...document.querySelectorAll("header, main, .main-menu, .sys-id, .header-tools, main h1, main > p, main > div[role=status], main [role=alert], .content-card, .list-filter, .queue-controls, .row, footer")]
+    : [];
+  const sway = () => {
+    for (const part of swaying) {
+      const big = (part.offsetWidth > 600 ? 0.5 : 1) * SHAKE;
+      part.style.setProperty("--sway-s", (1 + between(0.003, 0.012) * big).toFixed(4));
+      part.style.setProperty("--sway-x", `${(side() * between(0.8, 2.5) * big).toFixed(2)}px`);
+      part.style.setProperty("--sway-y", `${(side() * between(0.5, 2) * big).toFixed(2)}px`);
+      part.style.setProperty("--sway-r", `${(side() * between(0.15, 0.6) * big).toFixed(2)}deg`);
+    }
+  };
   beat();
-  logo.addEventListener("animationiteration", beat);
+  sway();
+  logo.addEventListener("animationiteration", () => { beat(); sway(); });
 })();
 
 // Header background: pink hot dogs turn, zoom and drift (a rotozoom), drawn with WebGL on a canvas

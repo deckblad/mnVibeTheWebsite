@@ -56,7 +56,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--top-h, 0px) + 0.
 ::view-transition-group(site-top), ::view-transition-new(site-top) { animation: none; }
 ::view-transition-old(site-top) { display: none; }
 .site-top > header { position: relative; z-index: 1; }
-/* Account > Profile "Disable motion graphics" (<html class="no-motion">, base.html): the header stands still and
+/* Account > Profile "Motion graphics" Off (<html class="no-motion">, base.html): the header stands still and
    page transitions aren't loaded; header-fx.js leaves the hot dogs still and bloom.js adds no glow. */
 .no-motion header::after, .no-motion .logo { animation: none; }
 body { margin: 0; font-family: "Share Tech Mono", ui-monospace, monospace; line-height: 1.5; color: var(--text);
@@ -105,14 +105,14 @@ input:not([type=checkbox], [type=radio], [type=file], [type=range]):focus, selec
     border-radius: 2px; animation: line-bloom 0.7s ease-out both; }
 }
 @keyframes box-bloom {
-  0% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 rgb(159 216 128 / 0), 0 0 0 0 rgb(159 216 128 / 0); }
-  15% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 4px 1px rgb(159 216 128 / 0.9), 0 0 18px 5px rgb(159 216 128 / 0.6); }
-  100% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 rgb(159 216 128 / 0), 0 0 0 0 rgb(159 216 128 / 0); }
+  0% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 transparent, 0 0 0 0 transparent; }
+  15% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 4px 1px color-mix(in srgb, var(--accent) 90%, transparent), 0 0 18px 5px color-mix(in srgb, var(--accent) 60%, transparent); }
+  100% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 transparent, 0 0 0 0 transparent; }
 }
 @keyframes line-bloom {
-  0% { box-shadow: 0 0 0 0 rgb(159 216 128 / 0), 0 0 0 0 rgb(159 216 128 / 0); }
-  15% { box-shadow: 0 0 4px 1px rgb(200 240 180 / 0.9), 0 0 12px 3px rgb(159 216 128 / 0.75); }
-  100% { box-shadow: 0 0 0 0 rgb(159 216 128 / 0), 0 0 0 0 rgb(159 216 128 / 0); }
+  0% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; }
+  15% { box-shadow: 0 0 4px 1px color-mix(in srgb, var(--link-hover) 90%, transparent), 0 0 12px 3px color-mix(in srgb, var(--accent) 75%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; }
 }
 input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
 /* Filled in by the browser (a saved login): the field keeps its own colors
