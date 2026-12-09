@@ -16,6 +16,14 @@ html.hard-motion { overflow-y: auto; }
 .main-menu, .sys-id, .header-tools, main, footer { filter: blur(0.4px); }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* The glass logo bounces round the window like an old DVD player's logo (header-fx.js moves it), turning up to 15
+     degrees each way in yaw, roll and pitch as it floats, growing into that over the first 3 seconds of Hard Mode
+     (float-grow, timed from --since like the colors' tint-in). Its shadow goes with it. */
+  header > p:first-child, .logo-shadow {
+    animation: float-x 11s, float-y 7s, float-z 9s, float-yaw 13s, float-roll 15.5s, float-pitch 10.5s, float-grow 3s;
+    animation-timing-function: ease-in-out; animation-iteration-count: infinite, infinite, infinite, infinite, infinite, infinite, 1;
+    animation-fill-mode: none, none, none, none, none, none, forwards;
+    animation-delay: 0s, 0s, 0s, 0s, 0s, 0s, var(--since, 0s); }
   /* The sway: the logo's thump (site.css, logo-thump), smaller, with each part's own direction and strength. header-fx.js
      picks new --sway-* values for every part on every beat; these are the values without it. The stripe takes the
      header's values. All start with the page, so they land on the logo's beat. */
@@ -113,6 +121,10 @@ html.hard-motion { overflow-y: auto; }
 @property --sat-d { syntax: "<number>"; inherits: true; initial-value: 0; }
 @property --sat-e { syntax: "<number>"; inherits: true; initial-value: 0; }
 @property --sat-f { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --yaw-by { syntax: "<angle>"; inherits: false; initial-value: 3deg; }
+@property --roll-by { syntax: "<angle>"; inherits: false; initial-value: 2deg; }
+@property --pitch-by { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes float-grow { from { --yaw-by: 3deg; --roll-by: 2deg; --pitch-by: 0deg; } to { --yaw-by: 15deg; --roll-by: 15deg; --pitch-by: 15deg; } }
 @property --tint { syntax: "<number>"; inherits: true; initial-value: 0; } /* 0 to 1: how much color the greys take on */
 @keyframes hue-a { from { --hue-a: 0; } to { --hue-a: 360; } }
 @keyframes hue-b { from { --hue-b: 0; } to { --hue-b: 360; } }

@@ -4,6 +4,7 @@
 (() => {
   const logo = document.querySelector("header .logo");
   if (!logo || document.documentElement.classList.contains("no-motion")) return; // Account > Profile: motion off
+  const thumping = [logo, document.querySelector(".logo-shadow")].filter(Boolean); // the shadow thumps with it
   const between = (low, high) => low + Math.random() * (high - low);
   const side = () => (Math.random() < 0.5 ? -1 : 1);
   const hard = document.documentElement.classList.contains("hard-motion");
@@ -13,10 +14,13 @@
     const size = Math.min(1, smallest / logo.offsetWidth); // 1 at the smallest size, less as it grows
     const strength = between(0.6, 1) * SHAKE; // some beats land softer than others
     // Zoom and turn move more pixels on a bigger logo, so they shrink by its size; the jolt is in pixels already.
-    logo.style.setProperty("--thump-s", (1 + 0.04 * strength * size).toFixed(4));
-    logo.style.setProperty("--thump-x", `${(side() * between(1, 2.5) * strength).toFixed(2)}px`);
-    logo.style.setProperty("--thump-y", `${(side() * between(0.5, 1.5) * strength).toFixed(2)}px`);
-    logo.style.setProperty("--thump-r", `${(side() * between(0.3, 0.8) * strength * size).toFixed(2)}deg`);
+    const thump = {
+      "--thump-s": (1 + 0.04 * strength * size).toFixed(4),
+      "--thump-x": `${(side() * between(1, 2.5) * strength).toFixed(2)}px`,
+      "--thump-y": `${(side() * between(0.5, 1.5) * strength).toFixed(2)}px`,
+      "--thump-r": `${(side() * between(0.3, 0.8) * strength * size).toFixed(2)}deg`,
+    };
+    thumping.forEach((el) => Object.entries(thump).forEach(([name, value]) => el.style.setProperty(name, value)));
   };
   // Hard Mode (css/hard-motion.css): the page's main parts sway on the same beat, each its own way, new every beat.
   // Big parts (the content cards, the menu bar) move less than small ones, so nothing swings far.
@@ -35,6 +39,48 @@
   beat();
   sway();
   logo.addEventListener("animationiteration", () => { beat(); sway(); });
+
+  // Hard Mode: the glass logo bounces round the window at a steady speed, like an old DVD player's logo, turning
+  // back off each edge. It's moved from its place in the header (the header stays put at the top of the window), and
+  // it carries on from page to page where it was, going the same way.
+  if (!hard || !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+  const moving = [logo.parentElement, document.querySelector(".logo-shadow")].filter(Boolean);
+  const SPEED = 140; // pixels a second
+  let kept = null;
+  try { kept = JSON.parse(sessionStorage.getItem("hard-dvd")); } catch (e) {}
+  let { x = 0, y = 0, vx = SPEED * side(), vy = SPEED * 0.75 * side() } = kept || {};
+  let then = performance.now(), shownX = null, shownY = null;
+  const began = +sessionStorage.getItem("hard-since") || Date.now();
+  const bounce = (now) => {
+    const dt = Math.min(0.1, (now - then) / 1000);
+    then = now;
+    // It eases into its speed over the first 3 seconds of Hard Mode (base.html keeps when that began), so it slowly
+    // leaves its place in the header; on later pages it's already at speed.
+    const t = Math.min(1, (Date.now() - began) / 3000), ease = t * t * (3 - 2 * t);
+    x += vx * dt * ease;
+    y += vy * dt * ease;
+    // Where the glass shows, turned and all, moved on to where it's going; it turns back where its own edge meets
+    // the window's (the scrollbar not counted).
+    if (shownX !== null) {
+      const glass = logo.getBoundingClientRect(), dx = x - shownX, dy = y - shownY;
+      const width = document.documentElement.clientWidth, height = document.documentElement.clientHeight;
+      if (glass.left + dx < 0) { x -= glass.left + dx; vx = Math.abs(vx); }
+      else if (glass.right + dx > width) { x -= glass.right + dx - width; vx = -Math.abs(vx); }
+      if (glass.top + dy < 0) { y -= glass.top + dy; vy = Math.abs(vy); }
+      else if (glass.bottom + dy > height) { y -= glass.bottom + dy - height; vy = -Math.abs(vy); }
+    }
+    for (const el of moving) {
+      el.style.setProperty("--dvd-x", `${x.toFixed(1)}px`);
+      el.style.setProperty("--dvd-y", `${y.toFixed(1)}px`);
+    }
+    shownX = x;
+    shownY = y;
+    requestAnimationFrame(bounce);
+  };
+  addEventListener("pagehide", () => {
+    try { sessionStorage.setItem("hard-dvd", JSON.stringify({ x, y, vx, vy })); } catch (e) {}
+  });
+  requestAnimationFrame(bounce);
 })();
 
 // Header background: pink hot dogs turn, zoom and drift (a rotozoom), drawn with WebGL on a canvas

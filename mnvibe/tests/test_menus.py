@@ -172,6 +172,21 @@ def test_the_logo_sits_in_a_glass_capsule(client):
     assert 'classList.contains("no-motion")' in script and "prefers-reduced-motion" in script
 
 
+def test_the_glass_floats_posed_in_3d_with_its_shadow_behind_the_stripe(client):
+    """The glass is posed in 3D and floats; its shadow is its own box, behind the stripe; Off stops the float."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    header = client.get(reverse("home")).content.decode().split("<header>")[1].split("</header>")[0]
+    assert '<span class="logo-shadow" aria-hidden="true"></span>' in header
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
+    assert "perspective(700px) rotateY(calc(16deg" in css and "rotate(calc(-5deg" in css
+    assert "header > p:first-child { position: relative; z-index: 2; }" in css and "header::after { z-index: 1; }" in css
+    assert "animation: float-x 11s" in css
+    assert ".no-motion :is(header > p:first-child, .logo-shadow)" in css
+
+
 def test_the_color_squares_end_in_black_then_white():
     from pathlib import Path
 
