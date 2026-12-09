@@ -23,6 +23,7 @@
 // Header background: pink hot dogs turn, zoom and drift (a rotozoom), drawn with WebGL on a canvas
 // behind the header's fade. The hot dog is drawn once into a small repeating texture; the turn, zoom
 // and drift are worked out once a frame here, not once a pixel.
+// It runs on the clock, not on the time since the page opened, so on the next page it carries on where it was.
 // Without WebGL, or when the visitor asks for less motion, the header keeps its still CSS hot dogs.
 (() => {
   const script = document.currentScript;
@@ -112,7 +113,7 @@ void main(){
 
   const render = (ms) => {
     last = ms;
-    const t = ms / 1000;
+    const t = (performance.timeOrigin + ms) / 1000; // clock seconds, the same moment on every page
     // Turning 0.64 radians a second; zooming between 0.65 and 3.6 times the still hot dogs' size
     // (zoom is pattern pixels per screen pixel, so 1.533 is the smallest and 0.278 the biggest);
     // drifting right and bobbing up and down.

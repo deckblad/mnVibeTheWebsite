@@ -1,0 +1,1 @@
+{% load mnvibe %}<h{{ level }} class="day-heading">{% day_glyph d.day %}{% if d.day %}<time datetime="{{ d.day|date:'Y-m-d' }}">{{ d.heading }}</time>{% else %}<span>{{ d.heading }}</span>{% endif %}<span class="day-rule" aria-hidden="true"></span></h{{ level }}>

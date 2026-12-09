@@ -3,8 +3,10 @@
 {% block title %}{{ heading }}{% endblock %}
 {% block content %}
 <h1>{{ heading }}</h1>
+<div class="content-card">
 {% include "includes/list_filter.html" %}
 {% if page %}<div class="row-grid">{% for release in page %}{% include "includes/release_row.html" with show_genres=True row_level=2 %}{% endfor %}</div>
 {% else %}<p>No {% if feed == "feed-performances" %}performances{% else %}releases{% endif %}.</p>{% endif %}
 {% include "includes/pager.html" %}
+</div>
 {% endblock %}

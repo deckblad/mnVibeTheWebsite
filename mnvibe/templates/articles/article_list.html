@@ -3,6 +3,8 @@
 {% block title %}All the Stuff{% endblock %}
 {% block content %}
 <h1>All the Stuff</h1>
+<div class="content-card">
 {% for article in page %}{% include "includes/article_teaser.html" with row_level=2 %}{% empty %}<p>No articles.</p>{% endfor %}
 {% include "includes/pager.html" %}
+</div>
 {% endblock %}

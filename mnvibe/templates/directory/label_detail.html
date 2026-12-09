@@ -5,6 +5,7 @@
 {# Name, picture, text, links, upcoming shows, releases. #}
 <article>
   {% include "includes/entry_header.html" %}
+  </div>
   {% url 'label-shows' entry.slug as more_url %}{% include "includes/entry_shows.html" with more_url=more_url %}
   {% url 'label-releases' entry.slug as more_url %}{% include "includes/entry_releases.html" with more_url=more_url %}
 </article>

@@ -74,6 +74,26 @@ def test_header_dots_move_only_when_motion_is_welcome():
     assert "header.append(canvas)" in js  # never first: the logo's rule is header > p:first-child
 
 
+def test_header_motion_carries_on_across_pages():
+    """The rotozoom runs on the clock (so the next page picks up where the last left off); the stripe loops in 15s."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    assert "performance.timeOrigin + ms" in (static / "js/header-fx.js").read_text()
+    assert "stripe-slide 15s linear infinite" in (static / "css/site.css").read_text()
+
+
+def test_the_color_squares_end_in_black_then_white():
+    from pathlib import Path
+
+    from django.conf import settings
+
+    svg = (Path(settings.BASE_DIR) / "mnvibe/core/static/img/glyph-title.svg").read_text()
+    assert 'fill="#000" stroke="#4f5563"' in svg and svg.index('fill="#000"') < svg.index('fill="#fff"')
+
+
 def test_pages_load_the_header_effect(client):
     page = client.get(reverse("home")).content.decode()
     assert "js/header-fx.js" in page and 'data-tile="/static/img/hot-dog.svg' in page

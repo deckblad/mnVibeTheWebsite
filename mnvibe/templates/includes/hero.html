@@ -1,1 +1,1 @@
-{% comment %}An item's main picture. Pass image, alt; a wide picture (or wide=True) spans the page.{% endcomment %}{% load mnvibe %}<img class="hero{% if wide or image|is_wide %} wide{% endif %}" src="{{ image|thumb:'large' }}" alt="{{ alt }}">
+{% comment %}An item's main picture, in a notched frame. Pass image, alt; a wide picture (or wide=True) spans the page.{% endcomment %}{% load mnvibe %}<span class="hero{% if wide or image|is_wide %} wide{% endif %}"><img src="{{ image|thumb:'large' }}" alt="{{ alt }}"></span>

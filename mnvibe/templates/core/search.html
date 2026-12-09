@@ -2,6 +2,7 @@
 {% block title %}Search{% if keys %}: {{ keys }}{% endif %}{% endblock %}
 {% block content %}
 <h1>Search</h1>
+<div class="content-card">
 <form method="get" role="search" class="bulk-controls" aria-label="Search results">
   <label for="search-page-keys">Search for</label>
   <input type="search" id="search-page-keys" name="keys" value="{{ keys }}">
@@ -19,4 +20,5 @@
 {% else %}<p class="no-results">No results for “{{ keys }}”.</p>{% endif %}
 {% include "includes/pager.html" %}
 {% endif %}
+</div>
 {% endblock %}

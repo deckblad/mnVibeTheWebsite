@@ -10,6 +10,7 @@
 <article>
   {% edit_links release %}
   <h1>{{ release.title }}</h1>
+  <div class="content-card">
 
 
   {% with embed=release.embed_url|player wide=release.cover|is_wide %}
@@ -33,5 +34,6 @@
 
 
   {% include "includes/desc_links.html" with title="Desc." body=release.body links=release.links.all %}
+  </div>
 </article>
 {% endblock %}

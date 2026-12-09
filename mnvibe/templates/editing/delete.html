@@ -2,6 +2,7 @@
 {% block title %}Delete {{ noun }}: {{ item }}{% endblock %}
 {% block content %}
 <h1>Delete {{ noun }}: {{ item }}</h1>
+<div class="content-card">
 
 {% if blockers %}
 <div role="alert">
@@ -19,4 +20,5 @@
   {% csrf_token %}
   <p><button type="submit" class="danger">Delete permanently</button> <a href="{{ item.get_absolute_url }}" class="cancel">Cancel</a></p>
 </form>
+</div>
 {% endblock %}

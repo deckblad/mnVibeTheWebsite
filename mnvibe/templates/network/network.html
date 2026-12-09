@@ -2,6 +2,7 @@
 {% block title %}Network{% endblock %}
 {% block content %}
 <h1>Network</h1>
+<div class="content-card">
 {% if links %}<div class="row-grid three link-cards">
   {% for link in links %}<article class="row">
     {% include "includes/row_thumb.html" with url=link.url|web_url image=link.image alt=link.image_alt item=link %}
@@ -11,4 +12,5 @@
   </article>{% endfor %}
 </div>
 {% else %}<p>No links.</p>{% endif %}
+</div>
 {% endblock %}

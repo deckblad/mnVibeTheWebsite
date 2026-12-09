@@ -26,13 +26,18 @@
 :root {
   --gap: 1rem; --page: 72rem; --search-h: 2.25rem;
   --bg: #2d3038; --text: #e6e8ee; --title: #7cc6f2; --text-muted: #a7adbb; --muted: #383c46; --line: #4f5563;
-  --link: #ef9762; --link-hover: #f6b791; --accent: #8fd16a; --error: #ff8a80;
+  --link: #9fd880; --link-hover: #c9ecb3; /* links: the accent green, lighter on hover (7:1 on the Ocean cards) */
+  --orange: #ef9762; --orange-hover: #f6b791; /* main buttons and the Previous/Next page buttons */
+  --accent: #9fd880; --error: #ff8a80;
   --field: #24272e; /* inside text boxes and menus */
   --on-orange: #1c1e24; /* dark text on orange buttons and the current menu item */
   --wave: #7f8696; --wave-played: #ef9762;
   --page-bg: #23262e; /* average of the scanline texture */
   --panel: #33363f; /* notched list panels and notices */
-  --card: #394142; /* cards in lists: the panel grey with 7% of the accent green */
+  --card: #253b49; /* "Ocean": cards, notices, panels, form sections and the Filter (dark enough for 7:1 green links) */
+  --card-edge-light: #405562; --card-edge-dark: #17242d; /* their bevel: Ocean lightened and darkened */
+  --content-edge-light: #373942; --content-edge-dark: #191b1f; /* the content card's bevel, also round the main pictures */
+  --card-muted: #c3cad6; /* dim text on Ocean (the usual --text-muted is too faint there) */
   --deep: #1c1e24; /* footer */
   --deep-edge: #121317; /* darker bevel edge under the main menu's bar */
   --shade: #2a2d35; /* darker bevel edges of the grey panels */
@@ -88,14 +93,14 @@ input:not([type=checkbox], [type=radio], [type=file], [type=range]):focus, selec
     border-radius: 2px; animation: line-bloom 0.7s ease-out both; }
 }
 @keyframes box-bloom {
-  0% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 rgb(143 209 106 / 0), 0 0 0 0 rgb(143 209 106 / 0); }
-  15% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 4px 1px rgb(143 209 106 / 0.9), 0 0 18px 5px rgb(143 209 106 / 0.6); }
-  100% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 rgb(143 209 106 / 0), 0 0 0 0 rgb(143 209 106 / 0); }
+  0% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 rgb(159 216 128 / 0), 0 0 0 0 rgb(159 216 128 / 0); }
+  15% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 4px 1px rgb(159 216 128 / 0.9), 0 0 18px 5px rgb(159 216 128 / 0.6); }
+  100% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 rgb(159 216 128 / 0), 0 0 0 0 rgb(159 216 128 / 0); }
 }
 @keyframes line-bloom {
-  0% { box-shadow: 0 0 0 0 rgb(143 209 106 / 0), 0 0 0 0 rgb(143 209 106 / 0); }
-  15% { box-shadow: 0 0 4px 1px rgb(200 240 180 / 0.9), 0 0 12px 3px rgb(143 209 106 / 0.75); }
-  100% { box-shadow: 0 0 0 0 rgb(143 209 106 / 0), 0 0 0 0 rgb(143 209 106 / 0); }
+  0% { box-shadow: 0 0 0 0 rgb(159 216 128 / 0), 0 0 0 0 rgb(159 216 128 / 0); }
+  15% { box-shadow: 0 0 4px 1px rgb(200 240 180 / 0.9), 0 0 12px 3px rgb(159 216 128 / 0.75); }
+  100% { box-shadow: 0 0 0 0 rgb(159 216 128 / 0), 0 0 0 0 rgb(159 216 128 / 0); }
 }
 input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
 /* Filled in by the browser (a saved login): the field keeps its own colors
@@ -120,7 +125,7 @@ input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; verti
 /* The lit edge is four straight strips, so light and dark meet square at the corners
    (the top strip covers the top-left corner, the bottom strip the bottom-right). A cut corner
    gets its own layer: light where it faces up and right, half-way where it faces sideways. */
-button, a.cancel, a.button, .menu-toggle, .site-search button, .row, .notice, .panel, .tab-card, fieldset::before, .list-filter, .az-letters, .hero,
+button, a.cancel, a.button, .menu-toggle, .site-search button, .row, .notice, .panel, .content-card, fieldset::before, .list-filter, .queue-controls, .az-letters, .hero,
 .pager-pages, .pager-step, .tox .tox-dialog__footer .tox-button {
   --edge-mid: color-mix(in srgb, var(--edge-light), var(--edge-dark));
   --edges: linear-gradient(var(--edge-light) 0 0) top / 100% 2px no-repeat border-box,
@@ -131,13 +136,13 @@ button, a.cancel, a.button, input[type=file]::file-selector-button {
   font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em;
   font-size: 0.75rem; line-height: 1.2; padding: 0.55rem 1rem; cursor: pointer; }
 button, a.cancel, a.button {
-  --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange);
+  --fill: var(--orange); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange);
   border: 2px solid transparent; border-radius: 0;
   background: linear-gradient(135deg, transparent 0 4.83px, var(--fill) 0 calc(100% - 4.83px), transparent 0) padding-box,
     linear-gradient(135deg, var(--edge-mid) 0 8px, transparent 0 calc(100% - 8px), var(--edge-mid) 0) border-box,
     var(--edges);
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
-:is(button, a.cancel, a.button):hover { --fill: var(--link-hover); }
+:is(button, a.cancel, a.button):hover { --fill: var(--orange-hover); }
 :is(button, a.cancel, a.button):focus-visible { outline: none; --edge-light: var(--accent); --edge-dark: var(--accent); }
 button[type=button], button[type=reset], button.secondary, a.cancel, a.button.secondary {
   --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--bg); color: #fff; }
@@ -152,8 +157,8 @@ button.danger, a.button.danger, button.remove-row { background: var(--field); co
   clip-path: none; }
 :is(button.danger, a.button.danger, button.remove-row):hover { background: var(--error); color: var(--on-orange); }
 :is(button.danger, a.button.danger, button.remove-row):focus-visible { outline: 2px solid var(--accent); }
-button.playpause { --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange); min-width: 6rem; }
-button.playpause:hover { --fill: var(--link-hover); }
+button.playpause { --fill: var(--orange); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange); min-width: 6rem; }
+button.playpause:hover { --fill: var(--orange-hover); }
 a.cancel { display: inline-block; text-decoration: none; margin-left: 0.5em; }
 a.button { display: inline-block; text-decoration: none; }
 /* Account → Security (allauth's two-factor pages) */
@@ -189,13 +194,13 @@ header::before { content: ""; z-index: -1;
 .header-fx { z-index: -2; display: block; height: 100%; pointer-events: none; }
 header.fx-on::before { background: var(--header-fade); }
 /* An orange-to-pink stripe under the menu, the full width of the window: a smooth blend from orange to pink
-   and back, 160vw a round, drawn two rounds long and sliding right by one round every 20 seconds. The window
+   and back, 160vw a round, drawn two rounds long and sliding right by one round every 15 seconds. The window
    only ever sees the middle, and the blend has no hard edges, so nothing marks where the loop starts again.
    Still for visitors who ask for less motion. */
 header::after { content: ""; position: absolute; bottom: 0; left: calc(50% - 50vw); width: 100vw; height: 6px;
   background: repeating-linear-gradient(90deg, #ef9762 0, #ff6fa8 80vw, #ef9762 160vw) -160vw 0 / 320vw 100% no-repeat; }
 @media (prefers-reduced-motion: no-preference) {
-  header::after { animation: stripe-slide 20s linear infinite; }
+  header::after { animation: stripe-slide 15s linear infinite; }
 }
 @keyframes stripe-slide { to { background-position-x: 0; } }
 /* The system line, top right: where we are and which version is running. */
@@ -321,33 +326,42 @@ nav.tabs [aria-current="page"] {
   position: relative; padding: 0.8rem; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
 /* Notched panels with a bevelled edge: the same two-layer trick as the buttons, notch top right.
    The notch's diagonal edge is a little lighter than the top and right edges; the left edge darker than the card, the bottom edge darker still. */
-.row, .notice, .panel, .tab-card, fieldset::before { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--shade);
+.row, .notice, .panel, .content-card, fieldset::before, .list-filter, .queue-controls, .hero { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--shade);
   border: 2px solid transparent;
   background: linear-gradient(225deg, transparent 0 14.73px, var(--fill) 0) padding-box,
     linear-gradient(225deg, color-mix(in srgb, var(--edge-light), #fff 20%) 0 18px, transparent 0) border-box,
     linear-gradient(color-mix(in srgb, var(--edge-dark), #000 15%) 0 0) bottom / 100% 2px no-repeat border-box, var(--edges);
   clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }
-.row { --fill: var(--card); }
-/* Tabbed pages (Shows, Account, Moderation): the tabs and everything under them in one notched card, a shade
-   darker than the cards and filter inside it. The tabs sit in a bar like the main menu's: its color,
-   the card's full width, its padding and its black edge below. The bar's fill stops at the notch the
-   same way the card's does, so the notch's edge still shows. */
-.tab-card { --fill: var(--shade-low); --edge-dark: var(--deep-edge); padding: 0 var(--gap) var(--gap); margin-bottom: var(--gap); }
-.tab-card > nav.tabs { margin: 0 calc(-1 * var(--gap)) var(--gap); padding: 0.6rem 24px 0.6rem var(--gap); /* 24px: clear of the notch */
+/* Ocean panels (the tabbed card around them stays grey). Cards get white text; dim text turns paler on Ocean. */
+.row, .notice, .panel, fieldset::before, .list-filter, .queue-controls { --fill: var(--card); --edge-light: var(--card-edge-light); --edge-dark: var(--card-edge-dark); }
+.row, .notice, .panel, .list-filter, .queue-controls, fieldset:not(.field fieldset) { --text-muted: var(--card-muted); }
+.row { color: #fff; }
+/* The content card: a page's content in one notched card, a shade darker than the cards and filter inside
+   it. On tabbed pages (Shows, Account, Moderation) the tabs sit at its top in a bar like the main menu's:
+   its color, the card's full width, its padding and its black edge below. The bar's fill stops at the
+   notch the same way the card's does, so the notch's edge still shows. */
+/* Its bevel is lit and shaded against its own grey in the same proportions as the Ocean cards' bevel against Ocean. */
+.content-card { --fill: var(--shade-low); --edge-light: var(--content-edge-light); --edge-dark: var(--content-edge-dark); padding: var(--gap); margin-bottom: var(--gap); }
+.content-card > nav.tabs { margin: calc(-1 * var(--gap)) calc(-1 * var(--gap)) var(--gap); padding: 0.6rem 24px 0.6rem var(--gap); /* 24px: clear of the notch */
   background: linear-gradient(225deg, transparent 0 14.73px, var(--deep) 0); border-bottom: 2px solid var(--deep-edge); }
-.tab-card > nav.tabs li { margin-right: 0.6em; }
-.tab-card > nav.tabs li > a { padding: 0.2rem 0 0.05rem; } /* the underline as close under the letters as the main menu's */
-.tab-card > :last-child, .tab-card > section > :last-child { margin-bottom: 0; }
+.content-card > nav.tabs li { margin-right: 0.6em; }
+.content-card > nav.tabs li > a { padding: 0.2rem 0 0.05rem; } /* the underline as close under the letters as the main menu's */
+.content-card > :first-child { margin-top: 0; }
+.content-card > :last-child, .content-card > section > :last-child { margin-bottom: 0; }
+/* Ending in the description and links (or a picture's text beside it): no gap below their last panel. */
+.content-card > :is(.desc-links, .intro):last-child :is(.desc-links, .intro-text) > .block:last-child,
+.content-card > .desc-links:last-child > .block:last-child { margin-bottom: 0; }
 .no-picture { background: repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px); }
-/* Card pictures sit sunken into the card: the card's lit edge turned around, as if lit from the bottom right
-   (dark top and left, light bottom and right; the top and bottom strips cover the corners, as on the card). */
-.row-thumb img, .row-thumb.no-picture { --sunk-dark: #1f2127; --sunk-light: #5d6474; padding: 2px; border: 0;
+/* Card pictures (and the lineup's artist pictures) sit sunken into the card: the card's lit edge turned around,
+   as if lit from the bottom right (dark top and left, light bottom and right; the top and bottom strips cover the
+   corners, as on the card). */
+.row-thumb img, .row-thumb.no-picture, ul.lineup .thumb { --sunk-dark: #1f2127; --sunk-light: #5d6474; padding: 2px; border: 0;
   --sunk-edges: linear-gradient(var(--sunk-dark) 0 0) top / 100% 2px no-repeat,
     linear-gradient(var(--sunk-light) 0 0) bottom / 100% 2px no-repeat,
     linear-gradient(var(--sunk-light) 0 0) right / 2px 100% no-repeat,
     linear-gradient(var(--sunk-dark) 0 0) left / 2px 100% no-repeat;
   background: var(--sunk-edges); }
-.row-thumb.no-picture { display: block; aspect-ratio: 1 / 1; background: var(--sunk-edges),
+.row-thumb.no-picture, ul.lineup .no-picture { display: block; aspect-ratio: 1 / 1; background: var(--sunk-edges),
   repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px) content-box; }
 /* The item number sits in the bottom right corner, leaving the title the full width. */
 .row-id { position: absolute; bottom: 6px; right: 12px; font-size: 0.65rem; line-height: 1; color: var(--text-muted); }
@@ -363,8 +377,26 @@ nav.tabs [aria-current="page"] {
 .day-heading { display: flex; align-items: center; gap: 0.6rem; margin: 1.25rem 0 0.6rem; font-size: 1.15rem; font-weight: 400; }
 /* Articles: a small orange diamond between the byline and the date. */
 .byline-sep { color: var(--link); font-size: 0.75em; margin: 0 0.4em; }
-/* Straight under a section heading (home page), no extra space above the first day. */
-.section-head + .day > .day-heading { margin-top: 0; }
+/* Shows by day (home page, Upcoming and Past): the shows in one compact grid, two across on wider screens. A day's heading shares its first show's
+   cell, and the cells in a row share a heading track (subgrid), so the shows in a row line up. */
+.show-cells { margin-bottom: var(--gap); }
+.show-cell > .row { margin: 0; }
+.show-cell + .show-cell { margin-top: 0.75rem; }
+.show-cell > .day-heading { margin-top: 0; }
+.show-cell:not(:first-child) > .day-heading { margin-top: 0.6rem; }
+@media (min-width: 48rem) {
+  .show-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 0.75rem; }
+  .show-cell { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
+  .show-cell + .show-cell { margin-top: 0; }
+  .show-cell > .day-heading { grid-row: 1; margin-top: 0; }
+  .show-cell > .row { grid-row: 2; }
+  /* Both shows in a row on the same day (the right one doesn't start a day): the left one's dashed line runs on
+     across the right column, ending as far short of the card's edge as it ends short of the column's. */
+  .show-cell.day-start:nth-child(odd):has(+ .show-cell:not(.day-start)) > .day-heading {
+    margin-right: calc(-100% - var(--gap)); } /* the heading spans both columns and the gap */
+  .show-cell.day-start:nth-child(odd):has(+ .show-cell:not(.day-start)) > .day-heading .day-rule {
+    flex-basis: calc(60% + 0.4 * var(--gap)); } /* a column's 20%, plus a column and the gap */
+}
 .day-rule { flex: 0 0 20%; border-top: 1px dashed var(--line); }
 /* Every glyph gets the widest one's slot, left-aligned, so the dates line up. */
 .day-glyph { display: block; flex: none; width: 34px; height: 12px; }
@@ -374,8 +406,8 @@ nav.tabs [aria-current="page"] {
 .now-line::before, .now-line::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
 /* The end of every page's content: a ruled line the full width, ending in the color squares. */
 main::after { content: ""; display: block; height: 12px; margin-top: var(--gap);
-  background: url("../img/glyph-title.svg") right center / 88px 12px no-repeat,
-    linear-gradient(var(--line), var(--line)) left center / calc(100% - 100px) 1px no-repeat; }
+  background: url("../img/glyph-title.svg") right center / 110px 12px no-repeat,
+    linear-gradient(var(--line), var(--line)) left center / calc(100% - 122px) 1px no-repeat; }
 .thumb { width: 100%; display: block; }
 @media (min-width: 48rem) {
   .row { grid-template-columns: 8rem minmax(0, 1fr); }
@@ -402,6 +434,7 @@ main::after { content: ""; display: block; height: 12px; margin-top: var(--gap);
 }
 /* A section heading followed by "... [more]" in the muted grey of the header's coordinates. */
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; }
+.content-card > .section-head > h2 { margin-top: 0; } /* the card's padding is the space above */
 .section-head .more-dots, .section-head .more { font-size: 0.8rem; color: var(--text-muted); }
 .section-head .more:hover, .section-head .more:focus-visible { color: var(--text); }
 
@@ -425,16 +458,18 @@ main::after { content: ""; display: block; height: 12px; margin-top: var(--gap);
 .featured .more { display: inline-block; margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
 .featured .more:hover, .featured .more:focus-visible { color: var(--text); }
 
-/* Home page: two columns of sections on wide screens. */
+/* Home page: Upcoming Shows full width, then Performances and Releases side by side on wide screens. */
 @media (min-width: 72rem) {
   .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 3rem; }
 }
 
 /* --- Content pages -------------------------------------------------------- */
 article > h1 { margin-bottom: 0.5rem; }
-/* The main picture, with its key details beside it on wide screens. */
+/* The main picture, with its key details beside it on wide screens. Notched like the cards, in the content
+   card's bevel colors; the picture's own corner is cut along the notch's lit diagonal (the cards' fill cut). */
 .hero { display: block; width: 100%; max-width: 32rem; margin: 0 0 var(--gap);
-  --edge-light: #6b7180; --edge-dark: var(--shade); border: 2px solid transparent; background: var(--edges); }
+  --fill: transparent; --edge-light: var(--content-edge-light); --edge-dark: var(--content-edge-dark); }
+.hero > img { display: block; width: 100%; clip-path: polygon(0 0, calc(100% - 20.83px) 0, 100% 20.83px, 100% 100%, 0 100%); }
 .intro-text > :first-child { margin-top: 0; }
 @media (min-width: 48rem) {
   .intro:has(.hero) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 2rem;
@@ -500,7 +535,7 @@ ul.pager [aria-current="page"] { color: var(--text); text-decoration: none; box-
 /* Previous and Next look like the orange buttons, pointed the way they go: Next is cut on its two
    right corners, Previous on its two left corners. */
 ul.pager .pager-step { display: flex; align-items: center;
-  --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange);
+  --fill: var(--orange); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange);
   font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em;
   font-size: 0.75rem; line-height: 1.2; padding: 0.55rem 1rem; border: 2px solid transparent; text-decoration: none; }
 .pager-step:is([rel=next], .cap-next) {
@@ -526,21 +561,21 @@ ul.pager .pager-step:is(.cap-prev, .cap-next) { --fill: var(--line); --edge-ligh
   ul.pager .pager-step { padding: 0.4rem 0.7rem; }
   .pager-pages > ul { padding: 0.15rem 0.25rem; }
 }
-ul.pager a:is([rel=prev], [rel=next]):hover { --fill: var(--link-hover); color: var(--on-orange); text-decoration: none; }
+ul.pager a:is([rel=prev], [rel=next]):hover { --fill: var(--orange-hover); color: var(--on-orange); text-decoration: none; }
 ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; --edge-light: var(--accent); --edge-dark: var(--accent); }
 
 /* A pointer to the other Shows tab when the dates chosen belong there. */
 .hint { border-left: 3px solid var(--line); padding: 0.25rem 0 0.25rem 0.75rem; }
 
 /* Filter panel (dates, genres). */
-.list-filter { padding: 0.5rem var(--gap); margin-bottom: var(--gap);
-  /* A rectangle a little darker than the list panels, with the same lit edge. */
-  --edge-light: var(--line); --edge-dark: var(--shade-low); border: 2px solid transparent;
-  background: linear-gradient(#2c2f37, #2c2f37) padding-box, var(--edges); }
+/* Notched like the cards, in their Ocean and bevel. */
+.list-filter { padding: 0.5rem 24px 0.5rem var(--gap); margin-bottom: var(--gap); } /* 24px: clear of the notch */
 .list-filter summary { cursor: pointer; }
 .list-filter form { margin: 0.5rem 0 0.75rem; }
 .list-filter fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 0.25rem 1.25rem; }
 .list-filter fieldset .field { margin: 0; }
+/* Its sections (Dates, Genre): Ocean a little darker and greyer, so they stand apart from the Ocean around them. */
+.list-filter fieldset::before { --fill: #263641; --edge-light: #3d4d58; --edge-dark: #182129; }
 
 /* Tables scroll sideways on small screens instead of squashing. */
 .table-scroll { overflow-x: auto; position: relative; margin-bottom: var(--gap); }
@@ -576,13 +611,13 @@ ul.lineup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap
 ul.lineup a { display: flex; align-items: flex-start; gap: 0.5rem; overflow-wrap: anywhere; }
 ul.lineup .thumb { display: block; flex: none; width: 4rem; height: 4rem; object-fit: cover; }
 ul.lineup .name { min-width: 0; }
-ul.lineup .no-picture, ul.lineup .thumb { border: 1px solid rgb(167 173 187 / 0.6); }
 
 /* Description and links: side by side, half each, on wider screens. */
 .link-list { margin: 0; overflow-wrap: anywhere; }
 .link-list li + li { margin-top: 0.4rem; }
 @media (min-width: 48rem) {
   .desc-links.both { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--gap); align-items: start; }
+  .content-card > .desc-links.both:last-child > .block { margin-bottom: 0; }
 }
 /* Lists of links read as lists, without bullets. */
 nav ul, ul.plain { list-style: none; padding-left: 0; }
@@ -686,9 +721,13 @@ iframe.map { border: 0; max-width: 100%; display: block; }
 
 /* Moderation Queue: the action list with its buttons on one line; a table of submissions. */
 .bulk-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
-/* Above the table, not in it, so they wrap to the screen while a wide table scrolls sideways. */
+/* Above the table, not in it, so they wrap to the screen while a wide table scrolls sideways. A notched Ocean
+   bar like the Filter's (24px on the right: clear of the notch). */
 .queue-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem 2em;
-  padding: 0.5rem 0 0.75rem; border-bottom: 1px solid var(--line); }
+  padding: 0.5rem 24px 0.5rem var(--gap); margin-bottom: var(--gap); }
+/* Moderation and Account > Content tables: in an Ocean card, its lines in the card's lit edge color. */
+.table-scroll.panel { padding: 0.4rem var(--gap) 0.6rem; }
+.table-scroll.panel table :is(th, td) { border-bottom-color: var(--card-edge-light); }
 .queue-controls .queue-filter { margin-left: auto; }
 /* A show's new venue, artists and presenters sit under it, indented, with no line between them and it. */
 table.listing tr:has(+ tr.grouped) > *, table.listing tr.grouped:has(+ tr.grouped) > * { border-bottom-color: transparent; }
@@ -786,13 +825,13 @@ button.edit-picture { margin: 0.25rem 0.5rem 0.25rem 0; }
 /* --- The text editor (TinyMCE) --------------------------------------------- */
 /* The text editor's dialog buttons (Close, Save) look like the site's own; TinyMCE's skin would make them blue. */
 .tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon) {
-  --fill: var(--link); --edge-light: #f6b791; --edge-dark: #a85a33;
+  --fill: var(--orange); --edge-light: #f6b791; --edge-dark: #a85a33;
   font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em; font-weight: normal;
   font-size: 0.75rem; line-height: 1.2; padding: 0.55rem 1rem; color: var(--on-orange); border: 2px solid transparent;
   border-radius: 0; background: linear-gradient(135deg, transparent 0 4.83px, var(--fill) 0 calc(100% - 4.83px), transparent 0) padding-box,
     linear-gradient(135deg, var(--edge-mid) 0 8px, transparent 0 calc(100% - 8px), var(--edge-mid) 0) border-box, var(--edges); }
 .tox .tox-dialog .tox-dialog__footer .tox-button--secondary:not(.tox-button--icon) { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--bg); color: #fff; }
-.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon):hover { --fill: var(--link-hover); color: var(--on-orange); }
+.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon):hover { --fill: var(--orange-hover); color: var(--on-orange); }
 .tox .tox-dialog .tox-dialog__footer .tox-button--secondary:not(.tox-button--icon):hover { --fill: #5a6070; color: #fff; }
 .tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon):focus-visible { --edge-light: var(--accent); --edge-dark: var(--accent); }
 .tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon)::before { display: none; }

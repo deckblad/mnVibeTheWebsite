@@ -3,6 +3,7 @@
 {% block head %}{% include "editing/scripts.html" with media=media %}{% endblock %}
 {% block content %}
 <h1>{% for row in rows %}{{ row.what }}: {{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %}</h1>
+<div class="content-card">
 <p>From {{ submission.submitter }} ({{ submission.submitter.username }}), {{ submission.submitted_at|short_datetime }}.
 {% if not pending %}<strong>{% if submission.state == "approved" %}Published{% else %}{{ submission.get_state_display }}{% endif %}</strong>{% if submission.reviewed_by %} by {{ submission.reviewed_by }}{% endif %}.{% endif %}</p>
 {% if lead %}<p>Reviewed with <a href="{% url 'moderation:detail' lead.pk %}">{% for row in lead_rows %}{{ row.what }}: {{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %}</a>, which uses it.</p>{% endif %}
@@ -40,6 +41,7 @@
   </fieldset>
   {% endif %}
 </form>
+</div>
 
 {% include "editing/datalists.html" %}
 

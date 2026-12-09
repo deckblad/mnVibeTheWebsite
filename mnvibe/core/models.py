@@ -228,10 +228,9 @@ class SiteSettings(models.Model):
     # --- Email ---
     email_sender = models.CharField("Email sender", max_length=200, blank=True, default=_default_email_sender)
     # --- Home page ---
-    home_shows = models.PositiveSmallIntegerField("Upcoming shows", default=3, validators=[MinValueValidator(1)])
+    home_shows = models.PositiveSmallIntegerField("Upcoming shows", default=6, validators=[MinValueValidator(1)])
     home_performances = models.PositiveSmallIntegerField("Performances", default=5, validators=[MinValueValidator(1)])
     home_releases = models.PositiveSmallIntegerField("Releases", default=4, validators=[MinValueValidator(1)])
-    home_articles = models.PositiveSmallIntegerField("Stuff", default=3, validators=[MinValueValidator(1)])
     # --- Lists ---
     per_page = models.PositiveSmallIntegerField("Items per page", default=10, validators=[MinValueValidator(1)])
     az_per_page = models.PositiveSmallIntegerField("A-Z items per page", default=50, validators=[MinValueValidator(1)])

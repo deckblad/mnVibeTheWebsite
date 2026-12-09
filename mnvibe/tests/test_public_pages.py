@@ -71,6 +71,27 @@ def test_detail_pages_load(client, site):
         assert client.get(url).status_code == 200, url
 
 
+@pytest.mark.parametrize("url", [
+    "/shows", "/shows-past", "/performances", "/releases", "/articles", "/network", "/artists", "/search?keys=party",
+])
+def test_lists_sit_in_a_content_card(client, site, url):
+    html = client.get(url).content.decode()
+    assert html.count('class="content-card"') == 1 and html.index("</h1>") < html.index('class="content-card"'), url
+
+
+def test_detail_pages_sit_in_content_cards(client, site):
+    """The title above; the rest in a card. Directory pages: the intro, then each of Shows and Releases, in its own."""
+    s = site
+    for obj in (s["upcoming"], s["mix"], s["record"], s["article"]):
+        html = client.get(obj.get_absolute_url()).content.decode()
+        assert html.count("content-card") == 1 and html.index("</h1>") < html.index("content-card"), obj
+    html = client.get(s["venue"].get_absolute_url()).content.decode()
+    assert html.index("</h1>") < html.index('<div class="content-card">') < html.index("Address")
+    assert html.index("Address") < html.index('<section class="content-card">') < html.index("<h2>Shows</h2>")
+    for url in (f"/genre/{s['techno'].slug}", f"/venue/{s['venue'].slug}/venue-shows"):
+        assert client.get(url).content.decode().count('class="content-card"') == 1, url
+
+
 def test_unpublished_is_404(client, site):
     assert client.get(site["draft"].get_absolute_url()).status_code == 404
     assert b"Secret Draft" not in client.get("/shows").content
@@ -143,19 +164,24 @@ def test_az_digits_file_under_hash(client, site):
     assert "747" in page and "~~" in page
 
 
-def test_home_has_shows_performances_releases_and_stuff(client, site):
+def test_home_has_shows_performances_and_releases(client, site):
+    """Upcoming Shows sits above the Performances and Releases row; no Stuff list."""
     html = client.get("/").content.decode()
-    order = ["<h2>Upcoming Shows</h2>", "<h2>Performances</h2>", "<h2>Releases</h2>", "<h2>Stuff</h2>", "The State of Things"]
+    order = ["<h2>Upcoming Shows</h2>", 'class="home-grid"', "<h2>Performances</h2>", "<h2>Releases</h2>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
+    assert "<h2>Stuff</h2>" not in html
     assert "img/logo" in html
 
 
 def test_home_leads_with_the_featured_article(client, site):
-    """The featured article's summary and "[read more]" sit above Upcoming Shows; none featured, no section."""
-    assert 'class="featured"' not in client.get("/").content.decode()
+    """The featured article's summary and "[read more]" sit above Upcoming Shows; none featured, no section.
+    Each section is its own content card."""
+    html = client.get("/").content.decode()
+    assert "featured" not in html and html.count('class="content-card"') == 3
     Article.objects.create(title="Big News", status=PUBLISHED, featured=True, summary="<p>Read all about it.</p>")
     html = client.get("/").content.decode()
+    assert html.count('<section class="featured content-card"') == 1 and html.count('class="content-card"') == 3
     assert html.index("Read all about it.") < html.index("[read more]") < html.index("<h2>Upcoming Shows</h2>")
     assert 'href="/article/big-news" aria-label="Read more: Big News">[read more]</a>' in html
 
@@ -532,10 +558,10 @@ def test_a_wide_picture_runs_full_width(client, site, media):
     event = site["upcoming"]
     event.flyer = "2026-12/wide-flyer.png"
     event.save()
-    assert '<img class="hero wide"' in client.get(event.get_absolute_url()).content.decode()
+    assert '<span class="hero wide"><img' in client.get(event.get_absolute_url()).content.decode()
     event.flyer = "2026-12/near-square.png"
     event.save()
-    assert '<img class="hero"' in client.get(event.get_absolute_url()).content.decode()
+    assert '<span class="hero"><img' in client.get(event.get_absolute_url()).content.decode()
 
 
 def test_artist_bio_and_links_sit_in_panels(client, site):
@@ -565,12 +591,23 @@ def test_all_shows_page_is_a_grid_with_a_now_line(client, site):
 
 
 def test_show_tabs_lay_their_shows_out_two_across(client, site):
-    assert '<div class="day-shows row-grid">' in client.get("/shows").content.decode()
-    assert '<div class="day-shows row-grid">' in client.get("/shows-past").content.decode()
+    assert '<div class="show-cells">' in client.get("/shows").content.decode()
+    assert '<div class="show-cells">' in client.get("/shows-past").content.decode()
     announced = client.get("/shows-just-announced").content.decode()
     assert announced.index('<div class="row-grid">') < announced.index("Next Party")
     assert "END OF LIST" not in announced
-    assert '<div class="day-shows">' in client.get("/").content.decode()  # the home page column stays one across
+    assert '<div class="show-cells">' in client.get("/").content.decode()  # a day's heading in its first show's cell
+
+
+def test_each_days_first_show_is_marked(client, site):
+    """show_cells.html: the cell that starts a day carries day-start (the CSS runs a same-day row's line across)."""
+    from mnvibe.events.models import Event
+
+    first = site["upcoming"]
+    Event.objects.create(title="Same Night", status=PUBLISHED, venue=site["venue"],
+                         starts_at=first.starts_at + timedelta(hours=1), ends_at=first.ends_at)
+    html = client.get("/shows").content.decode()
+    assert '<div class="show-cell day-start">' in html and '<div class="show-cell">' in html
 
 
 def test_just_announced_lists_every_show_by_when_it_was_published(client, site):

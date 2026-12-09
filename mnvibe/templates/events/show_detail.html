@@ -6,6 +6,7 @@
 <article>
   {% edit_links event %}
   <h1>{{ event.title }}</h1>
+  <div class="content-card">
   {% if event.cancelled %}<p class="notice cancelled-notice"><strong class="badge-cancelled">Cancelled</strong></p>{% endif %}
 
   <div class="intro">
@@ -76,5 +77,6 @@
   {% endif %}
   {% endpanel %}
   {% endif %}
+  </div>
 </article>
 {% endblock %}

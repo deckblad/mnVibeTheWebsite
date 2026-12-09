@@ -4,7 +4,7 @@
 {% block head %}<script src="{% static 'moderation/bulk.js' %}" defer></script>{% endblock %}
 {% block content %}
 <h1>Moderation</h1>
-<div class="tab-card">
+<div class="content-card">
 {% include "moderation/nav.html" %}
 <h2 class="visually-hidden">Content</h2>
 {# The Status filter is its own GET form; its controls sit above the table, with the bulk actions. #}
@@ -31,7 +31,7 @@
       <button type="submit" class="secondary" form="queue-filter">Filter</button>
     </div>
   </div>
-  <div class="table-scroll">
+  <div class="table-scroll panel">
   <table class="listing">
     <caption class="visually-hidden">Submissions: {{ show_label }}</caption>
     <thead>

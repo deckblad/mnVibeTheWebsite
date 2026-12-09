@@ -1,5 +1,5 @@
 {% if releases %}
-<section>
+<section class="content-card">
   {% if more_releases %}{% include "includes/section_head.html" with title="Releases" url=more_url more="releases" %}{% else %}<h2>Releases</h2>{% endif %}
   <div class="row-grid">{% for release in releases %}{% include "includes/release_row.html" %}{% endfor %}</div>
 </section>

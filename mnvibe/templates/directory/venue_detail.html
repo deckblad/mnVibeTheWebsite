@@ -13,6 +13,7 @@
   {% endif %}{% endwith %}
   {% with maps=entry|maps_url %}{% if maps %}<p><a href="{{ maps }}" rel="noopener">Map on Google Maps</a></p>{% endif %}{% endwith %}
   {% endpanel %}
+  </div>
 
   {% url 'venue-shows' entry.slug as more_url %}{% include "includes/entry_shows.html" with more_url=more_url %}
 </article>
