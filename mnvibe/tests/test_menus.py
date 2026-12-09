@@ -63,6 +63,29 @@ def test_pages_load_the_menu_script(client):
     assert "js/menu.js" in client.get(reverse("home")).content.decode()
 
 
+def test_header_dots_move_only_when_motion_is_welcome():
+    """header-fx.js draws the moving dots behind the fade, and leaves the still dots for reduced motion."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    js = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/header-fx.js").read_text()
+    assert "prefers-reduced-motion: no-preference" in js and "webglcontextlost" in js
+    assert "header.append(canvas)" in js  # never first: the logo's rule is header > p:first-child
+
+
+def test_pages_load_the_header_effect(client):
+    page = client.get(reverse("home")).content.decode()
+    assert "js/header-fx.js" in page and 'data-tile="/static/img/hot-dog.svg' in page
+
+
+def test_header_hot_dogs_are_static_files():
+    """The moving header's tile and the still header's pattern are both served from img/."""
+    from django.contrib.staticfiles import finders
+
+    assert finders.find("img/hot-dog.svg") and finders.find("img/header-hot-dogs.svg")
+
+
 def test_log_out_signs_out_and_shows_the_log_in_page(client, staff):
     response = client.post(reverse("account_logout"))
     assert response.status_code == 302 and response.url == reverse("account_login")

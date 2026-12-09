@@ -1,0 +1,146 @@
+// Logo thump (site.css, logo-thump): a new direction and strength for every beat, so it doesn't repeat.
+(() => {
+  const logo = document.querySelector("header .logo");
+  if (!logo) return;
+  const between = (low, high) => low + Math.random() * (high - low);
+  const side = () => (Math.random() < 0.5 ? -1 : 1);
+  logo.addEventListener("animationiteration", () => {
+    const strength = between(0.6, 1); // some beats land softer than others
+    logo.style.setProperty("--thump-s", (1 + 0.04 * strength).toFixed(4));
+    logo.style.setProperty("--thump-x", `${(side() * between(1, 2.5) * strength).toFixed(2)}px`);
+    logo.style.setProperty("--thump-y", `${(side() * between(0.5, 1.5) * strength).toFixed(2)}px`);
+    logo.style.setProperty("--thump-r", `${(side() * between(0.3, 0.8) * strength).toFixed(2)}deg`);
+  });
+})();
+
+// Header background: pink hot dogs turn, zoom and drift (a rotozoom), drawn with WebGL on a canvas
+// behind the header's fade. The hot dog is drawn once into a small repeating texture; the turn, zoom
+// and drift are worked out once a frame here, not once a pixel.
+// Without WebGL, or when the visitor asks for less motion, the header keeps its still CSS hot dogs.
+(() => {
+  const script = document.currentScript;
+  const header = document.querySelector("header");
+  const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+  if (!header || !script?.dataset.tile || !window.WebGLRenderingContext) return;
+
+  const canvas = document.createElement("canvas");
+  canvas.className = "header-fx";
+  canvas.setAttribute("aria-hidden", "true");
+  const gl = canvas.getContext("webgl", {
+    alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power",
+  });
+  if (!gl) return;
+
+  // The still pattern (img/header-hot-dogs.svg): a 16px hot dog in each 24px cell, turned -33deg,
+  // pink at 22% on dark violet.
+  const CELL = 24, DOG = 16, TILE = 256, BASE_ANGLE = -33 * Math.PI / 180;
+  const ZOOM_OUT = 1 + 2 / 3 * 0.8, ZOOM_IN = 1 / (3 * 1.2); // the test's range: out 80% as far, in 20% further
+  const ZOOM_MID = (ZOOM_OUT + ZOOM_IN) / 2, ZOOM_SWING = (ZOOM_OUT - ZOOM_IN) / 2;
+  const vs = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+  const fs = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 centre;     // middle of the canvas, device pixels
+uniform mat2 turn;       // turn and zoom, device pixels to pattern cells
+uniform vec2 drift;      // pattern cells, kept within one cell
+uniform sampler2D tile;  // one cell: the hot dog's shape in the alpha
+void main(){
+  float a = .22 * texture2D(tile, turn * (gl_FragCoord.xy - centre) + drift).a;
+  gl_FragColor = vec4(mix(vec3(.1137, .1020, .1490), vec3(1., .4353, .6588), a), 1.);
+}`;
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.bindAttribLocation(program, 0, "p");
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+  gl.useProgram(program);
+
+  // One triangle that covers the whole canvas (cheaper than a two-triangle square).
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const at = (name) => gl.getUniformLocation(program, name);
+  const uCentre = at("centre"), uTurn = at("turn"), uDrift = at("drift");
+
+  // The texture: one cell with the hot dog in the middle, repeating, with smaller copies (mipmaps)
+  // so it stays smooth when zoomed out. Flipped, because WebGL counts rows from the bottom.
+  const loadTile = async () => {
+    const img = new Image();
+    img.src = script.dataset.tile;
+    await img.decode();
+    const cell = document.createElement("canvas");
+    cell.width = cell.height = TILE;
+    const size = TILE * DOG / CELL;
+    cell.getContext("2d").drawImage(img, (TILE - size) / 2, (TILE - size) / 2, size, size);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cell);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  };
+
+  let ratio = 1, frame = 0, last = 0;
+  // A new canvas size wipes the canvas, and the next frame is a tick away: redraw at once (resize
+  // observers run before the browser paints), or each step of a window resize shows a blank frame.
+  const resize = () => {
+    ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+      gl.uniform2f(uCentre, w / 2, h / 2);
+      if (frame) render(last);
+    }
+  };
+
+  const render = (ms) => {
+    last = ms;
+    const t = ms / 1000;
+    // Turning 0.64 radians a second; zooming between 0.65 and 3.6 times the still hot dogs' size
+    // (zoom is pattern pixels per screen pixel, so 1.533 is the smallest and 0.278 the biggest);
+    // drifting right and bobbing up and down.
+    const angle = (BASE_ANGLE + t * 0.64) % (2 * Math.PI);
+    const zoom = (ZOOM_MID + ZOOM_SWING * Math.sin(t * 1.2)) / ratio;
+    const c = Math.cos(angle) * zoom, s = Math.sin(angle) * zoom;
+    gl.uniformMatrix2fv(uTurn, false, [c / CELL, s / CELL, -s / CELL, c / CELL]);
+    gl.uniform2f(uDrift, (t * 12.8 / CELL) % 1, (Math.sin(t * 0.5) * 32 / CELL) % 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const draw = (ms) => {
+    render(ms);
+    if (!header.classList.contains("fx-on")) header.classList.add("fx-on");
+    frame = requestAnimationFrame(draw);
+  };
+
+  const observer = new ResizeObserver(resize);
+  const start = () => {
+    if (frame || !motion.matches) return;
+    header.append(canvas); // last, so the header's first-child rules still find the logo
+    observer.observe(canvas);
+    resize();
+    frame = requestAnimationFrame(draw);
+  };
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    observer.disconnect();
+    header.classList.remove("fx-on");
+    canvas.remove();
+  };
+
+  loadTile().then(() => {
+    motion.addEventListener("change", () => (motion.matches ? start() : stop()));
+    canvas.addEventListener("webglcontextlost", stop);
+    start();
+  }, () => {}); // the picture didn't load: keep the still hot dogs
+})();
