@@ -49,6 +49,15 @@
    spot on the page (the skip link, #anchors) stop below them: --top-h is their height, kept by menu.js. */
 html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--top-h, 0px) + 0.5rem); }
 .site-top { position: sticky; top: 0; z-index: 40; }
+/* Page transitions (browsers with cross-document View Transitions; others just load the page): going to another
+   page of the site, the content crossfades while the header and main menu stay put, shown live from the new page
+   so its menu and hot dogs carry straight on. Off for visitors who ask for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+.site-top { view-transition-name: site-top; }
+::view-transition-group(site-top), ::view-transition-new(site-top) { animation: none; }
+::view-transition-old(site-top) { display: none; }
 .site-top > header { position: relative; z-index: 1; }
 body { margin: 0; font-family: "Share Tech Mono", ui-monospace, monospace; line-height: 1.5; color: var(--text);
   background: var(--page-bg) url("../img/bg-scanlines.webp") repeat;
@@ -194,13 +203,13 @@ header::before { content: ""; z-index: -1;
 .header-fx { z-index: -2; display: block; height: 100%; pointer-events: none; }
 header.fx-on::before { background: var(--header-fade); }
 /* An orange-to-pink stripe under the menu, the full width of the window: a smooth blend from orange to pink
-   and back, 160vw a round, drawn two rounds long and sliding right by one round every 15 seconds. The window
+   and back, 160vw a round, drawn two rounds long and sliding right by one round every 15 seconds, timed by the clock (base.html) so it carries on from page to page. The window
    only ever sees the middle, and the blend has no hard edges, so nothing marks where the loop starts again.
    Still for visitors who ask for less motion. */
 header::after { content: ""; position: absolute; bottom: 0; left: calc(50% - 50vw); width: 100vw; height: 6px;
   background: repeating-linear-gradient(90deg, #ef9762 0, #ff6fa8 80vw, #ef9762 160vw) -160vw 0 / 320vw 100% no-repeat; }
 @media (prefers-reduced-motion: no-preference) {
-  header::after { animation: stripe-slide 15s linear infinite; }
+  header::after { animation: stripe-slide 15s linear var(--stripe-at, 0s) infinite; } /* --stripe-at: base.html */
 }
 @keyframes stripe-slide { to { background-position-x: 0; } }
 /* The system line, top right: where we are and which version is running. */

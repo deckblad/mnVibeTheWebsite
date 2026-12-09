@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% capture as page_title %}{% block title %}{% endblock %}{% endcapture %}<title>{% block page_title %}{{ page_title }} | mnVibe{% endblock %}</title>
 <link rel="stylesheet" href="{% static 'css/site.css' %}">
+{# The header stripe's loop runs on the clock, set before the first paint, so it carries on from page to page. #}
+<script>document.documentElement.style.setProperty("--stripe-at", -(Date.now() % 15000) + "ms");</script>
 <script src="{% static 'js/menu.js' %}" defer></script>
 <script src="{% static 'js/bloom.js' %}" defer></script>
 <script src="{% static 'js/header-fx.js' %}" data-tile="{% static 'img/hot-dog.svg' %}" defer></script>

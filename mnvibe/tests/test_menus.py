@@ -82,7 +82,20 @@ def test_header_motion_carries_on_across_pages():
 
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
     assert "performance.timeOrigin + ms" in (static / "js/header-fx.js").read_text()
-    assert "stripe-slide 15s linear infinite" in (static / "css/site.css").read_text()
+    assert "stripe-slide 15s linear var(--stripe-at, 0s) infinite" in (static / "css/site.css").read_text()
+
+
+def test_pages_cross_fade_with_the_header_held_still(client):
+    """Cross-document view transitions (off for reduced motion); the stripe's clock is set before the first paint."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
+    assert "@media (prefers-reduced-motion: no-preference) {\n  @view-transition { navigation: auto; }" in css
+    assert ".site-top { view-transition-name: site-top; }" in css
+    page = client.get("/").content.decode()
+    assert '--stripe-at", -(Date.now() % 15000)' in page and page.index("--stripe-at") < page.index("<body>")
 
 
 def test_the_color_squares_end_in_black_then_white():
