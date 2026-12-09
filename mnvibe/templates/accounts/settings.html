@@ -32,6 +32,14 @@
     </div>
   </fieldset></div>
   {% if form.queue %}<div class="field">{{ form.queue.as_field_group }}</div>{% endif %}
+  {% if form.backup_failures %}
+  <div class="field"><fieldset>
+    <legend>Site</legend>
+    <div class="field check">
+      {{ form.backup_failures }} <label for="{{ form.backup_failures.id_for_label }}">{{ form.backup_failures.label }}</label>
+    </div>
+  </fieldset></div>
+  {% endif %}
   {% else %}
   {% for field in form %}<div class="field required">{{ field.as_field_group }}</div>{% endfor %}
   {% endif %}

@@ -5,14 +5,14 @@
 #
 #   15 3 * * *  cd /srv/mnvibe && bash scripts/backup.sh >> /tmp/mnvibe-backup.log 2>&1
 #
-# BACKUP_DIR comes from .env (default ./data/backups). Point it at a NAS
+# BACKUP_DIR comes from .env (default ./data/deployBackups). Point it at a NAS
 # mount so the dumps leave the VM. See docs/deployment.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
 
 KEEP="${KEEP:-14}"
-BACKUP_DIR="$(env_value BACKUP_DIR ./data/backups)"
+BACKUP_DIR="$(env_value BACKUP_DIR ./data/deployBackups)"
 mkdir -p "$BACKUP_DIR"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="$BACKUP_DIR/mnvibe-$STAMP.sql.gz"

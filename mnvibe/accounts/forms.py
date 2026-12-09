@@ -81,19 +81,21 @@ class ProfileForm(forms.ModelForm):
 
 class NotificationsForm(forms.ModelForm):
     """Every notification is a choice here. The review-queue choice is only
-    for Moderators and Admins. Published/Rejected aren't offered to members
+    for Moderators and Admins, failed backups only for Admins. Published/Rejected aren't offered to members
     whose work publishes straight away (Trusted and up): nothing of theirs
     is reviewed, and what they chose before is kept."""
 
     class Meta:
         model = Notifications
-        fields = ["published", "rejected", "role_changes", "queue"]
+        fields = ["published", "rejected", "role_changes", "queue", "backup_failures"]
         widgets = {"queue": forms.RadioSelect}
 
-    def __init__(self, *args, moderator: bool, trusted: bool = False, **kwargs):
+    def __init__(self, *args, moderator: bool, trusted: bool = False, admin: bool = False, **kwargs):
         super().__init__(*args, **kwargs)
         self.label_suffix = ""
         if not moderator:
             del self.fields["queue"]
+        if not admin:
+            del self.fields["backup_failures"]
         if trusted:
             del self.fields["published"], self.fields["rejected"]

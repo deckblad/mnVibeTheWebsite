@@ -224,7 +224,8 @@ def settings_page(request):
 @login_required
 def notifications(request):
     form = NotificationsForm(request.POST if request.method == "POST" else None, instance=request.user.notifications,
-                             moderator=moderates(request.user), trusted=publishes_directly(request.user))
+                             moderator=moderates(request.user), trusted=publishes_directly(request.user),
+                             admin=is_admin(request.user))
     if form.is_valid():
         form.save()
         messages.success(request, "Saved your notification choices.")

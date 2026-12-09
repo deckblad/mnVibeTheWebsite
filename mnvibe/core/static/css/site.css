@@ -71,6 +71,15 @@ input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=hidden
 input:not([type=checkbox], [type=radio], [type=file], [type=range]):focus, select:focus, textarea:focus {
   border-color: var(--accent); }
 input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
+/* Filled in by the browser (a saved login): the field keeps its own colours
+   instead of the browser's light blue. The inset shadow paints over the
+   browser's !important background (developer.chrome.com, "autofill highlight").
+   Until the visitor first clicks the page, Chrome shows the values in its own
+   font; no CSS reaches that preview. */
+input:is(:autofill, :-webkit-autofill) {
+  box-shadow: inset 0 0 0 100vmax var(--field);
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text); }
 input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--error); }
 input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--accent); }
 input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; vertical-align: -0.15rem; }

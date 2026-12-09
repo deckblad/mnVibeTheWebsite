@@ -18,14 +18,14 @@ SITE_DOMAIN = env("SITE_DOMAIN", default="localhost")
 #: Other hostnames this instance also answers to, e.g. a pre-launch
 #: production.mnvibe.com. They serve the same site; links still use SITE_DOMAIN.
 EXTRA_HOSTS = env.list("EXTRA_HOSTS", default=[])
-#: The back office's home-network address (the VM's LAN address) and port.
-#: When set, /admin/ is only served there (Caddyfile, accounts/back_office.py).
-#: Blank (dev): /admin/ is on the site itself.
-BACK_OFFICE_HOST = env("BACK_OFFICE_HOST", default="")
-BACK_OFFICE_PORT = env.int("BACK_OFFICE_PORT", default=8443)
-BACK_OFFICE_ORIGIN = f"https://{BACK_OFFICE_HOST}:{BACK_OFFICE_PORT}" if BACK_OFFICE_HOST else ""
-ALLOWED_HOSTS = [SITE_DOMAIN, *EXTRA_HOSTS, "localhost", "127.0.0.1", "web", *([BACK_OFFICE_HOST] if BACK_OFFICE_HOST else [])]
-CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in (SITE_DOMAIN, *EXTRA_HOSTS)] + ([BACK_OFFICE_ORIGIN] if BACK_OFFICE_ORIGIN else [])
+# The folder for the nightly rolling database backups (mnvibe/core/backups.py):
+# a path on the VM, e.g. /mnt/nas/rollingBackups, mounted into the web and
+# scheduler containers at /data/rolling-backups by docker-compose.yml.
+# Unset, no rolling backups on the NAS.
+ROLLING_BACKUP_HOST_DIR = env("ROLLING_BACKUP_DIR", default="")
+ROLLING_BACKUP_DIR = "/data/rolling-backups" if ROLLING_BACKUP_HOST_DIR else ""
+ALLOWED_HOSTS = [SITE_DOMAIN, *EXTRA_HOSTS, "localhost", "127.0.0.1", "web"]
+CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in (SITE_DOMAIN, *EXTRA_HOSTS)]
 # Caddy (and Cloudflare in front of it) terminate HTTPS and say so in this header.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
@@ -76,7 +76,6 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
     "mnvibe.accounts.passwords.ChangeRequired",  # after sign-in with a breached password
     "mnvibe.accounts.two_factor.Required",  # Moderators and Admins set up two-factor first
-    "mnvibe.accounts.back_office.OnlyAtItsAddress",  # /admin/ only on the home-network port
     # Last: turns 404s on old Drupal URLs into 301 redirects.
     "mnvibe.legacy.middleware.LegacyPathMiddleware",
 ]

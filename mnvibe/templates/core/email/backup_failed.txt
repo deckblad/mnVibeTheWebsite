@@ -1,0 +1,10 @@
+{% autoescape off %}Hi {{ user }},
+
+Today's {{ what }} backup ({{ environment }}) failed:
+
+{{ status }}
+
+It's tried again every hour. Site settings: {{ settings_url }}
+
+You get this email because you asked to be emailed when a backup fails. To change that: {{ site }}{% url 'account_notifications' %}
+{% endautoescape %}

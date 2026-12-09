@@ -8,7 +8,8 @@ email and password so the team can still log in.
 Names are kept, so content reads the same as on production.
 
 Every two-factor authenticator (app secrets, recovery codes, passkeys) is
-removed, staff's included: staff set two-factor up again on staging.
+removed, staff's included: staff set two-factor up again on staging. The
+B2 backup keys are cleared, so staging never writes to production's bucket.
 
 Refuses to run when DJANGO_ENV is "production".
 """
@@ -44,6 +45,10 @@ class Command(BaseCommand):
             EmailAddress.objects.filter(user=user).update(email=placeholder)
             count += 1
         authenticators, _ = Authenticator.objects.all().delete()
+        from mnvibe.core.models import SiteSettings
+
+        SiteSettings.objects.update(backup_bucket="", backup_key_id="", backup_application_key="",
+                                    backup_done_on=None, backup_status="")
         self.stdout.write(self.style.SUCCESS(
             f"Anonymized {count} member accounts; staff accounts unchanged. "
             f"Removed {authenticators} two-factor authenticators."))

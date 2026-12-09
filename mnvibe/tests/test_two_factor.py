@@ -1,5 +1,5 @@
 """Two-factor sign-in, required for Moderators and Admins, and the back
-office on its own home-network address."""
+office's sign-in."""
 
 import pytest
 from allauth.account.models import EmailAddress
@@ -69,20 +69,14 @@ def test_the_back_office_signs_in_through_the_sites_sign_in_page(client):
     assert response.status_code == 302 and response["Location"].startswith("/accounts/login/")
 
 
-def test_the_back_office_is_only_at_its_home_network_address(client, settings):
-    settings.BACK_OFFICE_HOST = "10.0.0.150"
-    settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, "10.0.0.150", "staging.mnvibe.com"]
-    assert client.get("/admin/", HTTP_HOST="staging.mnvibe.com").status_code == 404
-    assert client.get("/admin/login/", HTTP_HOST="staging.mnvibe.com").status_code == 404
-    assert client.get("/admin/", HTTP_HOST="10.0.0.150:8443").status_code == 302  # on to sign in
-
-
-def test_the_account_menu_links_to_the_back_office_address(client, settings):
-    settings.BACK_OFFICE_ORIGIN = "https://10.0.0.150:8443"
+def test_the_back_office_is_on_the_public_address(client, settings):
+    settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, "staging.mnvibe.com"]
+    response = client.get("/admin/", HTTP_HOST="staging.mnvibe.com")
+    assert response.status_code == 302 and "/login/" in response["Location"]  # on to sign in
     boss = member("boss", is_staff=True, is_superuser=True)
     app(boss)
     client.force_login(boss)
-    assert 'href="https://10.0.0.150:8443/admin/">Back office' in client.get("/account/").content.decode()
+    assert 'href="/admin/">Back office' in client.get("/account/").content.decode()
 
 
 def test_anonymizing_removes_every_authenticator(settings):
@@ -148,3 +142,27 @@ def test_the_passkey_list_opens(client):
     Authenticator.objects.create(user=ann, type=Authenticator.Type.WEBAUTHN, data={"name": "Primary key", "credential": {}})
     page = client.get("/accounts/2fa/webauthn/")
     assert page.status_code == 200 and "Primary key" in page.content.decode()
+
+
+def test_new_recovery_codes_page_has_a_done_button(client):
+    import time
+
+    from allauth.account.internal.flows.login import AUTHENTICATION_METHODS_SESSION_KEY
+    from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
+
+    ann = member("ann")
+    client.force_login(ann)
+    session = client.session  # signed in just now: no password prompt
+    session[AUTHENTICATION_METHODS_SESSION_KEY] = [{"method": "password", "at": time.time(), "reauthenticated": True}]
+    session["account_authentication_methods_user"] = str(ann.pk)
+    session.save()
+    RecoveryCodes.activate(ann)
+    response = client.get("/accounts/2fa/recovery-codes/")
+    assert response.status_code == 200, (response.status_code, response.get("Location"))
+    page = response.content.decode()
+    assert "You are only shown these once." in page and 'id="recovery_codes"' in page
+    assert '<form method="get" action="/accounts/2fa/" id="codes_done">' in page and ">Done</button>" in page
+    assert "I have saved my recovery codes" not in page and "accounts/recovery_codes.js" in page
+    assert "mfa/js/recovery_codes.js" not in page
+    page = client.get("/accounts/2fa/recovery-codes/").content.decode()  # seen: hidden from now on
+    assert "You are only shown these once." not in page and "codes_done" not in page

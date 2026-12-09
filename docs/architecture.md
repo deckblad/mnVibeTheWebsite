@@ -131,7 +131,7 @@ a picture away can't add anything that needs reviewing); without JavaScript, the
 picture** tick box does it with the form.
 
 - **Account** (account menu, `/account/`): account settings, in tabs: **Content** (`/account/`: add links, then a table of the items the member owns, with their status and an edit link), **My Rejected Content (N)** (`/account/rejected`, the last 30 days by default (Site settings), with the moderators' notes; every member has it, since Moderators can reject anyone's work), **Notifications** (`/account/settings/notifications`, where every email is a choice; **All Off** clears them all, then Save), **Profile** (`/account/profile`: the display name, email address (with any new one waiting for confirmation) and whether a password is set, each with Edit, Change or Set; those open the display name page, `/account/profile/display-name`, and allauth's email and password pages, with Profile still the current tab, and saving goes back to Profile, except the email page, which shows the confirmation step), and **Security** (`/accounts/2fa/`: allauth's two-factor pages, for an authenticator app, passkeys and recovery codes; see [security.md](security.md)). allauth's account pages (email address, password, two-factor) get the Account heading and tabs from `templates/allauth/layouts/manage.html`, and their headings, panels, buttons and fields are drawn in the site's style by the `*__manage.html` templates in `templates/allauth/elements/`. The account menu also has Moderation (Moderators and Admins), with the number waiting in the queue plus the number of members past the Trusted threshold, Back office (staff), and Log out.
-- **Back office** (`/admin/`, staff status only; on servers only at `https://<BACK_OFFICE_HOST>:8443` on the home network, which the account menu's link points to): members and their roles, submissions (read-only), Site settings, taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.
+- **Back office** (`/admin/`, staff status only; can be limited further with Cloudflare Access, see deployment.md): members and their roles, submissions (read-only), Site settings, taglines, legacy redirects, and lists to search content. Its content rows open the shared form; it has no edit forms of its own.
 
 ## Members and sign-up
 
@@ -226,8 +226,9 @@ One back-office page, **Site settings** (`SiteSettings` in `mnvibe/core/models.p
 - **Members:** days a rejection stays on the Rejected tab.
 - **Moderation:** the Past Threshold for the Members list; the daily summary hour; queue rows for views other than Pending review.
 - **Uploads:** largest picture and audio file (MB); uploads allowed per member in so many minutes.
+- **Backups:** the Backblaze B2 bucket, key ID and application key for the nightly database backup, the NAS folder (`ROLLING_BACKUP_DIR` in `.env`, shown only), and the last database and media backups' dates and results. The application key is stored encrypted and never shown again; left empty on save, the saved one stays. **Save and back up now** backs up straight away, which checks the keys.
 
-Secrets and server details (keys, passwords, domains, paths, the mail server) stay in `.env`. Search tuning, slug rules and processing limits stay in code.
+Secrets and server details (keys, passwords, domains, paths, the mail server) stay in `.env`, except the backup bucket's key (encrypted with a key made from `SECRET_KEY`). Search tuning, slug rules and processing limits stay in code.
 
 ## Search engines, feeds and link previews
 
@@ -245,10 +246,14 @@ Proxmox advises against for Docker), running the same `docker-compose.yml`
 with a different `.env`. Staging is public through Cloudflare Tunnel and holds
 an anonymized copy of production.
 
-The site is backed up as files: code in git, nightly `pg_dump`
-(`scripts/backup.sh`), uploaded media, and `.env`. Media and dumps can live
-on a NAS share (`MEDIA_DIR`, `BACKUP_DIR`), so the VM holds nothing that
-can't be rebuilt.
+The site is backed up as files: code in git, database dumps, uploaded
+media, and `.env`. A dump is made before every deploy (`scripts/backup.sh`,
+into `BACKUP_DIR`), and the scheduler makes one every day after 4 am
+(`mnvibe/core/backups.py`), saved in `ROLLING_BACKUP_DIR` and Backblaze B2,
+keeping 7 daily, 4 weekly, 3 monthly and every yearly one in each. On production,
+the worker also copies new and changed media files to B2 nightly (one copy of each, kept
+for ever). Media and
+dumps can live on a NAS share, so the VM holds nothing that can't be rebuilt.
 
 See [deployment.md](deployment.md) for setup, releases, backups and restores.
 

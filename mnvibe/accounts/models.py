@@ -51,6 +51,8 @@ class Notifications(models.Model):
     role_changes = models.BooleanField("Role change", default=False)
     #: Moderators and admins: submissions waiting in the moderation queue.
     queue = models.CharField("Moderation queue", max_length=5, choices=Queue.choices, default=Queue.NONE)
+    #: Admins: the nightly database backup failed (mnvibe.core.backups).
+    backup_failures = models.BooleanField("Backup failed", default=False)
     #: The day the last daily summary was considered (so it goes once a day).
     summary_sent_on = models.DateField(null=True, blank=True, editable=False)
 
