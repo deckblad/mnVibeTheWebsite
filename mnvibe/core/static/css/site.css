@@ -158,9 +158,16 @@ header::before { content: ""; z-index: -1;
     #1d1a26; }
 .header-fx { z-index: -2; display: block; height: 100%; pointer-events: none; }
 header.fx-on::before { background: var(--header-fade); }
-/* A stepped orange-to-pink stripe under the menu, the full width of the window. */
+/* An orange-to-pink stripe under the menu, the full width of the window: a smooth blend from orange to pink
+   and back, 160vw a round, drawn two rounds long and sliding right by one round every 20 seconds. The window
+   only ever sees the middle, and the blend has no hard edges, so nothing marks where the loop starts again.
+   Still for visitors who ask for less motion. */
 header::after { content: ""; position: absolute; bottom: 0; left: calc(50% - 50vw); width: 100vw; height: 6px;
-  background: linear-gradient(90deg, #ef9762 0 20%, #f08a6e 20% 40%, #f47d86 40% 60%, #f8709e 60% 80%, #ff6fa8 80% 100%); }
+  background: repeating-linear-gradient(90deg, #ef9762 0, #ff6fa8 80vw, #ef9762 160vw) -160vw 0 / 320vw 100% no-repeat; }
+@media (prefers-reduced-motion: no-preference) {
+  header::after { animation: stripe-slide 20s linear infinite; }
+}
+@keyframes stripe-slide { to { background-position-x: 0; } }
 /* The system line, top right: where we are and which version is running. */
 .sys-id { grid-area: sys; align-self: start; justify-self: end; margin: 0; font-size: 0.65rem; line-height: 1.5; color: var(--text-muted); text-align: right;
   border-right: 1px solid var(--line); padding-right: 0.75rem; }
