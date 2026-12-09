@@ -61,7 +61,7 @@ def test_account_pages_from_allauth_have_the_tabs_once(client):
     client.force_login(member("ann"))
     for path in ("/accounts/password/change/", "/accounts/email/", "/accounts/2fa/"):
         page = client.get(path).content.decode()
-        assert page.count("<h1>Account</h1>") == 1 and page.count('class="tab-card"') == 1, path
+        assert page.count("<h1>Account</h1>") == 1 and page.count('class="content-card"') == 1, path
 
 
 def test_the_back_office_signs_in_through_the_sites_sign_in_page(client):
@@ -166,3 +166,25 @@ def test_new_recovery_codes_page_has_a_done_button(client):
     assert "mfa/js/recovery_codes.js" not in page
     page = client.get("/accounts/2fa/recovery-codes/").content.decode()  # seen: hidden from now on
     assert "You are only shown these once." not in page and "codes_done" not in page
+
+
+@pytest.mark.parametrize("skip", [False, True])
+def test_dev_can_skip_two_factor_for_admins(client, settings, skip):
+    """settings.SKIP_TWO_FACTOR (DEV_SKIP_TWO_FACTOR, dev only): an Admin signs in with just the password,
+    with no code asked even though they have an app, and one without any second step isn't sent to set one up."""
+    settings.SKIP_TWO_FACTOR = skip
+    boss = member("boss", is_staff=True, is_superuser=True)
+    app(boss)
+    response = client.post("/accounts/login/", {"login": "boss", "password": PASSWORD})
+    assert ("/2fa/authenticate" in response["Location"]) is not skip
+    newbie = member("newbie", is_staff=True, is_superuser=True)
+    client.force_login(newbie)
+    assert (client.get("/account/").status_code == 200) is skip
+
+
+def test_skipping_two_factor_needs_dev():
+    """The .env switch only counts where DJANGO_ENV is dev."""
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "settings.py").read_text()
+    assert 'SKIP_TWO_FACTOR = ENVIRONMENT == "dev" and env.bool("DEV_SKIP_TWO_FACTOR", default=False)' in source

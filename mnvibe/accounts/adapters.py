@@ -14,6 +14,15 @@ class AccountAdapter(DefaultAccountAdapter):
 
         return reverse("account_profile")
 
+    def get_login_stages(self):
+        """Dev with DEV_SKIP_TWO_FACTOR (settings.SKIP_TWO_FACTOR): no code or passkey step at sign-in."""
+        from django.conf import settings
+
+        stages = super().get_login_stages()
+        if settings.SKIP_TWO_FACTOR:
+            stages = [s for s in stages if s != "allauth.mfa.stages.AuthenticateStage"]
+        return stages
+
     def get_from_email(self):
         """Account emails come from the sender in Site settings."""
         from mnvibe.core.models import site_settings

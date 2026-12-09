@@ -32,6 +32,8 @@ def encrypted(text: str) -> bool:
 
 
 def required(user) -> bool:
+    if settings.SKIP_TWO_FACTOR:  # dev only (settings.py)
+        return False
     return user.is_authenticated and (user.is_staff or roles.has_role(user, roles.MODERATOR, roles.ADMIN))
 
 
