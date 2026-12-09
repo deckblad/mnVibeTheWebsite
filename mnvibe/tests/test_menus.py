@@ -22,7 +22,7 @@ def test_main_menu_has_the_sections_and_the_logo_is_home(client):
     assert main.index(">Shows<") < main.index(">Performances<") < main.index(">Releases<") < main.index(">Stuff<")
     assert ">Home<" not in page
     header = page.split("<header>")[1].split("</header>")[0]
-    assert header.lstrip().startswith('<p><a href="/"><img ') and 'alt="mnVibe home"' in header
+    assert header.lstrip().startswith('<p><a href="/" class="logo"><img ') and 'alt="mnVibe home"' in header
     footer = menu(page, "Footer menu")
     assert footer.index(">Artists<") < footer.index(">Labels<") < footer.index(">Promoters<")         < footer.index(">Venues<") < footer.index(">RSS<")
     assert ">Artists<" not in main
@@ -139,6 +139,21 @@ def test_account_tabs_sit_in_titled_ocean_cards(client, staff):
     security = client.get("/accounts/2fa/").content.decode()
     assert '<h2 class="visually-hidden">Two-Factor Authentication</h2>' in security
     assert security.count('class="block mfa-part"') == 3 and "Authenticator App" in security
+
+
+def test_the_logo_sits_in_a_glass_capsule(client):
+    """The logo's capsule refracts whatever the header shows behind it; logo-glass.js draws the lens map."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    page = client.get(reverse("home")).content.decode()
+    header = page.split("<header>")[1].split("</header>")[0]
+    assert '<filter id="logo-lens"' in header and "feDisplacementMap" in header and "logo-glass.js" in page
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    assert "backdrop-filter: url(#logo-lens)" in (static / "css/site.css").read_text()
+    script = (static / "js/logo-glass.js").read_text()
+    assert 'classList.contains("no-motion")' in script and "prefers-reduced-motion" in script
 
 
 def test_the_color_squares_end_in_black_then_white():

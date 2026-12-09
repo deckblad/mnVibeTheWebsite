@@ -14,6 +14,7 @@
 <script src="{% static 'js/menu.js' %}" defer></script>
 <script src="{% static 'js/bloom.js' %}" defer></script>
 <script src="{% static 'js/header-fx.js' %}" data-tile="{% static 'img/hot-dog.svg' %}" defer></script>
+<script src="{% static 'js/logo-glass.js' %}" defer></script>
 <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
 <link rel="alternate" type="application/rss+xml" title="mnVibe" href="{% url 'feed' %}">
@@ -26,7 +27,11 @@
 
 <div class="site-top">
 <header>
-  <p><a href="{% url 'home' %}"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70" class="logo"></a></p>
+  <p><a href="{% url 'home' %}" class="logo"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70">
+    <svg class="logo-lens" aria-hidden="true" focusable="false"><filter id="logo-lens" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+      <feImage x="0" y="0" preserveAspectRatio="none" result="map"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter></svg></a></p>
   <p class="sys-id" aria-hidden="true">44.9696°N 93.2474°W<br>MPLS — STP<br>SYS.MNV/{{ app_version }}</p>
   <div class="header-tools">
   <form action="{% url 'search' %}" method="get" role="search" class="site-search" aria-label="Site">
