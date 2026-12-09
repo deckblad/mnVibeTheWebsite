@@ -96,31 +96,46 @@ def test_pages_cross_fade_with_the_header_held_still(client):
     assert "@media (prefers-reduced-motion: no-preference) {\n  @view-transition { navigation: auto; }" in transitions
     assert ".site-top { view-transition-name: site-top; }" in (static / "site.css").read_text()
     page = client.get("/").content.decode()
-    assert '--stripe-at", -(Date.now() % 15000)' in page and page.index("--stripe-at") < page.index("<body>")
+    assert '--stripe-at", -(now % 15000)' in page and page.index("--stripe-at") < page.index("<body>")
     assert "css/page-transitions.css" in page and 'class="no-motion"' not in page  # visitors get motion
 
 
-def test_members_can_disable_motion_graphics(client, staff):
-    """Account > Profile: "Disable motion graphics" marks every page no-motion (no header animation, glow or
-    page transitions) until it's turned back off."""
+def test_members_choose_their_motion_graphics(client, staff):
+    """Account > Profile "Motion graphics": Normal by default; Off marks every page no-motion (no header animation,
+    glow or page transitions); Hard Mode loads css/hard-motion.css (its effects aren't tested: it's meant to be
+    destructive)."""
     from pathlib import Path
 
     from django.conf import settings
 
     client.force_login(staff)
     profile = client.get("/account/profile").content.decode()
-    assert 'name="no_motion"' in profile and "Disable motion graphics" in profile
-    assert client.post("/account/profile", {"no_motion": "on"})["Location"] == "/account/profile"
+    assert "Motion graphics" in profile and staff.motion == "normal"
+    for value in ("hard", "normal", "off"):
+        assert f'name="motion" value="{value}"' in profile
+    assert 'value="normal" checked' in profile
+    assert client.post("/account/profile", {"motion": "off"})["Location"] == "/account/profile"
     staff.refresh_from_db()
     page = client.get("/").content.decode()
-    assert staff.no_motion and '<html lang="en" class="no-motion">' in page and "page-transitions.css" not in page
-    client.post("/account/profile", {})
+    assert staff.motion == "off" and '<html lang="en" class="no-motion">' in page and "page-transitions.css" not in page
+    client.post("/account/profile", {"motion": "hard"})
     staff.refresh_from_db()
-    assert not staff.no_motion and "page-transitions.css" in client.get("/").content.decode()
+    page = client.get("/").content.decode()
+    assert staff.motion == "hard" and '<html lang="en" class="hard-motion">' in page
+    assert "css/hard-motion.css" in page and "page-transitions.css" in page
+    client.post("/account/profile", {"motion": "sideways"})  # not a choice: left as it was
+    staff.refresh_from_db()
+    assert staff.motion == "hard"
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
     assert ".no-motion header::after, .no-motion .logo { animation: none; }" in (static / "css/site.css").read_text()
     for script in ("js/header-fx.js", "js/bloom.js"):
         assert 'classList.contains("no-motion")' in (static / script).read_text(), script
+
+
+def test_visitors_get_normal_motion(client):
+    page = client.get("/").content.decode()
+    assert 'class="hard-motion"' not in page and "hard-motion.css" not in page
+    assert 'class="no-motion"' not in page and "page-transitions.css" in page
 
 
 def test_account_tabs_sit_in_titled_ocean_cards(client, staff):

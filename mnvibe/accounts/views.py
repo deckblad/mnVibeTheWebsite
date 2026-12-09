@@ -198,12 +198,14 @@ def _full_rows(user, rows, roles, wider_role):
 @login_required
 def profile(request):
     """The Profile tab: the member's display name, email address and whether they have a password, each
-    with a link to the page that changes it; and the "Disable motion graphics" choice, saved here."""
+    with a link to the page that changes it; and the "Motion graphics" choice, saved here."""
     from allauth.account.models import EmailAddress
 
     if request.method == "POST":
-        request.user.no_motion = "no_motion" in request.POST
-        request.user.save(update_fields=["no_motion"])
+        choice = request.POST.get("motion")
+        if choice in dict(request.user.MOTION_CHOICES):
+            request.user.motion = choice
+            request.user.save(update_fields=["motion"])
         messages.success(request, "Saved.")
         return redirect("account_profile")
 

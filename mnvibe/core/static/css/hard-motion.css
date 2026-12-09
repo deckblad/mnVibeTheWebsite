@@ -1,0 +1,145 @@
+/* Account > Profile "Motion graphics": Hard Mode (<html class="hard-motion">, loaded only for it by base.html).
+   Meant to feel a little intoxicated: the page's main parts sway to the logo's beat, each its own way; the theme's
+   colors turn round the color wheel, lighter and darker, stronger and weaker; and text and edges go slightly soft. */
+
+/* The sway must never make the page taller: a part swaying past the bottom would count as more page, and in a window
+   just the page's height the scrollbar would flicker on and off with the beat. So the body clips to its own box (a
+   pixel or two of the footer's band, mid-beat), and the page root takes the scrolling, so the body's clip stays on
+   the body instead of passing to the window. */
+html.hard-motion { overflow-y: auto; }
+.hard-motion body { overflow: clip; }
+
+/* The menu button (and the menu it opens) stays above the header's stripe as it sways. */
+.hard-motion .header-tools { position: relative; z-index: 1; }
+
+/* Soft focus on everything but the header's background and the glass logo. */
+.main-menu, .sys-id, .header-tools, main, footer { filter: blur(0.4px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The sway: the logo's thump (site.css, logo-thump), smaller, with each part's own direction and strength. header-fx.js
+     picks new --sway-* values for every part on every beat; these are the values without it. The stripe takes the
+     header's values. All start with the page, so they land on the logo's beat. */
+  .main-menu, .sys-id, .header-tools, main h1, main > p, main > div[role="status"], main [role="alert"], .content-card,
+  .list-filter, .queue-controls, .row, footer, main::after {
+    --sway-s: 1.009; --sway-x: 2.25px; --sway-y: -1.5px; --sway-r: 0.45deg;
+    animation: beat-sway 0.451s infinite; }
+  main { --sway-s: 1.009; --sway-x: -2.25px; --sway-y: 1.5px; --sway-r: -0.6deg; } /* for its closing line (main::after) */
+  header { --sway-s: 1; --sway-x: -3px; --sway-y: 1.5px; --sway-r: 0deg; }
+  header::after { animation: stripe-slide 15s linear var(--stripe-at, 0s) infinite, beat-sway 0.451s infinite; }
+
+  /* The colors: each group of theme colors turns all the way round the color wheel and on (360 degrees is back
+     where it began), and its lightness and saturation swing all the way, up to 40% lighter or darker, from grey to full color, each on its own slightly different
+     period, easing at every turn. Which way each swing goes is picked when Hard Mode begins; they start from their
+     own colors then and carry on from page to page, same colors, same ways (--since and --turn-*, base.html). */
+  :root {
+    animation: hue-a 17s ease-in-out infinite, hue-b 30.5s ease-in-out infinite, hue-c 21.5s ease-in-out infinite,
+      hue-d 35s ease-in-out infinite, hue-e 25.5s ease-in-out infinite, hue-f 28s ease-in-out infinite,
+      lit-a 13s ease-in-out infinite, lit-b 19s ease-in-out infinite, lit-c 16s ease-in-out infinite,
+      lit-d 23s ease-in-out infinite, lit-e 21s ease-in-out infinite, lit-f 17.5s ease-in-out infinite,
+      sat-a 11s ease-in-out infinite, sat-b 15.5s ease-in-out infinite, sat-c 18.5s ease-in-out infinite,
+      sat-d 14s ease-in-out infinite, sat-e 24s ease-in-out infinite, sat-f 20s ease-in-out infinite,
+      tint-in 8s ease-in-out forwards;
+    animation-direction: var(--turn-a, normal), var(--turn-b, normal), var(--turn-c, normal), var(--turn-d, normal),
+      var(--turn-e, normal), var(--turn-f, normal), var(--turn-la, normal), var(--turn-lb, normal),
+      var(--turn-lc, normal), var(--turn-ld, normal), var(--turn-le, normal), var(--turn-lf, normal),
+      var(--turn-sa, normal), var(--turn-sb, normal), var(--turn-sc, normal), var(--turn-sd, normal),
+      var(--turn-se, normal), var(--turn-sf, normal), normal;
+    animation-delay: var(--since, 0s);
+    --title: oklch(from #7cc6f2 clamp(0, l + 0.4 * var(--lit-a), 1) calc(c + max(var(--sat-a), 0) * (0.3 - c) + min(var(--sat-a), 0) * c) calc(h + var(--hue-a)));
+    --link: oklch(from #9fd880 clamp(0, l + 0.4 * var(--lit-b), 1) calc(c + max(var(--sat-b), 0) * (0.3 - c) + min(var(--sat-b), 0) * c) calc(h + var(--hue-b)));
+    --link-hover: oklch(from #c9ecb3 clamp(0, l + 0.4 * var(--lit-b), 1) calc(c + max(var(--sat-b), 0) * (0.3 - c) + min(var(--sat-b), 0) * c) calc(h + var(--hue-b)));
+    --accent: oklch(from #9fd880 clamp(0, l + 0.4 * var(--lit-b), 1) calc(c + max(var(--sat-b), 0) * (0.3 - c) + min(var(--sat-b), 0) * c) calc(h + var(--hue-b)));
+    --orange: oklch(from #ef9762 clamp(0, l + 0.4 * var(--lit-c), 1) calc(c + max(var(--sat-c), 0) * (0.3 - c) + min(var(--sat-c), 0) * c) calc(h + var(--hue-c)));
+    --orange-hover: oklch(from #f6b791 clamp(0, l + 0.4 * var(--lit-c), 1) calc(c + max(var(--sat-c), 0) * (0.3 - c) + min(var(--sat-c), 0) * c) calc(h + var(--hue-c)));
+    --wave-played: oklch(from #ef9762 clamp(0, l + 0.4 * var(--lit-c), 1) calc(c + max(var(--sat-c), 0) * (0.3 - c) + min(var(--sat-c), 0) * c) calc(h + var(--hue-c)));
+    --card: oklch(from #253b49 clamp(0, l + 0.4 * var(--lit-d), 1) calc(c + max(var(--sat-d), 0) * (0.3 - c) + min(var(--sat-d), 0) * c) calc(h + var(--hue-d)));
+    --card-edge-light: oklch(from #405562 clamp(0, l + 0.4 * var(--lit-d), 1) calc(c + max(var(--sat-d), 0) * (0.3 - c) + min(var(--sat-d), 0) * c) calc(h + var(--hue-d)));
+    --card-edge-dark: oklch(from #17242d clamp(0, l + 0.4 * var(--lit-d), 1) calc(c + max(var(--sat-d), 0) * (0.3 - c) + min(var(--sat-d), 0) * c) calc(h + var(--hue-d)));
+  }
+  /* The greys and near-whites have next to no color of their own, so they take on a faint one that turns: the content
+     cards, the status bar ("Saved."), the help text under titles, the main menu and its bar, the lat/lon block,
+     search and the menu button, and the footer. --tint brings that color in from nothing over the first 8 seconds of
+     Hard Mode, so everything starts as it normally is. These are written out in oklch (the colors in site.css), since
+     a browser takes a near-grey's hue as 0 (pink) when working it out itself. The line of color squares closing each
+     page turns with the links. */
+  .content-card { --fill: oklch(clamp(0, 0.2814 + 0.4 * var(--lit-e), 1) calc(0.0114 + 0.025 * var(--tint) + max(var(--sat-e), 0) * 0.2886 - max(-1 * var(--sat-e), 0) * (0.0114 + 0.025 * var(--tint))) calc(271.0 + var(--hue-e)));
+    --edge-light: oklch(clamp(0, 0.3462 + 0.4 * var(--lit-e), 1) calc(0.0159 + 0.025 * var(--tint) + max(var(--sat-e), 0) * 0.2841 - max(-1 * var(--sat-e), 0) * (0.0159 + 0.025 * var(--tint))) calc(275.6 + var(--hue-e)));
+    --edge-dark: oklch(clamp(0, 0.2217 + 0.4 * var(--lit-e), 1) calc(0.0084 + 0.02 * var(--tint) + max(var(--sat-e), 0) * 0.2916 - max(-1 * var(--sat-e), 0) * (0.0084 + 0.02 * var(--tint))) calc(264.4 + var(--hue-e))); }
+  main > div[role="status"], main [role="alert"] {
+    background: oklch(clamp(0, 0.3563 + 0.4 * var(--lit-c), 1) calc(0.0182 + 0.035 * var(--tint) + max(var(--sat-c), 0) * 0.2818 - max(-1 * var(--sat-c), 0) * (0.0182 + 0.035 * var(--tint))) calc(268.2 + var(--hue-c))); }
+  main > p { color: oklch(calc(0.9312 - 0.4 * max(var(--lit-a), -1 * var(--lit-a))) calc(0.0084 + 0.05 * var(--tint) + max(var(--sat-a), 0) * 0.2916 - max(-1 * var(--sat-a), 0) * (0.0084 + 0.05 * var(--tint))) calc(271.3 + var(--hue-a))); }
+  .main-menu, footer, .content-card > nav.tabs { --deep: oklch(clamp(0, 0.2355 + 0.4 * var(--lit-d), 1) calc(0.0119 + 0.025 * var(--tint) + max(var(--sat-d), 0) * 0.2881 - max(-1 * var(--sat-d), 0) * (0.0119 + 0.025 * var(--tint))) calc(270.9 + var(--hue-d)));
+    --deep-edge: oklch(clamp(0, 0.1874 + 0.4 * var(--lit-d), 1) calc(0.0083 + 0.02 * var(--tint) + max(var(--sat-d), 0) * 0.2917 - max(-1 * var(--sat-d), 0) * (0.0083 + 0.02 * var(--tint))) calc(274.5 + var(--hue-d))); }
+  .main-menu a, .main-menu a:hover, .main-menu a[aria-current], footer { color: oklch(calc(0.9312 - 0.4 * max(var(--lit-b), -1 * var(--lit-b))) calc(0.0084 + 0.05 * var(--tint) + max(var(--sat-b), 0) * 0.2916 - max(-1 * var(--sat-b), 0) * (0.0084 + 0.05 * var(--tint))) calc(271.3 + var(--hue-b))); }
+  :root { --text: oklch(calc(0.9312 - 0.4 * max(var(--lit-e), -1 * var(--lit-e))) calc(0.0084 + 0.05 * var(--tint) + max(var(--sat-e), 0) * 0.2916 - max(-1 * var(--sat-e), 0) * (0.0084 + 0.05 * var(--tint))) calc(271.3 + var(--hue-e))); }
+  nav.tabs li > a:hover, .row { color: var(--text); }
+  .sys-id { color: oklch(clamp(0, 0.7473 + 0.4 * var(--lit-a), 1) calc(0.0212 + 0.05 * var(--tint) + max(var(--sat-a), 0) * 0.2788 - max(-1 * var(--sat-a), 0) * (0.0212 + 0.05 * var(--tint))) calc(267.2 + var(--hue-a)));
+    border-right-color: oklch(clamp(0, 0.4494 + 0.4 * var(--lit-a), 1) calc(0.0242 + 0.04 * var(--tint) + max(var(--sat-a), 0) * 0.2758 - max(-1 * var(--sat-a), 0) * (0.0242 + 0.04 * var(--tint))) calc(267.0 + var(--hue-a))); }
+  .header-tools { --field: oklch(clamp(0, 0.2727 + 0.4 * var(--lit-c), 1) calc(0.0137 + 0.025 * var(--tint) + max(var(--sat-c), 0) * 0.2863 - max(-1 * var(--sat-c), 0) * (0.0137 + 0.025 * var(--tint))) calc(267.1 + var(--hue-c)));
+    --muted: oklch(clamp(0, 0.3563 + 0.4 * var(--lit-c), 1) calc(0.0182 + 0.035 * var(--tint) + max(var(--sat-c), 0) * 0.2818 - max(-1 * var(--sat-c), 0) * (0.0182 + 0.035 * var(--tint))) calc(268.2 + var(--hue-c)));
+    --line: oklch(clamp(0, 0.4494 + 0.4 * var(--lit-c), 1) calc(0.0242 + 0.04 * var(--tint) + max(var(--sat-c), 0) * 0.2758 - max(-1 * var(--sat-c), 0) * (0.0242 + 0.04 * var(--tint))) calc(267.0 + var(--hue-c)));
+    --shade: oklch(clamp(0, 0.2975 + 0.4 * var(--lit-c), 1) calc(0.0151 + 0.03 * var(--tint) + max(var(--sat-c), 0) * 0.2849 - max(-1 * var(--sat-c), 0) * (0.0151 + 0.03 * var(--tint))) calc(269.2 + var(--hue-c)));
+    --text: oklch(calc(0.9312 - 0.4 * max(var(--lit-c), -1 * var(--lit-c))) calc(0.0084 + 0.05 * var(--tint) + max(var(--sat-c), 0) * 0.2916 - max(-1 * var(--sat-c), 0) * (0.0084 + 0.05 * var(--tint))) calc(271.3 + var(--hue-c))); }
+  /* The page's own background, with the title's group: its color, and the
+     scanlines (behind the scrollbar's room as well) keeping their light and dark but taking on its color, then lightened or darkened with it. */
+  html, body { background-color: oklch(clamp(0, 0.2690 + 0.4 * var(--lit-a), 1) calc(0.0155 + 0.03 * var(--tint) + max(var(--sat-a), 0) * 0.2845 - max(-1 * var(--sat-a), 0) * (0.0155 + 0.03 * var(--tint))) calc(269.1 + var(--hue-a)));
+    background-image: linear-gradient(rgb(255 255 255 / calc(0.4 * max(var(--lit-a), 0))) 0 0),
+      linear-gradient(rgb(0 0 0 / calc(0.4 * max(-1 * var(--lit-a), 0))) 0 0), url("../img/bg-scanlines.webp");
+    background-blend-mode: normal, normal, luminosity; }
+  main::after { filter: hue-rotate(calc(var(--hue-b) * 1deg)) saturate(calc(1 + 2 * max(var(--sat-b), 0) + min(var(--sat-b), 0)))
+    brightness(clamp(0, 1 + 0.4 * var(--lit-b), 1)); }
+  /* The header's hot dogs (the rotozoom canvas, or the still ones without WebGL) turn too, as their own group; the
+     glass logo refracts whatever is behind it, so the hot dogs seen through it turn with them. */
+  .header-fx, header::before { filter: hue-rotate(calc(var(--hue-f) * 1deg)) saturate(calc(1 + 2 * max(var(--sat-f), 0) + min(var(--sat-f), 0)))
+    brightness(clamp(0, 1 + 0.4 * var(--lit-f), 1)); }
+}
+/* Plain numbers. Hues in degrees (the hue in oklch(from ...) is a number), each turning a full circle; lightness and
+   saturation from -1 to 1, starting and ending at 0 (the color as it is). */
+@property --hue-a { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --hue-b { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --hue-c { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --hue-d { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --hue-e { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --hue-f { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --lit-a { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --lit-b { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --lit-c { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --lit-d { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --lit-e { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --lit-f { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --sat-a { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --sat-b { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --sat-c { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --sat-d { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --sat-e { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --sat-f { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --tint { syntax: "<number>"; inherits: true; initial-value: 0; } /* 0 to 1: how much color the greys take on */
+@keyframes hue-a { from { --hue-a: 0; } to { --hue-a: 360; } }
+@keyframes hue-b { from { --hue-b: 0; } to { --hue-b: 360; } }
+@keyframes hue-c { from { --hue-c: 0; } to { --hue-c: 360; } }
+@keyframes hue-d { from { --hue-d: 0; } to { --hue-d: 360; } }
+@keyframes hue-e { from { --hue-e: 0; } to { --hue-e: 360; } }
+@keyframes hue-f { from { --hue-f: 0; } to { --hue-f: 360; } }
+@keyframes lit-a { 0%, 100% { --lit-a: 0; } 25% { --lit-a: 1; } 75% { --lit-a: -1; } }
+@keyframes lit-b { 0%, 100% { --lit-b: 0; } 25% { --lit-b: 1; } 75% { --lit-b: -1; } }
+@keyframes lit-c { 0%, 100% { --lit-c: 0; } 25% { --lit-c: 1; } 75% { --lit-c: -1; } }
+@keyframes lit-d { 0%, 100% { --lit-d: 0; } 25% { --lit-d: 1; } 75% { --lit-d: -1; } }
+@keyframes lit-e { 0%, 100% { --lit-e: 0; } 25% { --lit-e: 1; } 75% { --lit-e: -1; } }
+@keyframes lit-f { 0%, 100% { --lit-f: 0; } 25% { --lit-f: 1; } 75% { --lit-f: -1; } }
+@keyframes sat-a { 0%, 100% { --sat-a: 0; } 25% { --sat-a: 1; } 75% { --sat-a: -1; } }
+@keyframes sat-b { 0%, 100% { --sat-b: 0; } 25% { --sat-b: 1; } 75% { --sat-b: -1; } }
+@keyframes sat-c { 0%, 100% { --sat-c: 0; } 25% { --sat-c: 1; } 75% { --sat-c: -1; } }
+@keyframes sat-d { 0%, 100% { --sat-d: 0; } 25% { --sat-d: 1; } 75% { --sat-d: -1; } }
+@keyframes sat-e { 0%, 100% { --sat-e: 0; } 25% { --sat-e: 1; } 75% { --sat-e: -1; } }
+@keyframes sat-f { 0%, 100% { --sat-f: 0; } 25% { --sat-f: 1; } 75% { --sat-f: -1; } }
+@keyframes tint-in { from { --tint: 0; } to { --tint: 1; } }
+@keyframes beat-sway {
+  0%, 100% { transform: none; animation-timing-function: cubic-bezier(0.05, 0.95, 0.1, 1); }
+  4% { transform: scale(var(--sway-s)) translate(var(--sway-x), var(--sway-y)) rotate(var(--sway-r));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+  14% { transform: scale(calc(1 + (var(--sway-s) - 1) * 0.3)) translate(calc(var(--sway-x) * -0.5), calc(var(--sway-y) * -0.5))
+    rotate(calc(var(--sway-r) * -0.5)); animation-timing-function: ease-in-out; }
+  24% { transform: scale(calc(1 + (var(--sway-s) - 1) * 0.1)) translate(calc(var(--sway-x) * 0.15), calc(var(--sway-y) * 0.15))
+    rotate(calc(var(--sway-r) * 0.15)); animation-timing-function: ease-out; }
+  34% { transform: none; }
+}
