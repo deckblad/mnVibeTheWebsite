@@ -142,3 +142,27 @@ def test_the_passkey_list_opens(client):
     Authenticator.objects.create(user=ann, type=Authenticator.Type.WEBAUTHN, data={"name": "Primary key", "credential": {}})
     page = client.get("/accounts/2fa/webauthn/")
     assert page.status_code == 200 and "Primary key" in page.content.decode()
+
+
+def test_new_recovery_codes_page_has_a_done_button(client):
+    import time
+
+    from allauth.account.internal.flows.login import AUTHENTICATION_METHODS_SESSION_KEY
+    from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
+
+    ann = member("ann")
+    client.force_login(ann)
+    session = client.session  # signed in just now: no password prompt
+    session[AUTHENTICATION_METHODS_SESSION_KEY] = [{"method": "password", "at": time.time(), "reauthenticated": True}]
+    session["account_authentication_methods_user"] = str(ann.pk)
+    session.save()
+    RecoveryCodes.activate(ann)
+    response = client.get("/accounts/2fa/recovery-codes/")
+    assert response.status_code == 200, (response.status_code, response.get("Location"))
+    page = response.content.decode()
+    assert "You are only shown these once." in page and 'id="recovery_codes"' in page
+    assert '<form method="get" action="/accounts/2fa/" id="codes_done">' in page and ">Done</button>" in page
+    assert "I have saved my recovery codes" not in page and "accounts/recovery_codes.js" in page
+    assert "mfa/js/recovery_codes.js" not in page
+    page = client.get("/accounts/2fa/recovery-codes/").content.decode()  # seen: hidden from now on
+    assert "You are only shown these once." not in page and "codes_done" not in page
