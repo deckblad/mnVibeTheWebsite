@@ -35,7 +35,8 @@ def test_no_links_yet(client):
 
 
 def test_admins_add_edit_and_delete_links(client, staff):
-    assert '<a href="/network/add">Add a link</a>' in client.get("/network").content.decode()
+    assert "/network/add" not in client.get("/network").content.decode()  # added from Account → Content
+    assert '<a href="/network/add">' in client.get("/account/").content.decode()
     page = client.get("/network/add").content.decode()
     assert "<h1>Add a Link</h1>" in page and 'name="title"' in page and 'name="url"' in page and 'name="image"' in page
     assert '<textarea name="description"' in page
