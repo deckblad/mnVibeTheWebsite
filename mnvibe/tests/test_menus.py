@@ -130,3 +130,8 @@ def test_the_main_menu_marks_the_current_section(client):
     assert len(on_mix) == 1 and ">Performances<" in on_mix[0] and 'aria-current="true"' in on_mix[0]
     assert ">Stuff<" in current("/articles")[0]
 
+
+
+def test_pages_load_the_bloom_script(client):
+    """bloom.js picks what glows: only the menu, tab or page link the visitor clicked."""
+    assert "js/bloom.js" in client.get(reverse("home")).content.decode()

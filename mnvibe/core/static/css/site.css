@@ -71,6 +71,32 @@ input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=hidden
   padding: 0.3rem 0.5rem; }
 input:not([type=checkbox], [type=radio], [type=file], [type=range]):focus, select:focus, textarea:focus {
   border-color: var(--accent); }
+/* Light bloom: when a green line appears (a box taking focus, a checkbox or radio button being ticked,
+   the current menu item, tab or page number), a green glow bursts from it and fades out in 0.7s, leaving only the line.
+   bloom.js decides what glows: only what the visitor clicked (the .bloom class), and text boxes only once
+   the visitor has clicked or typed (.bloom-ready). On underlines the glow
+   comes from a strip over the line itself, in front of the words. --bloom-base keeps a box's own shadow
+   (a saved sign-in's colours) under the glow. Not for visitors who ask for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .bloom-ready :is(input:not([type=checkbox], [type=radio], [type=file], [type=range]), select, textarea):focus {
+    animation: box-bloom 0.7s ease-out; }
+  input:is([type=checkbox], [type=radio]).bloom { animation: box-bloom 0.7s ease-out; }
+  input[type=radio] { border-radius: 50%; } /* a round glow */
+  :is(.main-menu, nav.tabs, ul.pager) a.bloom[aria-current] { position: relative; }
+  :is(.main-menu, nav.tabs, ul.pager) a.bloom[aria-current]::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; pointer-events: none;
+    border-radius: 2px; animation: line-bloom 0.7s ease-out both; }
+}
+@keyframes box-bloom {
+  0% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 rgb(143 209 106 / 0), 0 0 0 0 rgb(143 209 106 / 0); }
+  15% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 4px 1px rgb(143 209 106 / 0.9), 0 0 18px 5px rgb(143 209 106 / 0.6); }
+  100% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 rgb(143 209 106 / 0), 0 0 0 0 rgb(143 209 106 / 0); }
+}
+@keyframes line-bloom {
+  0% { box-shadow: 0 0 0 0 rgb(143 209 106 / 0), 0 0 0 0 rgb(143 209 106 / 0); }
+  15% { box-shadow: 0 0 4px 1px rgb(200 240 180 / 0.9), 0 0 12px 3px rgb(143 209 106 / 0.75); }
+  100% { box-shadow: 0 0 0 0 rgb(143 209 106 / 0), 0 0 0 0 rgb(143 209 106 / 0); }
+}
 input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
 /* Filled in by the browser (a saved login): the field keeps its own colours
    instead of the browser's light blue. The inset shadow paints over the
@@ -78,6 +104,7 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1
    Until the visitor first clicks the page, Chrome shows the values in its own
    font; no CSS reaches that preview. */
 input:is(:autofill, :-webkit-autofill) {
+  --bloom-base: inset 0 0 0 100vmax var(--field);
   box-shadow: inset 0 0 0 100vmax var(--field);
   -webkit-text-fill-color: var(--text);
   caret-color: var(--text); }
