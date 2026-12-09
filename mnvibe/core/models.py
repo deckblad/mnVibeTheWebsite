@@ -270,6 +270,15 @@ class SiteSettings(models.Model):
                                                              validators=[MinValueValidator(50)])
     thumbnail_quality = models.PositiveSmallIntegerField("Copy quality (1-100)", default=80,
                                                          validators=[MinValueValidator(1), MaxValueValidator(100)])
+    # --- Backups: a nightly database dump to Backblaze B2 and the NAS (mnvibe/core/backups.py) ---
+    backup_bucket = models.CharField("B2 bucket", max_length=63, blank=True)
+    backup_key_id = models.CharField("B2 key ID", max_length=100, blank=True)
+    # Encrypted (backups.encrypt): a copy of the database can't be used to reach the bucket.
+    backup_application_key = models.TextField("B2 application key", blank=True, editable=False)
+    backup_done_on = models.DateField("Last database backup", null=True, blank=True, editable=False)
+    backup_status = models.CharField("Database result", max_length=500, blank=True, editable=False)
+    media_backup_done_on = models.DateField("Last media backup", null=True, blank=True, editable=False)
+    media_backup_status = models.CharField("Media result", max_length=500, blank=True, editable=False)
 
     class Meta:
         verbose_name = verbose_name_plural = "site settings"

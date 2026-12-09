@@ -5,7 +5,7 @@
 #   bash scripts/refresh-from-prod.sh --media         # database + media
 #   bash scripts/refresh-from-prod.sh some-dump.sql.gz   # a specific dump
 #
-# Database: loads production's latest nightly dump ($PROD_BACKUP_DIR/
+# Database: loads production's latest pre-deploy dump ($PROD_BACKUP_DIR/
 # latest.sql.gz), applies newer migrations, then anonymizes members (emails
 # replaced, passwords disabled; staff accounts unchanged).
 #

@@ -23,6 +23,12 @@ EXTRA_HOSTS = env.list("EXTRA_HOSTS", default=[])
 #: Blank (dev): /admin/ is on the site itself.
 BACK_OFFICE_HOST = env("BACK_OFFICE_HOST", default="")
 BACK_OFFICE_PORT = env.int("BACK_OFFICE_PORT", default=8443)
+# The folder for the nightly rolling database backups (mnvibe/core/backups.py):
+# a path on the VM, e.g. /mnt/nas/rollingBackups, mounted into the web and
+# scheduler containers at /data/rolling-backups by docker-compose.yml.
+# Unset, no rolling backups on the NAS.
+ROLLING_BACKUP_HOST_DIR = env("ROLLING_BACKUP_DIR", default="")
+ROLLING_BACKUP_DIR = "/data/rolling-backups" if ROLLING_BACKUP_HOST_DIR else ""
 BACK_OFFICE_ORIGIN = f"https://{BACK_OFFICE_HOST}:{BACK_OFFICE_PORT}" if BACK_OFFICE_HOST else ""
 ALLOWED_HOSTS = [SITE_DOMAIN, *EXTRA_HOSTS, "localhost", "127.0.0.1", "web", *([BACK_OFFICE_HOST] if BACK_OFFICE_HOST else [])]
 CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in (SITE_DOMAIN, *EXTRA_HOSTS)] + ([BACK_OFFICE_ORIGIN] if BACK_OFFICE_ORIGIN else [])

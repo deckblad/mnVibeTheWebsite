@@ -1,6 +1,8 @@
-from django.contrib import admin
+from django import forms
+from django.contrib import admin, messages
 from django.shortcuts import redirect
 
+from . import backups
 from .admin_helpers import ContentAdmin
 from .models import Genre, SiteSettings, Tagline
 
@@ -23,9 +25,33 @@ class TaglineAdmin(admin.ModelAdmin):
     search_fields = ["text"]
 
 
+class SiteSettingsForm(forms.ModelForm):
+    # Never shown again once saved; left empty, the saved key stays.
+    application_key = forms.CharField(
+        label="B2 application key", required=False, strip=True,
+        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "off"}))
+    clear_application_key = forms.BooleanField(label="Remove the B2 application key", required=False)
+
+    class Meta:
+        model = SiteSettings
+        fields = "__all__"
+
+    def save(self, commit=True):
+        if self.cleaned_data.get("clear_application_key"):
+            self.instance.backup_application_key = ""
+        elif self.cleaned_data.get("application_key"):
+            self.instance.backup_application_key = backups.encrypt(self.cleaned_data["application_key"])
+        return super().save(commit)
+
+
 @admin.register(SiteSettings)
 class SiteSettingsAdmin(admin.ModelAdmin):
     """One row: the list opens it straight away; it can't be added twice or deleted."""
+
+    form = SiteSettingsForm
+    change_form_template = "admin/core/sitesettings/change_form.html"
+    readonly_fields = ["application_key_saved", "nas_folder", "backup_done_on", "backup_status",
+                       "media_backup_done_on", "media_backup_status"]
 
     fieldsets = [
         ("General", {"fields": ["site_description"]}),
@@ -38,7 +64,37 @@ class SiteSettingsAdmin(admin.ModelAdmin):
         ("Uploads", {"fields": ["image_max_mb", "audio_max_mb", "uploads_per_window", "upload_window_minutes",
                                  "image_max_megapixels"]}),
         ("Pictures", {"fields": ["thumbnail_small_width", "thumbnail_large_width", "thumbnail_quality"]}),
+        ("Backups", {"fields": ["backup_bucket", "backup_key_id", "application_key_saved",
+                                "application_key", "clear_application_key", "nas_folder",
+                                "backup_done_on", "backup_status", "media_backup_done_on",
+                                "media_backup_status"]}),
     ]
+
+    @admin.display(description="NAS folder")
+    def nas_folder(self, obj):
+        from django.conf import settings
+
+        return settings.ROLLING_BACKUP_HOST_DIR or "None"
+
+    @admin.display(description="Saved B2 application key")
+    def application_key_saved(self, obj):
+        if not obj.backup_application_key:
+            return "None"
+        if backups.decrypt(obj.backup_application_key):
+            return "Saved"
+        return "Saved with a different SECRET_KEY: enter it again"
+
+    def response_change(self, request, obj):
+        if "_backup_now" in request.POST:
+            try:
+                messages.success(request, f"Database: {backups.run()}")
+            except Exception as error:  # noqa: BLE001 - any failure is shown, and recorded by run()
+                messages.error(request, f"Backup failed: {error}")
+            if backups.media_wanted(SiteSettings.load()):
+                backups.back_up_media.enqueue(force=True)
+                messages.info(request, "Media: copying to B2 in the background.")
+            return redirect(request.path)
+        return super().response_change(request, obj)
 
     def has_add_permission(self, request):
         return not SiteSettings.objects.exists() and super().has_add_permission(request)

@@ -226,8 +226,9 @@ One back-office page, **Site settings** (`SiteSettings` in `mnvibe/core/models.p
 - **Members:** days a rejection stays on the Rejected tab.
 - **Moderation:** the Past Threshold for the Members list; the daily summary hour; queue rows for views other than Pending review.
 - **Uploads:** largest picture and audio file (MB); uploads allowed per member in so many minutes.
+- **Backups:** the Backblaze B2 bucket, key ID and application key for the nightly database backup, the NAS folder (`ROLLING_BACKUP_DIR` in `.env`, shown only), and the last database and media backups' dates and results. The application key is stored encrypted and never shown again; left empty on save, the saved one stays. **Save and back up now** backs up straight away, which checks the keys.
 
-Secrets and server details (keys, passwords, domains, paths, the mail server) stay in `.env`. Search tuning, slug rules and processing limits stay in code.
+Secrets and server details (keys, passwords, domains, paths, the mail server) stay in `.env`, except the backup bucket's key (encrypted with a key made from `SECRET_KEY`). Search tuning, slug rules and processing limits stay in code.
 
 ## Search engines, feeds and link previews
 
@@ -245,10 +246,14 @@ Proxmox advises against for Docker), running the same `docker-compose.yml`
 with a different `.env`. Staging is public through Cloudflare Tunnel and holds
 an anonymized copy of production.
 
-The site is backed up as files: code in git, nightly `pg_dump`
-(`scripts/backup.sh`), uploaded media, and `.env`. Media and dumps can live
-on a NAS share (`MEDIA_DIR`, `BACKUP_DIR`), so the VM holds nothing that
-can't be rebuilt.
+The site is backed up as files: code in git, database dumps, uploaded
+media, and `.env`. A dump is made before every deploy (`scripts/backup.sh`,
+into `BACKUP_DIR`), and the scheduler makes one every day after 4 am
+(`mnvibe/core/backups.py`), saved in `ROLLING_BACKUP_DIR` and Backblaze B2,
+keeping 7 daily, 4 weekly, 3 monthly and every yearly one in each. On production,
+the worker also copies new and changed media files to B2 nightly (one copy of each, kept
+for ever). Media and
+dumps can live on a NAS share, so the VM holds nothing that can't be rebuilt.
 
 See [deployment.md](deployment.md) for setup, releases, backups and restores.
 

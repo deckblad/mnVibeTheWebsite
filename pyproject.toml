@@ -20,6 +20,7 @@ dependencies = [
     "python-dateutil~=2.9",     # RRULE expansion for recurring events
     "text-unidecode~=1.3",      # transliteration for legacy-compatible slugs
     "bcrypt~=4.2",              # verify migrated Drupal password hashes
+    "b2sdk~=2.13",              # off-site database backups to Backblaze B2
 ]
 
 [project.optional-dependencies]

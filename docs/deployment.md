@@ -184,14 +184,15 @@ exit                            # log back in so the docker group applies
 
 ### 3. Files on a NAS (optional)
 
-Uploaded images, audio and video, plus the nightly database dumps, can be
+Uploaded images, audio and video, plus the database dumps, can be
 stored on a NAS share instead of the VM's disk. The NAS's own RAID and
 off-site backup then protects them, and the VM holds nothing you can't
 rebuild from git and the latest dump.
 
 Give each environment **its own folder** on the share, so staging can never
 touch production's files. For example, a share `mnvibe-site` with folders
-`prod/` and `staging/`, each with `media/` and `backups/` inside.
+`prod/` and `staging/`, each with `media/`, `deployBackups/` (dumps made
+before each deploy) and `rollingBackups/` (the nightly backups) inside.
 
 On the VM:
 
@@ -222,7 +223,7 @@ share comes back:
 sudo mkdir -p /etc/systemd/system/docker.service.d
 printf '[Unit]\nRequiresMountsFor=/mnt/nas\n' | sudo tee /etc/systemd/system/docker.service.d/nas.conf
 sudo systemctl daemon-reload
-sudo mount -a && mkdir -p /mnt/nas/media /mnt/nas/backups && ls -la /mnt/nas
+sudo mount -a && mkdir -p /mnt/nas/media /mnt/nas/deployBackups /mnt/nas/rollingBackups && ls -la /mnt/nas
 ```
 
 If the NAS is down when the VM boots, Docker waits, so the site stays down
@@ -232,7 +233,8 @@ Then, in step 4, set these in `.env`:
 
 ```
 MEDIA_DIR=/mnt/nas/media
-BACKUP_DIR=/mnt/nas/backups
+BACKUP_DIR=/mnt/nas/deployBackups
+ROLLING_BACKUP_DIR=/mnt/nas/rollingBackups
 ```
 
 Caddy serves media straight from the share. Over a gigabit LAN that's fine
@@ -571,29 +573,87 @@ everything:
 | What | Where it lives | Protected by |
 |---|---|---|
 | Code | GitHub | git. Every release is a tag |
-| Database | VM disk; dumped to `BACKUP_DIR` nightly and before every deploy (`scripts/backup.sh`, keeps 14) | The dumps' location (NAS → its own off-site copy) |
-| Uploaded media | `MEDIA_DIR` | Its location (NAS → its own off-site copy) |
+| Database | VM disk; dumped to `BACKUP_DIR` before every deploy (`scripts/backup.sh`, keeps 14), and nightly to `ROLLING_BACKUP_DIR` and Backblaze B2 ([below](#nightly-database-backups-nas-and-backblaze-b2)) | The dumps' location (NAS → its own off-site copy); B2 |
+| Uploaded media | `MEDIA_DIR`; production's copied nightly to Backblaze B2 ([below](#media-in-backblaze-b2)) | Its location (NAS → its own off-site copy); B2 |
 | `.env` (secrets, settings) | VM; copied to `BACKUP_DIR/env.backup` by every backup | Same as the dumps |
 
-With `MEDIA_DIR` and `BACKUP_DIR` on a NAS, everything except the code is
+With `MEDIA_DIR`, `BACKUP_DIR` and `ROLLING_BACKUP_DIR` on a NAS, everything except the code is
 on the NAS, and the VM itself needs no backup. If they stay in `./data/`,
 copy `./data/` off the VM yourself (e.g. with `restic` or `rsync`).
 
 `env.backup` contains passwords and keys. Make sure wherever it ends up,
 including any off-site copy, is private or encrypted.
 
-Nightly database dump (`crontab -e` on the VM):
+### Nightly database backups (NAS and Backblaze B2)
 
-```
-15 3 * * *  cd /srv/mnvibe && bash scripts/backup.sh >> /tmp/mnvibe-backup.log 2>&1
-```
+The scheduler dumps the database every day after 4 am Central and saves it
+as `mnvibe-<date>.sql.gz` in each place that's set up: `ROLLING_BACKUP_DIR`
+on the NAS, and a B2 bucket (as `<DJANGO_ENV>/database/mnvibe-<date>.sql.gz`,
+encrypted by B2, SSE-B2). After saving, it deletes the copies no longer
+kept there:
+
+- the last 7 days
+- the first backup of each of the last 4 weeks (Sundays)
+- the first of each of the last 3 months (the 1st)
+- the first of every year (January 1st), never deleted
+
+If one place fails, the other still gets the backup, and the whole backup
+is tried again the next hour. Site settings shows the last result; Admins
+can choose to be emailed about failures (Account → Notifications →
+**Backup failed**), once a day at most.
+
+**The NAS folder:** `ROLLING_BACKUP_DIR=/mnt/nas/rollingBackups` in `.env`
+([step 3](#3-files-on-a-nas-optional)); the web and scheduler containers
+mount it at `/data/rolling-backups`. Site settings → Backups shows it.
+
+**Backblaze B2**, once per server:
+
+1. In Backblaze, create a **private** bucket (e.g. `mnvibe-backups`). Leave
+   its lifecycle at "Keep all versions"; the site deletes old files itself.
+2. Create an **application key** that can reach only that bucket, with
+   read and write access. Note the key ID and the key (shown once).
+3. In the back office, **Site settings → Backups**: the B2 bucket name,
+   key ID and application key, then **Save and back up now**. The message
+   shows what was saved where, or why it failed.
+
+Staging and production can share a bucket. A refresh of staging from
+production clears the B2 keys (`anonymize_users`), and the key is encrypted
+with a key made from `SECRET_KEY`, so a copy of the database can't reach
+the bucket. Changing `SECRET_KEY` means entering the application key again.
+
+To restore one, take it from `rollingBackups/` or download it from the
+Backblaze website, and load it like `latest.sql.gz` below. Two-factor
+secrets in it only work with the same `SECRET_KEY`, so keep `.env` safe too.
+
+### Media in Backblaze B2
+
+On production only, when B2 is set up, the worker also copies the media files to
+`<DJANGO_ENV>/media/<path>` in the bucket, every day after 4 am (and after
+**Save and back up now**). One copy of each file, kept for ever:
+
+- new files are uploaded
+- a changed file (other size or modification time) replaces its copy
+- a file deleted from the site stays in B2
+- `pending/` (abandoned uploads) is skipped
+
+The first copy uploads everything (about 4 GB) and can take hours; later
+ones only send what's new. It runs on the worker, one at a time, and the
+worker's other jobs (picture copies, waveforms, emails) wait behind it, so
+the first one is best started in the evening: **Save and back up now**, or
+`docker compose exec web python manage.py back_up --media` to run it in the
+foreground. **Media result** in Site settings shows how it went. Staging and dev
+never copy media: staging's is a copy of production's, and dev's media
+folder is a mount of staging's.
+
+To restore, download the folder with the `b2` command line tool
+(`b2 sync b2://<bucket>/<env>/media/ /mnt/nas/media/`).
 
 **Rebuilding from nothing:** create a VM ([above](#creating-a-server-vm-staging-or-production)),
 mount the NAS, clone the repo, copy `env.backup` to `.env`, run
 `bash scripts/deploy.sh <tag>`, then load the latest dump:
 
 ```sh
-gunzip -c /mnt/nas/backups/latest.sql.gz | docker compose exec -T db \
+gunzip -c /mnt/nas/deployBackups/latest.sql.gz | docker compose exec -T db \
   sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 docker compose restart web worker
 ```
@@ -624,7 +684,7 @@ sudo mount -a && ls /mnt/prod
 ```
 
 ```
-PROD_BACKUP_DIR=/mnt/prod/backups
+PROD_BACKUP_DIR=/mnt/prod/deployBackups
 PROD_MEDIA_DIR=/mnt/prod/media
 ```
 
@@ -632,8 +692,8 @@ PROD_MEDIA_DIR=/mnt/prod/media
 Windows' own access to the share. In `.env`:
 
 ```
-PROD_BACKUP_DIR=//<nas-ip>/<share>/<path>/prod/backups
+PROD_BACKUP_DIR=//<nas-ip>/<share>/<path>/prod/deployBackups
 ```
 
-Production only has nightly dumps once it's live. Before that, refresh
+Production only has dumps once it's live. Before that, refresh
 with a fresh Drupal import instead (see [migration.md](migration.md)).

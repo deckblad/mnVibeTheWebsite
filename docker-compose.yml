@@ -31,6 +31,7 @@ services:
     volumes:
       - ${MEDIA_DIR:-./data/media}:/data/media
       - static:/app/staticfiles
+      - ${ROLLING_BACKUP_DIR:-./data/rollingBackups}:/data/rolling-backups  # nightly database backups
 
   # Background jobs: picture resizing and audio waveforms.
   worker:
@@ -55,6 +56,7 @@ services:
         condition: service_healthy
     volumes:
       - ${MEDIA_DIR:-./data/media}:/data/media
+      - ${ROLLING_BACKUP_DIR:-./data/rollingBackups}:/data/rolling-backups
 
   caddy:
     image: caddy:2
@@ -93,5 +95,6 @@ volumes:
   static:
 
 # Everything stateful lives in ./data (postgres, caddy certs) plus .env.
-# Uploaded media and database dumps go to MEDIA_DIR and BACKUP_DIR, which
-# default to ./data/media and ./data/backups and can point at a NAS mount.
+# Uploaded media and database dumps go to MEDIA_DIR, BACKUP_DIR (before each
+# deploy) and ROLLING_BACKUP_DIR (nightly), which default to ./data/media,
+# ./data/deployBackups and ./data/rollingBackups and can point at a NAS mount.
