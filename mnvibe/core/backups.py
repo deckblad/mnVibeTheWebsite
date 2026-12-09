@@ -290,8 +290,7 @@ def _tell_admins(status: str, what: str = "Database") -> None:
         body = render_to_string("core/email/backup_failed.txt", {
             "user": admin, "status": status, "what": what.lower(), "environment": settings.ENVIRONMENT,
             "site": site_url(),
-            "settings_url": f"{settings.BACK_OFFICE_ORIGIN or site_url().rstrip('/')}"
-                            f"{reverse('admin:core_sitesettings_changelist')}",
+            "settings_url": site_url(reverse("admin:core_sitesettings_changelist")),
         })
         send_email.enqueue(admin.email, f"{what} backup failed", body)
 

@@ -354,32 +354,17 @@ show "For testing only" in the box:
 `TURNSTILE_SITE_KEY=1x00000000000000000000AA` and
 `TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA`.
 
-### 9. The back office on the home network
+### 9. The back office
 
-The back office (`/admin/`) isn't on the public address: Caddy serves it
-only on port 8443 at the VM's home-network address, and the tunnel never
-sends anything there. In `.env`:
+The back office is at `/admin/` on the site's own address (e.g.
+`https://staging.mnvibe.com/admin/`), so passkeys work there. Its sign-in
+is the site's own, with the attempt limits and the required two-factor step.
 
-```sh
-BACK_OFFICE_HOST=10.0.0.150   # staging; 10.0.0.160 on production
-BACK_OFFICE_PORT=8443
-```
-
-Then it's at `https://10.0.0.150:8443/admin/` (the account menu's Back
-office link goes there). Don't forward port 8443 on the router.
-
-Caddy signs that address with its own certificate authority, so browsers
-warn until you trust Caddy's root certificate. Do this once per computer
-and per server:
-
-1. Copy it from the VM to your PC (PowerShell; 10.0.0.160 for production):
-   `plink -batch deploy@10.0.0.150 "cd /srv/mnvibe && docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt" > staging-caddy.crt`
-2. Windows: double-click it → **Install Certificate** → **Current User** →
-   **Place all certificates in the following store** → **Trusted Root
-   Certification Authorities**. Then restart the browser.
-
-Signing in there is a separate sign-in from the public site, with the same
-password and two-factor step.
+To keep strangers from even reaching it, put Cloudflare in front of the
+path: **Zero Trust → Access → Applications → Self-hosted**, the domain with
+path `admin*`, and a policy allowing your email address (Cloudflare emails
+a one-time code). Or a **WAF custom rule** blocking `/admin` except from
+your home's internet address.
 
 ## Staging through Cloudflare Tunnel
 

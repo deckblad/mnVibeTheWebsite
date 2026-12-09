@@ -20,10 +20,6 @@ def site(request):
     values = {"tagline": Tagline.objects.order_by("?").values_list("text", flat=True).first(),
               "moderates": moderates(request.user),
               "app_version": short_version(settings.APP_VERSION)}
-    if request.user.is_staff:
-        from mnvibe.accounts import back_office
-
-        values["back_office_url"] = back_office.url()
     if values["moderates"]:
         from mnvibe.moderation.members import DEFAULT, listed
         from mnvibe.moderation.notify import waiting_for

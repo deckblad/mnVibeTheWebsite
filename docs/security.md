@@ -32,11 +32,10 @@ What protects the site, and the audit done before the v1.0.0 launch
   Members are emailed when their password, email address or two-factor
   settings change (account emails, always sent). Lost phone and codes: an
   Admin removes the member's authenticators in the back office.
-- **Back office** (`/admin/`): only at the VM's home-network address,
-  `https://<BACK_OFFICE_HOST>:8443` (Caddy's own certificate). The tunnel
-  never reaches that port, and both Caddy and Django
-  (`accounts/back_office.py`) answer Not found on the public address. Its
-  sign-in is the site's own, with the attempt limits and the two-factor step.
+- **Back office** (`/admin/`): on the site's own address, for staff only.
+  Its sign-in is the site's own, with the attempt limits and the required
+  two-factor step. Cloudflare Access (or a WAF rule) can keep everyone
+  else from reaching the path at all (deployment.md, step 9).
 - **Permissions:** every edit, moderation, ownership and delete view checks the
   role on the server. Only Admins delete.
 - **Rich text** is cleaned with nh3 on every save (`core/html.py`): a short
