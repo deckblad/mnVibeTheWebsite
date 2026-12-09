@@ -71,6 +71,9 @@ input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=hidden
 input:not([type=checkbox], [type=radio], [type=file], [type=range]):focus, select:focus, textarea:focus {
   border-color: var(--accent); }
 input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
+/* Chrome and Edge draw a saved password filled in on page load in a system
+   font until the visitor clicks the page; ::first-line reaches that text. */
+input:-webkit-autofill, input:-webkit-autofill::first-line { font-family: "Share Tech Mono", ui-monospace, monospace; }
 input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--error); }
 input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--accent); }
 input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; vertical-align: -0.15rem; }
