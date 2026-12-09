@@ -105,8 +105,8 @@
     const gain = 1.1 * (1 + flash);
     for (let i = 0; i < shape.at.length; i++) {
       // The scene stays put while the glass turns, so the reflection turns twice as far.
-      const u = 0.655 + shape.side[i] * 0.18 + yaw * 0.35; // 0.655: the lit side of the photo's disco ball
-      const v = 0.75 + (shape.turn[i] + 2 * roll) / (2 * Math.PI);
+      const u = 0.29 + shape.side[i] * 0.18 + yaw * 0.35; // 0.29: the lit side of the photo's disco ball
+      const v = 0.58 + (shape.turn[i] + 2 * roll) / (2 * Math.PI); // the ball near the top of the glass
       const p = (Math.min(ph - 1, Math.max(0, Math.round(v * (ph - 1)))) * pw
         + Math.min(pw - 1, Math.max(0, Math.round(u * (pw - 1))))) * 3;
       const r = px[p], g = px[p + 1], b = px[p + 2], top = Math.max(r, g, b, 1), o = shape.at[i];
