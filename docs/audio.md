@@ -13,7 +13,7 @@ the old site's.
 | Sent in pieces | The browser sends the file in 8 MB pieces as soon as it's chosen, showing progress. Saving waits until it's done. | `mnvibe/editing/uploads.py`, `rows.js` |
 | Waveform | [audiowaveform](https://github.com/bbc/audiowaveform) (BBC, GPL-3.0) reads the file and writes a small JSON file, `waveforms/<audio path>.json` (about 30 KB for a 90-minute mix). | `mnvibe/core/waveforms.py` |
 | Background job | Saving a media item with audio queues the waveform job for the `worker` container. A 90-minute MP3 takes about 10 seconds. | `make_waveform` task |
-| Player | [wavesurfer.js](https://wavesurfer.xyz) 8.1.1 (BSD-3-Clause, kept in the repo, no CDN) draws the waveform, in the site's colours (`--wave` and `--wave-played` in the stylesheet), and plays the file as it streams. | `releases/static/releases/player.js` |
+| Player | [wavesurfer.js](https://wavesurfer.xyz) 8.1.1 (BSD-3-Clause, kept in the repo, no CDN) draws the waveform, in the site's colors (`--wave` and `--wave-played` in the stylesheet), and plays the file as it streams. | `releases/static/releases/player.js` |
 
 Pictures use the same upload path: they're sent the moment they're chosen
 or pasted with Ctrl+V, up to 20 MB

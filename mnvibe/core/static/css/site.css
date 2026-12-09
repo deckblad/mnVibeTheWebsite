@@ -20,7 +20,7 @@
 
 /* --- Base --------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
-/* Colours ("16-bit console"): slate grey page, light text, orange links, green accent for
+/* Colors ("16-bit console"): slate grey page, light text, orange links, green accent for
    markers, the current tab and focus. The header shares the page grey: an orange logo, light links,
    and an orange stripe along its bottom edge; only the logo and stripe are orange in it. */
 :root {
@@ -60,7 +60,7 @@ a:is(:hover, :focus-visible), .prose a { text-decoration: underline; }
 h1, h2, h3 { line-height: 1.2; margin: 1.25em 0 0.5em; }
 h1 { margin-top: 0; }
 h1, h2, h3, h4, h5, h6 { font-family: "Turret Road", system-ui, sans-serif; font-weight: 700; }
-/* Page and section titles in sky blue; day headings and list rows keep the text colour. */
+/* Page and section titles in sky blue; day headings and list rows keep the text color. */
 main :is(h1, h2):not(.day-heading) { color: var(--title); }
 
 /* --- Form controls ---------------------------------------------------------
@@ -76,7 +76,7 @@ input:not([type=checkbox], [type=radio], [type=file], [type=range]):focus, selec
    bloom.js decides what glows: only what the visitor clicked (the .bloom class), and text boxes only once
    the visitor has clicked or typed (.bloom-ready). On underlines the glow
    comes from a strip over the line itself, in front of the words. --bloom-base keeps a box's own shadow
-   (a saved sign-in's colours) under the glow. Not for visitors who ask for less motion. */
+   (a saved sign-in's colors) under the glow. Not for visitors who ask for less motion. */
 @media (prefers-reduced-motion: no-preference) {
   .bloom-ready :is(input:not([type=checkbox], [type=radio], [type=file], [type=range]), select, textarea):focus {
     animation: box-bloom 0.7s ease-out; }
@@ -98,7 +98,7 @@ input:not([type=checkbox], [type=radio], [type=file], [type=range]):focus, selec
   100% { box-shadow: 0 0 0 0 rgb(143 209 106 / 0), 0 0 0 0 rgb(143 209 106 / 0); }
 }
 input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
-/* Filled in by the browser (a saved login): the field keeps its own colours
+/* Filled in by the browser (a saved login): the field keeps its own colors
    instead of the browser's light blue. The inset shadow paints over the
    browser's !important background (developer.chrome.com, "autofill highlight").
    Until the visitor first clicks the page, Chrome shows the values in its own
@@ -270,7 +270,7 @@ nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; }
 nav li { margin: 0; }
 /* Main menu, under the stripe: bold Michroma capitals without underlines (Michroma has no bold, so a thin
    outline thickens it). The current section is white with a green underline. */
-/* Its bar is the footer's colour, the full width of the window like the stripe above it, with a darker
+/* Its bar is the footer's color, the full width of the window like the stripe above it, with a darker
    bevel edge along the bottom like the panels'. */
 .main-menu { position: relative; isolation: isolate; padding-top: 0.6rem; padding-bottom: 0.75rem; }
 .main-menu::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw;
@@ -297,7 +297,7 @@ main > div[role="status"] { border: 1px solid var(--line); border-left: 4px soli
   padding: 0.5rem var(--gap); margin: var(--gap) 0; }
 main > div[role="status"] ul { margin: 0; }
 main > div[role="status"] ul.published-links { margin: 0.25rem 0 0; padding-left: 1.25rem; list-style: square; }
-/* Notices on forms and pages: a panel with a coloured edge; problems in red. */
+/* Notices on forms and pages: a panel with a colored edge; problems in red. */
 main [role="alert"] { background: var(--muted); border: 1px solid var(--line); border-left: 4px solid var(--error);
   padding: 0.5rem var(--gap); margin: 0 0 var(--gap); }
 .notice { padding: 0.65rem var(--gap) 0.75rem; margin: 0 0 var(--gap); }
@@ -329,7 +329,7 @@ nav.tabs [aria-current="page"] {
   clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }
 .row { --fill: var(--card); }
 /* Tabbed pages (Shows, Account, Moderation): the tabs and everything under them in one notched card, a shade
-   darker than the cards and filter inside it. The tabs sit in a bar like the main menu's: its colour,
+   darker than the cards and filter inside it. The tabs sit in a bar like the main menu's: its color,
    the card's full width, its padding and its black edge below. The bar's fill stops at the notch the
    same way the card's does, so the notch's edge still shows. */
 .tab-card { --fill: var(--shade-low); --edge-dark: var(--deep-edge); padding: 0 var(--gap) var(--gap); margin-bottom: var(--gap); }
@@ -372,7 +372,7 @@ nav.tabs [aria-current="page"] {
 .now-line { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.65rem;
   grid-column: 1 / -1; margin: 0.25rem 0; }
 .now-line::before, .now-line::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
-/* The end of every page's content: a ruled line the full width, ending in the colour squares. */
+/* The end of every page's content: a ruled line the full width, ending in the color squares. */
 main::after { content: ""; display: block; height: 12px; margin-top: var(--gap);
   background: url("../img/glyph-title.svg") right center / 88px 12px no-repeat,
     linear-gradient(var(--line), var(--line)) left center / calc(100% - 100px) 1px no-repeat; }
@@ -724,7 +724,7 @@ table.profile .edit-cell { width: 1%; white-space: nowrap; text-align: right; pa
 }
 table.content-table .author { white-space: nowrap; }
 
-/* Error pages (404, 500): a big code in the accent colour above the heading. */
+/* Error pages (404, 500): a big code in the accent color above the heading. */
 .error-page { padding: 2rem 0 3rem; }
 .error-code { font-family: "Michroma", system-ui, sans-serif; font-size: clamp(4rem, 18vw, 9rem); line-height: 1;
   margin: 0; color: var(--accent); letter-spacing: 0.06em; }
@@ -740,7 +740,7 @@ table.content-table .author { white-space: nowrap; }
 .add-links a:hover { border-color: var(--link); background: #5a6070; color: #fff; }
 
 /* Cancelled shows: a red Cancelled label and the date struck through; in lists the flyer and
-   title are dimmed (in colours that still read clearly); on the show page a red-edged notice. */
+   title are dimmed (in colors that still read clearly); on the show page a red-edged notice. */
 .badge-cancelled { display: inline-block; padding: 0.05rem 0.4rem; border-radius: 3px; background: var(--error);
   color: var(--on-orange); font-family: "Michroma", system-ui, sans-serif; font-weight: normal; font-size: 0.7rem;
   text-transform: uppercase; letter-spacing: 0.06em; vertical-align: 0.1em; }

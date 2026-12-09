@@ -216,7 +216,7 @@ TINYMCE_DEFAULT_CONFIG = {
     # Plain tags the sanitizer keeps (TinyMCE's own underline is a styled span).
     "formats": {"underline": {"inline": "u", "exact": True}, "strikethrough": {"inline": "s", "exact": True}},
     # No inline styles at all (the sanitizer drops them on save anyway), so
-    # pasted colours, backgrounds and fonts never show while editing.
+    # pasted colors, backgrounds and fonts never show while editing.
     "valid_styles": {"*": ""},
 }
 

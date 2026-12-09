@@ -342,7 +342,7 @@ def test_every_add_and_edit_page_opens(client, staff, things):
 
 
 def test_editor_allows_no_inline_styles(settings):
-    """Pasted colours and backgrounds are dropped in the editor too, not only on save."""
+    """Pasted colors and backgrounds are dropped in the editor too, not only on save."""
     assert settings.TINYMCE_DEFAULT_CONFIG["valid_styles"] == {"*": ""}
 
 

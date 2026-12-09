@@ -50,7 +50,7 @@
       var css = getComputedStyle(box);
       var ws = WaveSurfer.create({
         container: box, media: audio, peaks: [w.peaks], duration: duration,
-        // Colours come from the stylesheet (--wave, --wave-played, --text).
+        // Colors come from the stylesheet (--wave, --wave-played, --text).
         waveColor: css.getPropertyValue("--wave").trim() || "#999",
         progressColor: css.getPropertyValue("--wave-played").trim() || "#555",
         cursorColor: css.getPropertyValue("--text").trim() || "#333",
