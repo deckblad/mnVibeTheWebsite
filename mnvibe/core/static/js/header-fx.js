@@ -45,11 +45,12 @@
   // it carries on from page to page where it was, going the same way.
   if (!hard || !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
   const moving = [logo.parentElement, document.querySelector(".logo-shadow")].filter(Boolean);
+  const top = document.querySelector(".site-top") || document.documentElement;
   const SPEED = 140; // pixels a second
   let kept = null;
   try { kept = JSON.parse(sessionStorage.getItem("hard-dvd")); } catch (e) {}
   let { x = 0, y = 0, vx = SPEED * side(), vy = SPEED * 0.75 * side() } = kept || {};
-  let then = performance.now(), shownX = null, shownY = null;
+  let then = performance.now(), shownX = null, shownY = null, shownDrawer = 0;
   const began = +sessionStorage.getItem("hard-since") || Date.now();
   const bounce = (now) => {
     const dt = Math.min(0.1, (now - then) / 1000);
@@ -61,8 +62,12 @@
     y += vy * dt * ease;
     // Where the glass shows, turned and all, moved on to where it's going; it turns back where its own edge meets
     // the window's (the scrollbar not counted).
+    // How far the header is slid up right now (menu.js), mid-slide included.
+    const drawer = -parseFloat(getComputedStyle(top).translate.split(" ")[1]) || 0;
     if (shownX !== null) {
-      const glass = logo.getBoundingClientRect(), dx = x - shownX, dy = y - shownY;
+      // It bounces round the window, not the header: when the page slides the header away (menu.js), the glass
+      // stays where it was in the window (moved back down by as much), so that move isn't counted here either.
+      const glass = logo.getBoundingClientRect(), dx = x - shownX, dy = y - shownY + drawer - shownDrawer;
       const width = document.documentElement.clientWidth, height = document.documentElement.clientHeight;
       if (glass.left + dx < 0) { x -= glass.left + dx; vx = Math.abs(vx); }
       else if (glass.right + dx > width) { x -= glass.right + dx - width; vx = -Math.abs(vx); }
@@ -71,10 +76,11 @@
     }
     for (const el of moving) {
       el.style.setProperty("--dvd-x", `${x.toFixed(1)}px`);
-      el.style.setProperty("--dvd-y", `${y.toFixed(1)}px`);
+      el.style.setProperty("--dvd-y", `${(y + drawer).toFixed(1)}px`);
     }
     shownX = x;
     shownY = y;
+    shownDrawer = drawer;
     requestAnimationFrame(bounce);
   };
   addEventListener("pagehide", () => {
@@ -106,7 +112,7 @@
   // The still pattern (img/header-hot-dogs.svg): a 16px hot dog in each 24px cell, turned -33deg,
   // pink at 22% on dark violet.
   const CELL = 24, DOG = 16, TILE = 256, BASE_ANGLE = -33 * Math.PI / 180;
-  const ZOOM_OUT = 1 + 2 / 3 * 0.8, ZOOM_IN = 1 / (3 * 1.2); // the test's range: out 80% as far, in 20% further
+  const ZOOM_OUT = 1 + 2 / 3 * 0.8, ZOOM_IN = 1 / (3 * 1.2 * 1.5); // the test's range: out 80% as far, in 80% further
   const ZOOM_MID = (ZOOM_OUT + ZOOM_IN) / 2, ZOOM_SWING = (ZOOM_OUT - ZOOM_IN) / 2;
   const vs = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
   const fs = `
@@ -178,11 +184,13 @@ void main(){
   const render = (ms) => {
     last = ms;
     const t = (performance.timeOrigin + ms) / 1000; // clock seconds, the same moment on every page
-    // Turning 0.64 radians a second; zooming between 0.65 and 3.6 times the still hot dogs' size
-    // (zoom is pattern pixels per screen pixel, so 1.533 is the smallest and 0.278 the biggest);
-    // drifting right and bobbing up and down.
-    const angle = (BASE_ANGLE + t * 0.64) % (2 * Math.PI);
-    const zoom = (ZOOM_MID + ZOOM_SWING * Math.sin(t * 1.2)) / ratio;
+    // Zooming between 0.65 and 5.4 times the still hot dogs' size (zoom is pattern pixels per screen pixel, so
+    // 1.533 is the smallest and 0.185 the biggest), in and out every 10.5 seconds. Turning at a speed that drifts smoothly between about 1.1 radians a
+    // second one way and 0.8 the other (two slow waves, neither tied to the zoom's); the angle is that speed
+    // added up, worked out from the clock. Drifting right and bobbing up and down.
+    const spin = 0.15 * t - 0.6 / 0.13 * Math.cos(0.13 * t) - 0.35 / 0.047 * Math.cos(0.047 * t + 1);
+    const angle = (BASE_ANGLE + spin) % (2 * Math.PI);
+    const zoom = (ZOOM_MID + ZOOM_SWING * Math.sin(t * 0.6)) / ratio;
     const c = Math.cos(angle) * zoom, s = Math.sin(angle) * zoom;
     gl.uniformMatrix2fv(uTurn, false, [c / CELL, s / CELL, -s / CELL, c / CELL]);
     gl.uniform2f(uDrift, (t * 12.8 / CELL) % 1, (Math.sin(t * 0.5) * 32 / CELL) % 1);

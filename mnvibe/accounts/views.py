@@ -198,7 +198,7 @@ def _full_rows(user, rows, roles, wider_role):
 @login_required
 def profile(request):
     """The Profile tab: the member's display name, email address and whether they have a password, each
-    with a link to the page that changes it; and the "Motion graphics" choice, saved here."""
+    with a link to the page that changes it; and the "Motion graphics" and "BPM" choices, saved here."""
     from allauth.account.models import EmailAddress
 
     if request.method == "POST":
@@ -206,6 +206,10 @@ def profile(request):
         if choice in dict(request.user.MOTION_CHOICES):
             request.user.motion = choice
             request.user.save(update_fields=["motion"])
+        bpm = request.POST.get("bpm", "")
+        if bpm.isdigit() and int(bpm) in dict(request.user.BPM_CHOICES):
+            request.user.bpm = int(bpm)
+            request.user.save(update_fields=["bpm"])
         messages.success(request, "Saved.")
         return redirect("account_profile")
 

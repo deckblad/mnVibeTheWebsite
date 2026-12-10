@@ -1,6 +1,7 @@
 // Light bloom (site.css, "Light bloom"): only what the visitor clicked glows.
 // - Menu, tab and page-number links: the clicked link is remembered for the next page, where only the
-//   matching current item in the same place (main menu, tabs or page numbers) gets the bloom class.
+//   matching current item in the same place (main menu, tabs or page numbers) gets the bloom class, and the
+//   link that was current there before the click gets the unbloom class (its line goes out).
 // - Checkboxes and radio buttons: glow each time one is ticked.
 // - Text boxes: glow on focus, but only once the visitor has clicked or typed (not a box focused on load).
 (() => {
@@ -12,7 +13,9 @@
   document.addEventListener("click", (event) => {
     const link = event.target.closest("a[href]");
     const group = link && groupOf(link);
-    if (group) sessionStorage.setItem(KEY, JSON.stringify({ group, href: link.href }));
+    if (!group) return;
+    const was = document.querySelector(`${GROUPS[group]} a[aria-current]`);
+    sessionStorage.setItem(KEY, JSON.stringify({ group, href: link.href, was: was && was !== link ? was.href : "" }));
   });
 
   let clicked = null;
@@ -21,6 +24,9 @@
   if (clicked && GROUPS[clicked.group]) {
     for (const current of document.querySelectorAll(`${GROUPS[clicked.group]} a[aria-current]`)) {
       if (current.href === clicked.href) current.classList.add("bloom");
+    }
+    for (const old of document.querySelectorAll(`${GROUPS[clicked.group]} a:not([aria-current], [rel=prev], [rel=next])`)) { // not Prev/Next, which can share the old page's address
+      if (clicked.was && old.href === clicked.was) old.classList.add("unbloom");
     }
   }
 

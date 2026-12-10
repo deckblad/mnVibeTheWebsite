@@ -9,8 +9,10 @@
 html.hard-motion { overflow-y: auto; }
 .hard-motion body { overflow: clip; }
 
-/* The menu button (and the menu it opens) stays above the header's stripe as it sways. */
-.hard-motion .header-tools { position: relative; z-index: 1; }
+/* The menu button (and the menu it opens) stays above the header's stripe (z-index 1); the bouncing glass logo is
+   above everything, the open menu included. */
+.hard-motion .header-tools { position: relative; z-index: 3; }
+.hard-motion header > p:first-child { z-index: 4; }
 /* The glass logo bends the whole page as it passes over it, not just the header: a view-transition-name would make
    the header and menu (.site-top) all the glass can see, so in Hard Mode they crossfade with the rest of the page. */
 .hard-motion .site-top { view-transition-name: none; }
@@ -33,10 +35,10 @@ html.hard-motion { overflow-y: auto; }
   .main-menu, .sys-id, .header-tools, main h1, main > p, main > div[role="status"], main [role="alert"], .content-card,
   .list-filter, .queue-controls, .row, footer, main::after {
     --sway-s: 1.009; --sway-x: 2.25px; --sway-y: -1.5px; --sway-r: 0.45deg;
-    animation: beat-sway 0.451s infinite; }
+    animation: beat-sway var(--beat) infinite; }
   main { --sway-s: 1.009; --sway-x: -2.25px; --sway-y: 1.5px; --sway-r: -0.6deg; } /* for its closing line (main::after) */
   header { --sway-s: 1; --sway-x: -3px; --sway-y: 1.5px; --sway-r: 0deg; }
-  header::after { animation: stripe-slide 15s linear var(--stripe-at, 0s) infinite, beat-sway 0.451s infinite; }
+  header::after { animation: stripe-slide 15s linear var(--stripe-at, 0s) infinite, beat-sway var(--beat) infinite; }
 
   /* The colors: each group of theme colors turns all the way round the color wheel and on (360 degrees is back
      where it began), and its lightness and saturation swing all the way, up to 40% lighter or darker, from grey to full color, each on its own slightly different

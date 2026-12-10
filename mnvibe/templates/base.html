@@ -1,5 +1,5 @@
 {% load static seo mnvibe %}<!doctype html>
-<html lang="en"{% if user.motion == "off" %} class="no-motion"{% elif user.motion == "hard" %} class="hard-motion"{% endif %}>
+<html lang="en"{% if user.motion == "off" %} class="no-motion"{% elif user.motion == "hard" %} class="hard-motion"{% endif %}{% if user.bpm %} style="--beat: calc(60s / {{ user.bpm }})"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,6 +26,8 @@
 })();</script>
 {# Saving "Motion graphics" (Profile) changes whether the next page has transitions: skip this one, which the browser would otherwise drop with an error. #}
 <script>addEventListener("pageswap", (e) => { if (e.viewTransition && document.documentElement.dataset.skipTransition) e.viewTransition.skipTransition(); });</script>
+{# Back and Forward restore the old page's scroll position, which caught the sticky header mid-transition and showed it pushed half off the top: those just show the page. #}
+<script>addEventListener("pagereveal", (e) => { if (e.viewTransition && window.navigation && navigation.activation && navigation.activation.navigationType === "traverse") e.viewTransition.skipTransition(); });</script>
 <script src="{% static 'js/menu.js' %}" defer></script>
 <script src="{% static 'js/bloom.js' %}" defer></script>
 <script src="{% static 'js/header-fx.js' %}" data-tile="{% static 'img/hot-dog.svg' %}" defer></script>
