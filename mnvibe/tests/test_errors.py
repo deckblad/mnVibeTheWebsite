@@ -70,3 +70,12 @@ def test_errors_carry_the_members_highest_role(django_user_model):
     admin = django_user_model.objects.get(pk=member.pk)
     admin.is_superuser = True
     assert errors.role(admin) == "Admin"
+
+
+def test_vendored_scripts_point_to_no_source_maps():
+    """collectstatic (ManifestStaticFilesStorage) fails a deploy on a sourceMappingURL to a file that isn't there."""
+    from pathlib import Path
+
+    vendor = Path(errors.__file__).parent / "static" / "vendor"
+    for script in vendor.rglob("*.js"):
+        assert "sourceMappingURL" not in script.read_text(encoding="utf-8"), script
