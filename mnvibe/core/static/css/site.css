@@ -170,6 +170,12 @@ a.cancel { display: inline-block; text-decoration: none; margin-left: 0.5em; }
 a.button { display: inline-block; text-decoration: none; }
 /* Account → Security (allauth's two-factor pages) */
 .mfa-part .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* Confirm Access: the other ways to confirm, side by side in their card. */
+.block.alternatives { margin: 1.5rem 0 0; } /* last thing seen in the card, though hidden forms and scripts follow it */
+.alternatives .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* Their buttons are orange, even a script's type="button" one (the security key), which would otherwise be grey. */
+.alternatives .actions button[type=button] { --fill: var(--orange); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange); }
+.alternatives .actions button[type=button]:hover { --fill: var(--orange-hover); color: var(--on-orange); }
 h2 + .mfa-part { margin-top: 1.25rem; } /* clear of the Two-Factor Authentication heading */
 img.qr { display: block; background: #fff; padding: 0.75rem; width: 13rem; height: auto; margin: 0 0 var(--gap); }
 :is(a.cancel, a.button, .add-links a, nav.has-toggle a, header nav a, .main-menu a):is(:hover, :focus-visible) { text-decoration: none; }
@@ -382,9 +388,9 @@ footer { background: var(--deep); box-shadow: 0 0 0 100vmax var(--deep); clip-pa
   padding-top: var(--gap); padding-bottom: 1.5rem;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 2rem; }
 footer p { margin: 0; }
-/* The RSS link in a medium grey, quieter than the directory links. */
-footer .feed-link { color: #8a90a0; }
-footer .feed-link:hover, footer .feed-link:focus-visible { color: var(--text); }
+/* The Contact and RSS links in a medium grey, quieter than the directory links. */
+footer :is(.contact-link, .feed-link) { color: #8a90a0; }
+footer :is(.contact-link, .feed-link):hover, footer :is(.contact-link, .feed-link):focus-visible { color: var(--text); }
 
 /* Messages after an action ("Saved."). */
 main > div[role="status"] { border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--muted);

@@ -1,0 +1,34 @@
+{% extends "account/base_reauthenticate.html" %}
+{# allauth's page, with its text in a card like the sign-in form's, under a Security key heading. #}
+{% load i18n %}
+{% load allauth %}
+{% block reauthenticate_content %}
+    {% url 'mfa_reauthenticate_webauthn' as action_url %}
+    <section class="block">
+    <h2>Security key</h2>
+    {% element form form=form method="post" action=action_url tags="entrance" %}
+        {% slot body %}
+            <p>{% blocktranslate %}Please reauthenticate to safeguard your account.{% endblocktranslate %}</p>
+            {% csrf_token %}
+            {% element fields form=form unlabeled=True %}
+            {% endelement %}
+            {{ redirect_field }}
+        {% endslot %}
+        {% slot actions %}
+            {% element button id="mfa_webauthn_reauthenticate" type="submit" tags="primary,mfa,login" %}
+                {% trans "Use a security key" %}
+            {% endelement %}
+        {% endslot %}
+    {% endelement %}
+    </section>
+    {{ js_data|json_script:"js_data" }}
+    {% include "mfa/webauthn/snippets/scripts.html" %}
+    <script data-allauth-onload="allauth.webauthn.forms.authenticateForm" type="application/json">{
+    "ids": {
+        "authenticate": "mfa_webauthn_reauthenticate",
+        "credential": "{{ form.credential.auto_id }}",
+        "data": "js_data"
+    }
+}
+    </script>
+{% endblock %}

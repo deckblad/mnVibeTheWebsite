@@ -227,6 +227,8 @@ class SiteSettings(models.Model):
         default="Minnesota electronic music: shows, artists, venues, mixes, releases and stories.")
     # --- Email ---
     email_sender = models.CharField("Email sender", max_length=200, blank=True, default=_default_email_sender)
+    # The "contact us" links on the sign-in and password pages.
+    contact_email = models.EmailField("Contact address", default="info@mnvibe.com")
     # --- Home page ---
     home_shows = models.PositiveSmallIntegerField("Upcoming shows", default=6, validators=[MinValueValidator(1)])
     home_performances = models.PositiveSmallIntegerField("Performances", default=5, validators=[MinValueValidator(1)])
