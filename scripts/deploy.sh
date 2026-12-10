@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Deploy a version of mnVibe on this VM (staging or production).
 #
-#   bash scripts/deploy.sh            # staging: the staging branch;
+#   ./scripts/deploy.sh            # staging: the staging branch;
 #                                     # production: the newest release tag
-#   bash scripts/deploy.sh v0.3.0     # a particular version (e.g. to roll back)
-#   bash scripts/deploy.sh --version  # show the version running here; changes nothing
+#   ./scripts/deploy.sh v0.3.0     # a particular version (e.g. to roll back)
+#   ./scripts/deploy.sh --version  # show the version running here; changes nothing
 #
 # Which one this VM is comes from DJANGO_ENV in .env. See "Branches and
 # releases" in docs/deployment.md.

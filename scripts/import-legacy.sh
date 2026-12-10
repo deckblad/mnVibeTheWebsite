@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Import (or re-import) the old Drupal site's content from a mysqldump.
 #
-#   bash scripts/import-legacy.sh                      # newest dump in ~/import
-#   bash scripts/import-legacy.sh path/to/dump.sql.gz  # a specific dump
-#   bash scripts/import-legacy.sh --dry-run            # run it, then roll back
+#   ./scripts/import-legacy.sh                      # newest dump in ~/import
+#   ./scripts/import-legacy.sh path/to/dump.sql.gz  # a specific dump
+#   ./scripts/import-legacy.sh --dry-run            # run it, then roll back
 #
 # Needs the private exclusions file beside the dump, named
 # migration-exclusions.toml (or pass --exclusions FILE). Copy both from your

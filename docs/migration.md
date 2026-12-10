@@ -5,7 +5,7 @@ it into a container and anonymizes members outside production (see
 [deployment.md](deployment.md#5-load-the-old-drupal-content)):
 
 ```sh
-bash scripts/import-legacy.sh [path/to/dump.sql.gz] [--dry-run]
+./scripts/import-legacy.sh [path/to/dump.sql.gz] [--dry-run]
 ```
 
 The underlying command:
@@ -90,7 +90,7 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 
 ## Cut-over checklist
 
-1. Final Drupal dump → import into prod: `bash scripts/import-legacy.sh` (production keeps real emails).
+1. Final Drupal dump → import into prod: `./scripts/import-legacy.sh` (production keeps real emails).
 2. Run the importer's verify step: every migrated Drupal alias returns 200 or 301.
    Then save the old site's `/sitemap.xml` and run `check_urls` (above): every old address should be "served" (opens at the same address), "event → show", "audio → media" or "mixes → performances" (the old `/event/` and `/audio/` addresses and the `/mixes` list, redirected by design); anything else needs a look, apart from items deliberately not migrated. Content added to the old site after the dump is ignored.
 3. Copy `sites/default/files` into the media folder (`MEDIA_DIR`, default `./data/media`).

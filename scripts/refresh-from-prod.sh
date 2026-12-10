@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Refresh this STAGING or DEV copy with production's newest content.
 #
-#   bash scripts/refresh-from-prod.sh                 # database only
-#   bash scripts/refresh-from-prod.sh --media         # database + media
-#   bash scripts/refresh-from-prod.sh some-dump.sql.gz   # a specific dump
+#   ./scripts/refresh-from-prod.sh                 # database only
+#   ./scripts/refresh-from-prod.sh --media         # database + media
+#   ./scripts/refresh-from-prod.sh some-dump.sql.gz   # a specific dump
 #
 # Database: loads production's latest pre-deploy dump ($PROD_BACKUP_DIR/
 # latest.sql.gz), applies newer migrations, then anonymizes members (emails

@@ -74,7 +74,7 @@ immediately. To load the legacy content (in Git Bash; members are
 anonymized afterwards, as on staging):
 
 ```sh
-bash scripts/import-legacy.sh .ignored/<dump>.sql.gz
+./scripts/import-legacy.sh .ignored/<dump>.sql.gz
 ```
 
 ### Real images in dev (optional)
@@ -250,8 +250,8 @@ git clone https://github.com/deckblad/mnVibeTheWebsite /srv/mnvibe
 cd /srv/mnvibe
 cp .env.example .env
 nano .env                       # STAGING or PRODUCTION values, new secrets
-bash scripts/deploy.sh          # staging: the staging branch; production: the newest version tag
-bash scripts/deploy.sh --version   # which version is running here (changes nothing)
+./scripts/deploy.sh          # staging: the staging branch; production: the newest version tag
+./scripts/deploy.sh --version   # which version is running here (changes nothing)
 ```
 
 Then create the first admin account:
@@ -280,8 +280,8 @@ VM: `sudo chown deploy:deploy ~/import`.
 ```sh
 # On the VM
 cd /srv/mnvibe
-bash scripts/import-legacy.sh --dry-run   # optional: run it, then roll back
-bash scripts/import-legacy.sh             # newest dump in ~/import
+./scripts/import-legacy.sh --dry-run   # optional: run it, then roll back
+./scripts/import-legacy.sh             # newest dump in ~/import
 rm -r ~/import                            # delete the private copies
 ```
 
@@ -326,7 +326,7 @@ GOOGLE_MAPS_EMBED_KEY=AIza...
 ```
 
 and restart the site: `docker compose up -d` on your PC, or
-`bash scripts/deploy.sh` on a VM. The key is a secret setting like the others: it lives only in `.env`,
+`./scripts/deploy.sh` on a VM. The key is a secret setting like the others: it lives only in `.env`,
 which is never committed.
 
 ### 8. Sign-up check
@@ -334,7 +334,7 @@ which is never committed.
 The check is switched on by a pair of keys in `.env`. Without them, the
 sign-up form has no check. Like every key, they live only in `.env`. After
 adding keys, restart: `docker compose up -d` on your PC, or
-`bash scripts/deploy.sh` on a VM.
+`./scripts/deploy.sh` on a VM.
 
 **Cloudflare Turnstile** (the "are you a person?" check on sign-up):
 
@@ -442,7 +442,7 @@ git switch staging && git pull
 git merge --no-ff feature/member-signup && git push
 ```
 
-Then on the staging VM: `cd /srv/mnvibe && bash scripts/deploy.sh`.
+Then on the staging VM: `cd /srv/mnvibe && ./scripts/deploy.sh`.
 
 **Abandon it:** take its merge back out of `staging`. The feature branch is
 kept in case it's picked up again.
@@ -461,7 +461,7 @@ git tag -a v0.2.0 -m "Member sign-up"
 git push && git push origin v0.2.0
 ```
 
-Then on the production VM: `cd /srv/mnvibe && bash scripts/deploy.sh`, which
+Then on the production VM: `cd /srv/mnvibe && ./scripts/deploy.sh`, which
 deploys the newest tag.
 
 **Version numbers.** `v0.MINOR.PATCH` until launch, which is `v1.0.0`. A
@@ -492,7 +492,7 @@ containers. Once the new version is checked out, the rest of the deploy runs fro
 reading the old copy), so a step added in a release runs on the deploy that
 brings it. Expect a few seconds of downtime.
 
-**Rolling back:** deploy the previous version (`bash scripts/deploy.sh v0.1.0`).
+**Rolling back:** deploy the previous version (`./scripts/deploy.sh v0.1.0`).
 If a migration must be undone, restore the backup `deploy.sh` made just
 before (in `BACKUP_DIR`).
 
@@ -635,7 +635,7 @@ To restore, download the folder with the `b2` command line tool
 
 **Rebuilding from nothing:** create a VM ([above](#creating-a-server-vm-staging-or-production)),
 mount the NAS, clone the repo, copy `env.backup` to `.env`, run
-`bash scripts/deploy.sh <tag>`, then load the latest dump:
+`./scripts/deploy.sh <tag>`, then load the latest dump:
 
 ```sh
 gunzip -c /mnt/nas/deployBackups/latest.sql.gz | docker compose exec -T db \
@@ -649,8 +649,8 @@ Data only flows downhill: production is copied to staging and dev, never
 the reverse. On request:
 
 ```sh
-bash scripts/refresh-from-prod.sh            # database only
-bash scripts/refresh-from-prod.sh --media    # database + media
+./scripts/refresh-from-prod.sh            # database only
+./scripts/refresh-from-prod.sh --media    # database + media
 ```
 
 - **Database:** loads production's newest nightly dump (`latest.sql.gz` in `PROD_BACKUP_DIR`), applies newer migrations, then runs `anonymize_users`: every member's email becomes a placeholder (so test environments never email real people) and their password is disabled. Staff accounts keep their email and password. Names, display names included, are kept, so content reads the same as on production. Staging is public, so it must not hold members' real logins.
