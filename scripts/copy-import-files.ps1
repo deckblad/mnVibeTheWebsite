@@ -55,4 +55,4 @@ if ($LASTEXITCODE -ne 0) {
 & pscp -batch $Dump $Exclusions "${target}:/home/$User/import/"
 if ($LASTEXITCODE -ne 0) { throw "pscp failed." }
 
-Write-Host "Done. On the VM: cd /srv/mnvibe && bash scripts/import-legacy.sh"
+Write-Host "Done. On the VM: cd /srv/mnvibe && ./scripts/import-legacy.sh"

@@ -38,7 +38,7 @@ audiowaveform is installed **inside the Docker image** (see the
 
 ```sh
 cd /srv/mnvibe
-bash scripts/deploy.sh   # staging: the staging branch; production: the newest version tag
+./scripts/deploy.sh   # staging: the staging branch; production: the newest version tag
 ```
 
 `deploy.sh` fetches and checks out the code itself; there's no need to
@@ -60,7 +60,7 @@ docker compose logs worker | tail                     # waveform jobs finishing
 
 The Drupal site's uploaded audio is linked by the importer. Its files are
 already in the media folder. After re-running the import
-(`bash scripts/import-legacy.sh`, which also queues the waveforms), the
+(`./scripts/import-legacy.sh`, which also queues the waveforms), the
 media pages show the player. The old site's own waveform files, such
 as `Eckblad%20-%20The%20Great%20Beyond%202021.json`, aren't used; new ones
 are drawn into `waveforms/`.

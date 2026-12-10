@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Shared helpers for the scripts in this folder. Sourced, not run.
 
 # env_value NAME [DEFAULT]: read NAME from .env without executing the file.

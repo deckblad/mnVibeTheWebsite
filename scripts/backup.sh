@@ -3,7 +3,7 @@
 # alongside it, and keep the newest $KEEP dumps. Run nightly from cron, and
 # automatically before every deploy:
 #
-#   15 3 * * *  cd /srv/mnvibe && bash scripts/backup.sh >> /tmp/mnvibe-backup.log 2>&1
+#   15 3 * * *  cd /srv/mnvibe && ./scripts/backup.sh >> /tmp/mnvibe-backup.log 2>&1
 #
 # BACKUP_DIR comes from .env (default ./data/deployBackups). Point it at a NAS
 # mount so the dumps leave the VM. See docs/deployment.md.
