@@ -605,7 +605,7 @@ def test_each_days_first_show_is_marked(client, site):
 
     first = site["upcoming"]
     Event.objects.create(title="Same Night", status=PUBLISHED, venue=site["venue"],
-                         starts_at=first.starts_at + timedelta(hours=1), ends_at=first.ends_at)
+                         starts_at=first.starts_at, ends_at=first.ends_at)
     html = client.get("/shows").content.decode()
     assert '<div class="show-cell day-start">' in html and '<div class="show-cell">' in html
 

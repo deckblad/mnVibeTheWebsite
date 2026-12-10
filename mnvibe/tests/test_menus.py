@@ -170,6 +170,8 @@ def test_the_logo_sits_in_a_glass_capsule(client):
     assert "backdrop-filter: url(#logo-lens)" in (static / "css/site.css").read_text()
     script = (static / "js/logo-glass.js").read_text()
     assert 'classList.contains("no-motion")' in script and "prefers-reduced-motion" in script
+    # the paint wraps well round the glass and its strokes bow with the glass's current turn
+    assert "const EDGE = 0.86" in script and 'getPropertyValue("--float-yaw")' in script and "bend(bow)" in script
 
 
 def test_the_glass_floats_posed_in_3d_with_its_shadow_behind_the_stripe(client):
