@@ -583,7 +583,7 @@ dl.facts dd { grid-column: 2; margin: 0; }
 .panel > :first-child, .panel > .prose > :first-child { margin-top: 0; }
 .panel > :last-child, .panel > .prose > :last-child { margin-bottom: 0; }
 .panel > input[type=hidden]:first-child + * { margin-top: 0; } /* a form's first field, after its security token */
-.panel table tr:first-child > :is(th, td) { padding-top: 0; } /* a table's first row as close to the top as text */
+.panel table > :is(thead, tbody):not(thead ~ *, tbody ~ *) > tr:first-child > :is(th, td) { padding-top: 0; } /* the table's first row (not each section's) as close to the top as text */
 /* A section: its blue heading above its panel. */
 .block { margin: 0 0 1.5rem; }
 .block > :is(h2, h3) { margin: 0 0 0.5rem; }

@@ -304,3 +304,14 @@ def test_the_main_menu_marks_the_current_section(client):
 def test_pages_load_the_bloom_script(client):
     """bloom.js picks what glows: only the menu, tab or page link the visitor clicked."""
     assert "js/bloom.js" in client.get(reverse("home")).content.decode()
+
+
+def test_only_a_tables_first_row_sits_tight_to_the_top():
+    """In panels, the table's first row loses its top padding, not the first row of the body after a header row."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
+    assert ".panel table > :is(thead, tbody):not(thead ~ *, tbody ~ *) > tr:first-child > :is(th, td) { padding-top: 0; }" in css
+    assert ".panel table tr:first-child" not in css
