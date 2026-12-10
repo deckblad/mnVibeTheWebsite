@@ -307,7 +307,7 @@ header > p:first-child { position: relative; z-index: 2; }
 header::after { z-index: 1; }
 .logo-shadow { grid-area: logo; align-self: start; margin-top: 2px; position: relative; z-index: 0; pointer-events: none; }
 .logo-shadow::before { content: ""; display: block; width: min(100%, 0.89 * 34.2rem); aspect-ratio: 391.6 / 70;
-  border-radius: 999px; box-shadow: 0 8px 30px rgb(0 0 0 / 0.45); }
+  border-radius: 999px; box-shadow: 0 10px 32px rgb(0 0 0 / 0.6); }
 @media (prefers-reduced-motion: no-preference) {
   header > p:first-child, .logo-shadow { animation: float-x 11s, float-y 7s, float-z 9s, float-yaw 13s, float-roll 15.5s;
     animation-timing-function: ease-in-out; animation-iteration-count: infinite; }

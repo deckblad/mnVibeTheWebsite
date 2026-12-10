@@ -11,6 +11,9 @@ html.hard-motion { overflow-y: auto; }
 
 /* The menu button (and the menu it opens) stays above the header's stripe as it sways. */
 .hard-motion .header-tools { position: relative; z-index: 1; }
+/* The glass logo bends the whole page as it passes over it, not just the header: a view-transition-name would make
+   the header and menu (.site-top) all the glass can see, so in Hard Mode they crossfade with the rest of the page. */
+.hard-motion .site-top { view-transition-name: none; }
 
 /* Soft focus on everything but the header's background and the glass logo. */
 .main-menu, .sys-id, .header-tools, main, footer { filter: blur(0.4px); }
