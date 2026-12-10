@@ -9,8 +9,10 @@
 html.hard-motion { overflow-y: auto; }
 .hard-motion body { overflow: clip; }
 
-/* The menu button (and the menu it opens) stays above the header's stripe as it sways. */
-.hard-motion .header-tools { position: relative; z-index: 1; }
+/* The menu button (and the menu it opens) stays above the header's stripe (z-index 1); the bouncing glass logo is
+   above everything, the open menu included. */
+.hard-motion .header-tools { position: relative; z-index: 3; }
+.hard-motion header > p:first-child { z-index: 4; }
 /* The glass logo bends the whole page as it passes over it, not just the header: a view-transition-name would make
    the header and menu (.site-top) all the glass can see, so in Hard Mode they crossfade with the rest of the page. */
 .hard-motion .site-top { view-transition-name: none; }

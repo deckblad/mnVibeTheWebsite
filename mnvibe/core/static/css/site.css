@@ -45,11 +45,14 @@
   color-scheme: dark;
 }
 /* Always keep room for the scrollbar, so short pages (an empty list) line up with long ones instead of shifting right.
-   The header and the main menu stay at the top of the window; the page scrolls beneath them. Jumps to a
+   The header and the main menu stay at the top of the window, sliding away as the page scrolls down (menu.js). Jumps to a
    spot on the page (the skip link, #anchors) stop below them: --top-h is their height, kept by menu.js. */
 html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--top-h, 0px) + 0.5rem);
   background: var(--page-bg); } /* flat behind the scrollbar's room; the scanlines stay on the body, lined up with the page */
 .site-top { position: sticky; top: 0; z-index: 40; }
+/* menu.js slides them up out of the window as the page scrolls down, and back out as it scrolls up (a drawer);
+   left part way, they finish the slide with this. */
+.site-top.drawer-slide { transition: translate 0.2s ease-out; }
 /* Page transitions (css/page-transitions.css turns them on): the header and main menu stay put, shown live from
    the new page so its menu and hot dogs carry straight on, while the content crossfades. */
 .site-top { view-transition-name: site-top; }

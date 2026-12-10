@@ -45,11 +45,12 @@
   // it carries on from page to page where it was, going the same way.
   if (!hard || !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
   const moving = [logo.parentElement, document.querySelector(".logo-shadow")].filter(Boolean);
+  const top = document.querySelector(".site-top") || document.documentElement;
   const SPEED = 140; // pixels a second
   let kept = null;
   try { kept = JSON.parse(sessionStorage.getItem("hard-dvd")); } catch (e) {}
   let { x = 0, y = 0, vx = SPEED * side(), vy = SPEED * 0.75 * side() } = kept || {};
-  let then = performance.now(), shownX = null, shownY = null;
+  let then = performance.now(), shownX = null, shownY = null, shownDrawer = 0;
   const began = +sessionStorage.getItem("hard-since") || Date.now();
   const bounce = (now) => {
     const dt = Math.min(0.1, (now - then) / 1000);
@@ -61,8 +62,12 @@
     y += vy * dt * ease;
     // Where the glass shows, turned and all, moved on to where it's going; it turns back where its own edge meets
     // the window's (the scrollbar not counted).
+    // How far the header is slid up right now (menu.js), mid-slide included.
+    const drawer = -parseFloat(getComputedStyle(top).translate.split(" ")[1]) || 0;
     if (shownX !== null) {
-      const glass = logo.getBoundingClientRect(), dx = x - shownX, dy = y - shownY;
+      // It bounces round the window, not the header: when the page slides the header away (menu.js), the glass
+      // stays where it was in the window (moved back down by as much), so that move isn't counted here either.
+      const glass = logo.getBoundingClientRect(), dx = x - shownX, dy = y - shownY + drawer - shownDrawer;
       const width = document.documentElement.clientWidth, height = document.documentElement.clientHeight;
       if (glass.left + dx < 0) { x -= glass.left + dx; vx = Math.abs(vx); }
       else if (glass.right + dx > width) { x -= glass.right + dx - width; vx = -Math.abs(vx); }
@@ -71,10 +76,11 @@
     }
     for (const el of moving) {
       el.style.setProperty("--dvd-x", `${x.toFixed(1)}px`);
-      el.style.setProperty("--dvd-y", `${y.toFixed(1)}px`);
+      el.style.setProperty("--dvd-y", `${(y + drawer).toFixed(1)}px`);
     }
     shownX = x;
     shownY = y;
+    shownDrawer = drawer;
     requestAnimationFrame(bounce);
   };
   addEventListener("pagehide", () => {
