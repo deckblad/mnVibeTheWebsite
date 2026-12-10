@@ -268,7 +268,7 @@ def test_the_color_squares_end_in_black_then_white():
     from django.conf import settings
 
     svg = (Path(settings.BASE_DIR) / "mnvibe/core/static/img/glyph-title.svg").read_text()
-    assert 'fill="#000" stroke="#4f5563"' in svg and svg.index('fill="#000"') < svg.index('fill="#fff"')
+    assert 'fill="#000" stroke="#6b7180"' in svg and svg.index('fill="#000"') < svg.index('fill="#fff"')
 
 
 def test_pages_load_the_header_effect(client):
@@ -281,6 +281,27 @@ def test_header_hot_dogs_are_static_files():
     from django.contrib.staticfiles import finders
 
     assert finders.find("img/hot-dog.svg") and finders.find("img/header-hot-dogs.svg")
+
+
+def test_pages_have_the_truchet_floor(client):
+    """Every page has the arcs floor (its mask a static file) and the script that slides it, not the old scanlines."""
+    from django.contrib.staticfiles import finders
+
+    page = client.get(reverse("home")).content.decode()
+    assert '<div class="bg-arcs" aria-hidden="true"></div>' in page and "js/bg-floor.js" in page
+    assert "bg-scanlines" not in page and finders.find("img/bg-arcs.svg")
+
+
+def test_the_floor_holds_still_without_motion():
+    """bg-floor.js only slides the floor when motion is welcome: never for motion Off or reduced motion."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    js = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/bg-floor.js").read_text()
+    assert "prefers-reduced-motion: reduce" in js and 'classList.contains("no-motion")' in js
+    assert "!wasStill ?" in js  # no slide while still
+    assert "if (wasStill) fly.pause();" in js  # and no flight
 
 
 def test_log_out_signs_out_and_shows_the_log_in_page(client, staff):

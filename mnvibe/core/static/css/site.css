@@ -32,7 +32,7 @@
   --field: #24272e; /* inside text boxes and menus */
   --on-orange: #1c1e24; /* dark text on orange buttons and the current menu item */
   --wave: #7f8696; --wave-played: #ef9762;
-  --page-bg: #23262e; /* average of the scanline texture */
+  --page-bg: #181a1e; /* under the truchet floor */
   --panel: #33363f; /* notched list panels and notices */
   --card: #253b49; /* "Ocean": cards, notices, panels, form sections and the Filter (dark enough for 7:1 green links) */
   --card-edge-light: #405562; --card-edge-dark: #17242d; /* their bevel: Ocean lightened and darkened */
@@ -48,7 +48,7 @@
    The header and the main menu stay at the top of the window, sliding away as the page scrolls down (menu.js). Jumps to a
    spot on the page (the skip link, #anchors) stop below them: --top-h is their height, kept by menu.js. */
 html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--top-h, 0px) + 0.5rem);
-  background: var(--page-bg); } /* flat behind the scrollbar's room; the scanlines stay on the body, lined up with the page */
+  background: var(--page-bg); } /* flat behind the scrollbar's room as well */
 .site-top { position: sticky; top: 0; z-index: 40; }
 /* menu.js slides them up out of the window as the page scrolls down, and back out as it scrolls up (a drawer);
    brought out for a jump, the open account menu or keyboard focus, they slide out with this. */
@@ -64,7 +64,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--top-h, 0px) + 0.
    to Off (html[data-calming], header-fx.js), the glass logo keeps moving a second longer, easing still. */
 .no-motion header::after, html.no-motion:not([data-calming]) .logo { animation: none; }
 body { margin: 0; font-family: "Share Tech Mono", ui-monospace, monospace; line-height: 1.5; color: var(--text);
-  background: var(--page-bg) url("../img/bg-scanlines.webp") repeat;
+  background: var(--page-bg);
   /* The footer sits at the bottom of short pages; the stripe and footer band reach past the column. */
   display: flex; flex-direction: column; min-height: 100vh; overflow-x: clip;
   /* Nothing paints into the scrollbar's room (the footer and header bands stop at the body's edge), and the
@@ -73,6 +73,17 @@ body { margin: 0; font-family: "Share Tech Mono", ui-monospace, monospace; line-
 /* Vignette: darker towards the window's corners, behind everything, fixed to the window. */
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(ellipse at center, rgb(0 0 0 / 0) 45%, rgb(0 0 0 / 0.5) 100%); }
+/* The floor under it all: smooth truchet arcs (img/bg-arcs.svg, a mask) cut from a still blue-to-green gradient, on a
+   plane fixed to the window, oversized to cover it, tilted away so it vanishes towards the top left: rolled 3 degrees
+   (outside the perspective, so the view turns round the floor), pitched back 46 and yawed 6. Fog on the floor itself
+   (the mask's second layer) fades the far end out, so its horizon and moire never show. bg-floor.js slides it up
+   the window a little as the page scrolls (--floor-slide), and holds it still for motion Off or reduced motion. */
+.bg-arcs { position: fixed; inset: -60%; z-index: -2; pointer-events: none;
+  background: linear-gradient(135deg, #1f2d3a, #19221f);
+  mask: url("../img/bg-arcs.svg") repeat, linear-gradient(to bottom, transparent 30%, #000 46%);
+  mask-composite: intersect;
+  transform: translateY(var(--floor-slide, 0px)) rotateZ(3deg) perspective(880px) rotateX(46deg) rotateY(6deg); }
+.bg-arcs.easing { transition: transform 1s ease-in-out; } /* motion switched on the page: it eases to its place */
 /* Links are orange without underlines; they underline on hover and focus, and always inside text. */
 a { color: var(--link); text-decoration: none; }
 a:hover { color: var(--link-hover); }
@@ -512,10 +523,12 @@ nav.tabs [aria-current="page"] { color: var(--text); } /* underlined in lit gree
 .now-line { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.65rem;
   grid-column: 1 / -1; margin: 0.25rem 0; }
 .now-line::before, .now-line::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
-/* The end of every page's content: a ruled line the full width, ending in the color squares. */
-main::after { content: ""; display: block; height: 12px; margin-top: var(--gap);
+/* The end of every page's content: a ruled line the full width, ending in the color squares, a little heavier and
+   brighter than the other lines and lifted off the truchet floor by a faint shadow; 15px in from the content card's sides. */
+main::after { content: ""; display: block; height: 12px; margin: var(--gap) 15px 0;
   background: url("../img/glyph-title.svg") right center / 110px 12px no-repeat,
-    linear-gradient(var(--line), var(--line)) left center / calc(100% - 122px) 1px no-repeat; }
+    linear-gradient(#6b7180, #6b7180) left center / calc(100% - 122px) 2px no-repeat;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.8)); }
 .thumb { width: 100%; display: block; }
 @media (min-width: 48rem) {
   .row { grid-template-columns: 8rem minmax(0, 1fr); }

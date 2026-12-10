@@ -48,7 +48,7 @@
 <script src="{% static 'js/header-fx.js' %}" data-tile="{% static 'img/hot-dog.svg' %}" defer></script>
 <script src="{% static 'js/logo-glass.js' %}" data-env="{% static 'img/glass-reflection.webp' %}" defer></script>
 <script src="{% static 'js/pages.js' %}" defer></script>
-<script src="{% static 'js/bg-lab.js' %}" defer></script>{# background trials, ?bg= (feature/background) #}
+<script src="{% static 'js/bg-floor.js' %}" defer></script>
 <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
 <link rel="alternate" type="application/rss+xml" title="mnVibe" href="{% url 'feed' %}">
@@ -57,6 +57,7 @@
 {% block head %}{% endblock %}
 </head>
 <body>
+<div class="bg-arcs" aria-hidden="true"></div>
 <a href="#main">Skip to main content</a>
 
 <div class="site-top">
