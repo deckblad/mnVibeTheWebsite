@@ -137,8 +137,8 @@
     ctx.putImageData(out, 0, 0);
   };
 
-  // The logo, painted on the outside of the glass: laid round the curve, so from the front its top and bottom
-  // rows squeeze a little; shaded lighter where the surface faces up to the light; and raised a touch, so the edges
+  // The logo, painted on the outside of the glass: laid well round the curve, so from the front its top and bottom
+  // rows squeeze; its upright strokes bowed by the glass's turn; shaded by how the surface faces the light; and raised a touch, so the edges
   // facing the light (top right) catch a thin highlight, the far edges darken and it casts a hairline shadow. The
   // light comes round as the glass rolls on the beat, so the highlight slides with the reflection.
   // It's on the outside, so it isn't refracted. The <img> stays for its alt text and as the logo without script.
@@ -155,36 +155,61 @@
     const W = Math.round(w * ratio), H = Math.round(h * ratio);
     paint.width = W; paint.height = H;
     const r = H / 2;
-    // Where the flat logo sits now, in canvas pixels; the painted one covers the same span on screen.
-    const lx = logo.offsetLeft * ratio, lw = logo.offsetWidth * ratio, lh = logo.offsetHeight * ratio;
-    const edge = lh / 2 / r; // the logo's top and bottom, as a share of the radius (screen)
-    const arc = Math.asin(Math.min(0.999, edge)); // ...and as an angle round the glass
-    // The flat logo, drawn at its painted (unrolled) height, then rolled onto the curve row by row.
-    const flatH = Math.round(lh * (arc / edge));
-    const flat = layer(Math.round(lw), flatH);
-    flat.getContext("2d").drawImage(logo, 0, 0, flat.width, flatH);
-    const coat = layer(W, H), cc = coat.getContext("2d");
-    for (let y = Math.floor(r - lh / 2); y < Math.ceil(r + lh / 2); y++) {
+    // Where the flat logo sits now, in canvas pixels; the painted one spans the same width on screen.
+    const lx = logo.offsetLeft * ratio, lw = Math.round(logo.offsetWidth * ratio);
+    // It's painted a long way round the glass, centered on its front: its top and bottom reach EDGE of the radius on
+    // screen, so the rows near them squeeze hard as they turn away.
+    const EDGE = 0.86, arc = Math.asin(EDGE);
+    const flatH = Math.round(arc * 2 * r * 0.9); // its painted (unrolled) height
+    const flat = layer(lw, flatH), fx = flat.getContext("2d");
+    fx.drawImage(logo, 0, 0, lw, flatH);
+    const src = fx.getImageData(0, 0, lw, flatH).data;
+    // Each row squeezed and lit, not yet bowed; bend() lays them out with the bow of the glass's current turn.
+    const rows = layer(lw, H), rc = rows.getContext("2d"), out = rc.createImageData(lw, H), px = out.data;
+    const SHADE = 0.75;
+    const LIGHT = [-0.55, 0.76]; // up and toward us (y, z), from the top right
+    const bows = []; // [y, how far the row bows, as a share of the radius]
+    for (let y = Math.floor(r - EDGE * r); y < Math.ceil(r + EDGE * r); y++) {
       const sin = (y + 0.5 - r) / r;
-      if (Math.abs(sin) >= edge) continue;
-      const row = ((Math.asin(sin) + arc) / (2 * arc)) * flatH; // which painted row shows here
-      cc.drawImage(flat, 0, Math.min(flatH - 1, Math.max(0, row)), flat.width, 1, lx, y, lw, 1);
+      if (Math.abs(sin) >= EDGE) continue;
+      const turn = Math.asin(sin), nz = Math.cos(turn);
+      const row = Math.min(flatH - 1, Math.max(0, Math.round(((turn + arc) / (2 * arc)) * (flatH - 1))));
+      // Lit by how much the curve faces the light: brighter facing up and out, darker as it turns under.
+      const lit = 1 - SHADE + SHADE * (0.25 + 0.95 * Math.max(0, LIGHT[0] * sin + LIGHT[1] * nz));
+      for (let x = 0; x < lw; x++) {
+        const q = (row * lw + x) * 4;
+        if (!src[q + 3]) continue;
+        const o = (y * lw + x) * 4;
+        px[o] = Math.min(255, src[q] * lit); px[o + 1] = Math.min(255, src[q + 1] * lit);
+        px[o + 2] = Math.min(255, src[q + 2] * lit); px[o + 3] = src[q + 3];
+      }
+      bows.push([y, nz - 0.5]);
     }
-    // Light from above: the paint brightens where the curve faces up and dims underneath.
-    cc.globalCompositeOperation = "source-atop";
-    const light = cc.createLinearGradient(0, r - lh / 2, 0, r + lh / 2);
-    light.addColorStop(0, "rgb(255 255 255 / 0.16)");
-    light.addColorStop(0.45, "rgb(255 255 255 / 0)");
-    light.addColorStop(1, "rgb(0 0 0 / 0.28)");
-    cc.fillStyle = light; cc.fillRect(0, 0, W, H);
-    const shadow = layer(W, H), sx = shadow.getContext("2d");
+    rc.putImageData(out, 0, 0);
+    const lh = 2 * EDGE * r;
     const o = Math.max(1, ratio * 0.9);
-    sx.drawImage(coat, o * 0.8, o * 1.3);
-    sx.globalCompositeOperation = "source-in"; sx.fillStyle = "rgb(0 0 0 / 0.35)"; sx.fillRect(0, 0, W, H);
-    coated = { coat, shadow, W, H, o, top: r - lh / 2, bottom: r + lh / 2, r,
-      lit: layer(W, H), dark: layer(W, H) };
+    coated = { rows, bows, lx, lw, coat: layer(W, H), shadow: layer(W, H), W, H, o, top: r - lh / 2, bottom: r + lh / 2, r,
+      lit: layer(W, H), dark: layer(W, H), bow: null };
+    bend(bowNow);
     glass.classList.add("painted");
     lightPaint();
+  };
+  // The glass is turned with its left end nearer (site.css), so the front of the curve, nearer than its top and
+  // bottom, sits further right: upright strokes bow out to the right in the middle, like ")". The bow grows and
+  // shrinks with the turn (sin of the yaw), as the glass floats; at rest (16 degrees) it's half the radius.
+  const REST_YAW = 16;
+  let bowNow = 0.5;
+  const bowFor = (yaw) => 0.5 * Math.sin((yaw * Math.PI) / 180) / Math.sin((REST_YAW * Math.PI) / 180);
+  const bend = (bow) => {
+    if (!coated) return;
+    const { rows, bows, lx, lw, coat, shadow, W, H, o, r } = coated;
+    coated.bow = bow;
+    const cc = coat.getContext("2d");
+    cc.clearRect(0, 0, W, H);
+    for (const [y, k] of bows) cc.drawImage(rows, 0, y, lw, 1, lx + bow * r * k, y, lw, 1);
+    const sx = shadow.getContext("2d");
+    sx.globalCompositeOperation = "copy"; sx.drawImage(coat, o * 0.8, o * 1.3);
+    sx.globalCompositeOperation = "source-in"; sx.fillStyle = "rgb(0 0 0 / 0.35)"; sx.fillRect(0, 0, W, H);
   };
   // The light on the paint's raised edges: what's left of the paint after taking away a copy nudged from the light's
   // side. roll (radians) turns the glass, so the light comes round with it and the highlight slides.
@@ -254,17 +279,23 @@
 
   // Follow the thump (header-fx.js) on every frame. Its zoom bends the view harder, so the glass magnifies on the
   // hit; its jolt and twist roll and turn the glass a little, so the reflection slides over it; the hit flashes it.
+  // The float's turn (and Hard Mode's bigger one) bows the paint more or less.
   const html = document.documentElement;
   if (html.classList.contains("no-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   let last = "";
+  const holder = glass.parentElement; // posed and floating (site.css), so it carries the turn
   const follow = () => {
     const m = getComputedStyle(glass).transform;
     const [a, b, , , e, f] = m.startsWith("matrix(") ? m.slice(7).split(",").map(parseFloat) : [1, 0, 0, 1, 0, 0];
     const zoom = Math.hypot(a, b) - 1; // 0 between beats, up to about 0.04 on the hit
     const twist = Math.atan2(b, a); // radians, under a degree
-    const key = `${zoom.toFixed(4)} ${e.toFixed(2)} ${f.toFixed(2)}`;
+    const turned = getComputedStyle(holder);
+    const yaw = REST_YAW + (parseFloat(turned.getPropertyValue("--float-yaw")) || 0) * (parseFloat(turned.getPropertyValue("--yaw-by")) || 0);
+    const bow = bowFor(yaw);
+    const key = `${zoom.toFixed(4)} ${e.toFixed(2)} ${f.toFixed(2)} ${bow.toFixed(3)}`;
     if (key !== last) {
       last = key;
+      if (coated && Math.abs(bow - coated.bow) >= 0.001) { bowNow = bow; bend(bow); }
       setBend(rest * (1 + zoom * 12)); // a 4% zoom bends half as much again
       const roll = f * 0.14 + twist * 8;
       shine(roll, e * 0.03, zoom * 12);
