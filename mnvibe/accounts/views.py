@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
@@ -198,7 +199,9 @@ def _full_rows(user, rows, roles, wider_role):
 @login_required
 def profile(request):
     """The Profile tab: the member's display name, email address and whether they have a password, each
-    with a link to the page that changes it; and the "Motion graphics" and "BPM" choices, saved here."""
+    with a link to the page that changes it; and the "Motion graphics" and "BPM" choices, saved here. motion.js
+    saves them in the background (X-Requested-With: fetch) and changes the page in place: that gets 204, not a
+    redirect."""
     from allauth.account.models import EmailAddress
 
     if request.method == "POST":
@@ -210,6 +213,8 @@ def profile(request):
         if bpm.isdigit() and int(bpm) in dict(request.user.BPM_CHOICES):
             request.user.bpm = int(bpm)
             request.user.save(update_fields=["bpm"])
+        if request.headers.get("X-Requested-With") == "fetch":
+            return HttpResponse(status=204)
         messages.success(request, "Saved.")
         return redirect("account_profile")
 

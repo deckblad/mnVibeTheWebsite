@@ -2,17 +2,35 @@
 // The logo grows on wide screens, but it shakes by the same number of pixels on screen at any size:
 // zoom and turn are measured against its smallest size (17rem), so they scale down as it grows.
 (() => {
+  const root = document.documentElement;
   const logo = document.querySelector("header .logo");
-  if (!logo || document.documentElement.classList.contains("no-motion")) return; // Account > Profile: motion off
+  if (!logo) return;
   const thumping = [logo, document.querySelector(".logo-shadow")].filter(Boolean); // the shadow thumps with it
+  const moving = [logo.parentElement, document.querySelector(".logo-shadow")].filter(Boolean); // Hard Mode's bounce
+  const top = document.querySelector(".site-top") || root;
   const between = (low, high) => low + Math.random() * (high - low);
   const side = () => (Math.random() < 0.5 ? -1 : 1);
-  const hard = document.documentElement.classList.contains("hard-motion");
-  const SHAKE = hard ? 1.5 : 1; // Hard Mode (css/hard-motion.css) shakes everything half as hard again
+  const off = () => root.classList.contains("no-motion"); // Account > Profile: motion off (CSS stops the thump)
+  const moves = () => matchMedia("(prefers-reduced-motion: no-preference)").matches;
+  // Hard Mode (css/hard-motion.css), on now; or just switched off (base.html or motion.js keeps its styles a
+  // moment), winding down from where it was.
+  let hard = root.classList.contains("hard-motion") && !("hardEnding" in root.dataset);
+  let ending = false;
+  // How far the wind-down has come, 0 to 1 over CALM milliseconds: a quick suck back, speeding up as it goes.
+  const CALM = 1000;
+  let calmFrom = 0;
+  const calm = () => {
+    const t = Math.min(1, (performance.now() - calmFrom) / CALM);
+    return t * t * t;
+  };
+  // Hard Mode shakes everything half as hard again; winding down, the logo eases back to its usual shake (or to
+  // none, for Off) and the sway fades to nothing.
+  const SHAKE = () => (ending ? 1.5 + ((off() ? 0 : 1) - 1.5) * calm() : hard ? 1.5 : 1);
+  const SWAY = () => (ending ? 1.5 * (1 - calm()) : 1.5);
   const beat = () => {
-    const smallest = 17 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const smallest = 17 * parseFloat(getComputedStyle(root).fontSize);
     const size = Math.min(1, smallest / logo.offsetWidth); // 1 at the smallest size, less as it grows
-    const strength = between(0.6, 1) * SHAKE; // some beats land softer than others
+    const strength = between(0.6, 1) * SHAKE(); // some beats land softer than others
     // Zoom and turn move more pixels on a bigger logo, so they shrink by its size; the jolt is in pixels already.
     const thump = {
       "--thump-s": (1 + 0.04 * strength * size).toFixed(4),
@@ -22,12 +40,44 @@
     };
     thumping.forEach((el) => Object.entries(thump).forEach(([name, value]) => el.style.setProperty(name, value)));
   };
-  // Hard Mode (css/hard-motion.css): the page's main parts sway on the same beat, each its own way, new every beat.
+  // Switched to Off: the glass logo's float and thump ease down to its still place in a second, then stop. site.css
+  // keeps them running while html[data-calming], scaled by --moving (1 down to 0).
+  let settling = 0;
+  const unsettle = () => {
+    cancelAnimationFrame(settling);
+    settling = 0;
+    delete root.dataset.calming;
+    root.style.removeProperty("--moving");
+  };
+  const settle = (ease) => {
+    unsettle();
+    if (!moves()) return;
+    root.dataset.calming = "";
+    const from = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - from) / CALM);
+      root.style.setProperty("--moving", (1 - ease(t)).toFixed(4));
+      if (t < 1) settling = requestAnimationFrame(step);
+      else unsettle();
+    };
+    root.style.setProperty("--moving", "1");
+    settling = requestAnimationFrame(step);
+  };
+  // Hard Mode: the page's main parts sway on the same beat, each its own way, new every beat.
   // Big parts (the content cards, the menu bar) move less than small ones, so nothing swings far.
-  const parts = () => hard
+  const parts = () => (hard || ending
     ? [...document.querySelectorAll("header, main, .main-menu, .sys-id, .header-tools, main h1, main > p, main > div[role=status], main [role=alert], .content-card, .list-filter, .queue-controls, .row, footer")]
-    : [];
+    : []);
   let swaying = parts();
+  const sway = () => {
+    for (const part of swaying) {
+      const big = (part.offsetWidth > 600 ? 0.5 : 1) * SWAY();
+      part.style.setProperty("--sway-s", (1 + between(0.003, 0.012) * big).toFixed(4));
+      part.style.setProperty("--sway-x", `${(side() * between(0.8, 2.5) * big).toFixed(2)}px`);
+      part.style.setProperty("--sway-y", `${(side() * between(0.5, 2) * big).toFixed(2)}px`);
+      part.style.setProperty("--sway-r", `${(side() * between(0.15, 0.6) * big).toFixed(2)}deg`);
+    }
+  };
   // A new page swapped in (pages.js): its parts join the sway, started on the logo's beat rather than from now.
   document.addEventListener("mnv:page", () => {
     swaying = parts();
@@ -40,15 +90,6 @@
       }
     }
   });
-  const sway = () => {
-    for (const part of swaying) {
-      const big = (part.offsetWidth > 600 ? 0.5 : 1) * SHAKE;
-      part.style.setProperty("--sway-s", (1 + between(0.003, 0.012) * big).toFixed(4));
-      part.style.setProperty("--sway-x", `${(side() * between(0.8, 2.5) * big).toFixed(2)}px`);
-      part.style.setProperty("--sway-y", `${(side() * between(0.5, 2) * big).toFixed(2)}px`);
-      part.style.setProperty("--sway-r", `${(side() * between(0.15, 0.6) * big).toFixed(2)}deg`);
-    }
-  };
   beat();
   sway();
   logo.addEventListener("animationiteration", () => { beat(); sway(); });
@@ -56,20 +97,16 @@
   // Hard Mode: the glass logo bounces round the window at a steady speed, like an old DVD player's logo, turning
   // back off each edge. It's moved from its place in the header (the header stays put at the top of the window), and
   // it carries on from page to page where it was, going the same way.
-  if (!hard || !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
-  const moving = [logo.parentElement, document.querySelector(".logo-shadow")].filter(Boolean);
-  const top = document.querySelector(".site-top") || document.documentElement;
   const SPEED = 140; // pixels a second
   let kept = null;
   try { kept = JSON.parse(sessionStorage.getItem("hard-dvd")); } catch (e) {}
-  let { x = 0, y = 0, vx = SPEED * side(), vy = SPEED * 0.75 * side() } = kept || {};
-  let then = performance.now(), shownX = null, shownY = null, shownDrawer = 0;
-  const began = +sessionStorage.getItem("hard-since") || Date.now();
+  let x = 0, y = 0, vx = 0, vy = 0, bouncing = false, then = 0, shownX = null, shownY = null, shownDrawer = 0, began = 0;
   const bounce = (now) => {
+    if (!bouncing) return;
     const dt = Math.min(0.1, (now - then) / 1000);
     then = now;
-    // It eases into its speed over the first 3 seconds of Hard Mode (base.html keeps when that began), so it slowly
-    // leaves its place in the header; on later pages it's already at speed.
+    // It eases into its speed over the first 3 seconds of Hard Mode (when that began is kept for the session), so
+    // it slowly leaves its place in the header; on later pages it's already at speed.
     const t = Math.min(1, (Date.now() - began) / 3000), ease = t * t * (3 - 2 * t);
     x += vx * dt * ease;
     y += vy * dt * ease;
@@ -81,7 +118,7 @@
       // It bounces round the window, not the header: when the page slides the header away (menu.js), the glass
       // stays where it was in the window (moved back down by as much), so that move isn't counted here either.
       const glass = logo.getBoundingClientRect(), dx = x - shownX, dy = y - shownY + drawer - shownDrawer;
-      const width = document.documentElement.clientWidth, height = document.documentElement.clientHeight;
+      const width = root.clientWidth, height = root.clientHeight;
       if (glass.left + dx < 0) { x -= glass.left + dx; vx = Math.abs(vx); }
       else if (glass.right + dx > width) { x -= glass.right + dx - width; vx = -Math.abs(vx); }
       if (glass.top + dy < 0) { y -= glass.top + dy; vy = Math.abs(vy); }
@@ -96,10 +133,101 @@
     shownDrawer = drawer;
     requestAnimationFrame(bounce);
   };
+  const startBounce = (from) => {
+    if (bouncing || !moves()) return;
+    ({ x = 0, y = 0, vx = SPEED * side(), vy = SPEED * 0.75 * side() } = from || {});
+    began = +sessionStorage.getItem("hard-since") || Date.now();
+    then = performance.now();
+    shownX = null;
+    bouncing = true;
+    requestAnimationFrame(bounce);
+  };
   addEventListener("pagehide", () => {
+    if (!bouncing) return;
     try { sessionStorage.setItem("hard-dvd", JSON.stringify({ x, y, vx, vy })); } catch (e) {}
   });
-  requestAnimationFrame(bounce);
+
+  // Winding down, in a second: the colors snap back from wherever they'd turned to (the short way round), the soft
+  // focus clears, the logo glides home into the header and its tilt settles, and the stripe slows to its usual pace.
+  // Then Hard Mode's class and styles go.
+  let fading = [], done = 0;
+  const finish = () => {
+    clearTimeout(done);
+    ending = false;
+    swaying = parts();
+    fading.forEach((a) => a.cancel());
+    fading = [];
+    for (const el of moving) { el.style.removeProperty("--dvd-x"); el.style.removeProperty("--dvd-y"); }
+    if (hard) return; // Hard Mode is back on (motion.js): it keeps its styles and starts again
+    root.classList.remove("hard-motion");
+    delete root.dataset.hardEnding;
+    document.querySelector("link[data-hard-ending]")?.remove();
+    getComputedStyle(root).color; // let the stripe take its usual 15s loop, then put its pace back to normal
+    document.getAnimations().find((a) => a.animationName === "stripe-slide")?.updatePlaybackRate(1);
+    for (const name of [...root.style]) if (name === "--since" || name.startsWith("--turn-")) root.style.removeProperty(name);
+    try { ["hard-since", "hard-turns", "hard-dvd"].forEach((k) => sessionStorage.removeItem(k)); } catch (e) {}
+  };
+  const windDown = () => {
+    bouncing = false;
+    hard = false;
+    ending = true;
+    calmFrom = performance.now();
+    swaying = parts();
+    if (!moves()) { finish(); return; } // nothing was moving: just switch
+    if (off()) settle((t) => t * t * t); // as calm()
+    const timing = { duration: CALM, easing: "cubic-bezier(0.32, 0, 0.67, 0)", fill: "forwards" }; // as calm()
+    const now = getComputedStyle(root), from = {}, to = {};
+    for (const name of [..."abcdef"].flatMap((g) => [`--hue-${g}`, `--lit-${g}`, `--sat-${g}`]).concat("--tint", "--soft")) {
+      const value = parseFloat(now.getPropertyValue(name)) || 0;
+      from[name] = value;
+      to[name] = name.startsWith("--hue") && value % 360 > 180 ? 360 * Math.ceil(value / 360) : 360 * Math.floor(value / 360);
+    }
+    fading = [root.animate([from, to], timing)];
+    for (const el of moving) {
+      const turned = getComputedStyle(el);
+      fading.push(el.animate([
+        { "--yaw-by": turned.getPropertyValue("--yaw-by"), "--roll-by": turned.getPropertyValue("--roll-by"),
+          "--pitch-by": turned.getPropertyValue("--pitch-by") },
+        { "--yaw-by": "3deg", "--roll-by": "2deg", "--pitch-by": "0deg" }], timing));
+    }
+    const fromX = x, fromY = y;
+    const home = () => {
+      if (!ending) return;
+      const left = 1 - calm();
+      for (const el of moving) {
+        el.style.setProperty("--dvd-x", `${(fromX * left).toFixed(1)}px`);
+        el.style.setProperty("--dvd-y", `${(fromY * left).toFixed(1)}px`);
+      }
+      const stripe = document.getAnimations().find((a) => a.animationName === "stripe-slide");
+      stripe?.updatePlaybackRate(1 - 0.875 * calm()); // down to an eighth: Hard Mode's 1.875s loop, slowed to 15s
+      if (left > 0) requestAnimationFrame(home);
+    };
+    requestAnimationFrame(home);
+    done = setTimeout(finish, CALM + 50);
+  };
+
+  // Account > Profile, saved in place (motion.js): Hard Mode on starts the bounce from the header; off winds it down.
+  document.addEventListener("mnv:motion", ({ detail: { from, to } }) => {
+    if (to !== "off") unsettle(); // back on mid-way: it carries on moving from where it was
+    else if (from === "normal") settle((t) => t * t * (3 - 2 * t));
+    if (to === "hard") {
+      hard = true; // first, so finish() keeps Hard Mode's styles
+      if (ending) finish(); // still winding down from before: start again from the header
+      swaying = parts();
+      startBounce(null);
+    } else if (from === "hard") {
+      windDown();
+    }
+    beat();
+    sway();
+  });
+
+  if ("hardEnding" in root.dataset) {
+    ({ x = 0, y = 0 } = kept || {});
+    windDown();
+  } else if (hard) {
+    startBounce(kept);
+  }
 })();
 
 // Header background: pink hot dogs turn, zoom and drift (a rotozoom), drawn with WebGL on a canvas
@@ -112,7 +240,25 @@
   const header = document.querySelector("header");
   const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
   if (!header || !script?.dataset.tile || !window.WebGLRenderingContext) return;
-  if (document.documentElement.classList.contains("no-motion")) return; // Account > Profile: motion graphics off
+  const root = document.documentElement;
+  const off = () => root.classList.contains("no-motion"); // Account > Profile: motion graphics off
+  const hardOn = () => root.classList.contains("hard-motion") && !("hardEnding" in root.dataset);
+  // Hard Mode: how far into its extremes, 0 to 1. It builds up over Hard Mode's first 3 seconds (like the logo's
+  // bounce) and drops back in about a second when it's switched off (the wind-down), to the usual rotozoom, or for
+  // Off to the still hot dogs.
+  let wild = 0;
+  try {
+    const since = +sessionStorage.getItem("hard-since");
+    wild = "hardEnding" in root.dataset ? 1 : hardOn() && since ? Math.min(1, (Date.now() - since) / 3000) : 0;
+  } catch (e) { /* no session storage */ }
+  let spun = 0, before = 0; // Hard Mode's extra spin, added up frame by frame
+  // Switched to Off: how far it has eased into the still hot dogs (site.css), 0 to 1, in about a second (its turn in 3); then the
+  // canvas goes and the still ones underneath match it. Back out of Off, it eases into its usual motion over 3 seconds.
+  let calm = off() && !("hardEnding" in root.dataset) ? 1 : 0;
+  let calmTurn = calm; // the turn, slower: 3 seconds each way
+  // Where it's easing to (the still angle and place), picked once the short way round, so it can't jump a turn or a cell.
+  let turnTo = null, driftTo = null;
+  const wrap = (d, period) => ((d % period) + 1.5 * period) % period - period / 2; // the shorter way round
 
   const canvas = document.createElement("canvas");
   canvas.className = "header-fx";
@@ -195,21 +341,53 @@ void main(){
   };
 
   const render = (ms) => {
+    const dt = before ? Math.min(0.1, (ms - before) / 1000) : 0;
+    before = ms;
     last = ms;
+    wild = hardOn() ? Math.min(1, wild + dt / 3) : Math.max(0, wild - dt);
+    const w = wild * wild * (3 - 2 * wild); // eased
+    calm = off() ? Math.min(1, calm + dt) : Math.max(0, calm - dt / 3);
+    calmTurn = off() ? Math.min(1, calmTurn + dt / 3) : Math.max(0, calmTurn - dt / 3);
+    const k = calm * calm * (3 - 2 * calm), kTurn = calmTurn * calmTurn * (3 - 2 * calmTurn); // eased
     const t = (performance.timeOrigin + ms) / 1000; // clock seconds, the same moment on every page
     // Zooming between 0.65 and 5.4 times the still hot dogs' size (zoom is pattern pixels per screen pixel, so
     // 1.533 is the smallest and 0.185 the biggest), in and out every 10.5 seconds. Turning at a speed that drifts smoothly between about 1.1 radians a
     // second one way and 0.8 the other (two slow waves, neither tied to the zoom's); the angle is that speed
     // added up, worked out from the clock. Drifting right and bobbing up and down.
+    // Hard Mode on top, by w: a spin up to about 5.5 radians a second either way, reversing as it goes; a second,
+    // slower zoom taking it about four times further in and up to 1.6 times further out; and sweeps hundreds of
+    // pixels left and right, up and down.
+    spun += w * (4 * Math.sin(0.19 * t) + 1.5 * Math.sin(0.53 * t + 2)) * dt;
     const spin = 0.15 * t - 0.6 / 0.13 * Math.cos(0.13 * t) - 0.35 / 0.047 * Math.cos(0.047 * t + 1);
-    const angle = (BASE_ANGLE + spin) % (2 * Math.PI);
-    const zoom = (ZOOM_MID + ZOOM_SWING * Math.sin(t * 0.6)) / ratio;
+    let angle = BASE_ANGLE + spin + spun; // not wrapped, so easing to still never jumps a turn
+    let zoom = (ZOOM_MID + ZOOM_SWING * Math.sin(t * 0.6)) * Math.exp(w * (0.95 * Math.sin(0.41 * t + 2) - 0.45));
+    const sweepX = w * 900 * Math.sin(0.27 * t), sweepY = w * 700 * Math.sin(0.35 * t + 1);
+    let dx = (t * 12.8 + sweepX) / CELL, dy = (Math.sin(t * 0.5) * 32 + sweepY) / CELL;
+    if (kTurn <= 0) turnTo = null;
+    if (k <= 0) driftTo = null;
+    if (k > 0 || kTurn > 0) {
+      // Easing into Off's still hot dogs: turned -33deg, still size, lined up with the header's top left corner.
+      const bc = Math.cos(BASE_ANGLE), bs = Math.sin(BASE_ANGLE);
+      const hx = canvas.width / 2, hy = -canvas.height / 2; // from the top left corner to the middle, device pixels
+      if (turnTo === null) turnTo = angle + wrap(BASE_ANGLE - angle, 2 * Math.PI);
+      angle += kTurn * (turnTo - angle);
+      zoom = Math.exp((1 - k) * Math.log(zoom));
+      if (k > 0 && driftTo === null) {
+        driftTo = [dx + wrap((bc * hx - bs * hy) / (ratio * CELL) - dx, 1), dy + wrap((bs * hx + bc * hy) / (ratio * CELL) - dy, 1)];
+      }
+      if (k > 0) {
+        dx += k * (driftTo[0] - dx);
+        dy += k * (driftTo[1] - dy);
+      }
+    }
+    zoom /= ratio;
     const c = Math.cos(angle) * zoom, s = Math.sin(angle) * zoom;
     gl.uniformMatrix2fv(uTurn, false, [c / CELL, s / CELL, -s / CELL, c / CELL]);
-    gl.uniform2f(uDrift, (t * 12.8 / CELL) % 1, (Math.sin(t * 0.5) * 32 / CELL) % 1);
+    gl.uniform2f(uDrift, dx % 1, dy % 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const draw = (ms) => {
+    if (off() && calm >= 1 && calmTurn >= 1 && wild <= 0) { stop(); return; } // switched to Off: gone once it has eased to still
     render(ms);
     if (!header.classList.contains("fx-on")) header.classList.add("fx-on");
     frame = requestAnimationFrame(draw);
@@ -217,7 +395,8 @@ void main(){
 
   const observer = new ResizeObserver(resize);
   const start = () => {
-    if (frame || !motion.matches) return;
+    if (frame || !motion.matches || (off() && calm >= 1 && calmTurn >= 1 && wild <= 0)) return;
+    before = 0;
     header.append(canvas); // last, so the header's first-child rules still find the logo
     observer.observe(canvas);
     resize();
@@ -233,7 +412,39 @@ void main(){
 
   loadTile().then(() => {
     motion.addEventListener("change", () => (motion.matches ? start() : stop()));
+    document.addEventListener("mnv:motion", () => start()); // Profile, saved in place (motion.js); draw() stops it for Off
     canvas.addEventListener("webglcontextlost", stop);
     start();
   }, () => {}); // the picture didn't load: keep the still hot dogs
+})();
+
+// The system line, top right: when the header first loads, all of it scrambles into random characters for about
+// two seconds, each character settling back at its own random moment. Off when motion is off (Account > Profile,
+// or the browser's reduce-motion).
+(() => {
+  const sys = document.querySelector(".sys-id");
+  if (!sys || document.documentElement.classList.contains("no-motion")
+      || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const lines = [...sys.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE); // each line, between the <br>s
+  const kept = lines.map((n) => n.textContent);
+  const NOISE = "0123456789ABCDEFGHJKLMNPRSTUVWXYZ#%&*/<>?";
+  const noise = () => NOISE[Math.floor(Math.random() * NOISE.length)];
+  const FRAME = 45, FRAMES = 44; // about two seconds
+  const glitch = () => {
+    let frame = 0;
+    // The frame each character settles back on, at random: they come back in no particular order.
+    const settles = kept.map((text) => [...text].map(() => 1 + Math.floor(Math.random() * FRAMES)));
+    const tick = setInterval(() => {
+      frame += 1;
+      lines.forEach((node, i) => {
+        node.textContent = [...kept[i]].map((c, at) => (frame >= settles[i][at] || !/[0-9A-Z.]/i.test(c) ? c : noise()))
+          .join("");
+      });
+      if (frame >= FRAMES) {
+        clearInterval(tick);
+        lines.forEach((node, i) => { node.textContent = kept[i]; });
+      }
+    }, FRAME);
+  };
+  glitch(); // the header persists across pages (pages.js), so this is once per full page load
 })();

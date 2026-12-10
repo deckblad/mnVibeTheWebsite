@@ -147,7 +147,7 @@ def test_members_choose_their_motion_graphics(client, staff):
     staff.refresh_from_db()
     assert staff.motion == "hard"
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
-    assert ".no-motion header::after, .no-motion .logo { animation: none; }" in (static / "css/site.css").read_text()
+    assert ".no-motion header::after, html.no-motion:not([data-calming]) .logo { animation: none; }" in (static / "css/site.css").read_text()
     for script in ("js/header-fx.js", "js/bloom.js"):
         assert 'classList.contains("no-motion")' in (static / script).read_text(), script
 
@@ -175,6 +175,24 @@ def test_members_choose_the_beat_bpm(client, staff):
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
     assert ":root { --beat: calc(60s / 130); }" in css and "logo-thump var(--beat) infinite" in css
     assert "0.451s" not in css
+
+
+def test_motion_choice_saves_in_place(client, staff):
+    """Profile's motion/BPM form is saved by js/motion.js in the background: a fetch POST gets a 204 (no page),
+    still saves to the account, and every page loads the script with the stylesheets it swaps in."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    client.force_login(staff)
+    assert 'class="motion-choice"' in client.get("/account/profile").content.decode()
+    answer = client.post("/account/profile", {"motion": "off", "bpm": "170"}, HTTP_X_REQUESTED_WITH="fetch")
+    staff.refresh_from_db()
+    assert answer.status_code == 204 and staff.motion == "off" and staff.bpm == 170
+    page = client.get("/").content.decode()
+    assert "js/motion.js" in page and "data-transitions=" in page and "data-hard=" in page
+    script = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/motion.js").read_text()
+    assert '"X-Requested-With": "fetch"' in script and "form.motion-choice" in script
 
 
 def test_visitors_get_normal_motion(client):
@@ -228,10 +246,14 @@ def test_the_glass_floats_posed_in_3d_with_its_shadow_behind_the_stripe(client):
     header = client.get(reverse("home")).content.decode().split("<header>")[1].split("</header>")[0]
     assert '<span class="logo-shadow" aria-hidden="true"></span>' in header
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
-    assert "perspective(700px) rotateY(calc(16deg" in css and "rotate(calc(-5deg" in css
+    assert "perspective(700px)\n    rotateY(calc(16deg" in css and "rotate(calc(-5deg" in css
     assert "header > p:first-child { position: relative; z-index: 2; }" in css and "header::after { z-index: 1; }" in css
     assert "animation: float-x 11s" in css
-    assert ".no-motion :is(header > p:first-child, .logo-shadow)" in css
+    assert "html.no-motion:not([data-calming]) :is(header > p:first-child, .logo-shadow),\n" in css
+    assert "html.no-motion:not([data-calming]) .logo-shadow::before { animation: none; }" in css
+    # Switched to Off, the logo eases still for a second (data-calming), then the attribute goes and Off stops it.
+    js = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/header-fx.js").read_text()
+    assert "const CALM = 1000;" in js and "delete root.dataset.calming;" in js and "else unsettle();" in js
 
 
 def test_the_color_squares_end_in_black_then_white():
@@ -360,3 +382,28 @@ def test_pages_swap_below_the_header_so_it_never_reloads(client, staff):
     for script in ("accounts/static/accounts/notifications.js", "moderation/static/moderation/bulk.js",
                    "releases/static/releases/player.js", "core/static/js/bloom.js", "core/static/js/menu.js"):
         assert 'document.addEventListener("mnv:page", ' in (static / script).read_text(), script
+
+
+def test_account_menu_fades_in_and_out_unless_motion_is_off():
+    """menu.js shows the list with .shown and hides it once the fade is over; the fade is off without motion."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    js = (static / "js/menu.js").read_text()
+    css = (static / "css/site.css").read_text()
+    assert 'list.classList.add("shown")' in js and "hiding = setTimeout(() => { list.hidden = true; }, fade)" in js
+    assert "html:not(.no-motion) nav.has-toggle > ul { transition: opacity 0.2s ease; }" in css
+
+
+def test_coordinates_glitch_only_when_motion_is_welcome():
+    from pathlib import Path
+
+    from django.conf import settings
+
+    js = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/header-fx.js").read_text(encoding="utf-8")
+    glitch = js[js.index('document.querySelector(".sys-id")'):]
+    assert 'classList.contains("no-motion")' in glitch and "prefers-reduced-motion: reduce" in glitch
+    assert "  glitch(); // the header persists" in glitch  # once as the header loads
+    assert "setTimeout" not in glitch  # and not again later
