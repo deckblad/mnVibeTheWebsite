@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  document.addEventListener("DOMContentLoaded", function () {
+  function setUp() {
     var form = document.querySelector("form[data-bulk]");
     if (!form) return;
     var noun = form.dataset.bulk || "item";
@@ -36,5 +36,9 @@
       if (value === "delete") question += " This can't be undone.";
       if (!window.confirm("Are you sure? " + question)) e.preventDefault();
     });
-  });
+  }
+  // On load, and after pages.js swaps in a new page.
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setUp);
+  else setUp();
+  document.addEventListener("mnv:page", setUp);
 })();

@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  document.addEventListener("DOMContentLoaded", function () {
+  function setUp() {
     var button = document.querySelector("[data-all-off]");
     if (!button) return;
     var form = button.closest("form");
@@ -14,5 +14,9 @@
       var none = form.querySelector("input[type=radio][value=none]");
       if (none) none.checked = true;
     });
-  });
+  }
+  // On load, and after pages.js swaps in a new page.
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setUp);
+  else setUp();
+  document.addEventListener("mnv:page", setUp);
 })();

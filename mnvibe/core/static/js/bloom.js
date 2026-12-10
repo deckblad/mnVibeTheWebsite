@@ -18,17 +18,23 @@
     sessionStorage.setItem(KEY, JSON.stringify({ group, href: link.href, was: was && was !== link ? was.href : "" }));
   });
 
-  let clicked = null;
-  try { clicked = JSON.parse(sessionStorage.getItem(KEY)); } catch { /* nothing remembered */ }
-  sessionStorage.removeItem(KEY);
-  if (clicked && GROUPS[clicked.group]) {
+  // On load, and after pages.js swaps in a new page (the main menu stays, so its last flash is cleared first).
+  const light = () => {
+    let clicked = null;
+    try { clicked = JSON.parse(sessionStorage.getItem(KEY)); } catch { /* nothing remembered */ }
+    sessionStorage.removeItem(KEY);
+    document.querySelectorAll(".main-menu a.bloom, .main-menu a.unbloom").forEach((a) => a.classList.remove("bloom", "unbloom"));
+    if (!clicked || !GROUPS[clicked.group]) return;
+    void document.body.offsetWidth; // so the same link can flash again
     for (const current of document.querySelectorAll(`${GROUPS[clicked.group]} a[aria-current]`)) {
       if (current.href === clicked.href) current.classList.add("bloom");
     }
     for (const old of document.querySelectorAll(`${GROUPS[clicked.group]} a:not([aria-current], [rel=prev], [rel=next])`)) { // not Prev/Next, which can share the old page's address
       if (clicked.was && old.href === clicked.was) old.classList.add("unbloom");
     }
-  }
+  };
+  light();
+  document.addEventListener("mnv:page", light);
 
   document.addEventListener("change", (event) => {
     const box = event.target;
