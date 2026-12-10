@@ -102,6 +102,9 @@ html.hard-motion { overflow-y: auto; }
     background-image: linear-gradient(rgb(255 255 255 / calc(0.4 * max(var(--lit-a), 0))) 0 0),
       linear-gradient(rgb(0 0 0 / calc(0.4 * max(-1 * var(--lit-a), 0))) 0 0), url("../img/bg-scanlines.webp");
     background-blend-mode: normal, normal, luminosity; }
+  /* The truchet floor (bg-lab.js, feature/background) turns with the page's own color, as one. */
+  .bg-arcs { filter: hue-rotate(calc(var(--hue-a) * 1deg)) saturate(calc(1 + 2 * max(var(--sat-a), 0) + min(var(--sat-a), 0)))
+    brightness(clamp(0, 1 + 0.4 * var(--lit-a), 1)); }
   main::after { filter: hue-rotate(calc(var(--hue-b) * 1deg)) saturate(calc(1 + 2 * max(var(--sat-b), 0) + min(var(--sat-b), 0)))
     brightness(clamp(0, 1 + 0.4 * var(--lit-b), 1)); }
   /* The header's hot dogs (the rotozoom canvas, or the still ones without WebGL) turn too, as their own group; the
