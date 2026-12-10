@@ -502,7 +502,7 @@ def test_shows_tab_names_its_list_without_a_visible_heading_or_count(client, sit
 def test_header_shows_the_running_version(client, site, settings):
     settings.APP_VERSION = "v1.0.1"
     html = client.get("/").content.decode()
-    assert '<p class="sys-id" aria-hidden="true">44.9696°N 93.2474°W<br>MPLS — STP<br>SYS.MNV/1.0.1</p>' in html
+    assert '<p class="sys-id" aria-hidden="true">44.9696°N<br>93.2474°W<br>MPLS — STP<br>SYS.MNV/1.0.1</p>' in html
     settings.APP_VERSION = "v1.0.6-3-gabc1234"  # staging: commits after the tag
     assert "SYS.MNV/1.0.6</p>" in client.get("/").content.decode()
     settings.APP_VERSION = "dev"

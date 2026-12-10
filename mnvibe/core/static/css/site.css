@@ -262,7 +262,7 @@ nav.has-toggle form.inline { display: block; }
 .logo { display: flex; align-items: center; justify-content: center; position: relative; aspect-ratio: 391.6 / 70;
   border-radius: 999px; background: rgb(24 52 110 / 0.06);
   box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.30), inset 0 -1px 0 rgb(255 255 255 / 0.10),
-    inset 0 0 0 1px rgb(255 255 255 / 0.10), 0 2px 26px rgb(0 0 0 / 0.2); /* a faint halo, for contrast */
+    inset 0 0 0 1px rgb(255 255 255 / 0.10);
   -webkit-backdrop-filter: url(#logo-lens); backdrop-filter: url(#logo-lens); }
 .logo-reflection { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
 .logo-paint { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -275,7 +275,7 @@ nav.has-toggle form.inline { display: block; }
 /* The logo thumps to a silent beat at 133 BPM (60s / 133 = 0.451s a beat): a sharp hit straight on the beat,
    a quick rebound, then still until the next beat. header-fx.js gives each beat its own direction and
    strength (the --thump-* values); without it every beat is the same. Not for visitors who ask for less motion. */
-.logo { --thump-s: 1.04; --thump-x: -2px; --thump-y: 1px; --thump-r: -0.6deg; }
+.logo, .logo-shadow { --thump-s: 1.04; --thump-x: -2px; --thump-y: 1px; --thump-r: -0.6deg; }
 @media (prefers-reduced-motion: no-preference) {
   .logo { animation: logo-thump 0.451s infinite; }
 }
@@ -289,6 +289,43 @@ nav.has-toggle form.inline { display: block; }
     rotate(calc(var(--thump-r) * 0.15)); animation-timing-function: ease-out; }
   34% { transform: none; }
 }
+/* The glass is posed in 3D, rolled 5 degrees counterclockwise and turned so its left end is nearer, and floats:
+   it drifts, nears and backs off and turns a little, each on its own slow period, under the thump. It sits in
+   front of the stripe; its shadow (.logo-shadow, a box the same size moving the same way, for contrast) falls
+   behind the stripe, on the header and the main menu, so the stripe keeps its brightness. */
+header > p:first-child, .logo-shadow { --float-x: 0; --float-y: 0; --float-z: 0; --float-yaw: 0; --float-roll: 0; --float-pitch: 0;
+  /* How far it turns each way as it floats; Hard Mode turns it much further and adds pitch, and moves it round the
+     window (--dvd-x, --dvd-y: header-fx.js). */
+  --yaw-by: 3deg; --roll-by: 2deg; --pitch-by: 0deg;
+  transform: translate(calc(var(--float-x) * 3px + min(100%, 0.89 * 34.2rem) * 0.045 + var(--dvd-x, 0px)),
+      calc(var(--float-y) * 5px + 37.65% - 15.7px + var(--dvd-y, 0px))) /* at its highest it just clears the top of the page, at any size */
+    scale(calc(1 + var(--float-z) * 0.03)) perspective(700px) rotateY(calc(16deg + var(--float-yaw) * var(--yaw-by)))
+    rotateX(calc(var(--float-pitch) * var(--pitch-by))) rotate(calc(-5deg + var(--float-roll) * var(--roll-by))); }
+/* Turned about the glass's own middle (its box is the full width of the header's column). */
+header > p:first-child, .logo-shadow { transform-origin: calc(min(100%, 0.89 * 34.2rem) / 2) 50%; }
+header > p:first-child { position: relative; z-index: 2; }
+header::after { z-index: 1; }
+.logo-shadow { grid-area: logo; align-self: start; margin-top: 2px; position: relative; z-index: 0; pointer-events: none; }
+.logo-shadow::before { content: ""; display: block; width: min(100%, 0.89 * 34.2rem); aspect-ratio: 391.6 / 70;
+  border-radius: 999px; box-shadow: 0 10px 32px rgb(0 0 0 / 0.6); }
+@media (prefers-reduced-motion: no-preference) {
+  header > p:first-child, .logo-shadow { animation: float-x 11s, float-y 7s, float-z 9s, float-yaw 13s, float-roll 15.5s;
+    animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+  .logo-shadow::before { animation: logo-thump 0.451s infinite; }
+}
+.no-motion :is(header > p:first-child, .logo-shadow), .no-motion .logo-shadow::before { animation: none; }
+@property --float-x { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --float-y { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --float-z { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --float-yaw { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --float-roll { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --float-pitch { syntax: "<number>"; inherits: false; initial-value: 0; }
+@keyframes float-x { 0%, 100% { --float-x: 0; } 25% { --float-x: 1; } 75% { --float-x: -1; } }
+@keyframes float-y { 0%, 100% { --float-y: 0; } 25% { --float-y: -1; } 75% { --float-y: 1; } }
+@keyframes float-z { 0%, 100% { --float-z: 0; } 25% { --float-z: 1; } 75% { --float-z: -1; } }
+@keyframes float-yaw { 0%, 100% { --float-yaw: 0; } 25% { --float-yaw: -1; } 75% { --float-yaw: 1; } }
+@keyframes float-roll { 0%, 100% { --float-roll: 0; } 25% { --float-roll: 1; } 75% { --float-roll: -1; } }
+@keyframes float-pitch { 0%, 100% { --float-pitch: 0; } 25% { --float-pitch: 1; } 75% { --float-pitch: -1; } }
 header a, header button.link { color: var(--text); }
 header a:hover, header button.link:hover { color: #fff; }
 nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; }
