@@ -280,17 +280,23 @@
   // Follow the thump (header-fx.js) on every frame. Its zoom bends the view harder, so the glass magnifies on the
   // hit; its jolt and twist roll and turn the glass a little, so the reflection slides over it; the hit flashes it.
   // The float's turn (and Hard Mode's bigger one) bows the paint more or less.
+  // It stops when motion is off (Account > Profile; the logo is still), and starts again if it's switched back on
+  // in place (motion.js). Just switched to Off, it follows the logo easing still (html[data-calming], header-fx.js).
   const html = document.documentElement;
-  if (html.classList.contains("no-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  let last = "";
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const still = () => html.classList.contains("no-motion") && !html.classList.contains("hard-motion") && !("calming" in html.dataset);
+  let last = "", following = false;
   const holder = glass.parentElement; // posed and floating (site.css), so it carries the turn
   const follow = () => {
+    if (still()) { following = false; return; }
     const m = getComputedStyle(glass).transform;
     const [a, b, , , e, f] = m.startsWith("matrix(") ? m.slice(7).split(",").map(parseFloat) : [1, 0, 0, 1, 0, 0];
     const zoom = Math.hypot(a, b) - 1; // 0 between beats, up to about 0.04 on the hit
     const twist = Math.atan2(b, a); // radians, under a degree
     const turned = getComputedStyle(holder);
-    const yaw = REST_YAW + (parseFloat(turned.getPropertyValue("--float-yaw")) || 0) * (parseFloat(turned.getPropertyValue("--yaw-by")) || 0);
+    const moving = turned.getPropertyValue("--moving").trim(); // easing still (header-fx.js), 1 down to 0
+    const yaw = REST_YAW + (parseFloat(turned.getPropertyValue("--float-yaw")) || 0) * (parseFloat(turned.getPropertyValue("--yaw-by")) || 0)
+      * (moving ? +moving : 1);
     const bow = bowFor(yaw);
     const key = `${zoom.toFixed(4)} ${e.toFixed(2)} ${f.toFixed(2)} ${bow.toFixed(3)}`;
     if (key !== last) {
@@ -303,5 +309,11 @@
     }
     requestAnimationFrame(follow);
   };
-  requestAnimationFrame(follow);
+  const go = () => {
+    if (following || still()) return;
+    following = true;
+    requestAnimationFrame(follow);
+  };
+  document.addEventListener("mnv:motion", go);
+  go();
 })();

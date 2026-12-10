@@ -29,7 +29,7 @@
 </div>
 </div></section>
 <section class="block"><h3>Preferences</h3><div class="panel">
-<form method="post" class="motion-choice" data-full onsubmit="document.documentElement.dataset.skipTransition = 1">
+<form method="post" class="motion-choice" data-full onsubmit="document.documentElement.dataset.skipTransition = 1">{# motion.js saves it in place #}
   {% csrf_token %}
   <div class="field"><fieldset>
     <legend>Motion graphics</legend>

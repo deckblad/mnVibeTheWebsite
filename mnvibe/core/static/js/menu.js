@@ -31,15 +31,26 @@
   nav.classList.add("has-toggle");
   list.hidden = true;
 
+  // It fades in and out (site.css: nav.has-toggle > ul, .shown); hidden waits for the fade to finish.
+  let hiding;
   const setOpen = (open) => {
     button.setAttribute("aria-expanded", String(open));
-    list.hidden = !open;
+    clearTimeout(hiding);
+    if (open) {
+      list.hidden = false;
+      void list.offsetWidth; // start the fade from transparent
+      list.classList.add("shown");
+    } else if (!list.hidden) {
+      list.classList.remove("shown");
+      const fade = parseFloat(getComputedStyle(list).transitionDuration) * 1000 || 0;
+      hiding = setTimeout(() => { list.hidden = true; }, fade);
+    }
   };
-  button.addEventListener("click", () => setOpen(list.hidden));
+  button.addEventListener("click", () => setOpen(!list.classList.contains("shown")));
   document.addEventListener("mnv:page", () => { setOpen(false); count(); });
   // Escape closes it and puts focus back on the button; so does clicking or tabbing elsewhere.
   nav.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !list.hidden) { setOpen(false); button.focus(); }
+    if (e.key === "Escape" && list.classList.contains("shown")) { setOpen(false); button.focus(); }
   });
   document.addEventListener("click", (e) => { if (!nav.contains(e.target)) setOpen(false); });
   nav.addEventListener("focusout", (e) => { if (e.relatedTarget && !nav.contains(e.relatedTarget)) setOpen(false); });

@@ -60,8 +60,9 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--top-h, 0px) + 0.
 ::view-transition-old(site-top) { display: none; }
 .site-top > header { position: relative; z-index: 1; }
 /* Account > Profile "Motion graphics" Off (<html class="no-motion">, base.html): the header stands still and
-   page transitions aren't loaded; header-fx.js leaves the hot dogs still and bloom.js adds no glow. */
-.no-motion header::after, .no-motion .logo { animation: none; }
+   page transitions aren't loaded; header-fx.js leaves the hot dogs still and bloom.js adds no glow. Just switched
+   to Off (html[data-calming], header-fx.js), the glass logo keeps moving a second longer, easing still. */
+.no-motion header::after, html.no-motion:not([data-calming]) .logo { animation: none; }
 body { margin: 0; font-family: "Share Tech Mono", ui-monospace, monospace; line-height: 1.5; color: var(--text);
   background: var(--page-bg) url("../img/bg-scanlines.webp") repeat;
   /* The footer sits at the bottom of short pages; the stripe and footer band reach past the column. */
@@ -248,6 +249,12 @@ header .menu-toggle:hover, header .menu-toggle[aria-expanded="true"], .site-sear
 nav.has-toggle > ul { position: absolute; right: 0; top: calc(100% + 0.35rem); z-index: 50; min-width: 12rem;
   display: flex; flex-direction: column; gap: 0; padding: 0.35rem 0; background: var(--muted);
   border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.35); }
+/* Fades in and out quickly (menu.js adds .shown, and hides the list once it has faded). */
+nav.has-toggle > ul { opacity: 0; }
+nav.has-toggle > ul.shown { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.no-motion) nav.has-toggle > ul { transition: opacity 0.2s ease; }
+}
 nav.has-toggle > ul > li { display: block; margin: 0; }
 nav.has-toggle > ul :is(a, button.link) { display: block; width: 100%; text-align: left; padding: 0.45rem 1rem;
   text-decoration: none; }
@@ -293,12 +300,15 @@ nav.has-toggle form.inline { display: block; }
 }
 @keyframes logo-thump {
   0%, 100% { transform: none; animation-timing-function: cubic-bezier(0.05, 0.95, 0.1, 1); }
-  4% { transform: scale(var(--thump-s)) translate(var(--thump-x), var(--thump-y)) rotate(var(--thump-r));
+  4% { transform: scale(calc(1 + (var(--thump-s) - 1) * var(--moving, 1))) translate(calc(var(--thump-x) * var(--moving, 1)),
+    calc(var(--thump-y) * var(--moving, 1))) rotate(calc(var(--thump-r) * var(--moving, 1)));
     animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-  14% { transform: scale(calc(1 + (var(--thump-s) - 1) * 0.3)) translate(calc(var(--thump-x) * -0.5), calc(var(--thump-y) * -0.5))
-    rotate(calc(var(--thump-r) * -0.5)); animation-timing-function: ease-in-out; }
-  24% { transform: scale(calc(1 + (var(--thump-s) - 1) * 0.1)) translate(calc(var(--thump-x) * 0.15), calc(var(--thump-y) * 0.15))
-    rotate(calc(var(--thump-r) * 0.15)); animation-timing-function: ease-out; }
+  14% { transform: scale(calc(1 + (var(--thump-s) - 1) * 0.3 * var(--moving, 1))) translate(calc(var(--thump-x) * -0.5 * var(--moving, 1)),
+    calc(var(--thump-y) * -0.5 * var(--moving, 1))) rotate(calc(var(--thump-r) * -0.5 * var(--moving, 1)));
+    animation-timing-function: ease-in-out; }
+  24% { transform: scale(calc(1 + (var(--thump-s) - 1) * 0.1 * var(--moving, 1))) translate(calc(var(--thump-x) * 0.15 * var(--moving, 1)),
+    calc(var(--thump-y) * 0.15 * var(--moving, 1))) rotate(calc(var(--thump-r) * 0.15 * var(--moving, 1)));
+    animation-timing-function: ease-out; }
   34% { transform: none; }
 }
 /* The glass is posed in 3D, rolled 5 degrees counterclockwise and turned so its left end is nearer, and floats:
@@ -309,10 +319,13 @@ header > p:first-child, .logo-shadow { --float-x: 0; --float-y: 0; --float-z: 0;
   /* How far it turns each way as it floats; Hard Mode turns it much further and adds pitch, and moves it round the
      window (--dvd-x, --dvd-y: header-fx.js). */
   --yaw-by: 3deg; --roll-by: 2deg; --pitch-by: 0deg;
-  transform: translate(calc(var(--float-x) * 3px + min(100%, 0.89 * 34.2rem) * 0.045 + var(--dvd-x, 0px)),
-      calc(var(--float-y) * 5px + 37.65% - 15.7px + var(--dvd-y, 0px))) /* at its highest it just clears the top of the page, at any size */
-    scale(calc(1 + var(--float-z) * 0.03)) perspective(700px) rotateY(calc(16deg + var(--float-yaw) * var(--yaw-by)))
-    rotateX(calc(var(--float-pitch) * var(--pitch-by))) rotate(calc(-5deg + var(--float-roll) * var(--roll-by))); }
+  /* --moving (header-fx.js) eases the float down to nothing when motion is switched Off. */
+  transform: translate(calc(var(--float-x) * 3px * var(--moving, 1) + min(100%, 0.89 * 34.2rem) * 0.045 + var(--dvd-x, 0px)),
+      calc(var(--float-y) * 5px * var(--moving, 1) + 37.65% - 15.7px + var(--dvd-y, 0px))) /* at its highest it just clears the top of the page, at any size */
+    scale(calc(1 + var(--float-z) * 0.03 * var(--moving, 1))) perspective(700px)
+    rotateY(calc(16deg + var(--float-yaw) * var(--yaw-by) * var(--moving, 1)))
+    rotateX(calc(var(--float-pitch) * var(--pitch-by) * var(--moving, 1)))
+    rotate(calc(-5deg + var(--float-roll) * var(--roll-by) * var(--moving, 1))); }
 /* Turned about the glass's own middle (its box is the full width of the header's column). */
 header > p:first-child, .logo-shadow { transform-origin: calc(min(100%, 0.89 * 34.2rem) / 2) 50%; }
 header > p:first-child { position: relative; z-index: 2; }
@@ -325,7 +338,8 @@ header::after { z-index: 1; }
     animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
   .logo-shadow::before { animation: logo-thump var(--beat) infinite; }
 }
-.no-motion :is(header > p:first-child, .logo-shadow), .no-motion .logo-shadow::before { animation: none; }
+html.no-motion:not([data-calming]) :is(header > p:first-child, .logo-shadow),
+html.no-motion:not([data-calming]) .logo-shadow::before { animation: none; }
 @property --float-x { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --float-y { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --float-z { syntax: "<number>"; inherits: false; initial-value: 0; }

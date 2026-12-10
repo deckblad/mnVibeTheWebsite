@@ -14,7 +14,18 @@
 <script>(() => { const root = document.documentElement, now = Date.now();
   root.style.setProperty("--stripe-at", -(now % 15000) + "ms");
   try {
-    if (!root.classList.contains("hard-motion")) { sessionStorage.removeItem("hard-since"); sessionStorage.removeItem("hard-turns"); sessionStorage.removeItem("hard-dvd"); return; }
+    if (!root.classList.contains("hard-motion")) {
+      // Hard Mode was on until just now (Profile, or signing out): it winds down from where it was (header-fx.js),
+      // with its styles kept until then; written in, so they're there from the first paint.
+      if (sessionStorage.getItem("hard-since") && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+        root.classList.add("hard-motion");
+        root.dataset.hardEnding = "";
+        document.write('<link rel="stylesheet" href="{% static 'css/hard-motion.css' %}" data-hard-ending>');
+      } else {
+        sessionStorage.removeItem("hard-since"); sessionStorage.removeItem("hard-turns"); sessionStorage.removeItem("hard-dvd");
+        return;
+      }
+    }
     const since = +sessionStorage.getItem("hard-since") || now;
     const kept = sessionStorage.getItem("hard-turns");
     const names = [..."abcdef"].flatMap((g) => [g, "l" + g, "s" + g]); // each group's hue, lightness and saturation
@@ -32,6 +43,7 @@
 <script src="{% static 'vendor/sentry/bundle.min.js' %}" defer></script>
 <script src="{% static 'js/errors.js' %}" data-dsn="{{ error_tracking.dsn }}" data-environment="{{ error_tracking.environment }}" data-release="{{ error_tracking.release }}" data-role="{{ error_tracking.role }}" defer></script>{% endif %}
 <script src="{% static 'js/menu.js' %}" defer></script>
+<script src="{% static 'js/motion.js' %}" data-transitions="{% static 'css/page-transitions.css' %}" data-hard="{% static 'css/hard-motion.css' %}" defer></script>
 <script src="{% static 'js/bloom.js' %}" defer></script>
 <script src="{% static 'js/header-fx.js' %}" data-tile="{% static 'img/hot-dog.svg' %}" defer></script>
 <script src="{% static 'js/logo-glass.js' %}" data-env="{% static 'img/glass-reflection.webp' %}" defer></script>

@@ -17,8 +17,9 @@ html.hard-motion { overflow-y: auto; }
    the header and menu (.site-top) all the glass can see, so in Hard Mode they crossfade with the rest of the page. */
 .hard-motion .site-top { view-transition-name: none; }
 
-/* Soft focus on everything but the header's background and the glass logo. */
-.main-menu, .sys-id, .header-tools, main, footer { filter: blur(0.4px); }
+/* Soft focus on everything but the header's background and the glass logo (--soft fades it out as Hard Mode ends). */
+.main-menu, .sys-id, .header-tools, main, footer { filter: blur(calc(0.4px * var(--soft))); }
+@property --soft { syntax: "<number>"; inherits: true; initial-value: 1; }
 
 @media (prefers-reduced-motion: no-preference) {
   /* The glass logo bounces round the window like an old DVD player's logo (header-fx.js moves it), turning up to 15
@@ -38,7 +39,9 @@ html.hard-motion { overflow-y: auto; }
     animation: beat-sway var(--beat) infinite; }
   main { --sway-s: 1.009; --sway-x: -2.25px; --sway-y: 1.5px; --sway-r: -0.6deg; } /* for its closing line (main::after) */
   header { --sway-s: 1; --sway-x: -3px; --sway-y: 1.5px; --sway-r: 0deg; }
-  header::after { animation: stripe-slide 15s linear var(--stripe-at, 0s) infinite, beat-sway var(--beat) infinite; }
+  /* The stripe races: 1.875s a loop, an eighth of the usual 15s, so base.html's clock (--stripe-at) still lines it up
+     from page to page. */
+  header::after { animation: stripe-slide 1.875s linear var(--stripe-at, 0s) infinite, beat-sway var(--beat) infinite; }
 
   /* The colors: each group of theme colors turns all the way round the color wheel and on (360 degrees is back
      where it began), and its lightness and saturation swing all the way, up to 40% lighter or darker, from grey to full color, each on its own slightly different
@@ -105,6 +108,15 @@ html.hard-motion { overflow-y: auto; }
      glass logo refracts whatever is behind it, so the hot dogs seen through it turn with them. */
   .header-fx, header::before { filter: hue-rotate(calc(var(--hue-f) * 1deg)) saturate(calc(1 + 2 * max(var(--sat-f), 0) + min(var(--sat-f), 0)))
     brightness(clamp(0, 1 + 0.4 * var(--lit-f), 1)); }
+  /* The header stripe turns with the oranges' hue (the buttons), its orange and pink going round the wheel together.
+     Only the hue, worked out in oklch: it stays as light and full as ever at every hue, still a light source (a
+     hue-rotate filter would dull some hues). The layers are site.css's, with the colors turned. */
+  header::after { background:
+    linear-gradient(180deg, transparent 10px, rgb(255 255 255 / 0.2) 11.5px, rgb(255 255 255 / 0.55) 13px,
+      rgb(255 255 255 / 0.2) 14.5px, transparent 16px) 0 0 / 100% 100% no-repeat,
+    repeating-linear-gradient(90deg, oklch(from #ef9762 l c calc(h + var(--hue-c))) 0,
+      oklch(from #ff6fa8 l c calc(h + var(--hue-c))) 80vw, oklch(from #ef9762 l c calc(h + var(--hue-c))) 160vw)
+      -160vw 0 / 320vw 100% no-repeat; }
 }
 /* Plain numbers. Hues in degrees (the hue in oklch(from ...) is a number), each turning a full circle; lightness and
    saturation from -1 to 1, starting and ending at 0 (the color as it is). */
