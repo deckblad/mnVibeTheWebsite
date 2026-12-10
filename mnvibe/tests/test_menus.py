@@ -137,12 +137,14 @@ def test_members_choose_their_motion_graphics(client, staff):
     assert client.post("/account/profile", {"motion": "off"})["Location"] == "/account/profile"
     staff.refresh_from_db()
     page = client.get("/").content.decode()
-    assert staff.motion == "off" and '<html lang="en" class="no-motion" style=' in page and "page-transitions.css" not in page
+    assert staff.motion == "off" and '<html lang="en" class="no-motion" style=' in page
+    assert '<link rel="stylesheet" href="/static/css/page-transitions.css' not in page
     client.post("/account/profile", {"motion": "hard"})
     staff.refresh_from_db()
     page = client.get("/").content.decode()
     assert staff.motion == "hard" and '<html lang="en" class="hard-motion" style=' in page
-    assert "css/hard-motion.css" in page and "page-transitions.css" in page
+    assert '<link rel="stylesheet" href="/static/css/hard-motion.css' in page
+    assert '<link rel="stylesheet" href="/static/css/page-transitions.css' in page
     client.post("/account/profile", {"motion": "sideways"})  # not a choice: left as it was
     staff.refresh_from_db()
     assert staff.motion == "hard"
@@ -197,8 +199,12 @@ def test_motion_choice_saves_in_place(client, staff):
 
 def test_visitors_get_normal_motion(client):
     page = client.get("/").content.decode()
-    assert 'class="hard-motion"' not in page and "hard-motion.css" not in page
-    assert 'class="no-motion"' not in page and "page-transitions.css" in page
+    assert '<html lang="en" data-look="normal 130">' in page  # no motion class
+    import re
+
+    # base.html's head script can write a hard-motion link (easing out of Hard Mode): only a real tag counts
+    assert not re.search(r'^<link rel="stylesheet" href="/static/css/hard-motion\.css[^"]*">$', page, re.M)
+    assert '<link rel="stylesheet" href="/static/css/page-transitions.css' in page
 
 
 def test_account_tabs_sit_in_titled_ocean_cards(client, staff):
