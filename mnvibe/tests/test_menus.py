@@ -98,6 +98,7 @@ def test_pages_cross_fade_with_the_header_held_still(client):
     page = client.get("/").content.decode()
     assert '--stripe-at", -(now % 15000)' in page and page.index("--stripe-at") < page.index("<body>")
     assert "css/page-transitions.css" in page and 'class="no-motion"' not in page  # visitors get motion
+    assert 'navigation.activation.navigationType === "traverse") e.viewTransition.skipTransition()' in page  # Back/Forward
 
 
 def test_members_choose_their_motion_graphics(client, staff):
