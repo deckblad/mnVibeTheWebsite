@@ -1,0 +1,15 @@
+// Browser errors go to our GlitchTip (mnvibe/core/errors.py), only where the site sets one up (base.html): sent to
+// /errors/ on this site, which passes them on, so visitors' addresses never reach GlitchTip. No personal data: no
+// cookies, IP addresses or user details; just the page, the browser, the error and the member's role.
+(() => {
+  const me = document.currentScript;
+  if (!window.Sentry || !me) return;
+  Sentry.init({
+    dsn: me.dataset.dsn,
+    tunnel: "/errors/",
+    environment: me.dataset.environment,
+    release: me.dataset.release,
+    sendDefaultPii: false,
+  });
+  Sentry.setTag("role", me.dataset.role);
+})();

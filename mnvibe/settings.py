@@ -74,6 +74,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    "mnvibe.core.errors.RoleTag",  # errors (to GlitchTip) say the member's role
     "mnvibe.accounts.passwords.ChangeRequired",  # after sign-in with a breached password
     "mnvibe.accounts.two_factor.Required",  # Moderators and Admins set up two-factor first
     # Last: turns 404s on old Drupal URLs into 301 redirects.
@@ -227,6 +228,18 @@ TINYMCE_DEFAULT_CONFIG = {
 # The version running, shown in the header's system line. deploy.sh passes the image tag
 # (git describe) to the containers; local development shows "dev".
 APP_VERSION = env("APP_VERSION", default="dev")
+
+# Error tracking (mnvibe/core/errors.py, docs/deployment.md "Error tracking (GlitchTip)"): errors go to our own
+# GlitchTip when SENTRY_DSN is set (dev has none). No personal data: no IP addresses, cookies, request bodies,
+# local variables or user details; only the member's role (core.errors.RoleTag).
+SENTRY_DSN = env("SENTRY_DSN", default="")
+if SENTRY_DSN:
+    import sentry_sdk
+
+    # No personal data: no user details, cookies, request bodies, SQL values or local variables.
+    sentry_sdk.init(dsn=SENTRY_DSN, environment=ENVIRONMENT, release=APP_VERSION, traces_sample_rate=0,
+                    data_collection={"user_info": False, "cookies": {"mode": "off"}, "http_bodies": [],
+                                     "database_query_data": False, "stack_frame_variables": False})
 
 # --- Locale ---
 LANGUAGE_CODE = "en-us"

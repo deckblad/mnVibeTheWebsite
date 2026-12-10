@@ -1,0 +1,44 @@
+# GlitchTip: mnVibe's self-hosted error tracking (docs/deployment.md, "Error tracking (GlitchTip)").
+# Runs on its own VM (10.0.0.170), reached on the local network only. The site sends its errors here: the
+# server directly, visitors' browsers through mnVibe's /errors/ (so GlitchTip is never on the internet).
+# Secrets live in .env beside this file (copy .env.example). One GlitchTip container does everything
+# (web and worker); without Valkey, Postgres holds its queue and cache too.
+services:
+  postgres:
+    image: postgres:18
+    command: -c max_locks_per_transaction=512
+    environment:
+      POSTGRES_DB: glitchtip
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pg-data:/var/lib/postgresql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U glitchtip -d glitchtip"]
+      interval: 10s
+      retries: 6
+
+  web:
+    image: glitchtip/glitchtip:6
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      SERVER_ROLE: all_in_one
+      DATABASE_URL: postgres://glitchtip:${POSTGRES_PASSWORD}@postgres:5432/glitchtip
+      VALKEY_URL: ""
+      PORT: "8000"
+    volumes:
+      - uploads:/code/uploads
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  pg-data:
+  uploads:
