@@ -203,7 +203,7 @@ def test_visitors_get_normal_motion(client):
     import re
 
     # base.html's head script can write a hard-motion link (easing out of Hard Mode): only a real tag counts
-    assert not re.search(r'^<link rel="stylesheet" href="/static/css/hard-motion\.css[^"]*">$', page, re.M)
+    assert not re.search(r'^<link rel="stylesheet" href="/static/css/hard-motion\.css[^"]*">$', page, re.MULTILINE)
     assert '<link rel="stylesheet" href="/static/css/page-transitions.css' in page
 
 
