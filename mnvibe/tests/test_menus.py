@@ -318,16 +318,18 @@ def test_only_a_tables_first_row_sits_tight_to_the_top():
 
 
 def test_the_header_is_a_drawer_that_scrolls_away_and_back():
-    """menu.js slides the header and main menu up as the page scrolls down and back out as it scrolls up, finishing
-    the slide the way the page was going; it stays out for jumps, the open account menu and keyboard focus."""
+    """menu.js slides the header and main menu up as the page scrolls down and back out as it scrolls up, staying
+    where the scrolling leaves it; it stays out for jumps, the open account menu and keyboard focus."""
     from pathlib import Path
 
     from django.conf import settings
 
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
     menu = (static / "js/menu.js").read_text()
-    assert "set(Math.min(Math.max(offset + dy, 0), most(), y));" in menu
-    assert "set(lastDy > 0 && lastY > most() ? most() : 0, true);" in menu
-    assert '''top.querySelector('[aria-expanded="true"], :focus-visible')''' in menu
-    assert 'addEventListener("hashchange", () => out(800));' in menu
+    # where it is comes from how far the page has moved since it turned, so fractional scroll steps can't creep it
+    assert "set(Math.min(Math.max(at + y - from, 0), most(), y));" in menu and "const TURN = 6;" in menu
+    assert "settle" not in menu  # it stays where the scrolling leaves it
+    # only keyboard focus in the header keeps it out, not a tap
+    assert "(keys && top.contains(document.activeElement))" in menu and ":focus-visible" not in menu
+    assert 'addEventListener("hashchange", () => show(800));' in menu
     assert ".site-top.drawer-slide { transition: translate 0.2s ease-out; }" in (static / "css/site.css").read_text()
