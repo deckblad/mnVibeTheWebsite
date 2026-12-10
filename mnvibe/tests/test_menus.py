@@ -301,7 +301,7 @@ def test_the_floor_holds_still_without_motion():
     js = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/bg-floor.js").read_text()
     assert "prefers-reduced-motion: reduce" in js and 'classList.contains("no-motion")' in js
     assert "!wasStill ?" in js  # no slide while still
-    assert "if (wasStill) fly.pause();" in js  # and no flight
+    assert "if (!wasSpeed) fly.pause();" in js and "(still() ? 0 :" in js  # and no flight
 
 
 def test_log_out_signs_out_and_shows_the_log_in_page(client, staff):
