@@ -96,14 +96,12 @@ html.hard-motion { overflow-y: auto; }
     --line: oklch(clamp(0, 0.4494 + 0.4 * var(--lit-c), 1) calc(0.0242 + 0.04 * var(--tint) + max(var(--sat-c), 0) * 0.2758 - max(-1 * var(--sat-c), 0) * (0.0242 + 0.04 * var(--tint))) calc(267.0 + var(--hue-c)));
     --shade: oklch(clamp(0, 0.2975 + 0.4 * var(--lit-c), 1) calc(0.0151 + 0.03 * var(--tint) + max(var(--sat-c), 0) * 0.2849 - max(-1 * var(--sat-c), 0) * (0.0151 + 0.03 * var(--tint))) calc(269.2 + var(--hue-c)));
     --text: oklch(calc(0.9312 - 0.4 * max(var(--lit-c), -1 * var(--lit-c))) calc(0.0084 + 0.05 * var(--tint) + max(var(--sat-c), 0) * 0.2916 - max(-1 * var(--sat-c), 0) * (0.0084 + 0.05 * var(--tint))) calc(271.3 + var(--hue-c))); }
-  /* The page's own background, with the title's group: its color, and the
-     scanlines (behind the scrollbar's room as well) keeping their light and dark but taking on its color, then lightened or darkened with it. */
-  html, body { background-color: oklch(clamp(0, 0.2690 + 0.4 * var(--lit-a), 1) calc(0.0155 + 0.03 * var(--tint) + max(var(--sat-a), 0) * 0.2845 - max(-1 * var(--sat-a), 0) * (0.0155 + 0.03 * var(--tint))) calc(269.1 + var(--hue-a)));
-    background-image: linear-gradient(rgb(255 255 255 / calc(0.4 * max(var(--lit-a), 0))) 0 0),
-      linear-gradient(rgb(0 0 0 / calc(0.4 * max(-1 * var(--lit-a), 0))) 0 0), url("../img/bg-scanlines.webp");
-    background-blend-mode: normal, normal, luminosity; }
+  /* The page's own background turns with the title's group, and the truchet floor (site.css) with it, as one. */
+  html, body { background-color: oklch(clamp(0, 0.2174 + 0.4 * var(--lit-a), 1) calc(0.0084 + 0.03 * var(--tint) + max(var(--sat-a), 0) * 0.2916 - max(-1 * var(--sat-a), 0) * (0.0084 + 0.03 * var(--tint))) calc(264.4 + var(--hue-a))); }
+  .bg-arcs { filter: hue-rotate(calc(var(--hue-a) * 1deg)) saturate(calc(1 + 2 * max(var(--sat-a), 0) + min(var(--sat-a), 0)))
+    brightness(clamp(0, 1 + 0.4 * var(--lit-a), 1)); }
   main::after { filter: hue-rotate(calc(var(--hue-b) * 1deg)) saturate(calc(1 + 2 * max(var(--sat-b), 0) + min(var(--sat-b), 0)))
-    brightness(clamp(0, 1 + 0.4 * var(--lit-b), 1)); }
+    brightness(clamp(0, 1 + 0.4 * var(--lit-b), 1)) drop-shadow(0 1px 2px rgb(0 0 0 / 0.8)); } /* site.css's shadow kept */
   /* The header's hot dogs (the rotozoom canvas, or the still ones without WebGL) turn too, as their own group; the
      glass logo refracts whatever is behind it, so the hot dogs seen through it turn with them. */
   .header-fx, header::before { filter: hue-rotate(calc(var(--hue-f) * 1deg)) saturate(calc(1 + 2 * max(var(--sat-f), 0) + min(var(--sat-f), 0)))
