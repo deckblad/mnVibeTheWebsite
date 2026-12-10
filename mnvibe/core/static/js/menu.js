@@ -52,45 +52,51 @@
 })();
 
 // The header and main menu are a drawer, like a phone browser's address bar: scrolling down slides them up out of
-// the window as far as the page moves, and scrolling up pulls them back out from wherever the page is. Left part
-// way, they finish the slide the way the page was going (straight away for less motion or motion graphics off). They stay out while a jump
-// to a spot on the page lands (it stops below them: --top-h), while the account menu is open or something in
-// them has keyboard focus, and while a page coming back puts its scroll position back.
+// the window as far as the page moves, and scrolling up pulls them back out from wherever the page is; they stay
+// wherever the scrolling leaves them. They stay out while a jump to a spot on the page lands (it stops below them: --top-h), while the account menu is
+// open or something in them has the keyboard's focus, and while a page coming back puts its scroll position back.
+// Where they are comes from how far the page has moved since it last changed direction (a turn needs TURN pixels),
+// not from adding up every scroll step: a phone reports scroll positions to fractions of a pixel that can step back
+// a little, and added up, those steps crept the hidden drawer back down.
 (() => {
   const top = document.querySelector(".site-top");
   if (!top) return;
   const root = document.documentElement;
   const calm = () => root.classList.contains("no-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const most = () => top.offsetHeight + 12; // and the green underline's glow below them
-  let offset = 0, lastY = Math.max(0, scrollY), lastDy = 0, held = 0, timer = 0;
-  const hold = (ms) => { held = Date.now() + ms; };
+  const TURN = 6;
+  const pageY = () => Math.max(0, scrollY); // never below 0: a phone's bounce past the top
+  // way: 1 down, -1 up; from: where the page was when it took that way, and the drawer then (at); edge: how far
+  // it has gone that way, and the drawer there (edgeAt).
+  let offset = 0, way = 1, from = pageY(), at = 0, edge = from, edgeAt = 0, held = 0, keys = false;
   const set = (px, slide) => {
     if (px === offset && !slide) return;
     offset = px;
     top.classList.toggle("drawer-slide", Boolean(slide) && !calm());
     top.style.translate = px ? `0 ${-px}px` : "";
   };
-  const kept = () => Date.now() < held || top.querySelector('[aria-expanded="true"], :focus-visible');
-  const settle = () => {
-    if (offset > 0 && offset < most()) set(lastDy > 0 && lastY > most() ? most() : 0, true); // on the way it was going
-  };
+  const restart = () => { from = edge = pageY(); at = edgeAt = offset; };
+  const show = (ms) => { held = Date.now() + ms; if (offset) set(0, true); restart(); };
+  const kept = () => Date.now() < held || top.querySelector('[aria-expanded="true"]')
+    || (keys && top.contains(document.activeElement));
   addEventListener("scroll", () => {
-    const y = Math.max(0, scrollY), dy = y - lastY; // never below 0: a phone's bounce past the top
-    lastY = y;
-    if (dy) lastDy = dy;
-    if (kept()) { if (offset) set(0, true); return; }
-    set(Math.min(Math.max(offset + dy, 0), most(), y));
-    clearTimeout(timer);
-    timer = setTimeout(settle, 150);
+    if (kept()) { show(0); return; }
+    const y = pageY();
+    if ((way > 0 && y > edge) || (way < 0 && y < edge)) { edge = y; edgeAt = offset; }
+    else if (Math.abs(y - edge) > TURN) { way = -way; from = edge; at = edgeAt; edge = y; } // turned
+    set(Math.min(Math.max(at + y - from, 0), most(), y));
+    if (y === edge) edgeAt = offset;
   }, { passive: true });
-  const out = (ms) => { hold(ms); if (offset) set(0, true); };
-  top.addEventListener("focusin", () => out(0));
+  // Keyboard focus in the header keeps it out; a tap or click there doesn't.
+  addEventListener("keydown", () => { keys = true; }, { capture: true, passive: true });
+  addEventListener("pointerdown", () => { keys = false; }, { capture: true, passive: true });
+  top.addEventListener("focusin", () => { if (keys) show(0); });
   document.addEventListener("click", (e) => {
     const link = e.target.closest('a[href*="#"]');
-    if (link && link.pathname === location.pathname) out(800);
+    if (link && link.pathname === location.pathname) show(800);
   });
-  addEventListener("hashchange", () => out(800));
-  addEventListener("pageshow", () => { lastY = Math.max(0, scrollY); out(600); });
+  addEventListener("hashchange", () => show(800));
+  addEventListener("pageshow", () => show(600));
 })();
 
 // A form sent twice at once (a password manager submits it as the button is pressed) sends only the first copy.
