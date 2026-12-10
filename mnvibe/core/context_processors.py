@@ -20,6 +20,11 @@ def site(request):
     values = {"tagline": Tagline.objects.order_by("?").values_list("text", flat=True).first(),
               "moderates": moderates(request.user),
               "app_version": short_version(settings.APP_VERSION)}
+    if settings.SENTRY_DSN:  # the browser's error tracking (base.html, js/errors.js)
+        from .errors import role
+
+        values["error_tracking"] = {"dsn": settings.SENTRY_DSN, "environment": settings.ENVIRONMENT,
+                                    "release": settings.APP_VERSION, "role": role(request.user)}
     if values["moderates"]:
         from mnvibe.moderation.members import DEFAULT, listed
         from mnvibe.moderation.notify import waiting_for

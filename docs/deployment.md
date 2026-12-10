@@ -643,6 +643,39 @@ gunzip -c /mnt/nas/deployBackups/latest.sql.gz | docker compose exec -T db \
 docker compose restart web worker
 ```
 
+## Error tracking (GlitchTip)
+
+Errors from staging and production go to **GlitchTip**, a self-hosted error tracker, on its own VM at
+**http://10.0.0.170:8000** (VM 130, reached on the local network only). It groups errors by cause, counts them and
+how many people hit them, shows the page, browser and stack trace, and can email when something new appears.
+
+- The server's errors go straight to it (`sentry-sdk`, set up in `settings.py`).
+- Visitors' browsers send theirs to the site's `/errors/`, which passes them on (`mnvibe/core/errors.py`), so
+  GlitchTip never has to be on the internet and never sees visitors' addresses. It only passes on reports for
+  mnVibe's own project.
+- No personal data goes with them: no IP addresses, cookies, request bodies, local variables or user details. Each
+  error carries the member's highest role (Visitor, User ... Admin), the environment and the release version.
+- Dev has no `SENTRY_DSN`, so nothing is sent from it.
+
+**The VM** is made like the others (`qm clone 9000 130 --name glitchtip --full`, 2 GB, 2 cores, its address set
+with `--ipconfig0`), set up with `scripts/bootstrap-vm.sh`, and runs `ops/glitchtip/compose.yml` from
+`/srv/glitchtip`: one GlitchTip container (web and worker together) and Postgres, about 300 MB of memory.
+
+```sh
+# On the GlitchTip VM, once (files from ops/glitchtip/)
+cd /srv/glitchtip
+cp .env.example .env && chmod 600 .env
+# fill in SECRET_KEY and POSTGRES_PASSWORD (openssl rand -hex 32), and EMAIL_URL for alert emails
+docker compose up -d
+```
+
+Then in GlitchTip (http://10.0.0.170:8000): sign up (only the first account can; others are invited), make an
+organization and a **Django** project called mnVibe, and copy its **DSN** into the site's `.env` as `SENTRY_DSN`
+on staging and production, then `docker compose up -d` there. Alert emails need `EMAIL_URL` in GlitchTip's `.env`
+(the same Gmail line as the site's); until then they're only written to its log. Errors are kept 90 days.
+
+Like the site's VMs, GlitchTip is refreshed by building a new VM rather than updating in place.
+
 ## Refreshing staging and dev with production data
 
 Data only flows downhill: production is copied to staging and dev, never

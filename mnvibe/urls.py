@@ -10,12 +10,15 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from mnvibe.core.errors import tunnel
+
 # The back office signs in through the site's own sign-in page, so its attempt
 # limits and two-factor step apply there too.
 admin.site.login = secure_admin_login(admin.site.login)
 
 urlpatterns = [
     path("admin/", admin.site.urls),  # staff only: owner and moderators
+    path("errors/", tunnel, name="errors"),  # browsers' error reports, passed on to GlitchTip
     path("accounts/", include("allauth.urls")),  # sign up, login, reset
     path("tinymce/", include("tinymce.urls")),
     path("account/", include("mnvibe.accounts.urls")),  # the signed-in member's Account pages
