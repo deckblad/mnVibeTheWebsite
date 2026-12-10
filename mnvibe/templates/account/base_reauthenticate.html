@@ -1,0 +1,19 @@
+{% extends "account/base_entrance.html" %}
+{# allauth's page, without its opening line: each confirm page puts it in its form's card. The other ways to confirm are orange buttons in a titled card. #}
+{% load allauth %}
+{% load i18n %}
+{% block head_title %}
+    {% trans "Confirm Access" %}
+{% endblock head_title %}
+{% block content %}
+    {% element h1 %}
+        {% trans "Confirm Access" %}
+    {% endelement %}
+    {% block reauthenticate_content %}{% endblock %}
+    {% if reauthentication_alternatives %}
+        <section class="block alternatives">
+            <h2>{% translate "Alternative options" %}</h2>
+            <div class="panel actions">{% for alt in reauthentication_alternatives %}<a class="button" href="{{ alt.url }}">{{ alt.description }}</a>{% endfor %}</div>
+        </section>
+    {% endif %}
+{% endblock content %}

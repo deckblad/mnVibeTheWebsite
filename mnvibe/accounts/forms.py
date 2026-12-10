@@ -4,6 +4,7 @@ from allauth.account import forms as allauth_forms
 from allauth.account.forms import SignupForm as AllauthSignupForm
 from django import forms
 from django.contrib.auth import password_validation
+from django.utils.html import format_html, format_html_join
 
 from . import passwords, turnstile
 from .models import DISPLAY_NAME_HELP, Notifications, User
@@ -52,6 +53,16 @@ class ResetPasswordKeyForm(NoPasswordRules, allauth_forms.ResetPasswordKeyForm):
     pass
 
 
+def password_rules():
+    """The password rules on their own lines under the field: "Your password:" and one rule a line ("Can't be ...", "Must contain ..."), taking
+    "Your password" off each validator's sentence. Line breaks, not a list: the field is drawn in a paragraph."""
+    rules = []
+    for text in password_validation.password_validators_help_texts():
+        rule = text.removeprefix("Your password ").strip()
+        rules.append((rule[:1].upper() + rule[1:],))
+    return format_html("<br>Your password:{}", format_html_join("", "<br>{}", rules))
+
+
 class SignupForm(AllauthSignupForm):
     """allauth's form plus a display name and (when keys are set) the
     Turnstile check. The adapter saves the display name."""
@@ -62,8 +73,7 @@ class SignupForm(AllauthSignupForm):
         super().__init__(*args, **kwargs)
         self.fields["display_name"] = display_name_field()
         if "password1" in self.fields:
-            # Plain sentences: allauth's list can't sit inside the paragraph each field is drawn in.
-            self.fields["password1"].help_text = " ".join(password_validation.password_validators_help_texts())
+            self.fields["password1"].help_text = password_rules()
         if turnstile.enabled():
             self.fields["turnstile"] = turnstile.TurnstileField()
         self.order_fields(FIELD_ORDER)

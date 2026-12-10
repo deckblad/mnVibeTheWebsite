@@ -67,3 +67,92 @@ def test_signing_in_with_a_short_but_unbreached_password_is_left_alone(client):
     member("zq8!vkr2")
     client.post("/accounts/login/", {"login": "ann", "password": "zq8!vkr2"})
     assert client.get("/account/").status_code == 200
+
+
+def test_the_reset_email_sent_page_has_its_text_in_a_card(client):
+    page = client.get("/accounts/password/reset/done/").content.decode()
+    assert '<div class="panel">' in page
+    assert "If an account exists with that email address, you will get a reset email." in page
+
+
+def test_a_reset_for_an_address_with_no_account_sends_nothing(client, mailoutbox):
+    response = client.post("/accounts/password/reset/", {"email": "nobody@example.com"})
+    assert response.status_code == 302 and response.url == "/accounts/password/reset/done/"
+    assert mailoutbox == []
+
+
+def test_a_reset_for_a_members_address_sends_the_reset_email(client, mailoutbox):
+    member("purple tractor dances slowly")
+    client.post("/accounts/password/reset/", {"email": "ann@example.com"})
+    assert [m.to for m in mailoutbox] == [["ann@example.com"]]
+
+
+@pytest.mark.parametrize("url", ["/accounts/password/reset/key/1-bad-token/", "/accounts/password/reset/key/done/",
+                                 "/accounts/confirm-email/nonsense/", "/accounts/inactive/"])
+def test_account_pages_with_only_text_have_it_in_a_card(client, url):
+    assert '<div class="panel">' in client.get(url, follow=True).content.decode()
+
+
+def test_the_reset_form_has_its_text_and_field_in_a_card(client):
+    page = client.get("/accounts/password/reset/").content.decode()
+    assert page.index("<fieldset>") < page.index("Forgotten your password?") < page.index("</fieldset>")
+
+
+def test_the_confirm_password_page_has_its_text_and_field_in_a_card(client):
+    client.force_login(member("purple tractor dances slowly"))
+    page = client.get("/accounts/reauthenticate/").content.decode()
+    assert page.index("<h2>Password</h2>") < page.index("<fieldset>")
+    assert page.index("<fieldset>") < page.index("Enter your password:") < page.index("</fieldset>")
+
+
+def test_the_other_ways_to_confirm_are_buttons_in_a_titled_card(client):
+    from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
+
+    ann = member("purple tractor dances slowly")
+    TOTP.activate(ann, generate_totp_secret())
+    client.force_login(ann)
+    page = client.get("/accounts/reauthenticate/").content.decode()
+    card = page[page.index('<section class="block alternatives">'):]
+    assert "<h2>Alternative options</h2>" in card
+    assert '<a class="button" href="/accounts/2fa/reauthenticate/' in card
+
+
+@pytest.mark.parametrize("url", ["/accounts/login/", "/accounts/password/reset/", "/accounts/password/reset/done/",
+                                 "/accounts/password/reset/key/1-bad-token/", "/accounts/inactive/"])
+def test_sign_in_pages_have_everything_under_the_heading_in_the_content_card(client, url):
+    page = client.get(url).content.decode()
+    assert page.index("</h1>") < page.index('<div class="content-card">') < page.index("</main>")
+
+
+def test_sign_up_lists_the_password_rules_one_a_line_without_repeating_your_password(client):
+    page = client.get("/accounts/signup/").content.decode()
+    assert "<br>Your password:<br>Can’t be too similar to your other personal information.<br>Must contain at least 15" in page
+    assert page.count("Your password") == 1
+
+
+@pytest.mark.parametrize("url", ["/accounts/password/reset/", "/accounts/confirm-email/"])
+def test_contact_us_links_go_to_the_contact_address_in_site_settings(client, url):
+    from mnvibe.core.models import site_settings
+
+    values = site_settings()
+    values.contact_email = "help@example.com"
+    values.save()
+    assert '<a href="mailto:help@example.com">contact us</a>' in client.get(url).content.decode()
+
+
+def test_the_footer_has_a_contact_link_to_the_contact_address(client):
+    page = client.get("/").content.decode()
+    footer = page[page.index("<footer>"):]
+    assert footer.index('<a class="contact-link" href="mailto:info@mnvibe.com">Contact</a>') < footer.index("RSS")
+
+
+def test_two_factor_sign_in_has_cancel_beside_sign_in_and_the_security_key_in_a_titled_card(client, settings):
+    from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
+
+    settings.SKIP_TWO_FACTOR = False
+    TOTP.activate(member("purple tractor dances slowly"), generate_totp_secret())
+    page = client.post("/accounts/login/", {"login": "ann", "password": "purple tractor dances slowly"},
+                       follow=True).content.decode()
+    assert page.index("<h2>2FA</h2>") < page.index("Your account is protected")
+    assert page.index("</fieldset>") < page.index('class="secondary">Cancel</button>') < page.index(
+        "<h2>Alternative options</h2>") < page.index('id="mfa_webauthn_authenticate"')

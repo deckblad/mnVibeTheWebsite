@@ -1,0 +1,17 @@
+{% extends "allauth/layouts/entrance.html" %}
+{# allauth's page, with its text in a card like the sign-in form's. #}
+{% load i18n %}
+{% load allauth %}
+{% block head_title %}
+    {% translate "Account Inactive" %}
+{% endblock head_title %}
+{% block content %}
+    {% element h1 %}
+        {% translate "Account Inactive" %}
+    {% endelement %}
+    <div class="panel">
+    {% element p %}
+        {% translate "This account is inactive." %}
+    {% endelement %}
+    </div>
+{% endblock content %}

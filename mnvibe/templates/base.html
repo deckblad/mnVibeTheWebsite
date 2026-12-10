@@ -111,6 +111,7 @@
       <li><a href="{% url 'labels' %}">Labels</a></li>
       <li><a href="{% url 'promoters' %}">Promoters</a></li>
       <li><a href="{% url 'venues' %}">Venues</a></li>
+      {% contact_email as contact %}<li><a class="contact-link" href="mailto:{{ contact }}">Contact</a></li>
       <li><a class="feed-link" href="{% url 'feed' %}">RSS</a></li>
     </ul>
   </nav>

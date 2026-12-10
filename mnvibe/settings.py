@@ -150,6 +150,10 @@ ACCOUNT_ADAPTER = "mnvibe.accounts.adapters.AccountAdapter"
 # Security emails (password, email address or two-factor changed). Account
 # emails, so they always send.
 ACCOUNT_EMAIL_NOTIFICATIONS = True
+# A password reset for an address with no account sends nothing (allauth
+# would otherwise email that address to say there's no account). The page
+# reads the same either way, so it doesn't show which addresses have accounts.
+ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
 
 # Two-factor sign-in (mnvibe/accounts/two_factor.py): an authenticator app,
 # recovery codes, and passkeys, which can also sign in without a password.

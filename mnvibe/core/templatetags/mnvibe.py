@@ -14,6 +14,15 @@ register = template.Library()
 
 
 @register.simple_tag
+def contact_email():
+    """{% contact_email as contact %}: the address the footer's Contact and the "contact us" links go to
+    (Site settings: Contact address)."""
+    from mnvibe.core.models import site_settings
+
+    return site_settings().contact_email
+
+
+@register.simple_tag
 def show_dates(event, with_time=False):
     """{% show_dates event %} or {% show_dates event True %}."""
     return formatting.date_range(event.starts_at, event.ends_at, with_time=with_time)
