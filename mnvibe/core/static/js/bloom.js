@@ -25,7 +25,7 @@
     for (const current of document.querySelectorAll(`${GROUPS[clicked.group]} a[aria-current]`)) {
       if (current.href === clicked.href) current.classList.add("bloom");
     }
-    for (const old of document.querySelectorAll(`${GROUPS[clicked.group]} a:not([aria-current])`)) {
+    for (const old of document.querySelectorAll(`${GROUPS[clicked.group]} a:not([aria-current], [rel=prev], [rel=next])`)) { // not Prev/Next, which can share the old page's address
       if (clicked.was && old.href === clicked.was) old.classList.add("unbloom");
     }
   }

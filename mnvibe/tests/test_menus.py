@@ -91,7 +91,7 @@ def test_header_motion_carries_on_across_pages():
     # the stripe glows: a whiter core, and its own colors fading out 10px above and below
     assert "bottom: -10px;" in css and "rgb(255 255 255 / 0.55) 13px" in css and "#000 10px, #000 16px" in css
     # the menu's and tabs' green underline is lit too, a rounded line glowing all round: softly at rest, the stripe's full glow when clicked
-    assert ":is(.main-menu, nav.tabs) a[aria-current]::before" in css and "--g: 5px; --k: 0.52;" in css
+    assert ":is(.main-menu, nav.tabs, ul.pager) a[aria-current]::before" in css and "--g: 5px; --k: 0.52;" in css
     assert "height: 3px; border-radius: 1.5px;" in css  # rounded ends, the glow all round
     # like a fluorescent tube: a single white flash settling to green when selected, a quick fade when deselected;
     # only with motion (the media query; bloom.js marks nothing for members with motion graphics off)
@@ -100,8 +100,8 @@ def test_header_motion_carries_on_across_pages():
     for anim in ("tube-strike 0.9s", "tube-warm 0.9s", "tube-off 0.35s"):
         assert anim in motion, anim
     bloom = (static / "js/bloom.js").read_text()
-    assert 'classList.add("unbloom")' in bloom and 'if (document.documentElement.classList.contains("no-motion")) return;' in bloom
-    assert "ul.pager a.bloom[aria-current]::after" in css  # page numbers keep their own flash
+    assert 'classList.add("unbloom")' in bloom and "[rel=prev], [rel=next]" in bloom and 'if (document.documentElement.classList.contains("no-motion")) return;' in bloom
+    assert "line-bloom" not in css  # page numbers are lit the same way
 
 
 def test_pages_cross_fade_with_the_header_held_still(client):

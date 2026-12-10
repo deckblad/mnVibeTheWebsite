@@ -88,32 +88,24 @@ input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=hidden
   padding: 0.3rem 0.5rem; }
 input:not([type=checkbox], [type=radio], [type=file], [type=range]):focus, select:focus, textarea:focus {
   border-color: var(--accent); }
-/* Light bloom: when a green line appears (a box taking focus, a checkbox or radio button being ticked,
-   the current menu item, tab or page number), a green glow bursts from it and fades out in 0.7s, leaving only the line.
-   bloom.js decides what glows: only what the visitor clicked (the .bloom class), and text boxes only once
-   the visitor has clicked or typed (.bloom-ready). On underlines the glow
-   comes from a strip over the line itself, in front of the words. --bloom-base keeps a box's own shadow
+/* Light bloom: when a green line appears (a box taking focus, a checkbox or radio button being ticked), a green
+   glow bursts from it and fades out in 0.7s, leaving only the line (the current menu item's, tab's and page
+   number's underlines light up like a fluorescent tube instead: see the main menu's). bloom.js decides what glows:
+   only what the visitor clicked (the .bloom class), and text boxes only once the visitor has clicked or typed
+   (.bloom-ready). --bloom-base keeps a box's own shadow
    (a saved sign-in's colors) under the glow. Not for visitors who ask for less motion. */
 @media (prefers-reduced-motion: no-preference) {
   .bloom-ready :is(input:not([type=checkbox], [type=radio], [type=file], [type=range]), select, textarea):focus {
     animation: box-bloom 0.7s ease-out; }
   input:is([type=checkbox], [type=radio]).bloom { animation: box-bloom 0.7s ease-out; }
   input[type=radio] { border-radius: 50%; } /* a round glow */
-  ul.pager a.bloom[aria-current] { position: relative; }
-  ul.pager a.bloom[aria-current]::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; pointer-events: none;
-    border-radius: 2px; animation: line-bloom 0.7s ease-out both; }
 }
 @keyframes box-bloom {
   0% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 transparent, 0 0 0 0 transparent; }
   15% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 4px 1px color-mix(in srgb, var(--accent) 90%, transparent), 0 0 18px 5px color-mix(in srgb, var(--accent) 60%, transparent); }
   100% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 transparent, 0 0 0 0 transparent; }
 }
-@keyframes line-bloom {
-  0% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; }
-  15% { box-shadow: 0 0 4px 1px color-mix(in srgb, var(--link-hover) 90%, transparent), 0 0 12px 3px color-mix(in srgb, var(--accent) 75%, transparent); }
-  100% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; }
-}
+
 input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
 /* Filled in by the browser (a saved login): the field keeps its own colors
    instead of the browser's light blue. The inset shadow paints over the
@@ -353,28 +345,28 @@ nav li { margin: 0; }
   display: inline-block; padding: 0.2rem 0 0.2rem; }
 .main-menu a:hover { color: #fff; text-decoration: none; }
 .main-menu a[aria-current] { color: #fff; font-weight: normal; }
-/* The main menu's and tabs' green underline is lit like the header stripe: a whiter core down its middle and
+/* The main menu's, tabs' and page numbers' green underline is lit like the header stripe: a whiter core down its middle and
    a soft glow of its own green all round, its ends rounded (--g how far, --k how strong). */
-:is(.main-menu, nav.tabs) a:is([aria-current], .unbloom) { position: relative; }
-:is(.main-menu, nav.tabs) a[aria-current]::before,
-:is(.main-menu, nav.tabs) a:is(.bloom[aria-current], .unbloom)::after {
+:is(.main-menu, nav.tabs, ul.pager) a:is([aria-current], .unbloom) { position: relative; }
+:is(.main-menu, nav.tabs, ul.pager) a[aria-current]::before,
+:is(.main-menu, nav.tabs, ul.pager) a:is(.bloom[aria-current], .unbloom)::after {
   --g: 5px; --k: 0.52;
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 1.5px; pointer-events: none;
   background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.5) 50%, transparent), var(--accent);
   box-shadow: 0 0 calc(0.6 * var(--g)) calc(0.1 * var(--g)) color-mix(in srgb, var(--accent) calc(var(--k) * 90%), transparent),
     0 0 calc(1.6 * var(--g)) calc(0.2 * var(--g)) color-mix(in srgb, var(--accent) calc(var(--k) * 55%), transparent); }
-:is(.main-menu, nav.tabs) a.bloom[aria-current]::after, :is(.main-menu, nav.tabs) a.unbloom::after { content: none; }
+:is(.main-menu, nav.tabs, ul.pager) a.bloom[aria-current]::after, :is(.main-menu, nav.tabs, ul.pager) a.unbloom::after { content: none; }
 /* Like a fluorescent tube (bloom.js marks the links). Clicked, the line strikes: a single flash nearly white
    at the stripe's full glow, then it settles into its green as the white fades. The line it took over from
    (on the new page, the link that was current) goes out like one: a quick fading afterglow.
    Not for visitors who ask for less motion, nor members with motion graphics off (bloom.js marks nothing). */
 @media (prefers-reduced-motion: no-preference) {
-  :is(.main-menu, nav.tabs) a.bloom[aria-current]::before { animation: tube-warm 0.9s linear both; }
-  :is(.main-menu, nav.tabs) a.bloom[aria-current]::after { content: ""; --g: 10px; --k: 1;
+  :is(.main-menu, nav.tabs, ul.pager) a.bloom[aria-current]::before { animation: tube-warm 0.9s linear both; }
+  :is(.main-menu, nav.tabs, ul.pager) a.bloom[aria-current]::after { content: ""; --g: 10px; --k: 1;
     background: rgb(245 255 240); box-shadow: 0 0 3px 1px rgb(240 255 235 / 0.9), 0 0 10px 2px rgb(225 255 215 / 0.6),
       0 0 16px 3px color-mix(in srgb, var(--accent) 55%, transparent);
     animation: tube-strike 0.9s linear both; }
-  :is(.main-menu, nav.tabs) a.unbloom:not([aria-current])::after { content: ""; animation: tube-off 0.35s ease-out both; }
+  :is(.main-menu, nav.tabs, ul.pager) a.unbloom:not([aria-current])::after { content: ""; animation: tube-off 0.35s ease-out both; }
 }
 @keyframes tube-strike { 0% { opacity: 0; } 8%, 20% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes tube-warm { 0%, 10% { opacity: 0; } 35%, 100% { opacity: 1; } }
@@ -628,7 +620,7 @@ ul.pager a { display: flex; align-items: center; justify-content: center; min-wi
 .pager-pages > ul { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 0.25rem;
   list-style: none; margin: 0; padding: 0.15rem 0.5rem; }
 .pager-pages a { color: var(--text); }
-ul.pager [aria-current="page"] { color: var(--text); text-decoration: none; box-shadow: inset 0 -3px var(--accent); }
+ul.pager [aria-current="page"] { color: var(--text); text-decoration: none; } /* underlined in lit green, like the main menu's */
 /* Previous and Next look like the orange buttons, pointed the way they go: Next is cut on its two
    right corners, Previous on its two left corners. */
 ul.pager .pager-step { display: flex; align-items: center;
