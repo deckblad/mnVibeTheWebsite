@@ -24,9 +24,22 @@
   };
   // Hard Mode (css/hard-motion.css): the page's main parts sway on the same beat, each its own way, new every beat.
   // Big parts (the content cards, the menu bar) move less than small ones, so nothing swings far.
-  const swaying = hard
+  const parts = () => hard
     ? [...document.querySelectorAll("header, main, .main-menu, .sys-id, .header-tools, main h1, main > p, main > div[role=status], main [role=alert], .content-card, .list-filter, .queue-controls, .row, footer")]
     : [];
+  let swaying = parts();
+  // A new page swapped in (pages.js): its parts join the sway, started on the logo's beat rather than from now.
+  document.addEventListener("mnv:page", () => {
+    swaying = parts();
+    sway();
+    const thump = logo.getAnimations().find((a) => a.animationName === "logo-thump");
+    if (!thump || thump.startTime === null) return;
+    for (const part of [document.querySelector("main"), document.querySelector("body > footer")].filter(Boolean)) {
+      for (const a of part.getAnimations({ subtree: true })) {
+        if (a.animationName === "beat-sway") a.startTime = thump.startTime;
+      }
+    }
+  });
   const sway = () => {
     for (const part of swaying) {
       const big = (part.offsetWidth > 600 ? 0.5 : 1) * SHAKE;

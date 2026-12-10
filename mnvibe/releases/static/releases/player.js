@@ -94,7 +94,11 @@
     }).catch(function () { /* keep the browser's own player */ });
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
+  function setUp() {
     document.querySelectorAll(".player[data-peaks]").forEach(setup);
-  });
+  }
+  // On load, and after pages.js swaps in a new page.
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setUp);
+  else setUp();
+  document.addEventListener("mnv:page", setUp);
 })();

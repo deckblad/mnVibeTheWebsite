@@ -14,16 +14,19 @@
   button.setAttribute("aria-label", "Account menu");
   button.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">' +
     '<path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
-  // Moderators: the number of submissions waiting, as a badge on the button.
-  const waiting = Number(nav.dataset.waiting || 0);
-  if (waiting > 0) {
-    const badge = document.createElement("span");
-    badge.className = "menu-badge";
-    badge.setAttribute("aria-hidden", "true");
+  // Moderators: the number of submissions waiting, as a badge on the button. pages.js brings each new page's
+  // count over (the header stays), so it's counted again then.
+  const badge = document.createElement("span");
+  badge.className = "menu-badge";
+  badge.setAttribute("aria-hidden", "true");
+  const count = () => {
+    const waiting = Number(nav.dataset.waiting || 0);
     badge.textContent = waiting > 99 ? "99+" : String(waiting);
-    button.append(badge);
-    button.setAttribute("aria-label", `Account menu, ${waiting} waiting for moderation`);
-  }
+    if (waiting > 0) button.append(badge);
+    else badge.remove();
+    button.setAttribute("aria-label", waiting > 0 ? `Account menu, ${waiting} waiting for moderation` : "Account menu");
+  };
+  count();
   nav.prepend(button);
   nav.classList.add("has-toggle");
   list.hidden = true;
@@ -33,6 +36,7 @@
     list.hidden = !open;
   };
   button.addEventListener("click", () => setOpen(list.hidden));
+  document.addEventListener("mnv:page", () => { setOpen(false); count(); });
   // Escape closes it and puts focus back on the button; so does clicking or tabbing elsewhere.
   nav.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !list.hidden) { setOpen(false); button.focus(); }
@@ -97,6 +101,7 @@
   });
   addEventListener("hashchange", () => show(800));
   addEventListener("pageshow", () => show(600));
+  document.addEventListener("mnv:page", () => show(600)); // a new page (pages.js)
 })();
 
 // A form sent twice at once (a password manager submits it as the button is pressed) sends only the first copy.

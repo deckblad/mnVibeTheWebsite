@@ -333,3 +333,30 @@ def test_the_header_is_a_drawer_that_scrolls_away_and_back():
     assert "(keys && top.contains(document.activeElement))" in menu and ":focus-visible" not in menu
     assert 'addEventListener("hashchange", () => show(800));' in menu
     assert ".site-top.drawer-slide { transition: translate 0.2s ease-out; }" in (static / "css/site.css").read_text()
+
+
+def test_pages_swap_below_the_header_so_it_never_reloads(client, staff):
+    """pages.js fetches the next page and swaps in <main> and the footer, bringing the header's page-specific parts
+    over; some pages load in full (account pages, the edit forms, Profile's form, a change of look or sign-in)."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    static = Path(settings.BASE_DIR) / "mnvibe"
+    page = client.get("/").content.decode()
+    assert page.index("js/menu.js") < page.index("js/pages.js")  # menu.js's double-send guard runs first
+    assert 'data-look="normal 130"' in page and '<main id="main">' in page
+    pages = (static / "core/static/js/pages.js").read_text()
+    assert r"const SKIP = /^\/(accounts|admin|tinymce|files)\/|\.[a-z0-9]{2,5}$/i;" in pages
+    assert 'doc.querySelector(\'meta[name="mnv-full-load"]\')' in pages and "shell(doc) !== here" in pages
+    assert 'new CustomEvent("mnv:page", { detail: { history: scroll != null, menu: { was, now } } })' in pages
+    # Back and Forward light the main menu's new current item, as a click does
+    bloom = (static / "core/static/js/bloom.js").read_text()
+    assert 'clicked = { group: "menu", href: moved.now, was: moved.was };' in bloom
+    assert '<meta name="mnv-full-load">' in (static / "templates/editing/scripts.html").read_text()
+    client.force_login(staff)
+    assert '<form method="post" class="motion-choice" data-full' in client.get("/account/profile").content.decode()
+    # page scripts set up again after each swap, and the header's own scripts refresh their page-specific parts
+    for script in ("accounts/static/accounts/notifications.js", "moderation/static/moderation/bulk.js",
+                   "releases/static/releases/player.js", "core/static/js/bloom.js", "core/static/js/menu.js"):
+        assert 'document.addEventListener("mnv:page", ' in (static / script).read_text(), script
