@@ -88,6 +88,7 @@
     document.title = doc.title;
     // The header's own parts that differ from page to page.
     const links = document.querySelectorAll(".main-menu a"), next = doc.querySelectorAll(".main-menu a");
+    const was = document.querySelector(".main-menu a[aria-current]")?.href || "";
     links.forEach((link, i) => {
       const current = next[i]?.getAttribute("aria-current");
       if (current) link.setAttribute("aria-current", current);
@@ -111,7 +112,9 @@
     main.tabIndex = -1;
     main.focus({ preventScroll: true });
     status.textContent = doc.title;
-    document.dispatchEvent(new CustomEvent("mnv:page"));
+    // bloom.js lights the main menu's new current item for Back and Forward too (a click lights it itself).
+    const now = document.querySelector(".main-menu a[aria-current]")?.href || "";
+    document.dispatchEvent(new CustomEvent("mnv:page", { detail: { history: scroll != null, menu: { was, now } } }));
   };
 
   // Fetch a page and swap it in, or load it in full when it needs that.

@@ -19,10 +19,13 @@
   });
 
   // On load, and after pages.js swaps in a new page (the main menu stays, so its last flash is cleared first).
-  const light = () => {
+  const light = (event) => {
     let clicked = null;
     try { clicked = JSON.parse(sessionStorage.getItem(KEY)); } catch { /* nothing remembered */ }
     sessionStorage.removeItem(KEY);
+    // Back and Forward (pages.js): the main menu's current item lights up as if clicked, when it changed.
+    const moved = event?.detail?.history && event.detail.menu;
+    if (moved && moved.now && moved.now !== moved.was) clicked = { group: "menu", href: moved.now, was: moved.was };
     document.querySelectorAll(".main-menu a.bloom, .main-menu a.unbloom").forEach((a) => a.classList.remove("bloom", "unbloom"));
     if (!clicked || !GROUPS[clicked.group]) return;
     void document.body.offsetWidth; // so the same link can flash again
