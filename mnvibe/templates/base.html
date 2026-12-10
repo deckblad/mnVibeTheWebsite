@@ -1,5 +1,5 @@
 {% load static seo mnvibe %}<!doctype html>
-<html lang="en"{% if user.motion == "off" %} class="no-motion"{% elif user.motion == "hard" %} class="hard-motion"{% endif %}>
+<html lang="en"{% if user.motion == "off" %} class="no-motion"{% elif user.motion == "hard" %} class="hard-motion"{% endif %}{% if user.bpm %} style="--beat: calc(60s / {{ user.bpm }})"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

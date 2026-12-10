@@ -36,6 +36,8 @@
     {% for value, label in user.MOTION_CHOICES %}<div><label><input type="radio" name="motion" value="{{ value }}"{% if user.motion == value %} checked{% endif %}> {{ label }}</label></div>
     {% endfor %}
   </fieldset></div>
+  <div class="field"><label for="id_bpm">BPM</label>
+    <select name="bpm" id="id_bpm">{% for value, label in user.BPM_CHOICES %}<option value="{{ value }}"{% if user.bpm == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
   <button type="submit">Save</button>
 </form>
 </div></section>

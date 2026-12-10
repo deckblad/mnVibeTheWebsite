@@ -19,6 +19,9 @@ class User(AbstractUser):
     # transitions; Hard Mode adds css/hard-motion.css (the page sways to the beat, colors drift, a little blur).
     MOTION_CHOICES = [("hard", "Hard Mode"), ("normal", "Normal"), ("off", "Off")]
     motion = models.CharField("Motion graphics", max_length=6, choices=MOTION_CHOICES, default="normal")
+    # Account > Profile "BPM": the tempo the logo thumps (and Hard Mode sways) to; base.html sets --beat from it.
+    BPM_CHOICES = [(n, str(n)) for n in range(210, 79, -10)]
+    bpm = models.PositiveSmallIntegerField("BPM", choices=BPM_CHOICES, default=130)
     legacy_uid = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
 
     def __str__(self):

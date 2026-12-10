@@ -33,10 +33,10 @@ html.hard-motion { overflow-y: auto; }
   .main-menu, .sys-id, .header-tools, main h1, main > p, main > div[role="status"], main [role="alert"], .content-card,
   .list-filter, .queue-controls, .row, footer, main::after {
     --sway-s: 1.009; --sway-x: 2.25px; --sway-y: -1.5px; --sway-r: 0.45deg;
-    animation: beat-sway 0.451s infinite; }
+    animation: beat-sway var(--beat) infinite; }
   main { --sway-s: 1.009; --sway-x: -2.25px; --sway-y: 1.5px; --sway-r: -0.6deg; } /* for its closing line (main::after) */
   header { --sway-s: 1; --sway-x: -3px; --sway-y: 1.5px; --sway-r: 0deg; }
-  header::after { animation: stripe-slide 15s linear var(--stripe-at, 0s) infinite, beat-sway 0.451s infinite; }
+  header::after { animation: stripe-slide 15s linear var(--stripe-at, 0s) infinite, beat-sway var(--beat) infinite; }
 
   /* The colors: each group of theme colors turns all the way round the color wheel and on (360 degrees is back
      where it began), and its lightness and saturation swing all the way, up to 40% lighter or darker, from grey to full color, each on its own slightly different

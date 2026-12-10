@@ -99,8 +99,8 @@ input:not([type=checkbox], [type=radio], [type=file], [type=range]):focus, selec
     animation: box-bloom 0.7s ease-out; }
   input:is([type=checkbox], [type=radio]).bloom { animation: box-bloom 0.7s ease-out; }
   input[type=radio] { border-radius: 50%; } /* a round glow */
-  :is(.main-menu, nav.tabs, ul.pager) a.bloom[aria-current] { position: relative; }
-  :is(.main-menu, nav.tabs, ul.pager) a.bloom[aria-current]::after {
+  ul.pager a.bloom[aria-current] { position: relative; }
+  ul.pager a.bloom[aria-current]::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; pointer-events: none;
     border-radius: 2px; animation: line-bloom 0.7s ease-out both; }
 }
@@ -208,9 +208,18 @@ header.fx-on::before { background: var(--header-fade); }
 /* An orange-to-pink stripe under the menu, the full width of the window: a smooth blend from orange to pink
    and back, 160vw a round, drawn two rounds long and sliding right by one round every 15 seconds, timed by the clock (base.html) so it carries on from page to page. The window
    only ever sees the middle, and the blend has no hard edges, so nothing marks where the loop starts again.
-   Still for visitors who ask for less motion. */
-header::after { content: ""; position: absolute; bottom: 0; left: calc(50% - 50vw); width: 100vw; height: 6px;
-  background: repeating-linear-gradient(90deg, #ef9762 0, #ff6fa8 80vw, #ef9762 160vw) -160vw 0 / 320vw 100% no-repeat; }
+   Still for visitors who ask for less motion.
+   It's lit like a tube of light: a whiter core down its middle, and its own colors glowing 10px above and below
+   (the box runs 10px past the stripe each way and the mask fades it out there). */
+header::after { content: ""; position: absolute; bottom: -10px; left: calc(50% - 50vw); width: 100vw; height: 26px;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent 10px, rgb(255 255 255 / 0.2) 11.5px, rgb(255 255 255 / 0.55) 13px,
+      rgb(255 255 255 / 0.2) 14.5px, transparent 16px) 0 0 / 100% 100% no-repeat,
+    repeating-linear-gradient(90deg, #ef9762 0, #ff6fa8 80vw, #ef9762 160vw) -160vw 0 / 320vw 100% no-repeat;
+  mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 0.07) 3px, rgb(0 0 0 / 0.22) 6.5px,
+    rgb(0 0 0 / 0.5) 9px, #000 10px, #000 16px, rgb(0 0 0 / 0.5) 17px, rgb(0 0 0 / 0.22) 19.5px,
+    rgb(0 0 0 / 0.07) 23px, transparent 26px); }
 @media (prefers-reduced-motion: no-preference) {
   header::after { animation: stripe-slide 15s linear var(--stripe-at, 0s) infinite; } /* --stripe-at: base.html */
 }
@@ -272,12 +281,14 @@ nav.has-toggle form.inline { display: block; }
 /* The logo's regular size is 34.2rem (times 0.89: the glass is the logo and a little room); in narrower windows it's
    as wide as fits beside the lat/lon block, the same gap (var(--gap)) either side of it. */
 .logo { width: min(100%, 0.89 * 34.2rem); }
-/* The logo thumps to a silent beat at 133 BPM (60s / 133 = 0.451s a beat): a sharp hit straight on the beat,
+/* The logo thumps to a silent beat, 130 BPM unless the member picks another (Account > Profile "BPM"; base.html sets
+   --beat on <html>): a sharp hit straight on the beat,
    a quick rebound, then still until the next beat. header-fx.js gives each beat its own direction and
    strength (the --thump-* values); without it every beat is the same. Not for visitors who ask for less motion. */
+:root { --beat: calc(60s / 130); }
 .logo, .logo-shadow { --thump-s: 1.04; --thump-x: -2px; --thump-y: 1px; --thump-r: -0.6deg; }
 @media (prefers-reduced-motion: no-preference) {
-  .logo { animation: logo-thump 0.451s infinite; }
+  .logo { animation: logo-thump var(--beat) infinite; }
 }
 @keyframes logo-thump {
   0%, 100% { transform: none; animation-timing-function: cubic-bezier(0.05, 0.95, 0.1, 1); }
@@ -311,7 +322,7 @@ header::after { z-index: 1; }
 @media (prefers-reduced-motion: no-preference) {
   header > p:first-child, .logo-shadow { animation: float-x 11s, float-y 7s, float-z 9s, float-yaw 13s, float-roll 15.5s;
     animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
-  .logo-shadow::before { animation: logo-thump 0.451s infinite; }
+  .logo-shadow::before { animation: logo-thump var(--beat) infinite; }
 }
 .no-motion :is(header > p:first-child, .logo-shadow), .no-motion .logo-shadow::before { animation: none; }
 @property --float-x { syntax: "<number>"; inherits: false; initial-value: 0; }
@@ -341,7 +352,33 @@ nav li { margin: 0; }
   letter-spacing: 0.04em; font-size: 0.85rem; text-decoration: none; -webkit-text-stroke: 0.04em currentColor;
   display: inline-block; padding: 0.2rem 0 0.2rem; }
 .main-menu a:hover { color: #fff; text-decoration: none; }
-.main-menu a[aria-current] { color: #fff; font-weight: normal; box-shadow: inset 0 -3px var(--accent); }
+.main-menu a[aria-current] { color: #fff; font-weight: normal; }
+/* The main menu's and tabs' green underline is lit like the header stripe: a whiter core down its middle and
+   a soft glow of its own green all round, its ends rounded (--g how far, --k how strong). */
+:is(.main-menu, nav.tabs) a:is([aria-current], .unbloom) { position: relative; }
+:is(.main-menu, nav.tabs) a[aria-current]::before,
+:is(.main-menu, nav.tabs) a:is(.bloom[aria-current], .unbloom)::after {
+  --g: 5px; --k: 0.52;
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 1.5px; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.5) 50%, transparent), var(--accent);
+  box-shadow: 0 0 calc(0.6 * var(--g)) calc(0.1 * var(--g)) color-mix(in srgb, var(--accent) calc(var(--k) * 90%), transparent),
+    0 0 calc(1.6 * var(--g)) calc(0.2 * var(--g)) color-mix(in srgb, var(--accent) calc(var(--k) * 55%), transparent); }
+:is(.main-menu, nav.tabs) a.bloom[aria-current]::after, :is(.main-menu, nav.tabs) a.unbloom::after { content: none; }
+/* Like a fluorescent tube (bloom.js marks the links). Clicked, the line strikes: a single flash nearly white
+   at the stripe's full glow, then it settles into its green as the white fades. The line it took over from
+   (on the new page, the link that was current) goes out like one: a quick fading afterglow.
+   Not for visitors who ask for less motion, nor members with motion graphics off (bloom.js marks nothing). */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.main-menu, nav.tabs) a.bloom[aria-current]::before { animation: tube-warm 0.9s linear both; }
+  :is(.main-menu, nav.tabs) a.bloom[aria-current]::after { content: ""; --g: 10px; --k: 1;
+    background: rgb(245 255 240); box-shadow: 0 0 3px 1px rgb(240 255 235 / 0.9), 0 0 10px 2px rgb(225 255 215 / 0.6),
+      0 0 16px 3px color-mix(in srgb, var(--accent) 55%, transparent);
+    animation: tube-strike 0.9s linear both; }
+  :is(.main-menu, nav.tabs) a.unbloom:not([aria-current])::after { content: ""; animation: tube-off 0.35s ease-out both; }
+}
+@keyframes tube-strike { 0% { opacity: 0; } 8%, 20% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tube-warm { 0%, 10% { opacity: 0; } 35%, 100% { opacity: 1; } }
+@keyframes tube-off { 0% { opacity: 1; filter: brightness(1.5); } 100% { opacity: 0; filter: brightness(1); } }
 .main-menu ul { gap: 0.25rem 2rem; }
 .main-menu li { margin-right: 0; }
 @media (min-width: 30rem) { .main-menu a { font-size: 0.95rem; } }
@@ -375,8 +412,7 @@ nav.tabs li > a {
   display: inline-block; padding-bottom: 0.4rem; color: var(--text); }
 nav.tabs li > a:hover { color: #fff; }
 nav [aria-current="page"] { text-decoration: none; }
-nav.tabs [aria-current="page"] {
-  color: var(--text); box-shadow: inset 0 -3px var(--accent); }
+nav.tabs [aria-current="page"] { color: var(--text); } /* underlined in lit green: see the main menu's */
 
 /* --- Rows in lists (shows, performances, releases, articles) ------------ */
 .row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: var(--gap);

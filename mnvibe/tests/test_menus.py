@@ -81,8 +81,27 @@ def test_header_motion_carries_on_across_pages():
     from django.conf import settings
 
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
-    assert "performance.timeOrigin + ms" in (static / "js/header-fx.js").read_text()
-    assert "stripe-slide 15s linear var(--stripe-at, 0s) infinite" in (static / "css/site.css").read_text()
+    fx = (static / "js/header-fx.js").read_text()
+    assert "performance.timeOrigin + ms" in fx
+    # zoom 50% further in, on a slow sine; the turn's speed drifts on waves of its own and reverses
+    assert "ZOOM_SWING * Math.sin(t * 0.6)" in fx and "ZOOM_IN = 1 / (3 * 1.2 * 1.5)" in fx
+    assert "const spin = 0.15 * t - 0.6 / 0.13 * Math.cos(0.13 * t)" in fx
+    css = (static / "css/site.css").read_text()
+    assert "stripe-slide 15s linear var(--stripe-at, 0s) infinite" in css
+    # the stripe glows: a whiter core, and its own colors fading out 10px above and below
+    assert "bottom: -10px;" in css and "rgb(255 255 255 / 0.55) 13px" in css and "#000 10px, #000 16px" in css
+    # the menu's and tabs' green underline is lit too, a rounded line glowing all round: softly at rest, the stripe's full glow when clicked
+    assert ":is(.main-menu, nav.tabs) a[aria-current]::before" in css and "--g: 5px; --k: 0.52;" in css
+    assert "height: 3px; border-radius: 1.5px;" in css  # rounded ends, the glow all round
+    # like a fluorescent tube: a single white flash settling to green when selected, a quick fade when deselected;
+    # only with motion (the media query; bloom.js marks nothing for members with motion graphics off)
+    motion = css[css.index("Like a fluorescent tube"):css.index("@keyframes tube-strike")]
+    assert "@media (prefers-reduced-motion: no-preference)" in motion
+    for anim in ("tube-strike 0.9s", "tube-warm 0.9s", "tube-off 0.35s"):
+        assert anim in motion, anim
+    bloom = (static / "js/bloom.js").read_text()
+    assert 'classList.add("unbloom")' in bloom and 'if (document.documentElement.classList.contains("no-motion")) return;' in bloom
+    assert "ul.pager a.bloom[aria-current]::after" in css  # page numbers keep their own flash
 
 
 def test_pages_cross_fade_with_the_header_held_still(client):
@@ -118,11 +137,11 @@ def test_members_choose_their_motion_graphics(client, staff):
     assert client.post("/account/profile", {"motion": "off"})["Location"] == "/account/profile"
     staff.refresh_from_db()
     page = client.get("/").content.decode()
-    assert staff.motion == "off" and '<html lang="en" class="no-motion">' in page and "page-transitions.css" not in page
+    assert staff.motion == "off" and '<html lang="en" class="no-motion" style=' in page and "page-transitions.css" not in page
     client.post("/account/profile", {"motion": "hard"})
     staff.refresh_from_db()
     page = client.get("/").content.decode()
-    assert staff.motion == "hard" and '<html lang="en" class="hard-motion">' in page
+    assert staff.motion == "hard" and '<html lang="en" class="hard-motion" style=' in page
     assert "css/hard-motion.css" in page and "page-transitions.css" in page
     client.post("/account/profile", {"motion": "sideways"})  # not a choice: left as it was
     staff.refresh_from_db()
@@ -131,6 +150,31 @@ def test_members_choose_their_motion_graphics(client, staff):
     assert ".no-motion header::after, .no-motion .logo { animation: none; }" in (static / "css/site.css").read_text()
     for script in ("js/header-fx.js", "js/bloom.js"):
         assert 'classList.contains("no-motion")' in (static / script).read_text(), script
+
+
+def test_members_choose_the_beat_bpm(client, staff):
+    """Account > Profile "BPM": 210 down to 80 in tens, 130 by default; it sets --beat, which the logo thump and
+    Hard Mode's sway run on. Visitors get 130 from site.css."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    client.force_login(staff)
+    profile = client.get("/account/profile").content.decode()
+    assert staff.bpm == 130 and '<label for="id_bpm">BPM</label>' in profile
+    assert profile.index('<option value="210"') < profile.index('<option value="80"') and '<option value="90"' in profile
+    assert '<option value="130" selected>' in profile and '<option value="215"' not in profile
+    assert profile.index("Motion graphics") < profile.index("id_bpm")
+    assert '--beat: calc(60s / 130)' in client.get("/").content.decode()
+    client.post("/account/profile", {"motion": "normal", "bpm": "170"})
+    staff.refresh_from_db()
+    assert staff.bpm == 170 and '--beat: calc(60s / 170)' in client.get("/").content.decode()
+    client.post("/account/profile", {"motion": "normal", "bpm": "133"})  # not a choice: left as it was
+    staff.refresh_from_db()
+    assert staff.bpm == 170
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
+    assert ":root { --beat: calc(60s / 130); }" in css and "logo-thump var(--beat) infinite" in css
+    assert "0.451s" not in css
 
 
 def test_visitors_get_normal_motion(client):

@@ -106,7 +106,7 @@
   // The still pattern (img/header-hot-dogs.svg): a 16px hot dog in each 24px cell, turned -33deg,
   // pink at 22% on dark violet.
   const CELL = 24, DOG = 16, TILE = 256, BASE_ANGLE = -33 * Math.PI / 180;
-  const ZOOM_OUT = 1 + 2 / 3 * 0.8, ZOOM_IN = 1 / (3 * 1.2); // the test's range: out 80% as far, in 20% further
+  const ZOOM_OUT = 1 + 2 / 3 * 0.8, ZOOM_IN = 1 / (3 * 1.2 * 1.5); // the test's range: out 80% as far, in 80% further
   const ZOOM_MID = (ZOOM_OUT + ZOOM_IN) / 2, ZOOM_SWING = (ZOOM_OUT - ZOOM_IN) / 2;
   const vs = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
   const fs = `
@@ -178,11 +178,13 @@ void main(){
   const render = (ms) => {
     last = ms;
     const t = (performance.timeOrigin + ms) / 1000; // clock seconds, the same moment on every page
-    // Turning 0.64 radians a second; zooming between 0.65 and 3.6 times the still hot dogs' size
-    // (zoom is pattern pixels per screen pixel, so 1.533 is the smallest and 0.278 the biggest);
-    // drifting right and bobbing up and down.
-    const angle = (BASE_ANGLE + t * 0.64) % (2 * Math.PI);
-    const zoom = (ZOOM_MID + ZOOM_SWING * Math.sin(t * 1.2)) / ratio;
+    // Zooming between 0.65 and 5.4 times the still hot dogs' size (zoom is pattern pixels per screen pixel, so
+    // 1.533 is the smallest and 0.185 the biggest), in and out every 10.5 seconds. Turning at a speed that drifts smoothly between about 1.1 radians a
+    // second one way and 0.8 the other (two slow waves, neither tied to the zoom's); the angle is that speed
+    // added up, worked out from the clock. Drifting right and bobbing up and down.
+    const spin = 0.15 * t - 0.6 / 0.13 * Math.cos(0.13 * t) - 0.35 / 0.047 * Math.cos(0.047 * t + 1);
+    const angle = (BASE_ANGLE + spin) % (2 * Math.PI);
+    const zoom = (ZOOM_MID + ZOOM_SWING * Math.sin(t * 0.6)) / ratio;
     const c = Math.cos(angle) * zoom, s = Math.sin(angle) * zoom;
     gl.uniformMatrix2fv(uTurn, false, [c / CELL, s / CELL, -s / CELL, c / CELL]);
     gl.uniform2f(uDrift, (t * 12.8 / CELL) % 1, (Math.sin(t * 0.5) * 32 / CELL) % 1);
