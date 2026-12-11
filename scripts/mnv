@@ -8,7 +8,8 @@
 #   scripts/mnv release minor|patch   check, merge the feature branch into main, tag the next version, push
 #   scripts/mnv reset staging         make an environment's branch the same as main again (drops what's
 #                                     only there); the environments: staging
-#   scripts/mnv ship minor|patch      deploy, release and reset staging, one after another
+#   scripts/mnv ship minor|patch      deploy, release and reset staging, one after another, then deploy
+#                                     staging again so it shows the new version
 #   scripts/mnv status                branches and versions (staging's running version too)
 #
 # Starting a branch and committing are plain git. Feature branches are never deleted by this script.
@@ -138,6 +139,10 @@ cmd_stage() {
 
 cmd_deploy() {
   cmd_stage
+  deploy_staging
+}
+
+deploy_staging() {  # run deploy.sh on the staging VM and check it deployed $STAGED_VERSION
   step "Deploying staging on $STAGING_SSH"
   if [ "$DRY" = 1 ]; then
     run on_staging "bash scripts/deploy.sh"
@@ -229,6 +234,10 @@ cmd_ship() {
   cmd_deploy
   TESTS=0 cmd_release "$kind"  # deploy just ran them on the same code
   YES=1 cmd_reset staging
+  # Deploy staging again, now that its commit has the new tag, so it shows the released version (the first deploy
+  # ran before the tag existed). No tests: the same code was checked above.
+  STAGED_VERSION="$(version_of origin/staging)"
+  deploy_staging
 }
 
 cmd_status() {
