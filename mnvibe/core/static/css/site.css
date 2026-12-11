@@ -49,7 +49,7 @@
    spot on the page (the skip link, #anchors) stop below them: --top-h is their height, kept by menu.js. */
 html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--top-h, 0px) + 0.5rem);
   background: var(--page-bg); } /* flat behind the scrollbar's room as well */
-.site-top { position: sticky; top: 0; z-index: 40; }
+.site-top { position: sticky; top: 0; z-index: 40; overflow-x: clip; } /* the stripe's strip runs well past the window */
 /* menu.js slides them up out of the window as the page scrolls down, and back out as it scrolls up (a drawer);
    brought out for a jump, the open account menu or keyboard focus, they slide out with this. */
 .site-top.drawer-slide { transition: translate 0.2s ease-out; }
@@ -76,14 +76,16 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 /* The floor under it all: smooth truchet arcs (img/bg-arcs.svg, a mask) cut from a still blue-to-green gradient, on a
    plane fixed to the window, oversized to cover it, tilted away so it vanishes towards the top left: rolled 3 degrees
    (outside the perspective, so the view turns round the floor), pitched back 46 and yawed 6. Fog on the floor itself
-   (the mask's second layer) fades the far end out, so its horizon and moire never show. bg-floor.js slides it up
-   the window a little as the page scrolls (--floor-slide), and holds it still for motion Off or reduced motion. */
+   (the mask's second layer) fades the far end out, so its horizon and moire never show. This is the floor without
+   WebGL, still; bg-floor.js draws the same floor on a canvas (.gl), where it slides, flies and has racers, without
+   the masks a phone has to redo for every change. */
 .bg-arcs { position: fixed; inset: -60%; z-index: -2; pointer-events: none;
-  background: linear-gradient(135deg, #223240, #1c2522);
+  background: linear-gradient(135deg, #2b3f50, #232e2b);
   mask: url("../img/bg-arcs.svg") repeat, linear-gradient(to bottom, transparent 30%, #000 46%);
   mask-composite: intersect;
-  transform: translateY(var(--floor-slide, 0px)) rotateZ(3deg) perspective(880px) rotateX(46deg) rotateY(6deg); }
-.bg-arcs.easing { transition: transform 1s ease-in-out; } /* motion switched on the page: it eases to its place */
+  transform: rotateZ(3deg) perspective(880px) rotateX(46deg) rotateY(6deg); }
+.bg-arcs.gl { inset: 0; background: none; mask: none; transform: none; }
+.bg-arcs.gl > canvas { display: block; width: 100%; height: 100%; }
 /* Links are orange without underlines; they underline on hover and focus, and always inside text. */
 a { color: var(--link); text-decoration: none; }
 a:hover { color: var(--link-hover); }
@@ -221,22 +223,24 @@ header.fx-on::before { background: var(--header-fade); }
 /* An orange-to-pink stripe under the menu, the full width of the window: a smooth blend from orange to pink
    and back, 160vw a round, drawn two rounds long and sliding right by one round every 15 seconds, timed by the clock (base.html) so it carries on from page to page. The window
    only ever sees the middle, and the blend has no hard edges, so nothing marks where the loop starts again.
+   The whole strip slides (translate), not its background, so the graphics chip moves it without repainting; it
+   starts a round to the left of the window, and .site-top clips what's past the window's sides.
    Still for visitors who ask for less motion.
    It's lit like a tube of light: a whiter core down its middle, and its own colors glowing 10px above and below
    (the box runs 10px past the stripe each way and the mask fades it out there). */
-header::after { content: ""; position: absolute; bottom: -10px; left: calc(50% - 50vw); width: 100vw; height: 26px;
+header::after { content: ""; position: absolute; bottom: -10px; left: calc(50% - 50vw - 160vw); width: 320vw; height: 26px;
   pointer-events: none;
   background:
     linear-gradient(180deg, transparent 10px, rgb(255 255 255 / 0.2) 11.5px, rgb(255 255 255 / 0.55) 13px,
       rgb(255 255 255 / 0.2) 14.5px, transparent 16px) 0 0 / 100% 100% no-repeat,
-    repeating-linear-gradient(90deg, #ef9762 0, #ff6fa8 80vw, #ef9762 160vw) -160vw 0 / 320vw 100% no-repeat;
+    repeating-linear-gradient(90deg, #ef9762 0, #ff6fa8 80vw, #ef9762 160vw) 0 0 / 320vw 100% no-repeat;
   mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 0.07) 3px, rgb(0 0 0 / 0.22) 6.5px,
     rgb(0 0 0 / 0.5) 9px, #000 10px, #000 16px, rgb(0 0 0 / 0.5) 17px, rgb(0 0 0 / 0.22) 19.5px,
     rgb(0 0 0 / 0.07) 23px, transparent 26px); }
 @media (prefers-reduced-motion: no-preference) {
   header::after { animation: stripe-slide 15s linear var(--stripe-at, 0s) infinite; } /* --stripe-at: base.html */
 }
-@keyframes stripe-slide { to { background-position-x: 0; } }
+@keyframes stripe-slide { to { translate: 160vw 0; } }
 /* The system line, top right: where we are and which version is running. */
 .sys-id { grid-area: sys; align-self: start; justify-self: end; margin: 0; font-size: 0.65rem; line-height: 1.5; color: var(--text-muted); text-align: right;
   border-right: 1px solid var(--line); padding-right: 0.75rem; }
@@ -326,32 +330,43 @@ nav.has-toggle form.inline { display: block; }
 /* The glass is posed in 3D, rolled 5 degrees counterclockwise and turned so its left end is nearer, and floats:
    it drifts, nears and backs off and turns a little, each on its own slow period, under the thump. It sits in
    front of the stripe; its shadow (.logo-shadow, a box the same size moving the same way, for contrast) falls
-   behind the stripe, on the header and the main menu, so the stripe keeps its brightness. */
-header > p:first-child, .logo-shadow { --float-x: 0; --float-y: 0; --float-z: 0; --float-yaw: 0; --float-roll: 0; --float-pitch: 0;
-  /* How far it turns each way as it floats; Hard Mode turns it much further and adds pitch, and moves it round the
-     window (--dvd-x, --dvd-y: header-fx.js). */
-  --yaw-by: 3deg; --roll-by: 2deg; --pitch-by: 0deg;
-  /* --moving (header-fx.js) eases the float down to nothing when motion is switched Off. */
-  transform: translate(calc(var(--float-x) * 3px * var(--moving, 1) + min(100%, 0.89 * 34.2rem) * 0.045 + var(--dvd-x, 0px)),
-      calc(var(--float-y) * 5px * var(--moving, 1) + 37.65% - 15.7px + var(--dvd-y, 0px))) /* at its highest it just clears the top of the page, at any size */
-    scale(calc(1 + var(--float-z) * 0.03 * var(--moving, 1))) perspective(700px)
-    rotateY(calc(16deg + var(--float-yaw) * var(--yaw-by) * var(--moving, 1)))
-    rotateX(calc(var(--float-pitch) * var(--pitch-by) * var(--moving, 1)))
-    rotate(calc(-5deg + var(--float-roll) * var(--roll-by) * var(--moving, 1))); }
+   behind the stripe, on the header and the main menu, so the stripe keeps its brightness.
+   The holder (header > p:first-child, and .logo-shadow) puts it in its place; five wrappers inside each move it one
+   way apiece (.fl-x drifts it sideways, .fl-y up and down, .fl-z nearer and further, .fl-yaw turns its ends, .fl-roll
+   rolls it), each a plain transform the graphics chip animates without the page restyling. Hard Mode
+   (hard-motion.css) moves the holder instead, with its bigger turns, and leaves the wrappers still. */
+header > p:first-child, .logo-shadow {
+  transform: translate(calc(min(100%, 0.89 * 34.2rem) * 0.045 + var(--dvd-x, 0px)),
+    calc(37.65% - 15.7px + var(--dvd-y, 0px))); } /* at its highest it just clears the top of the page, at any size */
+:is(header > p:first-child, .logo-shadow) :is(.fl-x, .fl-y, .fl-z, .fl-yaw, .fl-roll) { display: block; }
+.fl-yaw { transform: perspective(700px) rotateY(16deg); }
+.fl-roll { transform: rotate(-5deg); }
 /* Turned about the glass's own middle (its box is the full width of the header's column). */
-header > p:first-child, .logo-shadow { transform-origin: calc(min(100%, 0.89 * 34.2rem) / 2) 50%; }
+header > p:first-child, .logo-shadow, .fl-x, .fl-y, .fl-z, .fl-yaw, .fl-roll {
+  transform-origin: calc(min(100%, 0.89 * 34.2rem) / 2) 50%; }
 header > p:first-child { position: relative; z-index: 2; }
 header::after { z-index: 1; }
 .logo-shadow { grid-area: logo; align-self: start; margin-top: 2px; position: relative; z-index: 0; pointer-events: none; }
-.logo-shadow::before { content: ""; display: block; width: min(100%, 0.89 * 34.2rem); aspect-ratio: 391.6 / 70;
+.logo-shadow .fl-roll::before { content: ""; display: block; width: min(100%, 0.89 * 34.2rem); aspect-ratio: 391.6 / 70;
   border-radius: 999px; box-shadow: 0 10px 32px rgb(0 0 0 / 0.6); }
 @media (prefers-reduced-motion: no-preference) {
-  header > p:first-child, .logo-shadow { animation: float-x 11s, float-y 7s, float-z 9s, float-yaw 13s, float-roll 15.5s;
-    animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
-  .logo-shadow::before { animation: logo-thump var(--beat) infinite; }
+  .fl-x { animation: fl-x 11s infinite ease-in-out; }
+  .fl-y { animation: fl-y 7s infinite ease-in-out; }
+  .fl-z { animation: fl-z 9s infinite ease-in-out; }
+  .fl-yaw { animation: fl-yaw 13s infinite ease-in-out; }
+  .fl-roll { animation: fl-roll 15.5s infinite ease-in-out; }
+  .logo-shadow .fl-roll::before { animation: logo-thump var(--beat) infinite; }
 }
-html.no-motion:not([data-calming]) :is(header > p:first-child, .logo-shadow),
-html.no-motion:not([data-calming]) .logo-shadow::before { animation: none; }
+/* Off: still (just switched, header-fx.js eases each wrapper to its still place while html[data-calming]). */
+html.no-motion:not([data-calming]) :is(.fl-x, .fl-y, .fl-z, .fl-yaw, .fl-roll),
+html.no-motion:not([data-calming]) .logo-shadow .fl-roll::before { animation: none; }
+@keyframes fl-x { 0%, 100% { transform: none; } 25% { transform: translateX(3px); } 75% { transform: translateX(-3px); } }
+@keyframes fl-y { 0%, 100% { transform: none; } 25% { transform: translateY(-5px); } 75% { transform: translateY(5px); } }
+@keyframes fl-z { 0%, 100% { transform: none; } 25% { transform: scale(1.03); } 75% { transform: scale(0.97); } }
+@keyframes fl-yaw { 0%, 100% { transform: perspective(700px) rotateY(16deg); } 25% { transform: perspective(700px) rotateY(13deg); }
+  75% { transform: perspective(700px) rotateY(19deg); } }
+@keyframes fl-roll { 0%, 100% { transform: rotate(-5deg); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(-7deg); } }
+/* Hard Mode's float (hard-motion.css): one transform on the holder, its turns scaled by --yaw-by and the rest. */
 @property --float-x { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --float-y { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --float-z { syntax: "<number>"; inherits: false; initial-value: 0; }
@@ -411,7 +426,7 @@ nav li { margin: 0; }
 @media (min-width: 30rem) { .main-menu a { font-size: 0.95rem; } }
 main { flex: 1 0 auto; padding-top: 1rem; padding-bottom: 6rem; } /* room above the footer to see the truchet floor */
 footer { background: var(--deep); box-shadow: 0 0 0 100vmax var(--deep); clip-path: inset(0 -100vmax);
-  padding-top: var(--gap); padding-bottom: 1.5rem;
+  padding-top: var(--gap); padding-bottom: 0.75rem;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 2rem; }
 footer p { margin: 0; }
 /* The Contact and RSS links in a medium grey, quieter than the directory links. */
@@ -542,9 +557,9 @@ nav.tabs [aria-current="page"] { color: var(--text); } /* underlined in lit gree
 .now-line { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.65rem;
   grid-column: 1 / -1; margin: 0.25rem 0; }
 .now-line::before, .now-line::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
-/* The end of every page's content: a ruled line the full width, ending in the color squares, a little heavier and
-   brighter than the other lines and lifted off the truchet floor by a faint shadow; 15px in from the content card's sides. */
-main::after { content: ""; display: block; height: 12px; margin: var(--gap) 15px 0;
+/* The bottom of every page: a ruled line across the footer on a row of its own, ending in the color squares, a little
+   heavier and brighter than the other lines, with a faint shadow. */
+footer::after { content: ""; display: block; flex: 0 0 100%; height: 12px; margin-top: 0.25rem;
   background: url("../img/glyph-title.svg") right center / 110px 12px no-repeat,
     linear-gradient(#6b7180, #6b7180) left center / calc(100% - 122px) 2px no-repeat;
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.8)); }
@@ -995,3 +1010,19 @@ html:has(body.tox-fullscreen) { scrollbar-gutter: auto; }
 /* The word count under the text editor is a button to TinyMCE, but plain text here. */
 .tox .tox-statusbar__wordcount { clip-path: none; border: 0; background: none; font: inherit; text-transform: none; letter-spacing: normal;
   padding: 0; color: inherit; }
+
+/* The debug panel (?fx, base.html and debug-fx.js): each moving part switched off on its own. */
+.fx-no-lens header .logo { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.fx-no-thump header .logo, .fx-no-thump .logo-shadow::before { animation: none; }
+.fx-no-float :is(.fl-x, .fl-y, .fl-z, .fl-yaw, .fl-roll) { animation: none; }
+.fx-no-stripe header::after { animation: none; }
+.fx-no-arcs .bg-arcs { display: none; }
+.fx-panel { position: fixed; z-index: 50; left: 0.5rem; bottom: 0.5rem; display: grid; grid-template-columns: auto auto;
+  gap: 0.35rem 1rem; padding: 0.6rem 0.8rem; background: rgb(27 29 35 / 0.94); border: 1px solid #3a3d46;
+  color: #e6e8ee; font: 0.75rem/1.2 "Share Tech Mono", monospace; }
+.fx-panel > div { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.fx-panel output { color: #9fd880; font-size: 0.85rem; }
+.fx-panel button { all: unset; cursor: pointer; padding: 0 0.3rem; font-size: 1.1rem; color: #ff6fa8; }
+.fx-panel button:focus-visible { outline: 2px solid var(--accent); }
+.fx-panel label { display: flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.fx-panel input { accent-color: #9fd880; margin: 0; }

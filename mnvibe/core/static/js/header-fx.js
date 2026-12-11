@@ -6,7 +6,25 @@
   const logo = document.querySelector("header .logo");
   if (!logo) return;
   const thumping = [logo, document.querySelector(".logo-shadow")].filter(Boolean); // the shadow thumps with it
-  const moving = [logo.parentElement, document.querySelector(".logo-shadow")].filter(Boolean); // Hard Mode's bounce
+  const moving = [logo.closest("header > p"), document.querySelector(".logo-shadow")].filter(Boolean); // Hard Mode's bounce
+  // The float (site.css): five wrappers round the logo and five round its shadow, each a plain transform the graphics
+  // chip animates. Hard Mode floats the holders instead (hard-motion.css), with its bigger turns. Both run on one
+  // clock (floatStart), so switching between them doesn't jump.
+  const wrappers = [...document.querySelectorAll(":is(header > p:first-child, .logo-shadow) :is(.fl-x, .fl-y, .fl-z, .fl-yaw, .fl-roll)")];
+  const STILL = { "fl-yaw": "perspective(700px) rotateY(16deg)", "fl-roll": "rotate(-5deg)" }; // where each rests
+  const FLOATS = /^(fl-(x|y|z|yaw|roll)|float-(x|y|z|yaw|roll|pitch))$/;
+  const floats = () => [...wrappers, ...moving].flatMap((el) => el.getAnimations().filter((a) => FLOATS.test(a.animationName || "")));
+  const startOf = (a) => a.startTime ?? document.timeline.currentTime - (a.currentTime || 0);
+  let floatStart = null;
+  const clock = () => { const a = floats()[0]; floatStart = a ? startOf(a) : null; };
+  const inStep = () => { if (floatStart !== null) floats().forEach((a) => { a.startTime = floatStart; }); };
+  // Hard Mode's stylesheet may still be loading: in step as soon as its float has started.
+  const inStepSoon = (tries = 180) => {
+    if (moving[0]?.getAnimations().some((a) => a.animationName === "float-x")) inStep();
+    else if (tries) requestAnimationFrame(() => inStepSoon(tries - 1));
+  };
+  clock();
+  let calmed = [];
   const top = document.querySelector(".site-top") || root;
   const between = (low, high) => low + Math.random() * (high - low);
   const side = () => (Math.random() < 0.5 ? -1 : 1);
@@ -46,13 +64,20 @@
   const unsettle = () => {
     cancelAnimationFrame(settling);
     settling = 0;
+    calmed.forEach((a) => a.cancel());
+    calmed = [];
     delete root.dataset.calming;
     root.style.removeProperty("--moving");
   };
-  const settle = (ease) => {
+  const settle = (ease, easing) => {
     unsettle();
     if (!moves()) return;
     root.dataset.calming = "";
+    // The wrappers glide from where they are to their still places (Hard Mode's holders use --moving instead).
+    if (!root.classList.contains("hard-motion")) {
+      calmed = wrappers.map((el) => el.animate([{ transform: getComputedStyle(el).transform },
+        { transform: STILL[el.className] || "none" }], { duration: CALM, easing, fill: "forwards" }));
+    }
     const from = performance.now();
     const step = (now) => {
       const t = Math.min(1, (now - from) / CALM);
@@ -171,6 +196,7 @@
     delete root.dataset.hardEnding;
     document.querySelector("link[data-hard-ending]")?.remove();
     getComputedStyle(root).color; // let the stripe take its usual 15s loop, then put its pace back to normal
+    inStep(); // the wrappers' float, carrying on from Hard Mode's
     document.getAnimations().find((a) => a.animationName === "stripe-slide")?.updatePlaybackRate(1);
     for (const name of [...root.style]) if (name === "--since" || name.startsWith("--turn-")) root.style.removeProperty(name);
     try { ["hard-since", "hard-turns", "hard-dvd"].forEach((k) => sessionStorage.removeItem(k)); } catch (e) {}
@@ -182,7 +208,7 @@
     calmFrom = performance.now();
     swaying = parts();
     if (!moves()) { finish(); return; } // nothing was moving: just switch
-    if (off()) settle((t) => t * t * t); // as calm()
+    if (off()) settle((t) => t * t * t, "cubic-bezier(0.32, 0, 0.67, 0)"); // as calm()
     const timing = { duration: CALM, easing: "cubic-bezier(0.32, 0, 0.67, 0)", fill: "forwards" }; // as calm()
     const now = getComputedStyle(root), from = {}, to = {};
     for (const name of [..."abcdef"].flatMap((g) => [`--hue-${g}`, `--lit-${g}`, `--sat-${g}`]).concat("--tint", "--soft")) {
@@ -218,12 +244,15 @@
   // Account > Profile, saved in place (motion.js): Hard Mode on starts the bounce from the header; off winds it down.
   document.addEventListener("mnv:motion", ({ detail: { from, to } }) => {
     if (to !== "off") unsettle(); // back on mid-way: it carries on moving from where it was
-    else if (from === "normal") settle((t) => t * t * (3 - 2 * t));
+    else if (from === "normal") settle((t) => t * t * (3 - 2 * t), "ease-in-out");
+    if (from === "off") requestAnimationFrame(clock); // floating again from its still place: a new clock
     if (to === "hard") {
       hard = true; // first, so finish() keeps Hard Mode's styles
       if (ending) finish(); // still winding down from before: start again from the header
       swaying = parts();
       startBounce(null);
+      inStepSoon(); // Hard Mode's float carries on from the wrappers'
+
     } else if (from === "hard") {
       windDown();
     }
@@ -410,8 +439,16 @@ void main(){
     gl.uniform2f(uDrift, dx % 1, dy % 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
+  // Not drawn while the header's drawer has slid it out of the window; 30 frames a second on a phone or tablet,
+  // which also halves the work of the glass logo's lens bending it (logo-glass.js).
+  let seen = true, shown = 0;
+  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; }).observe(canvas);
+  const touch = matchMedia("(pointer: coarse)");
   const draw = (ms) => {
     if (off() && calm >= 1 && calmTurn >= 1 && wild <= 0) { stop(); return; } // switched to Off: gone once it has eased to still
+    if (root.classList.contains("fx-no-roto")) { stop(); return; } // switched off in the debug panel (debug-fx.js)
+    if (!seen || (touch.matches && ms - shown < 30)) { frame = requestAnimationFrame(draw); return; }
+    shown = ms;
     render(ms);
     if (!header.classList.contains("fx-on")) header.classList.add("fx-on");
     frame = requestAnimationFrame(draw);
@@ -419,6 +456,7 @@ void main(){
 
   const observer = new ResizeObserver(resize);
   const start = () => {
+    if (root.classList.contains("fx-no-roto")) return; // switched off in the debug panel (debug-fx.js)
     if (frame || !motion.matches || (off() && calm >= 1 && calmTurn >= 1 && wild <= 0)) return;
     before = 0;
     header.append(canvas); // last, so the header's first-child rules still find the logo
@@ -437,6 +475,7 @@ void main(){
   loadTile().then(() => {
     motion.addEventListener("change", () => (motion.matches ? start() : stop()));
     document.addEventListener("mnv:motion", () => start()); // Profile, saved in place (motion.js); draw() stops it for Off
+    document.addEventListener("mnv:fx", () => start()); // switched back on in the debug panel
     canvas.addEventListener("webglcontextlost", stop);
     start();
   }, () => {}); // the picture didn't load: keep the still hot dogs

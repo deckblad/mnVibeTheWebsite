@@ -80,6 +80,10 @@
     setBend(rest);
   };
 
+  const SMALL = 400; // CSS pixels wide: a phone's logo
+  // A logo that small stays in its resting pose: following the beat repaints the glass on every frame of every
+  // thump, for changes too small to see there (the logo itself still floats and thumps).
+  let small = false;
   const smooth = (a, b, t) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
 
   // The reflection is redrawn on every frame of a beat, so the surface is worked out once per size (shape) and
@@ -92,7 +96,7 @@
   let shape = null, out = null;
 
   const measure = (w, h) => {
-    canvas.width = w; canvas.height = h; // CSS pixels: the reflection is soft, and this keeps each frame cheap
+    canvas.width = w; canvas.height = h; // CSS pixels (half on a phone): the reflection is soft, and this keeps each frame cheap
     out = ctx.createImageData(w, h);
     const at = [], turn = [], side = [], weight = [];
     for (let y = 0; y < h; y++) {
@@ -244,7 +248,12 @@
     const w = Math.round(glass.offsetWidth), h = Math.round(glass.offsetHeight);
     if (!w || !h) return;
     refraction(w, h);
-    measure(w, h);
+    // A phone's small logo reflects at half resolution: a quarter of the pixels to look up on every frame, and the
+    // reflection is soft anyway (stretched back to full size by site.css).
+    small = w < SMALL;
+    if (small) bowNow = bowFor(REST_YAW); // painted() below lays the paint at rest
+    const k = small ? 0.5 : 1;
+    measure(Math.round(w * k), Math.round(h * k));
     shine();
     if (logo) painted();
   };
@@ -285,23 +294,39 @@
   const html = document.documentElement;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const still = () => html.classList.contains("no-motion") && !html.classList.contains("hard-motion") && !("calming" in html.dataset);
-  let last = "", following = false;
-  const holder = glass.parentElement; // posed and floating (site.css), so it carries the turn
-  const follow = () => {
-    if (still()) { following = false; return; }
+  let last = "", following = false, seen = true, before = 0;
+  const holder = glass.closest("header > p"); // Hard Mode floats it (hard-motion.css), so it carries the turn then
+  const turner = glass.closest(".fl-yaw"); // otherwise this wrapper turns it (site.css)
+  // Nothing to draw while the glass is out of the window (the header's drawer slid away). On a phone or tablet,
+  // 30 frames a second: each one reads the styles and repaints the reflection and paint.
+  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; }).observe(glass);
+  const touch = matchMedia("(pointer: coarse)");
+  const follow = (ms) => {
+    if (still() || html.classList.contains("fx-no-glass")) { following = false; return; } // fx-no-glass: debug panel
+    if (!seen || small || (touch.matches && ms - before < 30)) { last = ""; requestAnimationFrame(follow); return; }
+    before = ms;
     const m = getComputedStyle(glass).transform;
     const [a, b, , , e, f] = m.startsWith("matrix(") ? m.slice(7).split(",").map(parseFloat) : [1, 0, 0, 1, 0, 0];
     const zoom = Math.hypot(a, b) - 1; // 0 between beats, up to about 0.04 on the hit
     const twist = Math.atan2(b, a); // radians, under a degree
-    const turned = getComputedStyle(holder);
-    const moving = turned.getPropertyValue("--moving").trim(); // easing still (header-fx.js), 1 down to 0
-    const yaw = REST_YAW + (parseFloat(turned.getPropertyValue("--float-yaw")) || 0) * (parseFloat(turned.getPropertyValue("--yaw-by")) || 0)
-      * (moving ? +moving : 1);
+    // The turn: the wrapper's (its rotateY, from its matrix), or in Hard Mode, where the wrapper stands straight,
+    // the holder's.
+    const spun = turner ? getComputedStyle(turner).transform : "none";
+    let yaw;
+    if (spun !== "none") {
+      const t = new DOMMatrix(spun);
+      yaw = (Math.atan2(-t.m13, t.m11) * 180) / Math.PI;
+    } else {
+      const turned = getComputedStyle(holder);
+      const moving = turned.getPropertyValue("--moving").trim(); // easing still (header-fx.js), 1 down to 0
+      yaw = REST_YAW + (parseFloat(turned.getPropertyValue("--float-yaw")) || 0) * (parseFloat(turned.getPropertyValue("--yaw-by")) || 0)
+        * (moving ? +moving : 1);
+    }
     const bow = bowFor(yaw);
-    const key = `${zoom.toFixed(4)} ${e.toFixed(2)} ${f.toFixed(2)} ${bow.toFixed(3)}`;
+    const key = `${zoom.toFixed(3)} ${e.toFixed(1)} ${f.toFixed(1)} ${bow.toFixed(2)}`; // only a change that shows
     if (key !== last) {
       last = key;
-      if (coated && Math.abs(bow - coated.bow) >= 0.001) { bowNow = bow; bend(bow); }
+      if (coated && Math.abs(bow - coated.bow) >= 0.005) { bowNow = bow; bend(bow); }
       setBend(rest * (1 + zoom * 12)); // a 4% zoom bends half as much again
       const roll = f * 0.14 + twist * 8;
       shine(roll, e * 0.03, zoom * 12);
@@ -310,10 +335,11 @@
     requestAnimationFrame(follow);
   };
   const go = () => {
-    if (following || still()) return;
+    if (following || still() || html.classList.contains("fx-no-glass")) return;
     following = true;
     requestAnimationFrame(follow);
   };
   document.addEventListener("mnv:motion", go);
+  document.addEventListener("mnv:fx", go); // switched back on in the debug panel (debug-fx.js)
   go();
 })();

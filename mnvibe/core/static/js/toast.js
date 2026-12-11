@@ -18,6 +18,9 @@
     region = document.createElement("div");
     region.className = "toasts";
     region.setAttribute("role", "status");
+    // Where the header's drawer is now (menu.js keeps this up to date as it slides).
+    const slid = -parseFloat((document.querySelector(".site-top")?.style.translate || "").split(" ")[1]) || 0;
+    region.style.setProperty("--drawer", `${slid}px`);
     document.body.append(region);
     return region;
   };
