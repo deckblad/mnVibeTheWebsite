@@ -185,10 +185,20 @@ def test_home_leads_with_the_featured_article(client, site):
     html = client.get("/").content.decode()
     assert html.count('<section class="featured content-card home-section"') == 1
     assert html.count('class="content-card home-section"') == 3
-    assert ".content-card.home-section { margin-bottom: 2.5rem; }" in (
+    assert ".content-card.home-section:not(:last-child) { margin-bottom: 2.5rem; }" in (
         Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
     assert html.index("Read all about it.") < html.index("[read more]") < html.index("<h2>Upcoming Shows</h2>")
     assert 'href="/article/big-news" aria-label="Read more: Big News">[read more]</a>' in html
+
+
+def test_content_card_is_rounded_with_an_inset_bevel():
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
+    card = css[css.index(".content-card { --fill"):]
+    card = card[:card.index("}")]
+    assert "border-radius: 15px; clip-path: none;" in card and "box-shadow: inset -2px 2px 0 var(--edge-light)" in card
+    assert "border-radius: 10px; clip-path: none;" in css[css.index(".hero { display: block"):]
+    assert ".hero > img { display: block; width: 100%; border-radius: 8px; }" in css
+    assert "background: var(--sunk-edges); border-radius: 5px; }" in css
 
 
 def test_home_skips_an_unpublished_featured_article(client, site):

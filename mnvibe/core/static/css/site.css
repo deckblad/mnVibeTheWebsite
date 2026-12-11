@@ -460,7 +460,7 @@ nav.tabs [aria-current="page"] { color: var(--text); } /* underlined in lit gree
   position: relative; padding: 0.8rem; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
 /* Notched panels with a bevelled edge: the same two-layer trick as the buttons, notch top right.
    The notch's diagonal edge is a little lighter than the top and right edges; the left edge darker than the card, the bottom edge darker still. */
-.row, .notice, .panel, .content-card, fieldset::before, .list-filter, .queue-controls, .hero { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--shade);
+.row, .notice, .panel, .content-card, fieldset::before, .list-filter, .queue-controls { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--shade);
   border: 2px solid transparent;
   background: linear-gradient(225deg, transparent 0 14.73px, var(--fill) 0) padding-box,
     linear-gradient(225deg, color-mix(in srgb, var(--edge-light), #fff 20%) 0 18px, transparent 0) border-box,
@@ -470,14 +470,18 @@ nav.tabs [aria-current="page"] { color: var(--text); } /* underlined in lit gree
 .row, .notice, .panel, fieldset::before, .list-filter, .queue-controls { --fill: var(--card); --edge-light: var(--card-edge-light); --edge-dark: var(--card-edge-dark); }
 .row, .notice, .panel, .list-filter, .queue-controls, fieldset:not(.field fieldset) { --text-muted: var(--card-muted); }
 .row { color: #fff; }
-/* The content card: a page's content in one notched card, a shade darker than the cards and filter inside
+/* The content card: a page's content in one rounded card, a shade darker than the cards and filter inside
    it. On tabbed pages (Shows, Account, Moderation) the tabs sit at its top in a bar like the main menu's:
-   its color, the card's full width, its padding and its black edge below. The bar's fill stops at the
-   notch the same way the card's does, so the notch's edge still shows. */
+   its color, the card's full width, its padding and its black edge below. The bar stops inside the
+   card's bevel, so the edge still shows around its rounded top. */
 /* Its bevel is lit and shaded against its own grey in the same proportions as the Ocean cards' bevel against Ocean. */
-.content-card { --fill: var(--shade-low); --edge-light: var(--content-edge-light); --edge-dark: var(--content-edge-dark); padding: var(--gap); margin-bottom: var(--gap); }
-.content-card > nav.tabs { margin: calc(-1 * var(--gap)) calc(-1 * var(--gap)) var(--gap); padding: 0.6rem 24px 0.6rem var(--gap); /* 24px: clear of the notch */
-  background: linear-gradient(225deg, transparent 0 14.73px, var(--deep) 0); border-bottom: 2px solid var(--deep-edge); }
+/* Rounded on all four corners instead of notched: the bevel is inset shadows, so it follows the curves. */
+.content-card { --fill: var(--shade-low); --edge-light: var(--content-edge-light); --edge-dark: var(--content-edge-dark);
+  border: 0; border-radius: 15px; clip-path: none; background: var(--fill);
+  box-shadow: inset -2px 2px 0 var(--edge-light), inset 2px -2px 0 color-mix(in srgb, var(--edge-dark), #000 15%), inset 2px 0 0 var(--edge-dark);
+  padding: calc(var(--gap) + 2px); margin-bottom: var(--gap); }
+.content-card > nav.tabs { margin: calc(-1 * var(--gap)) calc(-1 * var(--gap)) var(--gap); padding: 0.6rem var(--gap);
+  border-radius: 13px 13px 0 0; background: var(--deep); border-bottom: 2px solid var(--deep-edge); }
 .content-card > nav.tabs li { margin-right: 0.6em; }
 .content-card > nav.tabs li > a { padding: 0.2rem 0 0.05rem; } /* the underline as close under the letters as the main menu's */
 .content-card > :first-child { margin-top: 0; }
@@ -494,7 +498,7 @@ nav.tabs [aria-current="page"] { color: var(--text); } /* underlined in lit gree
     linear-gradient(var(--sunk-light) 0 0) bottom / 100% 2px no-repeat,
     linear-gradient(var(--sunk-light) 0 0) right / 2px 100% no-repeat,
     linear-gradient(var(--sunk-dark) 0 0) left / 2px 100% no-repeat;
-  background: var(--sunk-edges); }
+  background: var(--sunk-edges); border-radius: 5px; }
 .row-thumb.no-picture, ul.lineup .no-picture { display: block; aspect-ratio: 1 / 1; background: var(--sunk-edges),
   repeating-linear-gradient(135deg, var(--bg) 0 10px, var(--field) 10px 20px) content-box; }
 /* The item number sits in the bottom right corner, leaving the title the full width. */
@@ -588,8 +592,9 @@ main::after { content: ""; display: block; height: 12px; margin: var(--gap) 15px
 /* Home page: the featured article's title, picture, and summary in a panel, full width, with "[read more]" in the muted grey of "[more]". */
 .featured { margin-bottom: 1.5rem; }
 /* The home page's sections (featured, Shows, Performances, Releases): room between them, so each reads as its own
-   block going down the page, most of all on a phone, where they stack. */
-.content-card.home-section { margin-bottom: 2.5rem; }
+   block going down the page, most of all on a phone, where they stack. Only between: the last keeps the usual space
+   above the closing line, and side by side (below) Performances and Releases both end the page. */
+.content-card.home-section:not(:last-child) { margin-bottom: 2.5rem; }
 .featured > h2 { margin: 0 0 0.5rem; font-size: 2rem; }
 .featured > h2 a { color: inherit; }
 .featured .hero { margin-bottom: 0.75rem; }
@@ -600,15 +605,18 @@ main::after { content: ""; display: block; height: 12px; margin: var(--gap) 15px
 /* Home page: Upcoming Shows full width, then Performances and Releases side by side on wide screens. */
 @media (min-width: 72rem) {
   .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 3rem; }
+  .home-grid > .content-card.home-section { margin-bottom: var(--gap); }
 }
 
 /* --- Content pages -------------------------------------------------------- */
 article > h1 { margin-bottom: 0.5rem; }
-/* The main picture, with its key details beside it on wide screens. Notched like the cards, in the content
-   card's bevel colors; the picture's own corner is cut along the notch's lit diagonal (the cards' fill cut). */
+/* The main picture, with its key details beside it on wide screens. Rounded like the content card, with its
+   bevel colors as inset shadows round the curves; the picture is rounded to fit inside the 2px edge. */
 .hero { display: block; width: 100%; max-width: 32rem; margin: 0 0 var(--gap);
-  --fill: transparent; --edge-light: var(--content-edge-light); --edge-dark: var(--content-edge-dark); }
-.hero > img { display: block; width: 100%; clip-path: polygon(0 0, calc(100% - 20.83px) 0, 100% 20.83px, 100% 100%, 0 100%); }
+  --edge-light: var(--content-edge-light); --edge-dark: var(--content-edge-dark);
+  border: 0; border-radius: 10px; clip-path: none; padding: 2px; background: none;
+  box-shadow: inset -2px 2px 0 var(--edge-light), inset 2px -2px 0 color-mix(in srgb, var(--edge-dark), #000 15%), inset 2px 0 0 var(--edge-dark); }
+.hero > img { display: block; width: 100%; border-radius: 8px; }
 .intro-text > :first-child { margin-top: 0; }
 @media (min-width: 48rem) {
   .intro:has(.hero) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 2rem;
