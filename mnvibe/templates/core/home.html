@@ -3,7 +3,7 @@
 {% block content %}
 <h1 class="visually-hidden">mnVibe</h1>
 {% if featured %}
-<section class="featured content-card" aria-labelledby="featured-title">
+<section class="featured content-card home-section" aria-labelledby="featured-title">
   <h2 id="featured-title"><a href="{{ featured.get_absolute_url }}">{{ featured.title }}</a></h2>
   {% if featured.image %}<a href="{{ featured.get_absolute_url }}" tabindex="-1">{% include "includes/hero.html" with image=featured.image alt=featured.image_alt wide=True %}</a>{% endif %}
   <div class="panel">
@@ -12,19 +12,19 @@
   </div>
 </section>
 {% endif %}
-<section class="content-card">
+<section class="content-card home-section">
   {% url 'shows' as url %}{% include "includes/section_head.html" with title="Upcoming Shows" more="shows" %}
   {% include "includes/show_cells.html" with events=shows level=3 row_level=4 %}
 </section>
 
 <div class="home-grid">
 
-<section class="content-card">
+<section class="content-card home-section">
   {% url 'performances' as url %}{% include "includes/section_head.html" with title="Performances" more="performances" %}
   {% for release in performances %}{% include "includes/release_row.html" %}{% empty %}<p>No performances.</p>{% endfor %}
 </section>
 
-<section class="content-card">
+<section class="content-card home-section">
   {% url 'releases' as url %}{% include "includes/section_head.html" with title="Releases" more="releases" %}
   {% for release in releases %}{% include "includes/release_row.html" %}{% empty %}<p>No releases.</p>{% endfor %}
 </section>

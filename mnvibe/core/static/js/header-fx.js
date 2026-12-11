@@ -101,6 +101,12 @@
   let kept = null;
   try { kept = JSON.parse(sessionStorage.getItem("hard-dvd")); } catch (e) {}
   let x = 0, y = 0, vx = 0, vy = 0, bouncing = false, then = 0, shownX = null, shownY = null, shownDrawer = 0, began = 0;
+  // How far the header is slid up right now (menu.js), mid-slide included.
+  const drawerNow = () => -parseFloat(getComputedStyle(top).translate.split(" ")[1]) || 0;
+  // Starting from its place in the header while the page has slid the header away, it doesn't pop down into the
+  // window: it eases down onto it over ARRIVE ms (its place counts less and less of the header's slide).
+  const ARRIVE = 1000;
+  let arriving = 0;
   const bounce = (now) => {
     if (!bouncing) return;
     const dt = Math.min(0.1, (now - then) / 1000);
@@ -112,8 +118,9 @@
     y += vy * dt * ease;
     // Where the glass shows, turned and all, moved on to where it's going; it turns back where its own edge meets
     // the window's (the scrollbar not counted).
-    // How far the header is slid up right now (menu.js), mid-slide included.
-    const drawer = -parseFloat(getComputedStyle(top).translate.split(" ")[1]) || 0;
+    const a = arriving ? Math.min(1, (now - arriving) / ARRIVE) : 1;
+    if (a === 1) arriving = 0;
+    const drawer = drawerNow() * a * a * (3 - 2 * a);
     if (shownX !== null) {
       // It bounces round the window, not the header: when the page slides the header away (menu.js), the glass
       // stays where it was in the window (moved back down by as much), so that move isn't counted here either.
@@ -121,7 +128,7 @@
       const width = root.clientWidth, height = root.clientHeight;
       if (glass.left + dx < 0) { x -= glass.left + dx; vx = Math.abs(vx); }
       else if (glass.right + dx > width) { x -= glass.right + dx - width; vx = -Math.abs(vx); }
-      if (glass.top + dy < 0) { y -= glass.top + dy; vy = Math.abs(vy); }
+      if (glass.top + dy < 0 && !arriving) { y -= glass.top + dy; vy = Math.abs(vy); } // still coming down: not yet
       else if (glass.bottom + dy > height) { y -= glass.bottom + dy - height; vy = -Math.abs(vy); }
     }
     for (const el of moving) {
@@ -138,6 +145,7 @@
     ({ x = 0, y = 0, vx = SPEED * side(), vy = SPEED * 0.75 * side() } = from || {});
     began = +sessionStorage.getItem("hard-since") || Date.now();
     then = performance.now();
+    arriving = !from && drawerNow() > 0 ? then : 0; // from the header, slid away
     shownX = null;
     bouncing = true;
     requestAnimationFrame(bounce);
@@ -196,7 +204,8 @@
       const left = 1 - calm();
       for (const el of moving) {
         el.style.setProperty("--dvd-x", `${(fromX * left).toFixed(1)}px`);
-        el.style.setProperty("--dvd-y", `${(fromY * left).toFixed(1)}px`);
+        // Home is its place in the header, wherever the header is now (slid away, or sliding): no jump.
+        el.style.setProperty("--dvd-y", `${((fromY + drawerNow()) * left).toFixed(1)}px`);
       }
       const stripe = document.getAnimations().find((a) => a.animationName === "stripe-slide");
       stripe?.updatePlaybackRate(1 - 0.875 * calm()); // down to an eighth: Hard Mode's 1.875s loop, slowed to 15s
@@ -258,6 +267,11 @@
   let calmTurn = calm; // the turn, slower: 3 seconds each way
   // Where it's easing to (the still angle and place), picked once the short way round, so it can't jump a turn or a cell.
   let turnTo = null, driftTo = null;
+  // Back out of Off: the turn and the drift start again from where they stood still, carrying on from there rather
+  // than catching up with the clock (which kept going, many turns on, and spun it wildly). How far they're shifted
+  // from the clock is kept for the session, so the next page carries on from the same place.
+  let shift = { turn: 0, dx: 0, dy: 0 };
+  try { shift = { ...shift, ...JSON.parse(sessionStorage.getItem("roto-shift")) }; } catch (e) { /* none yet */ }
   const wrap = (d, period) => ((d % period) + 1.5 * period) % period - period / 2; // the shorter way round
 
   const canvas = document.createElement("canvas");
@@ -344,6 +358,7 @@ void main(){
     const dt = before ? Math.min(0.1, (ms - before) / 1000) : 0;
     before = ms;
     last = ms;
+    const resuming = calm >= 1 && calmTurn >= 1 && !off(); // stood still till now
     wild = hardOn() ? Math.min(1, wild + dt / 3) : Math.max(0, wild - dt);
     const w = wild * wild * (3 - 2 * wild); // eased
     calm = off() ? Math.min(1, calm + dt) : Math.max(0, calm - dt / 3);
@@ -359,21 +374,30 @@ void main(){
     // pixels left and right, up and down.
     spun += w * (4 * Math.sin(0.19 * t) + 1.5 * Math.sin(0.53 * t + 2)) * dt;
     const spin = 0.15 * t - 0.6 / 0.13 * Math.cos(0.13 * t) - 0.35 / 0.047 * Math.cos(0.047 * t + 1);
-    let angle = BASE_ANGLE + spin + spun; // not wrapped, so easing to still never jumps a turn
+    let angle = BASE_ANGLE + spin + spun + shift.turn; // not wrapped, so easing to still never jumps a turn
     let zoom = (ZOOM_MID + ZOOM_SWING * Math.sin(t * 0.6)) * Math.exp(w * (0.95 * Math.sin(0.41 * t + 2) - 0.45));
     const sweepX = w * 900 * Math.sin(0.27 * t), sweepY = w * 700 * Math.sin(0.35 * t + 1);
-    let dx = (t * 12.8 + sweepX) / CELL, dy = (Math.sin(t * 0.5) * 32 + sweepY) / CELL;
+    let dx = (t * 12.8 + sweepX) / CELL + shift.dx, dy = (Math.sin(t * 0.5) * 32 + sweepY) / CELL + shift.dy;
+    // Off's still hot dogs, lined up with the header's top left corner: where the drift stands still.
+    const bc = Math.cos(BASE_ANGLE), bs = Math.sin(BASE_ANGLE);
+    const hx = canvas.width / 2, hy = -canvas.height / 2; // from the top left corner to the middle, device pixels
+    const stillX = (bc * hx - bs * hy) / (ratio * CELL), stillY = (bs * hx + bc * hy) / (ratio * CELL);
+    if (resuming) {
+      shift = { turn: shift.turn + BASE_ANGLE - angle, dx: shift.dx + stillX - dx, dy: shift.dy + stillY - dy };
+      try { sessionStorage.setItem("roto-shift", JSON.stringify(shift)); } catch (e) { /* this page only */ }
+      angle = turnTo = BASE_ANGLE;
+      dx = stillX; dy = stillY;
+      driftTo = [stillX, stillY];
+    }
     if (kTurn <= 0) turnTo = null;
     if (k <= 0) driftTo = null;
     if (k > 0 || kTurn > 0) {
       // Easing into Off's still hot dogs: turned -33deg, still size, lined up with the header's top left corner.
-      const bc = Math.cos(BASE_ANGLE), bs = Math.sin(BASE_ANGLE);
-      const hx = canvas.width / 2, hy = -canvas.height / 2; // from the top left corner to the middle, device pixels
       if (turnTo === null) turnTo = angle + wrap(BASE_ANGLE - angle, 2 * Math.PI);
       angle += kTurn * (turnTo - angle);
       zoom = Math.exp((1 - k) * Math.log(zoom));
       if (k > 0 && driftTo === null) {
-        driftTo = [dx + wrap((bc * hx - bs * hy) / (ratio * CELL) - dx, 1), dy + wrap((bs * hx + bc * hy) / (ratio * CELL) - dy, 1)];
+        driftTo = [dx + wrap(stillX - dx, 1), dy + wrap(stillY - dy, 1)];
       }
       if (k > 0) {
         dx += k * (driftTo[0] - dx);

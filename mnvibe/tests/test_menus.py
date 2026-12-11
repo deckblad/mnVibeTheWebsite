@@ -460,3 +460,37 @@ def test_messages_are_toasts_over_the_page(client, staff):
     assert 'toast.matches(".error, .warning") || toast.querySelector("a")' in js  # these stay until closed
     assert 'setAttribute("aria-label", "Close")' in js
     assert '"mnv:toast"' in (static / "js/motion.js").read_text()  # "Saved." for the form saved in place
+
+
+def test_the_racers_ride_the_tiles_four_endless_paths():
+    """bg-floor.js's grid is the tile's (scripts/truchet_tile.py made both): four endless paths, all side to side."""
+    import importlib.util
+    import re
+    from pathlib import Path
+
+    from django.conf import settings
+
+    base = Path(settings.BASE_DIR)
+    spec = importlib.util.spec_from_file_location("truchet_tile", base / "scripts/truchet_tile.py")
+    tile = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tile)
+    js = (base / "mnvibe/core/static/js/bg-floor.js").read_text()
+    grid = re.search(r'const GRID = "([ab]+)";', js).group(1)
+    assert grid == tile.grid(tile.SEED, rotate=tile.ROTATE)
+    assert (base / "mnvibe/core/static/img/bg-arcs.svg").read_text() == tile.svg(grid)
+    endless = [moved for _, moved in tile.paths(grid) if moved != (0, 0)]
+    assert len(endless) == 4 and all(dy == 0 for _, dy in endless)  # one a racer, each across the floor
+    assert "const TILE = 320;" in js and "if (reduce.matches || !paths.length) return;" in js  # none for reduced motion
+
+
+def test_rotozoom_starts_again_from_still_after_off():
+    """Back from Off, the rotozoom turns and drifts on from its still place, shifted off the clock (kept for the
+    session), instead of catching up with the clock and spinning many turns."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    js = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/header-fx.js").read_text()
+    assert "const resuming = calm >= 1 && calmTurn >= 1 && !off();" in js
+    assert "angle = turnTo = BASE_ANGLE;" in js and 'sessionStorage.setItem("roto-shift"' in js
+    assert "let angle = BASE_ANGLE + spin + spun + shift.turn;" in js
