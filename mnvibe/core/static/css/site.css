@@ -79,7 +79,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
    (the mask's second layer) fades the far end out, so its horizon and moire never show. bg-floor.js slides it up
    the window a little as the page scrolls (--floor-slide), and holds it still for motion Off or reduced motion. */
 .bg-arcs { position: fixed; inset: -60%; z-index: -2; pointer-events: none;
-  background: linear-gradient(135deg, #1f2d3a, #19221f);
+  background: linear-gradient(135deg, #223240, #1c2522);
   mask: url("../img/bg-arcs.svg") repeat, linear-gradient(to bottom, transparent 30%, #000 46%);
   mask-composite: intersect;
   transform: translateY(var(--floor-slide, 0px)) rotateZ(3deg) perspective(880px) rotateX(46deg) rotateY(6deg); }
@@ -419,27 +419,24 @@ footer :is(.contact-link, .feed-link) { color: #8a90a0; }
 footer :is(.contact-link, .feed-link):hover, footer :is(.contact-link, .feed-link):focus-visible { color: var(--text); }
 
 /* Messages after an action ("Saved."): toasts floating over the page, centered below the header and main menu, so nothing
-   moves. toast.js gives each a close button; a plain one goes by itself after a few seconds (not while pointed at
-   or focused), one with links or a problem (red edge) stays until it's closed. */
-.toasts { position: fixed; z-index: 45; top: calc(max(0px, var(--top-h, 0px) - var(--drawer, 0px)) + 0.75rem); left: 0; right: 0; margin: 0 auto;
-  width: min(26rem, calc(100% - 2 * var(--gap))); display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
-.toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.6rem 0.6rem 0.6rem var(--gap);
+   moves. They sit under the header (z-index below .site-top's), so toast.js slides each one out from behind its
+   bottom edge, or a new one out from behind the card above it, and back up behind them to go; it gives each a close
+   button, and a plain one goes by itself after a few seconds (not while pointed at or focused), one with links or a
+   problem (red edge) stays until it's closed. */
+.toasts { position: fixed; z-index: 35; top: max(0px, var(--top-h, 0px) - var(--drawer, 0px)); left: 0; right: 0; margin: 0 auto;
+  width: min(26rem, calc(100% - 2 * var(--gap))); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem;
+  pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.85rem 0.6rem 0.85rem var(--gap);
   background: var(--muted); border: 1px solid var(--line); border-left: 4px solid var(--accent);
-  box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.45); }
+  box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.45); position: relative; }
 .toast:is(.error, .warning) { border-left-color: var(--error); }
 .toast > div { flex: 1; }
 .toast ul.published-links { margin: 0.25rem 0 0; padding-left: 1.25rem; list-style: square; }
 .toast > button.toast-close { flex: none; background: none; border: 0; padding: 0 0.35rem; color: var(--text-muted);
   font-size: 1.25rem; line-height: 1.2; cursor: pointer; }
 .toast > button.toast-close:hover { color: #fff; }
-/* In and out with a slide and fade, circ out like the account menu's; still without motion. */
-.toast.leaving { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.no-motion) .toast { animation: toast-in 0.25s cubic-bezier(0, 0.55, 0.45, 1); }
-  html:not(.no-motion) .toast.leaving { transition: opacity 0.3s cubic-bezier(0, 0.55, 0.45, 1), translate 0.3s cubic-bezier(0, 0.55, 0.45, 1);
-    translate: 0 -0.5rem; }
-}
-@keyframes toast-in { from { opacity: 0; translate: 0 -0.5rem; } }
+/* As the server draws them, in <main>: hidden till toast.js takes them out and slides them in (shown without scripts). */
+@media (scripting: enabled) { main > .toasts { visibility: hidden; } }
 /* Notices on forms and pages: a panel with a colored edge; problems in red. */
 main [role="alert"] { background: var(--muted); border: 1px solid var(--line); border-left: 4px solid var(--error);
   padding: 0.5rem var(--gap); margin: 0 0 var(--gap); }
@@ -590,6 +587,9 @@ main::after { content: ""; display: block; height: 12px; margin: var(--gap) 15px
 
 /* Home page: the featured article's title, picture, and summary in a panel, full width, with "[read more]" in the muted grey of "[more]". */
 .featured { margin-bottom: 1.5rem; }
+/* The home page's sections (featured, Shows, Performances, Releases): room between them, so each reads as its own
+   block going down the page, most of all on a phone, where they stack. */
+.content-card.home-section { margin-bottom: 2.5rem; }
 .featured > h2 { margin: 0 0 0.5rem; font-size: 2rem; }
 .featured > h2 a { color: inherit; }
 .featured .hero { margin-bottom: 0.75rem; }

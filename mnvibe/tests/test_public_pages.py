@@ -2,8 +2,10 @@
 shapes, and list things in the right order."""
 
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
+from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
 
@@ -176,12 +178,15 @@ def test_home_has_shows_performances_and_releases(client, site):
 
 def test_home_leads_with_the_featured_article(client, site):
     """The featured article's summary and "[read more]" sit above Upcoming Shows; none featured, no section.
-    Each section is its own content card."""
+    Each section is its own content card, with room between them (home-section)."""
     html = client.get("/").content.decode()
-    assert "featured" not in html and html.count('class="content-card"') == 3
+    assert "featured" not in html and html.count('class="content-card home-section"') == 3
     Article.objects.create(title="Big News", status=PUBLISHED, featured=True, summary="<p>Read all about it.</p>")
     html = client.get("/").content.decode()
-    assert html.count('<section class="featured content-card"') == 1 and html.count('class="content-card"') == 3
+    assert html.count('<section class="featured content-card home-section"') == 1
+    assert html.count('class="content-card home-section"') == 3
+    assert ".content-card.home-section { margin-bottom: 2.5rem; }" in (
+        Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
     assert html.index("Read all about it.") < html.index("[read more]") < html.index("<h2>Upcoming Shows</h2>")
     assert 'href="/article/big-news" aria-label="Read more: Big News">[read more]</a>' in html
 

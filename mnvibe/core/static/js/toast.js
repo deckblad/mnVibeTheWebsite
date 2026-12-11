@@ -3,9 +3,16 @@
 // button, and lets a plain one go after a few seconds, never while it's pointed at or focused. One with links, or a
 // problem, stays until it's closed. They come from a new page (and each page pages.js swaps in) and from
 // "mnv:toast" (motion.js: "Saved." for a form saved in place).
+// They slide (quad in-out): out from behind the header's bottom edge, or a new one out from behind the card above it;
+// going, back up behind them, and the cards below move up into its place. Each card sits under the ones above it.
+// Without motion (Off, or reduced motion) they just appear and go.
 (() => {
-  const STAY = 5000;
-  let region = null;
+  const STAY = 5000, SLIDE = 350, EASE = "cubic-bezier(0.45, 0, 0.55, 1)";
+  const root = document.documentElement, reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const still = () => reduce.matches || root.classList.contains("no-motion");
+  let region = null, layer = 1000; // each new card a layer lower than the last
+  const slide = (el, from, to) => el.animate([{ translate: `0 ${from}px` }, { translate: `0 ${to}px` }],
+    { duration: SLIDE, easing: EASE });
   const place = () => {
     if (region?.isConnected) return region;
     region = document.createElement("div");
@@ -14,11 +21,22 @@
     document.body.append(region);
     return region;
   };
+  // The cards below one that's going: moved up into its place, from where they were.
+  const gone = (toast) => {
+    const below = [];
+    for (let el = toast.nextElementSibling; el; el = el.nextElementSibling) below.push([el, el.offsetTop]);
+    toast.remove();
+    if (still()) return;
+    for (const [el, was] of below) slide(el, was - el.offsetTop, 0);
+  };
   const close = (toast) => {
     if (toast.classList.contains("leaving")) return;
     toast.classList.add("leaving");
-    const fade = parseFloat(getComputedStyle(toast).transitionDuration) * 1000 || 0;
-    setTimeout(() => toast.remove(), fade);
+    if (still()) { gone(toast); return; }
+    // Up behind the cards above and the header: all of it above the top of the toasts' area.
+    const away = slide(toast, 0, -(toast.offsetTop + toast.offsetHeight));
+    away.onfinish = () => gone(toast);
+    toast.style.translate = `0 ${-(toast.offsetTop + toast.offsetHeight)}px`; // stays up there till it's taken away
   };
   const ready = (toast) => {
     const button = document.createElement("button");
@@ -45,8 +63,14 @@
     for (const old of place().querySelectorAll(":scope > .toast:not(.leaving)")) {
       if (old.firstChild.textContent === toast.firstChild.textContent) close(old); // the same again: just the new one
     }
+    const above = [...region.querySelectorAll(":scope > .toast:not(.leaving)")].pop();
+    toast.style.zIndex = layer--;
     region.append(toast);
     ready(toast);
+    if (still()) return;
+    // From behind the card above (its bottom edge level with that card's), or for the first, from behind the header.
+    const gap = parseFloat(getComputedStyle(region).rowGap) || 0;
+    slide(toast, above ? -(toast.offsetHeight + gap) : -(toast.offsetTop + toast.offsetHeight), 0);
   };
   const adopt = () => {
     const drawn = document.querySelector("main#main > .toasts");
