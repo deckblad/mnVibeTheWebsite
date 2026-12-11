@@ -113,6 +113,7 @@ def test_pages_cross_fade_with_the_header_held_still(client):
     static = Path(settings.BASE_DIR) / "mnvibe/core/static/css"
     transitions = (static / "page-transitions.css").read_text()
     assert "@media (prefers-reduced-motion: no-preference) {\n  @view-transition { navigation: auto; }" in transitions
+    assert "::view-transition-old(root), ::view-transition-new(root) { animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }" in transitions
     assert ".site-top { view-transition-name: site-top; }" in (static / "site.css").read_text()
     page = client.get("/").content.decode()
     assert '--stripe-at", -(now % 15000)' in page and page.index("--stripe-at") < page.index("<body>")
@@ -195,6 +196,10 @@ def test_motion_choice_saves_in_place(client, staff):
     assert "js/motion.js" in page and "data-transitions=" in page and "data-hard=" in page
     script = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/motion.js").read_text()
     assert '"X-Requested-With": "fetch"' in script and "form.motion-choice" in script
+    # Its stylesheets are found by the exact address the page gives, never by name: on staging and production the
+    # names carry a content hash (hard-motion.90eb99f3bf8c.css), and a search by name left Hard Mode stuck on.
+    assert "href*=" not in script and "sheet(script.dataset.hard)" in script
+    assert "sheet(script.dataset.transitions)" in script
 
 
 def test_visitors_get_normal_motion(client):
@@ -421,7 +426,7 @@ def test_account_menu_fades_in_and_out_unless_motion_is_off():
     js = (static / "js/menu.js").read_text()
     css = (static / "css/site.css").read_text()
     assert 'list.classList.add("shown")' in js and "hiding = setTimeout(() => { list.hidden = true; }, fade)" in js
-    assert "html:not(.no-motion) nav.has-toggle > ul { transition: opacity 0.2s ease; }" in css
+    assert "html:not(.no-motion) nav.has-toggle > ul { transition: opacity 0.2s cubic-bezier(0, 0.55, 0.45, 1); }" in css
 
 
 def test_coordinates_glitch_only_when_motion_is_welcome():
@@ -434,3 +439,24 @@ def test_coordinates_glitch_only_when_motion_is_welcome():
     assert 'classList.contains("no-motion")' in glitch and "prefers-reduced-motion: reduce" in glitch
     assert "  glitch(); // the header persists" in glitch  # once as the header loads
     assert "setTimeout" not in glitch  # and not again later
+
+
+def test_messages_are_toasts_over_the_page(client, staff):
+    """Messages after an action float over the page as toasts (nothing moves): problems stay until closed, as alerts."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    client.force_login(staff)
+    page = client.post("/account/profile", {"motion": "normal", "bpm": "130"}, follow=True).content.decode()
+    assert '<div role="status" class="toasts">' in page and "js/toast.js" in page
+    assert '<div class="toast success"><div>Saved.</div></div>' in page
+    page = client.post("/moderation/", {"action": ""}, follow=True).content.decode()
+    assert '<div class="toast error" role="alert"><div>Choose an action first.</div></div>' in page
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    css = (static / "css/site.css").read_text()
+    js = (static / "js/toast.js").read_text()
+    assert ".toasts { position: fixed;" in css
+    assert 'toast.matches(".error, .warning") || toast.querySelector("a")' in js  # these stay until closed
+    assert 'setAttribute("aria-label", "Close")' in js
+    assert '"mnv:toast"' in (static / "js/motion.js").read_text()  # "Saved." for the form saved in place

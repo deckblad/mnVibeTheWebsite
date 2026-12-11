@@ -89,6 +89,7 @@
     offset = px;
     top.classList.toggle("drawer-slide", Boolean(slide) && !calm());
     top.style.translate = px ? `0 ${-px}px` : "";
+    root.style.setProperty("--drawer", `${px}px`); // how far it's slid away: the toasts sit below what's left
   };
   const restart = () => { from = edge = pageY(); at = edgeAt = offset; };
   const show = (ms) => { held = Date.now() + ms; if (offset) set(0, true); restart(); };

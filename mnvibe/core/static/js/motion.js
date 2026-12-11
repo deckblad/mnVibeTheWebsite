@@ -8,7 +8,9 @@
   const script = document.currentScript;
   const now = () => (root.classList.contains("hard-motion") && !("hardEnding" in root.dataset) ? "hard"
     : root.classList.contains("no-motion") ? "off" : "normal");
-  const sheet = (name) => document.querySelector(`link[rel=stylesheet][href*="/${name}"]`);
+  // Found by the exact address base.html gives (data-transitions, data-hard): on staging and production the names
+  // carry a content hash (hard-motion.90eb99f3bf8c.css), so a search for "hard-motion.css" finds nothing there.
+  const sheet = (url) => [...document.querySelectorAll("link[rel=stylesheet]")].find((l) => l.getAttribute("href") === url);
   const addSheet = (url) => {
     const link = document.createElement("link");
     link.rel = "stylesheet";
@@ -35,35 +37,27 @@
     root.dataset.look = `${to} ${bpm}`; // pages.js: the next page swaps in only if its look matches
     root.style.setProperty("--beat", `calc(60s / ${bpm})`);
     // Page transitions: everything but Off.
-    const transitions = sheet("page-transitions.css");
+    const transitions = sheet(script.dataset.transitions);
     if (to === "off") transitions?.remove();
     else if (!transitions) addSheet(script.dataset.transitions);
     root.classList.toggle("no-motion", to === "off");
     if (to === "hard" && from !== "hard") {
       startHard();
-      const hard = sheet("hard-motion.css");
+      const hard = sheet(script.dataset.hard);
       if (hard) hard.removeAttribute("data-hard-ending"); // back before the last wind-down finished
       else addSheet(script.dataset.hard);
       delete root.dataset.hardEnding;
       root.classList.add("hard-motion");
     } else if (from === "hard" && to !== "hard") {
       // header-fx.js winds it down, then takes Hard Mode's class and styles away.
-      sheet("hard-motion.css")?.setAttribute("data-hard-ending", "");
+      sheet(script.dataset.hard)?.setAttribute("data-hard-ending", "");
       root.dataset.hardEnding = "";
     }
     if (from !== to) document.dispatchEvent(new CustomEvent("mnv:motion", { detail: { from, to } }));
   };
 
-  // "Saved." where the server would have put it, at the top of the page.
-  const saved = () => {
-    const main = document.querySelector("main#main");
-    if (!main) return;
-    main.querySelector(":scope > div[role=status]")?.remove();
-    const status = document.createElement("div");
-    status.setAttribute("role", "status");
-    status.innerHTML = '<ul class="plain"><li>Saved.</li></ul>';
-    main.prepend(status);
-  };
+  // "Saved." as a toast, as the server would show it (toast.js).
+  const saved = () => document.dispatchEvent(new CustomEvent("mnv:toast", { detail: { text: "Saved." } }));
 
   document.addEventListener("submit", async (event) => {
     const form = event.target.closest("form.motion-choice");
