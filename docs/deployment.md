@@ -513,7 +513,7 @@ commands it runs; add `-n` to see them without changing anything.
 | `scripts/mnv deploy` | `stage`, then runs `deploy.sh` on the staging VM, checks it deployed the version just pushed, and lists the containers. |
 | `scripts/mnv release minor` / `patch` | From a feature branch: `check`, then merges it into `main`, tags the next version (`minor` for new features, `patch` for fixes; `-m "notes"` adds notes to the tag: `v0.18.0: notes`), pushes both, and lists what production needs (new migrations; changes to `.env.example`, `Caddyfile` or `docker-compose.yml`). Asks first. |
 | `scripts/mnv reset staging` | Makes an environment's branch the same as `main` again (`reset --hard origin/main`, `push --force-with-lease`): anything only there is dropped. Asks first. `staging` is the only environment for now; one added later (say, integration) goes in the script's `ENVIRONMENTS` list. Production can't be reset. |
-| `scripts/mnv ship minor` / `patch` | `deploy`, `release` and `reset staging` in a row: the usual end of a feature (`-m "notes"` too). The tests run once, at the start. |
+| `scripts/mnv ship minor` / `patch` | `deploy`, `release` and `reset staging` in a row, then deploys staging again so it shows the new version: the usual end of a feature (`-m "notes"` too). The tests run once, at the start. |
 | `scripts/mnv status` | The branch you're on, `main` and `staging` versions, the newest tag (what production deploys), the version the staging VM is running, and feature branches (marking those already on `main`). |
 
 Options: `-y` skips the questions, `-n` (`--dry-run`) changes nothing,
