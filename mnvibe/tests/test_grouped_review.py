@@ -46,7 +46,7 @@ def test_approving_the_show_publishes_what_it_uses(client, staff, mock):
     show, lead = ana_show()
     page = client.post("/moderation/", {"action": "approve", "selected": [lead.pk]}, follow=True).content.decode()
     # The message links to what was published: the show, standing for the new things grouped under it.
-    message = page.split('<div role="status">')[1].split("</div>")[0]
+    message = page.split('<div role="status" class="toasts">')[1].split("</div>\n</div>")[0]
     assert f'<li><a href="{show.get_absolute_url()}">Mock Night One</a></li>' in message
     assert "Mock Warehouse" not in message
     show.refresh_from_db()
@@ -99,7 +99,7 @@ def test_media_groups_its_new_artist_and_label(client, staff, mock):
     assert lp.label.title == "Mock Records"
     lead = Submission.objects.get(changes__object_id=lp.pk, changes__content_type__model="release")
     page = client.post(f"/moderation/{lead.pk}/", {"decision": "approve"}, follow=True).content.decode()
-    message = page.split('<div role="status">')[1].split("</div>")[0]
+    message = page.split('<div role="status" class="toasts">')[1].split("</div>\n</div>")[0]
     assert '<a href="/media/mock-debut-lp">Mock Debut LP</a>' in message and "Mock Records" not in message
     for item in (lp, Artist.objects.get(title="Mock Synth Unit"), Label.objects.get(title="Mock Records")):
         item.refresh_from_db()

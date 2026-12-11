@@ -66,7 +66,7 @@
   // Hard Mode: the page's main parts sway on the same beat, each its own way, new every beat.
   // Big parts (the content cards, the menu bar) move less than small ones, so nothing swings far.
   const parts = () => (hard || ending
-    ? [...document.querySelectorAll("header, main, .main-menu, .sys-id, .header-tools, main h1, main > p, main > div[role=status], main [role=alert], .content-card, .list-filter, .queue-controls, .row, footer")]
+    ? [...document.querySelectorAll("header, main, .main-menu, .sys-id, .header-tools, main h1, main > p, main [role=alert], .content-card, .list-filter, .queue-controls, .row, footer")]
     : []);
   let swaying = parts();
   const sway = () => {
