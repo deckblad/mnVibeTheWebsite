@@ -26,18 +26,28 @@ html.hard-motion { overflow-y: auto; }
      degrees each way in yaw, roll and pitch as it floats, growing into that over the first 3 seconds of Hard Mode
      (float-grow, timed from --since like the colors' tint-in). Its shadow goes with it. */
   header > p:first-child, .logo-shadow {
+    --float-x: 0; --float-y: 0; --float-z: 0; --float-yaw: 0; --float-roll: 0; --float-pitch: 0;
+    --yaw-by: 3deg; --roll-by: 2deg; --pitch-by: 0deg;
+    /* --moving (header-fx.js) eases the float down to nothing when motion is switched Off. */
+    transform: translate(calc(var(--float-x) * 3px * var(--moving, 1) + min(100%, 0.89 * 34.2rem) * 0.045 + var(--dvd-x, 0px)),
+        calc(var(--float-y) * 5px * var(--moving, 1) + 37.65% - 15.7px + var(--dvd-y, 0px)))
+      scale(calc(1 + var(--float-z) * 0.03 * var(--moving, 1))) perspective(700px)
+      rotateY(calc(16deg + var(--float-yaw) * var(--yaw-by) * var(--moving, 1)))
+      rotateX(calc(var(--float-pitch) * var(--pitch-by) * var(--moving, 1)))
+      rotate(calc(-5deg + var(--float-roll) * var(--roll-by) * var(--moving, 1)));
     animation: float-x 11s, float-y 7s, float-z 9s, float-yaw 13s, float-roll 15.5s, float-pitch 10.5s, float-grow 3s;
     animation-timing-function: ease-in-out; animation-iteration-count: infinite, infinite, infinite, infinite, infinite, infinite, 1;
     animation-fill-mode: none, none, none, none, none, none, forwards;
     animation-delay: 0s, 0s, 0s, 0s, 0s, 0s, var(--since, 0s); }
+  /* The holder floats here, so the wrappers that float it otherwise (site.css) stand still and straight. */
+  :is(header > p:first-child, .logo-shadow) :is(.fl-x, .fl-y, .fl-z, .fl-yaw, .fl-roll) { animation: none; transform: none; }
   /* The sway: the logo's thump (site.css, logo-thump), smaller, with each part's own direction and strength. header-fx.js
      picks new --sway-* values for every part on every beat; these are the values without it. The stripe takes the
      header's values. All start with the page, so they land on the logo's beat. */
   .main-menu, .sys-id, .header-tools, main h1, main > p, main > div[role="status"], main [role="alert"], .content-card,
-  .list-filter, .queue-controls, .row, footer, main::after {
+  .list-filter, .queue-controls, .row, footer {
     --sway-s: 1.009; --sway-x: 2.25px; --sway-y: -1.5px; --sway-r: 0.45deg;
     animation: beat-sway var(--beat) infinite; }
-  main { --sway-s: 1.009; --sway-x: -2.25px; --sway-y: 1.5px; --sway-r: -0.6deg; } /* for its closing line (main::after) */
   header { --sway-s: 1; --sway-x: -3px; --sway-y: 1.5px; --sway-r: 0deg; }
   /* The stripe races: 1.875s a loop, an eighth of the usual 15s, so base.html's clock (--stripe-at) still lines it up
      from page to page. */
@@ -100,7 +110,7 @@ html.hard-motion { overflow-y: auto; }
   html, body { background-color: oklch(clamp(0, 0.2174 + 0.4 * var(--lit-a), 1) calc(0.0084 + 0.03 * var(--tint) + max(var(--sat-a), 0) * 0.2916 - max(-1 * var(--sat-a), 0) * (0.0084 + 0.03 * var(--tint))) calc(264.4 + var(--hue-a))); }
   .bg-arcs { filter: hue-rotate(calc(var(--hue-a) * 1deg)) saturate(calc(1 + 2 * max(var(--sat-a), 0) + min(var(--sat-a), 0)))
     brightness(clamp(0, 1 + 0.4 * var(--lit-a), 1)); }
-  main::after { filter: hue-rotate(calc(var(--hue-b) * 1deg)) saturate(calc(1 + 2 * max(var(--sat-b), 0) + min(var(--sat-b), 0)))
+  footer::after { filter: hue-rotate(calc(var(--hue-b) * 1deg)) saturate(calc(1 + 2 * max(var(--sat-b), 0) + min(var(--sat-b), 0)))
     brightness(clamp(0, 1 + 0.4 * var(--lit-b), 1)) drop-shadow(0 1px 2px rgb(0 0 0 / 0.8)); } /* site.css's shadow kept */
   /* The header's hot dogs (the rotozoom canvas, or the still ones without WebGL) turn too, as their own group; the
      glass logo refracts whatever is behind it, so the hot dogs seen through it turn with them. */
@@ -114,7 +124,7 @@ html.hard-motion { overflow-y: auto; }
       rgb(255 255 255 / 0.2) 14.5px, transparent 16px) 0 0 / 100% 100% no-repeat,
     repeating-linear-gradient(90deg, oklch(from #ef9762 l c calc(h + var(--hue-c))) 0,
       oklch(from #ff6fa8 l c calc(h + var(--hue-c))) 80vw, oklch(from #ef9762 l c calc(h + var(--hue-c))) 160vw)
-      -160vw 0 / 320vw 100% no-repeat; }
+      0 0 / 320vw 100% no-repeat; }
 }
 /* Plain numbers. Hues in degrees (the hue in oklch(from ...) is a number), each turning a full circle; lightness and
    saturation from -1 to 1, starting and ending at 0 (the color as it is). */

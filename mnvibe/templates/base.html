@@ -35,6 +35,17 @@
     [...turns].forEach((t, i) => root.style.setProperty("--turn-" + names[i], t === "n" ? "normal" : "reverse"));
   } catch (e) { /* no session storage: the colors start afresh on each page */ }
 })();</script>
+{% comment %}A debug panel for finding what slows a phone down (js/debug-fx.js): ?fx opens it for the rest of the browser
+   session, with a frame counter and a switch for each moving part; ?fx=roto,lens opens it with those already off. The
+   parts switched off are set here, before the first paint.{% endcomment %}
+<script>(() => { try {
+  const asked = new URLSearchParams(location.search);
+  if (asked.has("fx")) { sessionStorage.setItem("mnv-debug", "1"); sessionStorage.setItem("mnv-fx", asked.get("fx")); }
+  if (!sessionStorage.getItem("mnv-debug")) return;
+  (sessionStorage.getItem("mnv-fx") || "").split(",").map((n) => n.trim()).filter(Boolean)
+    .forEach((n) => document.documentElement.classList.add("fx-no-" + n));
+  document.write('<script src="{% static 'js/debug-fx.js' %}" defer><\/script>');
+} catch (e) { /* no session storage: no panel */ } })();</script>
 {# Saving "Motion graphics" (Profile) changes whether the next page has transitions: skip this one, which the browser would otherwise drop with an error. #}
 <script>addEventListener("pageswap", (e) => { if (e.viewTransition && document.documentElement.dataset.skipTransition) e.viewTransition.skipTransition(); });</script>
 {# Back and Forward restore the old page's scroll position, which caught the sticky header mid-transition and showed it pushed half off the top: those just show the page. #}
@@ -48,7 +59,7 @@
 <script src="{% static 'js/header-fx.js' %}" data-tile="{% static 'img/hot-dog.svg' %}" defer></script>
 <script src="{% static 'js/logo-glass.js' %}" data-env="{% static 'img/glass-reflection.webp' %}" defer></script>
 <script src="{% static 'js/pages.js' %}" defer></script>
-<script src="{% static 'js/bg-floor.js' %}" defer></script>
+<script src="{% static 'js/bg-floor.js' %}" data-tile="{% static 'img/bg-arcs.svg' %}" defer></script>
 <script src="{% static 'js/toast.js' %}" defer></script>
 <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
@@ -63,7 +74,7 @@
 
 <div class="site-top">
 <header>
-  <p><a href="{% url 'home' %}" class="logo"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70">
+  <p><span class="fl-x"><span class="fl-y"><span class="fl-z"><span class="fl-yaw"><span class="fl-roll"><a href="{% url 'home' %}" class="logo"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70">
     <svg class="logo-lens" aria-hidden="true" focusable="false"><filter id="logo-lens" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
       <feImage x="0" y="0" preserveAspectRatio="none" result="map"/>
       {% comment %}Each color bends by its own amount (logo-glass.js sets data-spread), so strong bends fringe red and blue.{% endcomment %}
@@ -75,8 +86,8 @@
       <feColorMatrix in="bent-blue" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue"/>
       <feComposite in="red" in2="green" operator="arithmetic" k2="1" k3="1" result="red-green"/>
       <feComposite in="red-green" in2="blue" operator="arithmetic" k2="1" k3="1"/>
-    </filter></svg></a></p>
-  <span class="logo-shadow" aria-hidden="true"></span>
+    </filter></svg></a></span></span></span></span></span></p>
+  <span class="logo-shadow" aria-hidden="true"><span class="fl-x"><span class="fl-y"><span class="fl-z"><span class="fl-yaw"><span class="fl-roll"></span></span></span></span></span></span>
   <p class="sys-id" aria-hidden="true">44.9696°N<br>93.2474°W<br>MPLS — STP<br>SYS.MNV/{{ app_version }}</p>
   <div class="header-tools">
   <form action="{% url 'search' %}" method="get" role="search" class="site-search" aria-label="Site">

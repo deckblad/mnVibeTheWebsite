@@ -88,6 +88,9 @@ def test_header_motion_carries_on_across_pages():
     assert "const spin = 0.15 * t - 0.6 / 0.13 * Math.cos(0.13 * t)" in fx
     css = (static / "css/site.css").read_text()
     assert "stripe-slide 15s linear var(--stripe-at, 0s) infinite" in css
+    # it slides as a whole strip (translate, no repaints), clipped at the window's sides by .site-top
+    assert "@keyframes stripe-slide { to { translate: 160vw 0; } }" in css and "width: 320vw; height: 26px;" in css
+    assert ".site-top { position: sticky; top: 0; z-index: 40; overflow-x: clip; }" in css
     # the stripe glows: a whiter core, and its own colors fading out 10px above and below
     assert "bottom: -10px;" in css and "rgb(255 255 255 / 0.55) 13px" in css and "#000 10px, #000 16px" in css
     # the menu's and tabs' green underline is lit too, a rounded line glowing all round: softly at rest, the stripe's full glow when clicked
@@ -246,6 +249,11 @@ def test_the_logo_sits_in_a_glass_capsule(client):
     assert 'classList.contains("no-motion")' in script and "prefers-reduced-motion" in script
     # the paint wraps well round the glass and its strokes bow with the glass's current turn
     assert "const EDGE = 0.86" in script and 'getPropertyValue("--float-yaw")' in script and "bend(bow)" in script
+    # light on a phone: half-size reflection, nothing drawn out of the window, 30 frames a second on touch screens
+    assert "small = w < SMALL;" in script and "if (!seen || small ||" in script  # a phone's glass stays at rest
+    assert "const k = small ? 0.5 : 1;" in script and "observe(glass)" in script and 'matchMedia("(pointer: coarse)")' in script
+    fx = (static / "js/header-fx.js").read_text()
+    assert "observe(canvas);\n  const touch" in fx and "(touch.matches && ms - shown < 30)" in fx
 
 
 def test_the_glass_floats_posed_in_3d_with_its_shadow_behind_the_stripe(client):
@@ -255,13 +263,25 @@ def test_the_glass_floats_posed_in_3d_with_its_shadow_behind_the_stripe(client):
     from django.conf import settings
 
     header = client.get(reverse("home")).content.decode().split("<header>")[1].split("</header>")[0]
-    assert '<span class="logo-shadow" aria-hidden="true"></span>' in header
-    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
-    assert "perspective(700px)\n    rotateY(calc(16deg" in css and "rotate(calc(-5deg" in css
+    wrap = '<span class="fl-x"><span class="fl-y"><span class="fl-z"><span class="fl-yaw"><span class="fl-roll">'
+    assert f'<p>{wrap}<a href="/" class="logo">' in header
+    assert f'<span class="logo-shadow" aria-hidden="true">{wrap}</span></span></span></span></span></span>' in header
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    css = (static / "css/site.css").read_text()
+    # each wrapper a plain transform (the graphics chip animates it, nothing restyles), with the float's periods
+    assert ".fl-yaw { transform: perspective(700px) rotateY(16deg); }" in css and ".fl-roll { transform: rotate(-5deg); }" in css
+    for name, period in (("x", "11s"), ("y", "7s"), ("z", "9s"), ("yaw", "13s"), ("roll", "15.5s")):
+        assert f".fl-{name} {{ animation: fl-{name} {period} infinite ease-in-out; }}" in css
     assert "header > p:first-child { position: relative; z-index: 2; }" in css and "header::after { z-index: 1; }" in css
-    assert "animation: float-x 11s" in css
-    assert "html.no-motion:not([data-calming]) :is(header > p:first-child, .logo-shadow),\n" in css
-    assert "html.no-motion:not([data-calming]) .logo-shadow::before { animation: none; }" in css
+    assert "html.no-motion:not([data-calming]) :is(.fl-x, .fl-y, .fl-z, .fl-yaw, .fl-roll),\n" in css
+    assert "html.no-motion:not([data-calming]) .logo-shadow .fl-roll::before { animation: none; }" in css
+    # Hard Mode floats the holder with its bigger turns, the wrappers still; one clock for both (header-fx.js)
+    hard = (static / "css/hard-motion.css").read_text()
+    assert "perspective(700px)\n      rotateY(calc(16deg" in hard and "rotate(calc(-5deg" in hard and "animation: float-x 11s" in hard
+    assert ":is(.fl-x, .fl-y, .fl-z, .fl-yaw, .fl-roll) { animation: none; transform: none; }" in hard
+    fx = (static / "js/header-fx.js").read_text()
+    assert "inStep(); // the wrappers' float, carrying on from Hard Mode's" in fx and "inStepSoon();" in fx
+    assert "calmed = wrappers.map((el) => el.animate(" in fx  # Off: each wrapper glides to its still place
     # Switched to Off, the logo eases still for a second (data-calming), then the attribute goes and Off stops it.
     js = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/header-fx.js").read_text()
     assert "const CALM = 1000;" in js and "delete root.dataset.calming;" in js and "else unsettle();" in js
@@ -274,6 +294,15 @@ def test_the_color_squares_end_in_black_then_white():
 
     svg = (Path(settings.BASE_DIR) / "mnvibe/core/static/img/glyph-title.svg").read_text()
     assert 'fill="#000" stroke="#6b7180"' in svg and svg.index('fill="#000"') < svg.index('fill="#fff"')
+
+
+def test_the_color_square_line_ends_the_footer():
+    from pathlib import Path
+
+    from django.conf import settings
+
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
+    assert "footer::after { content: \"\"; display: block; flex: 0 0 100%;" in css and "main::after" not in css
 
 
 def test_pages_load_the_header_effect(client):
@@ -305,8 +334,28 @@ def test_the_floor_holds_still_without_motion():
 
     js = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/bg-floor.js").read_text()
     assert "prefers-reduced-motion: reduce" in js and 'classList.contains("no-motion")' in js
-    assert "!wasStill ?" in js  # no slide while still
-    assert "if (!wasSpeed) fly.pause();" in js and "(still() ? 0 :" in js  # and no flight
+    assert "room > 0 && !still() ?" in js  # no slide while still
+    assert "(still() ? 0 :" in js  # and no flight
+
+
+def test_the_floor_is_drawn_with_webgl_and_falls_back_to_css(client):
+    """bg-floor.js draws the floor on one canvas with a shader (no masks to redo as it moves); without WebGL the
+    masked CSS floor stays, still."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    page = client.get(reverse("home")).content.decode()
+    assert 'js/bg-floor.js" data-tile="' in page and "img/bg-arcs.svg" in page
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    js = (static / "js/bg-floor.js").read_text()
+    assert 'getContext("webgl"' in js and "if (!gl) return; // site.css's floor, still" in js
+    assert 'const TILT = "rotateZ(3deg) perspective(880px) rotateX(46deg) rotateY(6deg)";' in js
+    assert "gl.LINEAR_MIPMAP_LINEAR" in js and 'floor.classList.add("gl")' in js
+    assert "if (count || look !== shown)" in js  # drawn again only when something's moved
+    css = (static / "css/site.css").read_text()
+    assert "mask: url(\"../img/bg-arcs.svg\") repeat" in css  # the fallback
+    assert ".bg-arcs.gl { inset: 0; background: none; mask: none; transform: none; }" in css
 
 
 def test_log_out_signs_out_and_shows_the_log_in_page(client, staff):
@@ -387,6 +436,9 @@ def test_the_header_is_a_drawer_that_scrolls_away_and_back():
     assert "(keys && top.contains(document.activeElement))" in menu and ":focus-visible" not in menu
     assert 'addEventListener("hashchange", () => show(800));' in menu
     assert ".site-top.drawer-slide { transition: translate 0.2s ease-out; }" in (static / "css/site.css").read_text()
+    # its position goes on the toasts only: on the page's root it restyled every element on every scroll step
+    assert 'toasts.style.setProperty("--drawer"' in menu and 'root.style.setProperty("--drawer"' not in menu
+    assert 'region.style.setProperty("--drawer"' in (static / "js/toast.js").read_text()
 
 
 def test_pages_swap_below_the_header_so_it_never_reloads(client, staff):
@@ -480,7 +532,10 @@ def test_the_racers_ride_the_tiles_four_endless_paths():
     assert (base / "mnvibe/core/static/img/bg-arcs.svg").read_text() == tile.svg(grid)
     endless = [moved for _, moved in tile.paths(grid) if moved != (0, 0)]
     assert len(endless) == 4 and all(dy == 0 for _, dy in endless)  # one a racer, each across the floor
-    assert "const TILE = 320;" in js and "if (reduce.matches || !paths.length) return;" in js  # none for reduced motion
+    assert "TILE = 320;" in js and "const racing = !reduce.matches && paths.length > 0" in js  # none for reduced motion
+    # Half speed, long tails, drawn as smooth lines blending width, strength and color between their points.
+    assert "SPEED = 325, TAIL = 210," in js
+    assert "hue = mix(hues[r * ${DOTS} + j], hues[r * ${DOTS} + j + 1], h)" in js
 
 
 def test_rotozoom_starts_again_from_still_after_off():
@@ -494,3 +549,26 @@ def test_rotozoom_starts_again_from_still_after_off():
     assert "const resuming = calm >= 1 && calmTurn >= 1 && !off();" in js
     assert "angle = turnTo = BASE_ANGLE;" in js and 'sessionStorage.setItem("roto-shift"' in js
     assert "let angle = BASE_ANGLE + spin + spun + shift.turn;" in js
+
+
+def test_the_debug_panel_switches_each_moving_part(client):
+    """?fx opens a debug panel for the browser session: a frame counter and a switch for each moving part."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    page = client.get(reverse("home")).content.decode()
+    assert 'sessionStorage.setItem("mnv-debug", "1")' in page and 'classList.add("fx-no-" + n)' in page
+    assert "js/debug-fx.js" in page
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    panel = (static / "js/debug-fx.js").read_text()
+    assert '["roto", "Rotozoom"]' in panel and '["drawer", "Header drawer"]' in panel and "fps" in panel
+    assert 'new CustomEvent("mnv:fx")' in panel
+    css = (static / "css/site.css").read_text()
+    for rule in (".fx-no-lens header .logo", ".fx-no-thump header .logo", ".fx-no-float", ".fx-no-stripe header::after",
+                 ".fx-no-arcs .bg-arcs", ".fx-panel {"):
+        assert rule in css
+    for script, name in (("header-fx", "roto"), ("logo-glass", "glass"), ("bg-floor", "racers"), ("menu", "drawer")):
+        text = (static / f"js/{script}.js").read_text()
+        assert f'contains("fx-no-{name}")' in text and '"mnv:fx"' in text
+    assert 'root.classList.contains("fx-no-floor")' in (static / "js/bg-floor.js").read_text()

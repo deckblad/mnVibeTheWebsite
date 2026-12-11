@@ -89,13 +89,17 @@
     offset = px;
     top.classList.toggle("drawer-slide", Boolean(slide) && !calm());
     top.style.translate = px ? `0 ${-px}px` : "";
-    root.style.setProperty("--drawer", `${px}px`); // how far it's slid away: the toasts sit below what's left
+    // How far it's slid away, for the toasts to sit below what's left (toast.js). On the toasts only: set on the
+    // page's root, every element would be restyled on every scroll step while the drawer slides.
+    const toasts = document.querySelector("body > .toasts");
+    if (toasts) toasts.style.setProperty("--drawer", `${px}px`);
   };
   const restart = () => { from = edge = pageY(); at = edgeAt = offset; };
   const show = (ms) => { held = Date.now() + ms; if (offset) set(0, true); restart(); };
   const kept = () => Date.now() < held || top.querySelector('[aria-expanded="true"]')
     || (keys && top.contains(document.activeElement));
   addEventListener("scroll", () => {
+    if (root.classList.contains("fx-no-drawer")) return; // switched off in the debug panel (debug-fx.js): it stays put
     if (kept()) { show(0); return; }
     const y = pageY();
     if ((way > 0 && y > edge) || (way < 0 && y < edge)) { edge = y; edgeAt = offset; }
@@ -103,6 +107,7 @@
     set(Math.min(Math.max(at + y - from, 0), most(), y));
     if (y === edge) edgeAt = offset;
   }, { passive: true });
+  document.addEventListener("mnv:fx", () => { if (root.classList.contains("fx-no-drawer")) set(0); restart(); });
   // Keyboard focus in the header keeps it out; a tap or click there doesn't.
   addEventListener("keydown", () => { keys = true; }, { capture: true, passive: true });
   addEventListener("pointerdown", () => { keys = false; }, { capture: true, passive: true });
