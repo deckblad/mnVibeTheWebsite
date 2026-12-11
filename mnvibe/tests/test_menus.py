@@ -22,7 +22,8 @@ def test_main_menu_has_the_sections_and_the_logo_is_home(client):
     assert main.index(">Shows<") < main.index(">Performances<") < main.index(">Releases<") < main.index(">Stuff<")
     assert ">Home<" not in page
     header = page.split("<header>")[1].split("</header>")[0]
-    assert header.lstrip().startswith('<p><a href="/" class="logo"><img ') and 'alt="mnVibe home"' in header
+    wrappers = '<span class="fl-x"><span class="fl-y"><span class="fl-z"><span class="fl-yaw"><span class="fl-roll">'
+    assert header.lstrip().startswith(f'<p>{wrappers}<a href="/" class="logo"><img ') and 'alt="mnVibe home"' in header
     footer = menu(page, "Footer menu")
     assert footer.index(">Artists<") < footer.index(">Labels<") < footer.index(">Promoters<")         < footer.index(">Venues<") < footer.index(">RSS<")
     assert ">Artists<" not in main
@@ -346,7 +347,7 @@ def test_the_floor_is_drawn_with_webgl_and_falls_back_to_css(client):
     from django.conf import settings
 
     page = client.get(reverse("home")).content.decode()
-    assert 'js/bg-floor.js" data-tile="' in page and "img/bg-arcs.svg" in page
+    assert "js/bg-floor.js" in page and 'data-tile="/static/img/bg-arcs.svg' in page
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
     js = (static / "js/bg-floor.js").read_text()
     assert 'getContext("webgl"' in js and "if (!gl) return; // site.css's floor, still" in js
