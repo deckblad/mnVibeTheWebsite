@@ -3,6 +3,7 @@
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.mfa.adapter import DefaultMFAAdapter
 from allauth.mfa.models import Authenticator
+from django.utils import timezone
 
 from . import roles
 
@@ -33,6 +34,8 @@ class AccountAdapter(DefaultAccountAdapter):
         """A new member: their display name, and the User role."""
         user = super().save_user(request, user, form, commit=False)
         user.display_name = form.cleaned_data.get("display_name", "").strip()
+        if form.cleaned_data.get("guidelines"):
+            user.guidelines_accepted_at = timezone.now()
         if commit:
             user.save()
             roles.give(user, roles.USER)

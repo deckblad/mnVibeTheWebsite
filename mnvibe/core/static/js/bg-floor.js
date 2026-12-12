@@ -1,7 +1,7 @@
 // The truchet floor (.bg-arcs, site.css), drawn with WebGL: smooth arcs (img/bg-arcs.svg) in a still blue-to-green
-// gradient, on a plane oversized to cover the window (OVER times its size each way), tilted away so it vanishes towards
-// the top left (TILT: rolled 3 degrees outside the perspective, pitched back 46 and yawed 6), with fog on the floor
-// itself fading its far end out (FOG). One canvas fixed to the window: for each of its pixels a small shader works out
+// gradient, tilted away so it vanishes towards the top left (TILT: rolled 3 degrees outside the perspective, pitched
+// back 46 and yawed 6). It repeats without end to the sides and towards you; its far end (OVER times the window's
+// size away) fades into a dark grey fog (FOG, HAZE) that carries on up to the horizon. One canvas fixed to the window: for each of its pixels a small shader works out
 // where on the tilted floor it lands, looks up the arcs there and colors them; the texture's smaller copies (mipmaps)
 // keep the far arcs smooth. Nothing for the page to restyle or repaint: drift, slide and racers are numbers handed to
 // the shader each frame. Without WebGL, site.css draws the same floor with masks, still.
@@ -14,8 +14,8 @@
 // picks up again. Hard Mode flies fifty times as fast, easing up to it and back the same.
 // Light racers ride the floor's four endless paths (made by scripts/truchet_tile.py), one each, side to side across
 // the floor: four bolides, a white-hot head cooling to one of the site's colors and a fading tail, cut to the lines
-// and swallowed by the fog like the arcs. They're fast, little blips going by, and keep to the part of the floor in
-// the window; their speed follows the flight (the eases), but Hard Mode only makes them three times as fast (at fifty
+// and swallowed by the fog like the arcs. They're fast, little blips going by; one out of sight for a few seconds
+// (AWAY) comes back somewhere else out of sight, heading into view (ENTER). Their speed follows the flight (the eases), but Hard Mode only makes them three times as fast (at fifty
 // they'd be gone before anyone saw them), and they fade out as the flight stops. None for reduced motion.
 (() => {
   const floor = document.querySelector(".bg-arcs");
@@ -23,9 +23,15 @@
   if (!floor || !script) return;
   const root = document.documentElement;
   const SLIDE = 80, FLY = 30, HARD = 50, TILE = 320;
+  // The fog's dark blue-grey (r, g, b, and its strength at the far end and beyond, to the horizon) and how near it
+  // reaches (a fraction of the floor).
+  const HAZE = [22, 25, 34, 0.9], HAZE_TO = 0.75;
+  // In Hard Mode the fog's blue grows stronger, so the colors turning (hard-motion.css's filter on the floor) turn it
+  // too; a near grey would hardly change. Eased in and out with the speed.
+  const HAZE_HARD = [26, 40, 66];
   const TILT = "rotateZ(3deg) perspective(880px) rotateX(46deg) rotateY(6deg)";
   const OVER = 2.2; // the plane's size against the window's, each way
-  const FOG = [0.3, 0.46]; // clear at 30% of the plane from its far edge, full fog by 46%
+  const FOG = [0.3, 0.46]; // the arcs: gone in the fog up to 30% of the plane from its far edge, clear from 46%
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const still = () => reduce.matches || root.classList.contains("no-motion");
   const speed = () => (still() ? 0 : root.classList.contains("hard-motion") && !("hardEnding" in root.dataset) ? HARD : 1);
@@ -41,7 +47,10 @@
   const MID = [[R, 0], [CELL, R], [R, CELL], [0, R]]; // each side's middle, in its cell
   const RACER_HARD = 3; // the racers' Hard Mode speed, against the flight's HARD
   const SPEED = 325, TAIL = 210, COLORS = ["#ef9762", "#ff6fa8", "#9fd880", "#7cc6f2"]; // px a second on the floor
-  const DOTS = 13; // each racer drawn as a line through 13 points, head to tail end
+  const AWAY = 3, ENTER = [0.5, 2.5]; // racers: out of sight this long, they come back heading into sight soon
+  const SATURATE = 1.35; // the racers' colors, this much more saturated than the palette
+  const GAP = 14, HARD_TAIL = 4; // each racer drawn as a line through points GAP px apart along its tail; Hard
+  // Mode's tails HARD_TAIL times as long (eased with the speed). How many points there's room for: set below.
   // Follow every path once round; keep the endless ones (they don't end where they started, but a tile further on).
   const paths = [], seen = new Set();
   for (let cell = 0; cell < N * N; cell++) {
@@ -79,8 +88,11 @@
     stencil: false, powerPreference: "low-power" });
   if (!gl) return; // site.css's floor, still
 
-  const racing = !reduce.matches && paths.length > 0
-    && gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) >= 2 * COLORS.length * DOTS + 16;
+  // Points a racer: as many as the graphics chip has room for (two uniforms each, a few left over), up to a long
+  // Hard Mode tail's worth; at least 13 or no racers.
+  const room = Math.floor((gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) - 16) / (2 * COLORS.length));
+  const DOTS = Math.max(2, Math.min(Math.ceil((TAIL * HARD_TAIL) / GAP) + 1, room));
+  const racing = !reduce.matches && paths.length > 0 && room >= 13;
   const vs = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }";
   const fs = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -92,19 +104,28 @@ uniform mat3 inv;      // the window (CSS pixels from its middle) back onto the 
 uniform vec2 view;     // the window, CSS pixels
 uniform vec2 plane;    // the floor, CSS pixels
 uniform float drift;   // how far the arcs have flown down the floor, 0 to ${TILE}
+uniform vec3 haze;     // the fog's color (blue-grey, bluer in Hard Mode)
 uniform sampler2D tile;
 uniform vec4 dots[${COLORS.length * DOTS}];  // racers: x, y on the floor, radius, strength
 uniform vec3 hues[${COLORS.length * DOTS}];
 uniform int count;
+uniform int per;   // points used a racer (its tail's length)
 void main(){
   vec2 s = vec2(gl_FragCoord.x, view.y - gl_FragCoord.y) - view * .5;
   vec3 q = inv * vec3(s, 1.);
-  if (q.z <= 0.) discard; // past the horizon
+  // Past the horizon, or beyond the floor's far edge: all fog, so the floor fades into it up to the top. To the
+  // sides and towards you the arcs just carry on (the tile repeats), however tall or wide the window.
+  if (q.z <= 0.) { gl_FragColor = vec4(haze * ${HAZE[3]}, ${HAZE[3]}); return; }
   vec2 p = q.xy / q.z + plane * .5;
-  if (p.x < 0. || p.y < 0. || p.x > plane.x || p.y > plane.y) discard;
-  float a = clamp((p.y / plane.y - ${FOG[0]}) / ${(FOG[1] - FOG[0]).toFixed(2)}, 0., 1.)
-    * texture2D(tile, vec2(p.x, p.y - drift) / ${TILE}.).a;
-  if (a <= 0.) discard;
+  if (p.y < 0.) { gl_FragColor = vec4(haze * ${HAZE[3]}, ${HAZE[3]}); return; }
+  float depth = p.y / plane.y; // 0 at the far end
+  float clear = clamp((depth - ${FOG[0]}) / ${(FOG[1] - FOG[0]).toFixed(2)}, 0., 1.);
+  float a = clear * texture2D(tile, vec2(p.x, p.y - drift) / ${TILE}.).a;
+  // The fog: a dark blue-grey haze, at its thickest where the arcs have faded out and on to the horizon, thinning towards
+  // the near end.
+  float h = ${HAZE[3]} * (1. - smoothstep(${FOG[0]}, ${HAZE_TO}, depth));
+  if (a <= 0. && h <= 0.) discard;
+  if (a <= 0.) { gl_FragColor = vec4(haze * h, h); return; } // fog only: no arcs, so no racers either
   // The gradient, at 135 degrees across the floor.
   float t = clamp(dot(p - plane * .5, vec2(.7071068)) / ((plane.x + plane.y) * .7071068) + .5, 0., 1.);
   vec3 c = mix(vec3(${[0x2b, 0x3f, 0x50].map((v) => (v / 255).toFixed(4))}), vec3(${[0x23, 0x2e, 0x2b].map((v) => (v / 255).toFixed(4))}), t);
@@ -116,6 +137,7 @@ void main(){
     float best = 0.;
     vec3 hue = vec3(0.);
     for (int j = 0; j < ${DOTS - 1}; j++) {
+      if (j >= per - 1) break;
       vec4 d0 = dots[r * ${DOTS} + j], d1 = dots[r * ${DOTS} + j + 1];
       vec2 ab = d1.xy - d0.xy;
       float h = clamp(dot(p - d0.xy, ab) / max(dot(ab, ab), .0001), 0., 1.);
@@ -126,7 +148,8 @@ void main(){
     glow += vec4(hue * best, best); // racers added up, like light
   }
   glow = min(glow, 1.);
-  gl_FragColor = vec4((glow.rgb + c * (1. - glow.a)) * a, a);
+  gl_FragColor = vec4((glow.rgb + c * (1. - glow.a)) * a, a)
+    + vec4(haze * h, h) * (1. - a);
 }`;
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -145,13 +168,13 @@ void main(){
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const at = (name) => gl.getUniformLocation(program, name);
   const u = { inv: at("inv"), view: at("view"), plane: at("plane"), drift: at("drift"), dots: at("dots"), hues: at("hues"),
-    count: at("count") };
+    count: at("count"), per: at("per"), haze: at("haze") };
   const dots = new Float32Array(COLORS.length * DOTS * 4), hues = new Float32Array(COLORS.length * DOTS * 3);
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 
   // Where things are: the window, the floor, and the tilt (with the slide) taken back from the window onto the floor.
   // The tilt's matrix, flat on the floor, is a 3x3 one; its inverse takes a point in the window back onto the floor.
-  let vw = 0, vh = 0, W = 0, H = 0, box = null, slideNow = null;
+  let vw = 0, vh = 0, W = 0, H = 0, box = null, slideNow = null, fwd = null;
   const place = (slide) => {
     slideNow = slide;
     const m = new DOMMatrix(`translateY(${slide}px) ${TILT}`);
@@ -159,6 +182,7 @@ void main(){
     const inv = [e * k - f * i, c * i - b * k, b * f - c * e, f * g - d * k, a * k - c * g, c * d - a * f,
       d * i - e * g, b * g - a * i, a * e - b * d];
     gl.uniformMatrix3fv(u.inv, false, [inv[0], inv[3], inv[6], inv[1], inv[4], inv[7], inv[2], inv[5], inv[8]]);
+    fwd = [a, b, c, d, e, f, g, i, k];
     // The part of the floor in the window, for the racers: points round the window's edges taken back onto the
     // floor, leaving out those past the horizon or lost in the fog.
     const fog = FOG[1] * H, xs = [], ys = [];
@@ -172,8 +196,8 @@ void main(){
         xs.push(x); ys.push(y);
       }
     }
-    box = xs.length ? { left: Math.max(0, Math.min(...xs)), right: Math.min(W, Math.max(...xs)), top: Math.max(fog, Math.min(...ys)),
-      bottom: Math.min(H, Math.max(...ys)) } : null;
+    box = xs.length ? { left: Math.min(...xs), right: Math.max(...xs), top: Math.max(fog, Math.min(...ys)),
+      bottom: Math.max(...ys) } : null;
     if (!box || !(box.right > box.left && box.bottom > box.top)) box = { left: 0, right: W, top: fog, bottom: H };
   };
   const measure = () => {
@@ -200,45 +224,73 @@ void main(){
   };
   const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
+  // More saturated than the palette: each channel pushed away from the color's grey.
+  const vivid = (c) => { const grey = (c[0] + c[1] + c[2]) / 3; return c.map((v) => Math.min(1, Math.max(0, grey + (v - grey) * SATURATE))); };
   const racers = COLORS.map((color, i) => {
     const path = paths[i % paths.length]; // a path each
-    return { path, color: rgb(color), s: Math.random() * path.length, dir: Math.random() < 0.5 ? 1 : -1, ox: 0, oy: 0,
-      placed: false };
+    return { path, color: vivid(rgb(color)), s: 0, dir: 1, ox: 0, oy: 0, away: 0, placed: false };
   });
-  const tiles = (span) => Math.max(1, Math.ceil(span / TILE)) * TILE; // a whole number of tiles: still the same path
-  // Keep a racer in the window's part of the floor: off one side, it comes back in on the other (whole tiles over).
-  const keep = (r, x, y) => {
-    if (!r.placed) { // anywhere in it, to begin with
-      r.ox += box.left - x + (((x - box.left) % TILE) + TILE) % TILE + Math.floor(Math.random() * tiles(box.right - box.left) / TILE) * TILE;
-      r.oy += box.top - y + (((y - box.top) % TILE) + TILE) % TILE + Math.floor(Math.random() * tiles(box.bottom - box.top) / TILE) * TILE;
-      r.placed = true;
+  // Is a point on the floor in sight: in the window, and not lost in the fog?
+  const inSight = (x, y) => {
+    if (y < FOG[1] * H) return false;
+    const X = x - W / 2, Y = y - H / 2, w = fwd[6] * X + fwd[7] * Y + fwd[8];
+    if (w <= 0) return false;
+    return Math.abs((fwd[0] * X + fwd[1] * Y + fwd[2]) / w) <= vw / 2 && Math.abs((fwd[3] * X + fwd[4] * Y + fwd[5]) / w) <= vh / 2;
+  };
+  // Put a racer somewhere on its path, moved by whole tiles (so it's still on the arcs): always out of sight, to
+  // begin with too, but heading into it within ENTER seconds, the floor's own flow (``flow``, px a
+  // second towards you) counted, so in Hard Mode they start far back in the fog and are carried into sight.
+  const spawn = (r, pace, flow, tail) => {
+    const reach = (SPEED * pace + flow) * ENTER[1];
+    for (let tries = 0; tries < 80; tries++) {
+      const s = Math.random() * r.path.length * 8, dir = Math.random() < 0.5 ? 1 : -1, [x0, y0] = point(r.path, s);
+      const tx = box.left - reach + Math.random() * (box.right - box.left + 2 * reach);
+      const ty = box.top - reach + Math.random() * (box.bottom - box.top + 2 * reach);
+      const ox = Math.round((tx - x0) / TILE) * TILE, oy = Math.round((ty - y0 - drift) / TILE) * TILE;
+      const at = (t) => { const [x, y] = point(r.path, s + dir * SPEED * pace * t); return inSight(x + ox, y + oy + drift + flow * t); };
+      const seen = (back) => { const [x, y] = point(r.path, s - dir * back); return inSight(x + ox, y + oy + drift); };
+      if ([0, 0.25, 0.5, 0.75, 1].some((f) => seen(f * tail))) continue; // none of it in sight yet, tail too
+      if (![0.25, 0.5, 0.75, 1].some((f) => at(ENTER[0] + (ENTER[1] - ENTER[0]) * f))) continue;
+      Object.assign(r, { s, dir, ox, oy, away: 0, placed: true });
       return;
     }
-    if (x > box.right + TAIL) r.ox -= tiles(box.right - box.left + TAIL);
-    else if (x < box.left - TAIL) r.ox += tiles(box.right - box.left + TAIL);
-    if (y > box.bottom + TAIL) r.oy -= tiles(box.bottom - box.top + TAIL);
-    else if (y < box.top - TAIL) r.oy += tiles(box.bottom - box.top + TAIL);
+    // Nowhere found (a tiny window): anywhere near, as before.
+    const [x0, y0] = point(r.path, r.s);
+    Object.assign(r, { ox: Math.round((box.left - x0) / TILE) * TILE, oy: Math.round((box.top - y0 - drift) / TILE) * TILE, away: 0, placed: true });
+  };
+  // Out of sight for AWAY seconds: it times out and comes back somewhere else.
+  const keep = (r, x, y, dt, pace, flow, tail) => {
+    if (!r.placed) { spawn(r, pace, flow, tail); return; }
+    r.away = inSight(x, y) ? 0 : r.away + dt;
+    if (r.away > AWAY / Math.max(1, pace)) spawn(r, pace, flow, tail); // sooner the faster they go (Hard Mode)
   };
   const WHITE = [1, 1, 1];
   const race = (dt) => {
     const flight = noDrift() ? speed() : rate; // 0 to 1, or up to HARD
     const pace = flight <= 1 ? flight : 1 + ((flight - 1) * (RACER_HARD - 1)) / (HARD - 1);
     if (!racing || pace <= 0 || root.classList.contains("fx-no-racers")) return 0; // fx-no-racers: debug panel
-    const fade = Math.min(1, pace), tail = TAIL * Math.min(4, Math.sqrt(pace));
+    // The tail: shorter as the racers slow to a stop, HARD_TAIL times as long at Hard Mode's speed, eased between.
+    const hard = Math.min(1, Math.max(0, (pace - 1) / (RACER_HARD - 1)));
+    const fade = Math.min(1, pace), tail = Math.min(TAIL * (pace < 1 ? Math.sqrt(pace) : 1 + (HARD_TAIL - 1) * hard),
+      (DOTS - 1) * GAP * 1.5); // with little room for points, no longer than they can follow the arcs
+    const per = Math.max(2, Math.min(DOTS, Math.ceil(tail / GAP) + 1)), head = Math.min(1, 0.15 * TAIL / tail);
+    const flow = noDrift() ? 0 : (rate * TILE) / FLY; // how fast the floor carries them, px a second
     let n = 0;
-    for (const r of racers) {
+    racers.forEach((r, ri) => {
       r.s += r.dir * SPEED * pace * dt;
       const [x, y] = point(r.path, r.s);
-      keep(r, x + r.ox, y + r.oy + drift);
-      // The tail: back along the path, cooling smoothly from white through the racer's color to nothing.
-      for (let i = DOTS - 1; i >= 0; i--) {
-        const t = i / (DOTS - 1), [px, py] = point(r.path, r.s - r.dir * t * tail);
-        const w = Math.min(1, t / 0.3), white = 1 - w * w * (3 - 2 * w);
-        dots.set([px + r.ox, py + r.oy + drift, 2.5 + 2 * (1 - t), fade * (1 - t) ** 1.6], n * 4);
-        hues.set(r.color.map((c, k) => c + (WHITE[k] - c) * white), n * 3);
-        n++;
+      keep(r, x + r.ox, y + r.oy + drift, dt, pace, flow, tail);
+      // Back along the path from the head, cooling smoothly from white (its first 30px or so) through the racer's
+      // color to nothing.
+      for (let i = 0; i < per; i++) {
+        const t = i / (per - 1), [px, py] = point(r.path, r.s - r.dir * t * tail);
+        const w = Math.min(1, t / head), white = 1 - w * w * (3 - 2 * w), at = ri * DOTS + i;
+        dots.set([px + r.ox, py + r.oy + drift, 2.5 + 2 * (1 - t), fade * (1 - t) ** 1.6], at * 4);
+        hues.set(r.color.map((c, k) => c + (WHITE[k] - c) * white), at * 3);
       }
-    }
+      n = (ri + 1) * DOTS;
+    });
+    gl.uniform1i(u.per, per);
     return n;
   };
 
@@ -252,15 +304,22 @@ void main(){
     if (!ready || hidden()) { last = 0; return; }
     const r = Math.min(1, (now - rampAt) / 1000);
     rate = from + (to - from) * ease(r);
-    if (!noDrift()) drift = (drift + (dt * rate * TILE) / FLY) % TILE;
+    if (!noDrift()) {
+      const next = drift + (dt * rate * TILE) / FLY;
+      drift = next % TILE;
+      if (next >= TILE) for (const r of racers) r.oy += TILE; // the arcs start round again; the racers carry on
+    }
     const k = Math.min(1, (now - easeAt) / SETTLE), target = slideFor();
     const slide = k < 1 ? easeFrom + (target - easeFrom) * ease(k) : target;
     if (slide !== slideNow) place(slide);
     const count = race(dt);
-    const look = `${drift} ${slideNow} ${vw}x${vh}`;
+    const tint = Math.min(1, Math.max(0, (rate - 1) / (HARD - 1))); // 0 normally, 1 at Hard Mode's speed
+    const haze = HAZE.slice(0, 3).map((v, i) => (v + (HAZE_HARD[i] - v) * tint) / 255);
+    const look = `${drift} ${slideNow} ${vw}x${vh} ${tint}`;
     if (count || look !== shown) { // drawn again only when something's moved
       shown = look;
       gl.uniform1f(u.drift, drift);
+      gl.uniform3fv(u.haze, haze);
       if (count) { gl.uniform4fv(u.dots, dots); gl.uniform3fv(u.hues, hues); }
       gl.uniform1i(u.count, count);
       gl.clear(gl.COLOR_BUFFER_BIT);

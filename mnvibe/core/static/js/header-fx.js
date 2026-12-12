@@ -214,7 +214,10 @@
     for (const name of [..."abcdef"].flatMap((g) => [`--hue-${g}`, `--lit-${g}`, `--sat-${g}`]).concat("--tint", "--soft")) {
       const value = parseFloat(now.getPropertyValue(name)) || 0;
       from[name] = value;
-      to[name] = name.startsWith("--hue") && value % 360 > 180 ? 360 * Math.ceil(value / 360) : 360 * Math.floor(value / 360);
+      // Hues to the nearest whole turn (the short way round); lightness, saturation, tint and blur back to 0. (Rounding
+      // those down too sent a lightness or saturation just below 0 to -360: a black flash on the way out.)
+      if (!name.startsWith("--hue")) to[name] = 0;
+      else to[name] = value % 360 > 180 ? 360 * Math.ceil(value / 360) : 360 * Math.floor(value / 360);
     }
     fading = [root.animate([from, to], timing)];
     for (const el of moving) {
@@ -329,7 +332,7 @@ uniform vec2 drift;      // pattern cells, kept within one cell
 uniform sampler2D tile;  // one cell: the hot dog's shape in the alpha
 void main(){
   float a = .22 * texture2D(tile, turn * (gl_FragCoord.xy - centre) + drift).a;
-  gl_FragColor = vec4(mix(vec3(.1137, .1020, .1490), vec3(1., .4353, .6588), a), 1.);
+  gl_FragColor = vec4(mix(vec3(.0784, .0706, .0980), vec3(1., .4353, .6588), a), 1.);
 }`;
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {

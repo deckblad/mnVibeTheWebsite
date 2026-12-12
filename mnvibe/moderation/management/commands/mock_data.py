@@ -41,6 +41,7 @@ from django.test.utils import override_settings
 from mnvibe.accounts import roles
 from mnvibe.accounts.models import Membership, User
 from mnvibe.core.models import Status, site_settings
+from mnvibe.core.sort_names import default_sort_name, index_letter
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
 from mnvibe.moderation import actions
@@ -108,7 +109,8 @@ def _rows(prefix, total=0):
 
 
 def _directory(title, **extra):
-    return {"title": title, "index_letter": title[0].upper(), "body": "", "image_alt": "", **_rows("links"),
+    letter = index_letter(default_sort_name(title))  # as the form suggests it ("The Night Owls": N)
+    return {"title": title, "index_letter": letter, "body": "", "image_alt": "", **_rows("links"),
             **_picture("image"), **extra}
 
 

@@ -101,10 +101,12 @@
       <li><a href="{% url 'my' %}">Account</a></li>
       {% if moderates %}<li><a href="{% url 'moderation:queue' %}">Moderation ({{ moderation_count }})</a></li>{% endif %}
       {% if user.is_staff %}<li><a href="{% url 'admin:index' %}">Back office</a></li>{% endif %}
+      <li><a href="{% url 'help' %}">Help</a></li>
       <li><form method="post" action="{% url 'account_logout' %}" class="inline">{% csrf_token %}<button type="submit" class="link">Log out</button></form></li>
       {% else %}
       <li><a href="{% url 'account_login' %}">Log in</a></li>
       <li><a href="{% url 'account_signup' %}">Sign up</a></li>
+      <li><a href="{% url 'help' %}">Help</a></li>
       {% endif %}
     </ul>
   </nav>

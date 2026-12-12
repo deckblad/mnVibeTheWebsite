@@ -1,6 +1,7 @@
 """Articles ("Stuff"): /article/<slug> and /articles."""
 
-from django.shortcuts import get_object_or_404, render
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
 
 from mnvibe.core.models import site_settings
 from mnvibe.core.pagination import paginate
@@ -9,6 +10,9 @@ from .models import Article
 
 
 def article_detail(request, slug):
+    page = Article.objects.exclude(page="").filter(slug=slug).first()
+    if page is not None:  # a site page (Help) is at its own address
+        return redirect(page.page_url)
     article = get_object_or_404(Article.objects.visible_to(request.user).select_related("byline"), slug=slug)
     return render(request, "articles/article_detail.html", {"article": article})
 
@@ -16,3 +20,11 @@ def article_detail(request, slug):
 def articles(request):
     page = paginate(request, Article.objects.published().select_related("byline").order_by("-published_at"), site_settings().per_page)
     return render(request, "articles/article_list.html", {"page": page})
+
+
+def help_page(request):
+    """Help: the Help article (submission guidelines), the same text new members accept at sign-up."""
+    article = Article.help()
+    if article is None:
+        raise Http404
+    return render(request, "articles/help.html", {"article": article})

@@ -98,6 +98,8 @@ def _content(request):
         if status and not has_status and status != Status.PUBLISHED:
             continue
         items = model.objects.all()
+        if _has(model, "page"):
+            items = items.filter(page="")  # the site's own pages (Help) are edited from there, not listed here
         if wider_role is None:
             items = items.filter(pk__in=[pk for (t, pk) in roles if t == type_id])
         if status and has_status:
