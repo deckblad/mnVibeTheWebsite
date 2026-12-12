@@ -36,6 +36,20 @@
   history.scrollRestoration = "manual";
   if (!history.state?.key) history.replaceState({ ...history.state, mnv: true, key: newKey() }, "");
   let key = history.state.key;
+  // Which filter panels were open on each page in the history, kept in session storage as they change, so Back and
+  // Forward find them as they were left. They don't open again: they arrive open. A swapped-in page has them set
+  // before it goes in (here); a page loaded in full sets each one as it is read (includes/filter_kept.html).
+  const FILTERS = "mnvibe-filters";
+  let filters = {};
+  try { filters = JSON.parse(sessionStorage.getItem(FILTERS)) || {}; } catch { /* none kept */ }
+  const keepFilters = (doc) => (filters[key] || []).forEach((open, i) => {
+    doc.querySelectorAll("details.list-filter")[i]?.toggleAttribute("open", open);
+  });
+  document.addEventListener("toggle", (event) => {
+    if (!event.target.matches?.("details.list-filter")) return;
+    filters[key] = [...document.querySelectorAll("details.list-filter")].map((panel) => panel.open);
+    try { sessionStorage.setItem(FILTERS, JSON.stringify(filters)); } catch { /* not kept */ }
+  }, true);
   if (scrolls[key]) scrollTo(0, scrolls[key]); // coming back to a page that was loaded in full
   addEventListener("scroll", () => { scrolls[key] = scrollY; }, { passive: true });
   addEventListener("pagehide", () => {
@@ -81,6 +95,7 @@
   };
 
   const swap = (doc, url, scroll) => {
+    if (scroll != null) keepFilters(doc); // Back and Forward
     const main = document.importNode(doc.querySelector("main#main"), true);
     document.querySelector("main#main").replaceWith(main);
     const footer = doc.querySelector("body > footer");

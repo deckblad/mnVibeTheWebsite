@@ -38,6 +38,7 @@
       <button type="submit">Filter</button>{% if filtering %} <a href="{{ request.path }}{% if sort %}?sort={{ sort }}{% endif %}">Clear</a>{% endif %}
     </form>
   </details>
+  {% include "includes/filter_kept.html" %}
   {% endif %}
   {% if mine %}
   <div class="table-scroll panel">

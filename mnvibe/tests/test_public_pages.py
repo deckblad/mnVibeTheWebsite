@@ -349,6 +349,15 @@ def test_the_filter_panel_narrows_shows_by_dates_and_genres(client, site):
     assert client.get("/shows?from=not-a-date").status_code == 200  # ignored
 
 
+def test_the_filter_panel_is_as_it_was_left_on_back_and_forward(client, site):
+    html = client.get("/shows").content.decode()
+    # Right after the panel, before the page is drawn: its kept state (pages.js keeps them by history entry).
+    after = html[html.index('<details class="list-filter"'):].split("</details>", 1)[1]
+    assert after.lstrip().startswith("<script>") and 'sessionStorage.getItem("mnvibe-filters")' in after.split("</script>")[0]
+    pages = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/pages.js").read_text(encoding="utf-8")
+    assert 'const FILTERS = "mnvibe-filters"' in pages and "if (scroll != null) keepFilters(doc);" in pages
+
+
 def test_pager_links_to_nearby_and_end_pages(client, site):
     from types import SimpleNamespace
 
@@ -677,3 +686,13 @@ def test_just_announced_lists_every_show_by_when_it_was_published(client, site):
     settings_row.save()
     page = client.get("/shows-just-announced").content.decode()
     assert "Last Party" in page and "Next Party" not in page and 'rel="next"' in page
+
+
+def test_the_filter_panel_opens_and_shuts_with_motion(client, site):
+    assert "js/filter.js" in client.get("/shows").content.decode()
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    script = (static / "js/filter.js").read_text(encoding="utf-8")
+    assert '"cubic-bezier(0.76, 0, 0.24, 1)"' in script and "duration: 1000" in script
+    assert "prefers-reduced-motion: reduce" in script and "no-motion" in script  # at once for visitors who ask
+    css = (static / "css/site.css").read_text(encoding="utf-8")
+    assert ".list-filter[open]:not(.shutting) > summary::before { rotate: 90deg; }" in css

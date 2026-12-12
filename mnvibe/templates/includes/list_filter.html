@@ -20,4 +20,5 @@
     <button type="submit">Filter</button>{% if filtering %} <a href="{{ request.path }}">Clear</a>{% endif %}
   </form>
 </details>
+{% include "includes/filter_kept.html" %}
 {% endif %}
