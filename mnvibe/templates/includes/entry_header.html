@@ -1,5 +1,5 @@
 {% load mnvibe %}{% edit_links entry %}
-<h1>{{ entry.title }}</h1>
+{% item_title entry entry.title %}
 {# Opens the intro card; each page that includes this closes it (</div>) after its intro. #}
 <div class="content-card">
 {% with links=entry.links.all wide=entry.image|is_wide title=desc_title|default:"Desc." %}

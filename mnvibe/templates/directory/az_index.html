@@ -6,7 +6,7 @@
 
 <nav class="tabs az-letters" aria-label="{{ heading }} A to Z">
   <ul>
-    {% for g in glossary %}<li><a href="{% url section|add:'-letter' g.url %}"{% if g.letter == letter %} aria-current="page"{% endif %}>{{ g.letter }}</a></li>{% endfor %}
+    {% for g in glossary %}<li><a href="{{ g.url }}"{% if g.current %} aria-current="page"{% endif %}>{{ g.letter }}</a></li>{% endfor %}
   </ul>
 </nav>
 

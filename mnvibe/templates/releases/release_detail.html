@@ -9,7 +9,7 @@
 {# Title; the cover with the audio and details (Info) beside it; or a video in place of the cover, or a wide cover, then the audio and details. Then description and links. #}
 <article>
   {% edit_links release %}
-  <h1>{{ release.title }}</h1>
+  {% item_title release release.title %}
   <div class="content-card">
 
 

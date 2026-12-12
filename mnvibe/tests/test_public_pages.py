@@ -81,6 +81,27 @@ def test_lists_sit_in_a_content_card(client, site, url):
     assert html.count('class="content-card"') == 1 and html.index("</h1>") < html.index('class="content-card"'), url
 
 
+@pytest.mark.parametrize("url, title", [
+    ("/shows", "Shows"), ("/performances", "Performances"), ("/releases", "Releases"),
+    ("/articles", "All the Stuff"), ("/network", "Network"), ("/", "mnVibe"),
+])
+def test_main_menu_pages_keep_their_title_for_screen_readers_only(client, site, url, title):
+    """A blank title holds the usual room, so the content starts level with pages that show theirs."""
+    html = client.get(url).content.decode()
+    assert html.split('<main id="main">')[1].lstrip().startswith(f'<h1><span class="visually-hidden">{title}</span>&nbsp;</h1>')
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
+    assert "\nh1 { margin: 0 0 0.5rem; }" in css and "article > h1 {" not in css
+
+
+def test_an_empty_card_is_not_shown(client):
+    """A directory page with no picture, bio or links: its intro card is empty, so the page starts with Shows."""
+    bare = Artist.objects.create(title="Bare Act", status=Status.PUBLISHED, index_letter="B")
+    html = client.get(bare.get_absolute_url()).content.decode()
+    assert html.split('<div class="content-card">')[1].split("</div>")[0].strip() == ""
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
+    assert ".content-card:not(:has(*)) { display: none; }" in css
+
+
 def test_detail_pages_sit_in_content_cards(client, site):
     """The title above; the rest in a card. Directory pages: the intro, then each of Shows and Releases, in its own."""
     s = site
@@ -150,6 +171,9 @@ def test_legacy_search_redirect(client):
 def test_az_other_bucket_is_hash(client, site):
     html = client.get("/artists").content.decode()
     assert 'href="/artists/%23"' in html and ">#</a>" in html
+    letters = html.split('aria-label="Artists A to Z">')[1].split("</nav>")[0]
+    assert letters.index('<a href="/artists" aria-current="page">All</a>') < letters.index(">#</a>") < letters.index(">A</a>")
+    assert '<a href="/artists">All</a>' in client.get("/artists/a").content.decode()
     assert "~~" in client.get("/artists/%23").content.decode()
     for old in ("/artists/~", "/artists/7"):  # the old site's URLs for it
         legacy = client.get(old)
@@ -288,7 +312,7 @@ def test_shows_has_upcoming_just_announced_and_past_tabs(client, site):
         tabs = html.split('<nav class="tabs" aria-label="Shows">')[1].split("</nav>")[0]
         assert tabs.index(">Upcoming<") < tabs.index(">Just Announced<") < tabs.index(">Past<")
         assert f'aria-current="page">{current}</a>' in tabs and tabs.count("aria-current") == 1
-        assert html.index("<h1>Shows</h1>") < html.index('<nav class="tabs" aria-label="Shows">') < html.index(f'<h2 class="visually-hidden">{current}')
+        assert html.index('<h1><span class="visually-hidden">Shows</span>&nbsp;</h1>') < html.index('<nav class="tabs" aria-label="Shows">') < html.index(f'<h2 class="visually-hidden">{current}')
         assert f"<title>{title} | mnVibe</title>" in html
     assert 'href="/shows"' in client.get("/shows-past").content.decode().split('<nav class="tabs" aria-label="Shows">')[1]
     assert "Last Party" in client.get("/shows-past").content.decode()

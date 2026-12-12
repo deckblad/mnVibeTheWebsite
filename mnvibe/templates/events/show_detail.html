@@ -5,7 +5,7 @@
 {# Title, flyer; beside it the key facts (presented by, when, where, price, age, tickets, genres) and the lineup, each in a panel; then the description and links, and a series' dates. #}
 <article>
   {% edit_links event %}
-  <h1>{{ event.title }}</h1>
+  {% item_title event event.title %}
   <div class="content-card">
   {% if event.cancelled %}<p class="notice cancelled-notice"><strong class="badge-cancelled">Cancelled</strong></p>{% endif %}
 

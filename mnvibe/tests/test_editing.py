@@ -181,8 +181,11 @@ def test_drafts_are_previewed_by_moderators_only(client, staff, things):
 
 
 def test_edit_link_only_for_editors(client, staff, things):
-    url = things["dj"].get_absolute_url()
-    assert f'href="/artist/{things["dj"].slug}/edit"' in client.get(url).content.decode()
+    """Beside the title, so the content below starts at the same height either way."""
+    dj = things["dj"]
+    url = dj.get_absolute_url()
+    assert (f'<div class="item-title"><h1>{dj.title}</h1><a class="title-edit" href="/artist/{dj.slug}/edit" '
+            f'aria-label="Edit {dj.title}">Edit</a></div>') in client.get(url).content.decode()
     client.logout()
     assert "/edit" not in client.get(url).content.decode()
 

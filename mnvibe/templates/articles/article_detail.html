@@ -5,7 +5,7 @@
 {# Title, byline and date, picture, then the text in a panel: the same shape as the other pages. #}
 <article>
   {% edit_links article %}
-  <h1>{{ article.title }}</h1>
+  {% item_title article article.title %}
   {% include "includes/byline.html" %}
   <div class="content-card">
   {% if article.image %}{% include "includes/hero.html" with image=article.image alt=article.image_alt %}{% endif %}

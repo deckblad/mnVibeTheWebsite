@@ -162,6 +162,15 @@ def page_numbers(page, around=2):
     return numbers
 
 
+@register.inclusion_tag("includes/item_title.html", takes_context=True)
+def item_title(context, item, title):
+    """A public page's title, with an Edit link to its right for people who may edit the item; beside the
+    title, so the content below starts at the same height whether or not the link is there."""
+    from mnvibe.core.permissions import can_edit
+
+    return {"title": title, "edit_url": item.edit_url if can_edit(context["request"].user, item) else ""}
+
+
 @register.inclusion_tag("includes/edit_links.html", takes_context=True)
 def edit_links(context, item):
     """On a public page: an Edit link for people who may edit the item; its

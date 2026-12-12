@@ -210,6 +210,12 @@ class Tagline(HasEditPage, models.Model):
         return reverse("my") + "?type=tagline"
 
 
+def multiple_of_three(value):
+    """For lists laid out three across: every page fills whole rows."""
+    if value % 3:
+        raise ValidationError("Use a multiple of 3.")
+
+
 def _default_email_sender():
     return settings.DEFAULT_FROM_EMAIL
 
@@ -235,9 +241,11 @@ class SiteSettings(models.Model):
     home_releases = models.PositiveSmallIntegerField("Releases", default=4, validators=[MinValueValidator(1)])
     # --- Lists ---
     per_page = models.PositiveSmallIntegerField("Items per page", default=10, validators=[MinValueValidator(1)])
-    az_per_page = models.PositiveSmallIntegerField("A-Z items per page", default=50, validators=[MinValueValidator(1)])
-    search_per_page = models.PositiveSmallIntegerField("Search results per page", default=25,
-                                                       validators=[MinValueValidator(1)])
+    # These two lists are three across, so their pages fill whole rows.
+    az_per_page = models.PositiveSmallIntegerField("A-Z items per page", default=30,
+                                                   validators=[MinValueValidator(3), multiple_of_three])
+    search_per_page = models.PositiveSmallIntegerField("Search results per page", default=24,
+                                                       validators=[MinValueValidator(3), multiple_of_three])
     feed_size = models.PositiveSmallIntegerField("Items per feed", default=30, validators=[MinValueValidator(1)])
     # --- Shows ---
     just_announced_per_page = models.PositiveSmallIntegerField("Just Announced: shows per page", default=10,

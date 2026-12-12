@@ -94,6 +94,10 @@
       if (current) link.setAttribute("aria-current", current);
       else link.removeAttribute("aria-current");
     });
+    // The logo is marked on the home page (it glows there).
+    const logo = document.querySelector("header .logo"), home = doc.querySelector("header .logo")?.getAttribute("aria-current");
+    if (home) logo?.setAttribute("aria-current", home);
+    else logo?.removeAttribute("aria-current");
     const nav = document.querySelector('header nav[aria-label="Account menu"]');
     const newNav = doc.querySelector('header nav[aria-label="Account menu"]');
     if (nav && newNav) {

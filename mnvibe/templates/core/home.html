@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load mnvibe %}
 {% block page_title %}mnVibe{% endblock %}
 {% block content %}
-<h1 class="visually-hidden">mnVibe</h1>
+<h1><span class="visually-hidden">mnVibe</span>&nbsp;</h1>
 {% if featured %}
 <section class="featured content-card home-section" aria-labelledby="featured-title">
   <h2 id="featured-title"><a href="{{ featured.get_absolute_url }}">{{ featured.title }}</a></h2>

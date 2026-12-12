@@ -7,6 +7,7 @@ URLs follow the legacy site: /artists, /artists/b, /artist/<slug>,
 from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from mnvibe.core.models import site_settings
@@ -38,9 +39,12 @@ def az_index(request, section, letter=None):
     model, heading = SECTIONS[section]
     entries = model.objects.published()
     glossary = [
-        {"letter": row["index_letter"], "url": row["index_letter"].lower(), "count": row["n"]}
+        {"letter": row["index_letter"], "url": reverse(f"{section}-letter", args=[row["index_letter"].lower()]),
+         "count": row["n"], "current": letter is not None and row["index_letter"] == letter.upper()}
         for row in entries.values("index_letter").annotate(n=Count("pk")).order_by("index_letter")
     ]
+    # "All" (every entry, the unlettered page) comes first, before "#".
+    glossary.insert(0, {"letter": "All", "url": reverse(section), "current": letter is None})
     if letter is not None:
         index_letter = letter.upper()
         if len(index_letter) != 1:
