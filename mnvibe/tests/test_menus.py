@@ -278,7 +278,7 @@ def test_the_glass_floats_posed_in_3d_with_its_shadow_behind_the_stripe(client):
 
     header = client.get(reverse("home")).content.decode().split("<header>")[1].split("</header>")[0]
     wrap = '<span class="fl-x"><span class="fl-y"><span class="fl-z"><span class="fl-yaw"><span class="fl-roll">'
-    assert f'<p>{wrap}<a href="/" class="logo">' in header
+    assert f'<p>{wrap}<a href="/" class="logo" aria-current="page">' in header
     assert f'<span class="logo-shadow" aria-hidden="true">{wrap}</span></span></span></span></span></span>' in header
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
     css = (static / "css/site.css").read_text()

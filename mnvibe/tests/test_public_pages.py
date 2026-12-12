@@ -172,7 +172,7 @@ def test_az_other_bucket_is_hash(client, site):
     html = client.get("/artists").content.decode()
     assert 'href="/artists/%23"' in html and ">#</a>" in html
     letters = html.split('aria-label="Artists A to Z">')[1].split("</nav>")[0]
-    assert letters.index('<a href="/artists" aria-current="page">All</a>') < letters.index(">#</a>") < letters.index(">A</a>")
+    assert letters.index('<a href="/artists" aria-current="page">All</a>') < letters.index(">#</a>") < letters.index(">B</a>")
     assert '<a href="/artists">All</a>' in client.get("/artists/a").content.decode()
     assert "~~" in client.get("/artists/%23").content.decode()
     for old in ("/artists/~", "/artists/7"):  # the old site's URLs for it
@@ -553,7 +553,8 @@ def test_performances_and_releases_lists_sit_in_a_grid(client, site):
         html = client.get(url).content.decode()
         assert html.index('<div class="row-grid">') < html.index(title)
         heading = url.strip("/").title()  # no "New" in front
-        assert f"<h1>{heading}</h1>" in html and f"<title>{heading} | mnVibe</title>" in html
+        assert f'<h1><span class="visually-hidden">{heading}</span>&nbsp;</h1>' in html
+        assert f"<title>{heading} | mnVibe</title>" in html
 
 
 def test_show_page_sections_have_headings(client, site):
