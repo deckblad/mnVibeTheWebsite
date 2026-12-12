@@ -1,4 +1,4 @@
-{% if status_label or rejection_note or returned or waiting %}<div class="item-status">
+{% if status_label or rejection_note or returned or waiting %}<div class="notice item-status">
 {% if status_label %}<p role="status"><strong>Publication Status:</strong> {{ status_label }}</p>
 {% endif %}{% if rejection_note %}<p><strong>Note from the moderator:</strong> {{ rejection_note }}</p>
 {% endif %}{% if returned %}<p role="status">A moderator sent your changes to this page back to you.{% if returned.submission.moderator_note %} Their note: {{ returned.submission.moderator_note }}{% endif %} Choose Edit to fix and send them again, or to discard them.</p>

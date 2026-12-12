@@ -180,6 +180,20 @@ def test_drafts_are_previewed_by_moderators_only(client, staff, things):
     assert client.get(draft.get_absolute_url()).status_code == 404
 
 
+def test_status_and_byline_sit_inside_the_content_card(client, staff):
+    """Nothing between the title and the content card, so the card starts at the same height on every page."""
+    from mnvibe.articles.models import Article
+
+    article = Article.objects.create(title="Draft News", status=Status.DRAFT, byline=staff)
+    artist = Artist.objects.create(title="Draft Act", status=Status.DRAFT)
+    for item in (article, artist):
+        page = client.get(item.get_absolute_url()).content.decode()
+        between, card = page.split('<div class="content-card">', 1)
+        assert "Publication Status" not in between and '<div class="notice item-status">' in card, item
+    card = client.get(article.get_absolute_url()).content.decode().split('<div class="content-card">', 1)[1]
+    assert card.index("Publication Status") < card.index(f"By {staff}")
+
+
 def test_edit_link_only_for_editors(client, staff, things):
     """Beside the title, so the content below starts at the same height either way."""
     dj = things["dj"]

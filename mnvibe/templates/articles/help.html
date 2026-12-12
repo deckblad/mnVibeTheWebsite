@@ -3,9 +3,9 @@
 {% block content %}
 {# Help: the Help article (Article.page "help"), the agreement new members accept at sign-up, under the title Help (the article's own title heads it at sign-up). #}
 <article>
-  {% edit_links article %}
   {% item_title article "Help" %}
   <div class="content-card">
+  {% edit_links article %}
   {% if article.image %}{% include "includes/hero.html" with image=article.image alt=article.image_alt %}{% endif %}
   <div class="panel"><div class="prose">{{ article.body|safe }}</div></div>
   </div>

@@ -2,6 +2,7 @@
 // - Menu, tab and page-number links: the clicked link is remembered for the next page, where only the
 //   matching current item in the same place (main menu, tabs or page numbers) gets the bloom class, and the
 //   link that was current there before the click gets the unbloom class (its line goes out).
+// - The header logo: clicked, its green glow on the home page strikes the same way.
 // - Checkboxes and radio buttons: glow each time one is ticked.
 // - Text boxes: glow on focus, but only once the visitor has clicked or typed (not a box focused on load).
 (() => {
@@ -12,6 +13,7 @@
 
   document.addEventListener("click", (event) => {
     const link = event.target.closest("a[href]");
+    if (link?.matches("header .logo")) { sessionStorage.setItem(KEY, JSON.stringify({ group: "logo" })); return; }
     const group = link && groupOf(link);
     if (!group) return;
     const was = document.querySelector(`${GROUPS[group]} a[aria-current]`);
@@ -26,9 +28,10 @@
     // Back and Forward (pages.js): the main menu's current item lights up as if clicked, when it changed.
     const moved = event?.detail?.history && event.detail.menu;
     if (moved && moved.now && moved.now !== moved.was) clicked = { group: "menu", href: moved.now, was: moved.was };
-    document.querySelectorAll(".main-menu a.bloom, .main-menu a.unbloom").forEach((a) => a.classList.remove("bloom", "unbloom"));
-    if (!clicked || !GROUPS[clicked.group]) return;
+    document.querySelectorAll(".main-menu a.bloom, .main-menu a.unbloom, header .logo.bloom").forEach((a) => a.classList.remove("bloom", "unbloom"));
     void document.body.offsetWidth; // so the same link can flash again
+    if (clicked?.group === "logo") { document.querySelector("header .logo[aria-current]")?.classList.add("bloom"); return; }
+    if (!clicked || !GROUPS[clicked.group]) return;
     for (const current of document.querySelectorAll(`${GROUPS[clicked.group]} a[aria-current]`)) {
       if (current.href === clicked.href) current.classList.add("bloom");
     }

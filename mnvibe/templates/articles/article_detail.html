@@ -2,12 +2,12 @@
 {% load seo %}{% block meta %}{% seo_meta article %}{% endblock %}
 {% block title %}{{ article.title }}{% endblock %}
 {% block content %}
-{# Title, byline and date, picture, then the text in a panel: the same shape as the other pages. #}
+{# Title; in the card the byline and date, picture, then the text in a panel: the same shape as the other pages. #}
 <article>
-  {% edit_links article %}
   {% item_title article article.title %}
-  {% include "includes/byline.html" %}
   <div class="content-card">
+  {% edit_links article %}
+  {% include "includes/byline.html" %}
   {% if article.image %}{% include "includes/hero.html" with image=article.image alt=article.image_alt %}{% endif %}
   <div class="panel"><div class="prose">{{ article.body|safe }}</div></div>
   </div>

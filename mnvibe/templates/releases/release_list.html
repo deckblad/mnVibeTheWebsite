@@ -2,7 +2,7 @@
 {% block feeds %}<link rel="alternate" type="application/rss+xml" title="mnVibe: {% if feed == 'feed-performances' %}Performances{% else %}Releases{% endif %}" href="{% url feed %}">{% endblock %}
 {% block title %}{{ heading }}{% endblock %}
 {% block content %}
-<h1><span class="visually-hidden">{{ heading }}</span>&nbsp;</h1>
+<h1>{{ heading }}</h1>
 <div class="content-card">
 {% include "includes/list_filter.html" %}
 {% if page %}<div class="row-grid">{% for release in page %}{% include "includes/release_row.html" with show_genres=True row_level=2 %}{% endfor %}</div>

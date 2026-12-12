@@ -1,7 +1,6 @@
 {% extends "base.html" %}{% load mnvibe %}
 {% block title %}{{ genre.name }}{% if tab != "shows" %} {{ label }}{% endif %}{% endblock %}
 {% block content %}
-{% edit_links genre %}
 {% item_title genre genre.name %}
 <div class="content-card">
 <nav class="tabs" aria-label="{{ genre.name }}">
@@ -9,6 +8,7 @@
     {% for key, t in tabs.items %}<li><a href="{% url t.1 genre.slug %}"{% if key == tab %} aria-current="page"{% endif %}>{{ t.0 }}</a></li>{% endfor %}
   </ul>
 </nav>
+{% edit_links genre %}
 {% if page %}<div class="row-grid">{% for item in page %}{% if tab == "shows" %}{% include "includes/show_row.html" with event=item row_level=2 %}{% else %}{% include "includes/release_row.html" with release=item row_level=2 %}{% endif %}{% endfor %}</div>
 {% else %}<p>No {{ label|lower }}.</p>{% endif %}
 {% include "includes/pager.html" %}

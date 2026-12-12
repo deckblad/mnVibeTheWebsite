@@ -8,9 +8,9 @@
 {% block content %}
 {# Title; the cover with the audio and details (Info) beside it; or a video in place of the cover, or a wide cover, then the audio and details. Then description and links. #}
 <article>
-  {% edit_links release %}
   {% item_title release release.title %}
   <div class="content-card">
+  {% edit_links release %}
 
 
   {% with embed=release.embed_url|player wide=release.cover|is_wide %}
