@@ -19,7 +19,7 @@ def test_network_page_lists_links_alphabetically_and_links_out(client):
     NetworkLink.objects.create(title="Alpha Records", url="https://www.alpha.example/shop",
                                description="Records & tapes.\nOpen Saturdays.")
     html = client.get("/network").content.decode()
-    assert "<title>Network | mnVibe</title>" in html and '<h1><span class="visually-hidden">Network</span>&nbsp;</h1>' in html
+    assert "<title>Network | mnVibe</title>" in html and '<h1>Network</h1>' in html
     assert html.index("Alpha Records") < html.index("zeta Radio")  # case doesn't change the order
     assert '<div class="row-grid three link-cards">' in html
     assert '<h2><a href="https://www.alpha.example/shop" rel="noopener">Alpha Records</a></h2>' in html

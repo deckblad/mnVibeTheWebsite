@@ -83,12 +83,17 @@ def test_lists_sit_in_a_content_card(client, site, url):
 
 @pytest.mark.parametrize("url, title", [
     ("/shows", "Shows"), ("/performances", "Performances"), ("/releases", "Releases"),
-    ("/articles", "All the Stuff"), ("/network", "Network"), ("/", "mnVibe"),
+    ("/articles", "All the Stuff"), ("/network", "Network"),
 ])
-def test_main_menu_pages_keep_their_title_for_screen_readers_only(client, site, url, title):
-    """A blank title holds the usual room, so the content starts level with pages that show theirs."""
+def test_main_menu_pages_show_their_title(client, site, url, title):
     html = client.get(url).content.decode()
-    assert html.split('<main id="main">')[1].lstrip().startswith(f'<h1><span class="visually-hidden">{title}</span>&nbsp;</h1>')
+    assert html.split('<main id="main">')[1].lstrip().startswith(f"<h1>{title}</h1>")
+
+
+def test_home_keeps_its_title_for_screen_readers_only(client, site):
+    """A blank title holds the usual room, so the content starts level with pages that show theirs."""
+    html = client.get("/").content.decode()
+    assert html.split('<main id="main">')[1].lstrip().startswith('<h1><span class="visually-hidden">mnVibe</span>&nbsp;</h1>')
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
     assert "\nh1 { margin: 0 0 0.5rem; }" in css and "article > h1 {" not in css
 
@@ -222,6 +227,16 @@ def test_content_card_is_rounded_with_an_inset_bevel():
     assert "border-radius: 15px; clip-path: none;" in card and "box-shadow: inset -2px 2px 0 var(--edge-light)" in card
     assert "border-radius: 10px; clip-path: none;" in css[css.index(".hero { display: block"):]
     assert ".hero > img { display: block; width: 100%; border-radius: 8px; }" in css
+
+
+def test_buttons_and_filter_bars_have_round_ends_not_notches():
+    """Only item and section cards are notched; buttons, Prev/Next and the filter bars are 38px with 19px corners."""
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text(encoding="utf-8")
+    assert "--search-h: 38px; --control-h: 38px; --control-r: 19px;" in css
+    assert "polygon(8px 0" not in css and "calc(100% - 9px) 0" not in css  # the buttons' and Search's old cut corners
+    bars = css[css.index(".list-filter, .queue-controls { border: 0;"):]
+    assert "border-radius: var(--control-r); clip-path: none;" in bars[:bars.index("}")]
+    assert "min-height: var(--control-h); padding: 0 calc(1rem + 2px); box-shadow: var(--bevel); }" in css
     assert "background: var(--sunk-edges); border-radius: 5px; }" in css
 
 
@@ -312,7 +327,7 @@ def test_shows_has_upcoming_just_announced_and_past_tabs(client, site):
         tabs = html.split('<nav class="tabs" aria-label="Shows">')[1].split("</nav>")[0]
         assert tabs.index(">Upcoming<") < tabs.index(">Just Announced<") < tabs.index(">Past<")
         assert f'aria-current="page">{current}</a>' in tabs and tabs.count("aria-current") == 1
-        assert html.index('<h1><span class="visually-hidden">Shows</span>&nbsp;</h1>') < html.index('<nav class="tabs" aria-label="Shows">') < html.index(f'<h2 class="visually-hidden">{current}')
+        assert html.index('<h1>Shows</h1>') < html.index('<nav class="tabs" aria-label="Shows">') < html.index(f'<h2 class="visually-hidden">{current}')
         assert f"<title>{title} | mnVibe</title>" in html
     assert 'href="/shows"' in client.get("/shows-past").content.decode().split('<nav class="tabs" aria-label="Shows">')[1]
     assert "Last Party" in client.get("/shows-past").content.decode()
@@ -553,7 +568,7 @@ def test_performances_and_releases_lists_sit_in_a_grid(client, site):
         html = client.get(url).content.decode()
         assert html.index('<div class="row-grid">') < html.index(title)
         heading = url.strip("/").title()  # no "New" in front
-        assert f'<h1><span class="visually-hidden">{heading}</span>&nbsp;</h1>' in html
+        assert f'<h1>{heading}</h1>' in html
         assert f"<title>{heading} | mnVibe</title>" in html
 
 

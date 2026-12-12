@@ -24,7 +24,11 @@ def test_the_glass_glows_green_on_the_home_page_only(client):
     assert '<a href="/" class="logo" aria-current="page">' in client.get(reverse("home")).content.decode()
     assert 'class="logo">' in client.get(reverse("shows")).content.decode()
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
-    assert '.logo[aria-current="page"] {' in (static / "css/site.css").read_text()
+    css = (static / "css/site.css").read_text(encoding="utf-8")
+    assert '.logo[aria-current="page"]::before { opacity: 1; }' in css
+    # Clicked, it strikes like the main menu's underline.
+    assert '.logo.bloom[aria-current="page"]::after { animation: tube-strike 0.67s linear both; }' in css
+    assert 'link?.matches("header .logo")' in (static / "js/bloom.js").read_text(encoding="utf-8")
     js = (static / "js/pages.js").read_text()
     assert 'const logo = document.querySelector("header .logo"), home = doc.querySelector("header .logo")?.getAttribute("aria-current");' in js
 
@@ -114,7 +118,7 @@ def test_header_motion_carries_on_across_pages():
     # only with motion (the media query; bloom.js marks nothing for members with motion graphics off)
     motion = css[css.index("Like a fluorescent tube"):css.index("@keyframes tube-strike")]
     assert "@media (prefers-reduced-motion: no-preference)" in motion
-    for anim in ("tube-strike 0.9s", "tube-warm 0.9s", "tube-off 0.35s"):
+    for anim in ("tube-strike 0.67s", "tube-warm 0.67s", "tube-off 0.35s"):
         assert anim in motion, anim
     bloom = (static / "js/bloom.js").read_text()
     assert 'classList.add("unbloom")' in bloom and "[rel=prev], [rel=next]" in bloom and 'if (document.documentElement.classList.contains("no-motion")) return;' in bloom

@@ -1,7 +1,7 @@
-{% load mnvibe %}{% edit_links entry %}
-{% item_title entry entry.title %}
+{% load mnvibe %}{% item_title entry entry.title %}
 {# Opens the intro card; each page that includes this closes it (</div>) after its intro. #}
 <div class="content-card">
+{% edit_links entry %}
 {% with links=entry.links.all wide=entry.image|is_wide title=desc_title|default:"Desc." %}
 {# A picture that isn't wide has the description (Bio. for artists, Desc. otherwise) and links beside it; otherwise they follow it, side by side. #}
 {% if entry.image and not wide and entry.body.strip or entry.image and not wide and links %}<div class="intro">

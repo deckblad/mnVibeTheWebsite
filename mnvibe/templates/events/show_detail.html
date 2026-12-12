@@ -4,9 +4,9 @@
 {% block content %}
 {# Title, flyer; beside it the key facts (presented by, when, where, price, age, tickets, genres) and the lineup, each in a panel; then the description and links, and a series' dates. #}
 <article>
-  {% edit_links event %}
   {% item_title event event.title %}
   <div class="content-card">
+  {% edit_links event %}
   {% if event.cancelled %}<p class="notice cancelled-notice"><strong class="badge-cancelled">Cancelled</strong></p>{% endif %}
 
   <div class="intro">
