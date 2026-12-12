@@ -74,7 +74,7 @@
 
 <div class="site-top">
 <header>
-  <p><span class="fl-x"><span class="fl-y"><span class="fl-z"><span class="fl-yaw"><span class="fl-roll"><a href="{% url 'home' %}" class="logo"><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70">
+  <p><span class="fl-x"><span class="fl-y"><span class="fl-z"><span class="fl-yaw"><span class="fl-roll"><a href="{% url 'home' %}" class="logo"{% if request.resolver_match.url_name == "home" %} aria-current="page"{% endif %}><img src="{% static 'img/logo.svg' %}" alt="mnVibe home" width="440" height="70">
     <svg class="logo-lens" aria-hidden="true" focusable="false"><filter id="logo-lens" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
       <feImage x="0" y="0" preserveAspectRatio="none" result="map"/>
       {% comment %}Each color bends by its own amount (logo-glass.js sets data-spread), so strong bends fringe red and blue.{% endcomment %}

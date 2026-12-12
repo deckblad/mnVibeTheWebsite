@@ -2,7 +2,7 @@
 {% block title %}{{ genre.name }}{% if tab != "shows" %} {{ label }}{% endif %}{% endblock %}
 {% block content %}
 {% edit_links genre %}
-<h1>{{ genre.name }}</h1>
+{% item_title genre genre.name %}
 <div class="content-card">
 <nav class="tabs" aria-label="{{ genre.name }}">
   <ul>

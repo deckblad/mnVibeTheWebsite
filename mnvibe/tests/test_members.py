@@ -171,7 +171,7 @@ def test_content_and_rejected_are_the_first_account_tabs(client):
     client.force_login(ann)
     for url, label, legend in (("/account/", "Content", "Content"), ("/account/rejected", "My Rejected Content (0)", "My Rejected Content")):
         page = client.get(url).content.decode()
-        assert page.index("<h1>Account</h1>") < page.index("Signed in as ann (ann).")
+        assert page.index("<h1>Account</h1>") < page.index('<div class="content-card">') and "Signed in as" not in page
         menu = page.split('<nav class="tabs" aria-label="Account settings">')[1].split("</nav>")[0]
         assert f'<a href="{url}" aria-current="page">{label}</a>' in menu
         assert menu.index(">Content<") < menu.index(">My Rejected Content (0)<") < menu.index(">Notifications<") < menu.index(">Profile<")

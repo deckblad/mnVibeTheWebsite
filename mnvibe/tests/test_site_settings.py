@@ -53,6 +53,17 @@ def test_site_follows_the_settings(client, mailoutbox):
     assert mailoutbox[-1].from_email == "Vibe Bot <bot@example.com>"
 
 
+def test_three_across_lists_fill_whole_rows():
+    from django.core.exceptions import ValidationError
+
+    values = site_settings()
+    assert (values.az_per_page, values.search_per_page) == (30, 24)
+    values.az_per_page = 31
+    with pytest.raises(ValidationError) as problem:
+        values.full_clean()
+    assert problem.value.message_dict["az_per_page"] == ["Use a multiple of 3."]
+
+
 def test_blank_sender_falls_back_to_the_server_setting(settings):
     change_settings(email_sender="")
     assert site_settings().from_email == settings.DEFAULT_FROM_EMAIL

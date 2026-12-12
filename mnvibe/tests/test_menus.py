@@ -16,6 +16,19 @@ def menu(page, name):
     return page.split(f'aria-label="{name}"')[1].split("</nav>")[0]
 
 
+def test_the_glass_glows_green_on_the_home_page_only(client):
+    from pathlib import Path
+
+    from django.conf import settings
+
+    assert '<a href="/" class="logo" aria-current="page">' in client.get(reverse("home")).content.decode()
+    assert 'class="logo">' in client.get(reverse("shows")).content.decode()
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    assert '.logo[aria-current="page"] {' in (static / "css/site.css").read_text()
+    js = (static / "js/pages.js").read_text()
+    assert 'const logo = document.querySelector("header .logo"), home = doc.querySelector("header .logo")?.getAttribute("aria-current");' in js
+
+
 def test_main_menu_has_the_sections_and_the_logo_is_home(client):
     page = client.get(reverse("home")).content.decode()
     main = menu(page, "Main menu")
@@ -23,7 +36,7 @@ def test_main_menu_has_the_sections_and_the_logo_is_home(client):
     assert ">Home<" not in page
     header = page.split("<header>")[1].split("</header>")[0]
     wrappers = '<span class="fl-x"><span class="fl-y"><span class="fl-z"><span class="fl-yaw"><span class="fl-roll">'
-    assert header.lstrip().startswith(f'<p>{wrappers}<a href="/" class="logo"><img ') and 'alt="mnVibe home"' in header
+    assert header.lstrip().startswith(f'<p>{wrappers}<a href="/" class="logo" aria-current="page"><img ') and 'alt="mnVibe home"' in header
     footer = menu(page, "Footer menu")
     assert footer.index(">Artists<") < footer.index(">Labels<") < footer.index(">Promoters<")         < footer.index(">Venues<") < footer.index(">RSS<")
     assert ">Artists<" not in main
@@ -265,7 +278,7 @@ def test_the_glass_floats_posed_in_3d_with_its_shadow_behind_the_stripe(client):
 
     header = client.get(reverse("home")).content.decode().split("<header>")[1].split("</header>")[0]
     wrap = '<span class="fl-x"><span class="fl-y"><span class="fl-z"><span class="fl-yaw"><span class="fl-roll">'
-    assert f'<p>{wrap}<a href="/" class="logo">' in header
+    assert f'<p>{wrap}<a href="/" class="logo" aria-current="page">' in header
     assert f'<span class="logo-shadow" aria-hidden="true">{wrap}</span></span></span></span></span></span>' in header
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
     css = (static / "css/site.css").read_text()

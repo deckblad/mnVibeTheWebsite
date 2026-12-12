@@ -129,7 +129,7 @@
     for (let i = 0; i < shape.at.length; i++) {
       // The scene stays put while the glass turns, so the reflection turns twice as far.
       const u = 0.29 + shape.side[i] * 0.18 + yaw * 0.35; // 0.29: the lit side of the photo's disco ball
-      const v = 0.58 + (shape.turn[i] + 2 * roll) / (2 * Math.PI); // the ball near the top of the glass
+      const v = 0.47 + (shape.turn[i] + 2 * roll) / (2 * Math.PI); // the photo's level beam across the B's upper hole
       const p = (Math.min(ph - 1, Math.max(0, Math.round(v * (ph - 1)))) * pw
         + Math.min(pw - 1, Math.max(0, Math.round(u * (pw - 1))))) * 3;
       const r = px[p], g = px[p + 1], b = px[p + 2], top = Math.max(r, g, b, 1), o = shape.at[i];
@@ -329,7 +329,7 @@
       if (coated && Math.abs(bow - coated.bow) >= 0.005) { bowNow = bow; bend(bow); }
       setBend(rest * (1 + zoom * 12)); // a 4% zoom bends half as much again
       const roll = f * 0.14 + twist * 8;
-      shine(roll, e * 0.03, zoom * 12);
+      shine(roll * 0.5, e * 0.015, zoom * 12); // the reflection shakes half as far as the glass
       lightPaint(roll);
     }
     requestAnimationFrame(follow);
