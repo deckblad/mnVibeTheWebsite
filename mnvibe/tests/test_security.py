@@ -17,7 +17,7 @@ from .helpers import artist_data, change_settings
 
 pytestmark = pytest.mark.django_db
 
-SIGNUP = {"email": "ann@example.com", "username": "ann", "display_name": "Ann Example"}
+SIGNUP = {"email": "ann@example.com", "username": "ann", "display_name": "Ann Example", "guidelines": "on"}
 
 
 @pytest.fixture

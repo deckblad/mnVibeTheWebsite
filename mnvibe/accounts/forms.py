@@ -9,7 +9,7 @@ from django.utils.html import format_html, format_html_join
 from . import passwords, turnstile
 from .models import DISPLAY_NAME_HELP, Notifications, User
 
-FIELD_ORDER = ["email", "username", "display_name", "password1", "password2", "turnstile"]
+FIELD_ORDER = ["email", "username", "display_name", "password1", "password2", "guidelines", "turnstile"]
 
 
 def display_name_field():
@@ -68,10 +68,17 @@ class SignupForm(AllauthSignupForm):
     Turnstile check. The adapter saves the display name."""
 
     field_order = FIELD_ORDER
+    template_name_p = "accounts/signup_fields.html"  # the guidelines in a box above their checkbox
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["display_name"] = display_name_field()
+        # The submission guidelines (the Help article): read in the form, and accepted to sign up.
+        from mnvibe.articles.models import Article
+
+        self.guidelines_article = Article.help()
+        if self.guidelines_article is not None:
+            self.fields["guidelines"] = forms.BooleanField(label="I've read and accept the submission guidelines", label_suffix="")
         if "password1" in self.fields:
             self.fields["password1"].help_text = password_rules()
         if turnstile.enabled():

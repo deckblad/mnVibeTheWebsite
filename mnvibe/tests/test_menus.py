@@ -537,6 +537,10 @@ def test_the_racers_ride_the_tiles_four_endless_paths():
     # Half speed, long tails, drawn as smooth lines blending width, strength and color between their points.
     assert "SPEED = 325, TAIL = 210," in js
     assert "hue = mix(hues[r * ${DOTS} + j], hues[r * ${DOTS} + j + 1], h)" in js
+    # Out of sight a few seconds, they come back out of sight but heading into it; the floor repeats to the sides, and
+    # its far end fades into fog up to the horizon.
+    assert "const AWAY = 3, ENTER = [0.5, 2.5];" in js and "none of it in sight yet, tail too" in js
+    assert "if (p.y < 0.) { gl_FragColor = vec4(haze" in js and "p.x > plane.x" not in js
 
 
 def test_rotozoom_starts_again_from_still_after_off():

@@ -16,7 +16,7 @@ pytestmark = pytest.mark.django_db
 
 
 # --- Signing up ----------------------------------------------------------
-SIGNUP = {"email": "ann@example.com", "username": "ann", "display_name": "Ann Example",
+SIGNUP = {"email": "ann@example.com", "username": "ann", "display_name": "Ann Example", "guidelines": "on",
           "password1": "a long Passphrase 42", "password2": "a long Passphrase 42"}
 
 
@@ -117,7 +117,7 @@ def test_articles_are_for_contributors_and_admins(client):
     assert "/article/add" not in client.get("/account/").content.decode()
     client.force_login(cora)
     client.post("/article/add", {"title": "Scene Report", "summary": "", "body": "<p>Hi</p>", "image_alt": ""})
-    article = Article.objects.get()
+    article = Article.objects.get(title="Scene Report")
     assert (article.byline, article.status) == (cora, Status.PUBLISHED)
 
 

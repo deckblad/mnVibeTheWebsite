@@ -209,15 +209,15 @@ header { display: grid; gap: 0.75rem var(--gap); padding-top: var(--gap); paddin
 .header-tools { grid-area: tools; display: flex; justify-content: flex-end; align-items: center; gap: var(--gap); min-width: 0;
   pointer-events: none; }
 .header-tools > * { pointer-events: auto; }
-/* A dark violet behind the header, the full width of the window, with pink hot dogs that fade out toward the stripe.
+/* A dark violet (#141219) behind the header, the full width of the window, with pink hot dogs that fade out toward the stripe.
    With WebGL and motion allowed, header-fx.js draws the hot dogs turning and zooming on a canvas behind; the fade stays
    in front of it, and the still hot dogs below are what everyone else sees. */
-header { --header-fade: linear-gradient(180deg, rgba(29, 26, 38, 0) 0%, rgba(29, 26, 38, 0.4) 50%, #1d1a26 100%); }
+header { --header-fade: linear-gradient(180deg, rgba(20, 18, 25, 0) 0%, rgba(20, 18, 25, 0.4) 50%, #141219 100%); }
 header::before, .header-fx { position: absolute; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw; }
 header::before { content: ""; z-index: -1;
   background: var(--header-fade),
     url("../img/header-hot-dogs.svg") 0 0 / 100% 100%,
-    #1d1a26; }
+    #141219; }
 .header-fx { z-index: -2; display: block; height: 100%; pointer-events: none; }
 header.fx-on::before { background: var(--header-fade); }
 /* An orange-to-pink stripe under the menu, the full width of the window: a smooth blend from orange to pink
@@ -433,6 +433,18 @@ footer p { margin: 0; }
 footer :is(.contact-link, .feed-link) { color: #8a90a0; }
 footer :is(.contact-link, .feed-link):hover, footer :is(.contact-link, .feed-link):focus-visible { color: var(--text); }
 
+/* Sign-up: the submission guidelines (the Help article) in a sunken box that scrolls, above the checkbox accepting them. */
+.guidelines { max-height: 18rem; overflow-y: auto; overscroll-behavior: contain; margin: 1.5rem 0 0.75rem;
+  padding: 0.25rem 1rem 0.5rem; background: var(--field); border-radius: 5px;
+  box-shadow: inset 2px 2px 0 #1f2127, inset -2px -2px 0 #5d6474; }
+.guidelines h2 { font-size: 1.1rem; margin: 0.75rem 0 0.5rem; }
+.guidelines .prose { max-width: none; }
+.guidelines .prose h2 { font-size: 1rem; }
+.guidelines .prose h3 { font-size: 0.95rem; }
+.guidelines .prose h4 { font-size: 0.9rem; }
+.guidelines:focus-visible { outline: 2px solid var(--title); outline-offset: 2px; }
+.guidelines-accept { display: flex; align-items: center; gap: 0.5rem; }
+
 /* Messages after an action ("Saved."): toasts floating over the page, centered below the header and main menu, so nothing
    moves. They sit under the header (z-index below .site-top's), so toast.js slides each one out from behind its
    bottom edge, or a new one out from behind the card above it, and back up behind them to go; it gives each a close
@@ -447,6 +459,8 @@ footer :is(.contact-link, .feed-link):hover, footer :is(.contact-link, .feed-lin
 .toast:is(.error, .warning) { border-left-color: var(--error); }
 .toast > div { flex: 1; }
 .toast ul.published-links { margin: 0.25rem 0 0; padding-left: 1.25rem; list-style: square; }
+.toast > div > p { margin: 0 0 0.25rem; }
+.toast .toast-actions { margin: 0.75rem 0 0; display: flex; gap: 0.5rem; } /* OK and Cancel (editing/duplicates.py) */
 .toast > button.toast-close { flex: none; background: none; border: 0; padding: 0 0.35rem; color: var(--text-muted);
   font-size: 1.25rem; line-height: 1.2; cursor: pointer; }
 .toast > button.toast-close:hover { color: #fff; }

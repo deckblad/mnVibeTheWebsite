@@ -23,6 +23,8 @@ class User(AbstractUser):
     BPM_CHOICES = [(n, str(n)) for n in range(210, 79, -10)]
     bpm = models.PositiveSmallIntegerField("BPM", choices=BPM_CHOICES, default=130)
     legacy_uid = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
+    # When they accepted the submission guidelines (the Help article) at sign-up; members from before have none.
+    guidelines_accepted_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     def __str__(self):
         return self.display_name or self.username

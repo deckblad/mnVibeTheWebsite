@@ -1,0 +1,34 @@
+{# The sign-up form's fields (accounts.forms.SignupForm): Django's paragraph layout, with the submission guidelines #}
+{# (the Help article) in a scrolling box above their checkbox, the box ticked before its label. #}
+{{ errors }}
+{% if errors and not fields %}
+  <p>{% for field in hidden_fields %}{{ field }}{% endfor %}</p>
+{% endif %}
+{% for field, errors in fields %}
+  {% if field.name == "guidelines" %}
+  <section class="guidelines" tabindex="0" aria-labelledby="guidelines-title">
+    <h2 id="guidelines-title">{{ form.guidelines_article.title }}</h2>
+    <div class="prose">{{ form.guidelines_article.body|safe }}</div>
+  </section>
+  {{ errors }}
+  <p class="guidelines-accept">
+    {{ field }} {{ field.label_tag }}
+    {% if forloop.last %}{% for field in hidden_fields %}{{ field }}{% endfor %}{% endif %}
+  </p>
+  {% else %}
+  {{ errors }}
+  <p{% with classes=field.css_classes %}{% if classes %} class="{{ classes }}"{% endif %}{% endwith %}>
+    {% if field.label %}{{ field.label_tag }}{% endif %}
+    {{ field }}
+    {% if field.help_text %}
+      <span class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</span>
+    {% endif %}
+    {% if forloop.last %}
+      {% for field in hidden_fields %}{{ field }}{% endfor %}
+    {% endif %}
+  </p>
+  {% endif %}
+{% endfor %}
+{% if not fields and not errors %}
+  {% for field in hidden_fields %}{{ field }}{% endfor %}
+{% endif %}

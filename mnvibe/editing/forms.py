@@ -29,14 +29,14 @@ from mnvibe.core import embeds, formatting, maps, thumbnails, waveforms
 from mnvibe.core.html import clean_html
 from mnvibe.core.models import Genre, Link, Status, Tagline, site_settings
 from mnvibe.core.permissions import is_admin, moderates
-from mnvibe.core.sort_names import seed_sort_name
+from mnvibe.core.sort_names import SKIP_PREFIXES, seed_sort_name
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events import series
 from mnvibe.events.models import Event, EventPrice, EventSeries, LineupSlot, Presenter
 from mnvibe.network.models import NetworkLink
 from mnvibe.releases.models import Release, ReleaseCredit
 
-from . import images, uploads
+from . import duplicates, images, titles, uploads
 from .fields import (
     NameChoiceField,
     NameListField,
@@ -146,6 +146,11 @@ class ContentForm(forms.ModelForm):
     #: The form's sections in order: (legend, [field names]), or the prefix
     #: of a list of rows (see editing.views.Rows). Fields not listed are not shown.
     fieldsets: list = []
+    #: Whether the picture (image, flyer or cover) must be given: venues, shows, media and articles.
+    picture_required = False
+    #: A title in ALL CAPS (titles.shouting), when new or changed: "refuse" it (shows, media, venues), "ask" about it
+    #: before saving (artists, promoters, labels: trademarked names may be written so), or None.
+    caps = None
 
     def __init__(self, *args, user, uploader=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -177,6 +182,8 @@ class ContentForm(forms.ModelForm):
             )
         for image, alt in IMAGE_ALT.items():
             if image in self.fields:
+                if self.picture_required:
+                    self.fields[image].required = True
                 self.fields[image].widget = ImageInput(
                     attrs={"accept": ",".join(f".{e}" for e in uploads.IMAGE_EXTENSIONS) + ",image/*"})
                 self.fields[image].widget.is_required = self.fields[image].required
@@ -196,6 +203,15 @@ class ContentForm(forms.ModelForm):
         self._pending = {}
         if self.is_bound:
             self._restore_uploads()
+
+    def clean_title(self):
+        """The guidelines' title rules (titles.py): no emoji, styled letters or "AAA" prefixes."""
+        title = self.cleaned_data.get("title", "")
+        if message := titles.problem(title):
+            raise forms.ValidationError(message)
+        if self.caps == "refuse" and titles.shouting(title) and duplicates.renamed(self):
+            raise forms.ValidationError(titles.SHOUTING)
+        return title
 
     # --- Uploads survive a form with errors (see uploads.py) ----------------
 
@@ -349,6 +365,8 @@ DIRECTORY_LABELS = {"title": "Name", "index_letter": "Letter to sort by"}
 class DirectoryForm(ContentForm):
     """Artists, labels, promoters and venues: listed A-Z under a chosen letter."""
 
+    caps = "ask"
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         field = self.fields["index_letter"]
@@ -356,6 +374,8 @@ class DirectoryForm(ContentForm):
         field.help_text = ""
         field.widget.attrs.update({
             "size": 2, "maxlength": 1, "autocomplete": "off", "style": "text-transform: uppercase",
+            # Filled in from the name as it's typed (rows.js), until changed by hand: the words skipped first.
+            "data-letter-from": self["title"].auto_id, "data-skip": " ".join(SKIP_PREFIXES),
         })
 
     def clean_index_letter(self):
@@ -372,7 +392,15 @@ class DirectoryForm(ContentForm):
         changed = not self.instance.pk or {"title", "index_letter"} & set(self.changed_data)
         if title and letter and changed:
             # Order within the letter's page: "Lofthus, Sam" under L.
-            self.instance.sort_name = seed_sort_name(title, letter)[0]
+            self.instance.sort_name, matched = seed_sort_name(title, letter)
+            if not matched:
+                self.add_error("index_letter", "Use the first letter of one of the name's words.")
+        #: Others of this kind with the same name (duplicates.py): refused, and listed in a toast by the view.
+        self.duplicates = []
+        if title and duplicates.renamed(self):
+            self.duplicates = duplicates.others(self._meta.model, title, exclude=self.instance.pk)
+            if self.duplicates:
+                self.add_error("title", f"This {self._meta.model._meta.verbose_name} already exists.")
         return cleaned
 
 
@@ -409,6 +437,8 @@ class MapPreview(forms.Widget):
 
 
 class VenueForm(DirectoryForm):
+    picture_required = True
+    caps = "refuse"
     map = forms.Field(label="Map", required=False, disabled=True, widget=MapPreview)
 
     class Meta:
@@ -466,6 +496,9 @@ class EventForm(ContentForm):
     """A show. A show can repeat (see :mod:`mnvibe.events.series`): editing
     one of its dates asks, like a calendar app, whether the change is for
     this date only or this and all later dates."""
+
+    picture_required = True
+    caps = "refuse"
 
     starts_at = forms.SplitDateTimeField(label="Starts", widget=DateAndTime("Start"))
     #: An end time earlier than the start time on the same day means the next day.
@@ -777,6 +810,8 @@ PriceFormSet = inlineformset_factory(
 
 # --- Recordings ----------------------------------------------------------
 class ReleaseForm(ContentForm):
+    picture_required = True
+    caps = "refuse"
     genres = NameListField(Genre, required=False)
     label = NameChoiceField(Label, required=False, help_text="Start typing to see suggestions.")
 
@@ -866,6 +901,11 @@ class ArticleForm(ContentForm):
         ("Article", ["title", "image", "image_alt", "byline", "body", "summary"]),
         ("Publishing", ["featured", "status", "slug"]),
     ]
+
+    @property
+    def picture_required(self):
+        """Articles for Stuff need a picture; the site's own pages (Help) don't."""
+        return not self.instance.page
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -27,7 +27,9 @@ def on_team(user, item):
 
 def artist_data(title="Night Shift", **extra):
     """The artist form's fields, filled in."""
-    return {"title": title, "index_letter": "N", "body": "", "image_alt": "",
+    from mnvibe.core.sort_names import default_sort_name, index_letter
+
+    return {"title": title, "index_letter": index_letter(default_sort_name(title)), "body": "", "image_alt": "",
             "links-TOTAL_FORMS": "0", "links-INITIAL_FORMS": "0", **extra}
 
 

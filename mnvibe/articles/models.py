@@ -4,13 +4,23 @@ from django.conf import settings
 from django.db import models, transaction
 from django.utils.text import Truncator
 
-from mnvibe.core.models import Publishable
+from mnvibe.core.models import Publishable, PublishedQuerySet
+
+
+class ArticleQuerySet(PublishedQuerySet):
+    def published(self):
+        """Published articles, without the site's own pages (Help): those only show at their own address."""
+        return super().published().filter(page="")
 
 
 class Article(Publishable):
-    """Public URL: /article/<slug>."""
+    """Public URL: /article/<slug>; a site page (Help) is at its own address instead."""
 
     url_prefix = "article"
+
+    #: The site's own pages kept as articles, edited like any other: Help (/help, and the agreement at sign-up).
+    HELP = "help"
+    PAGES = [(HELP, "Help")]
 
     byline = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="articles")
     summary = models.TextField(blank=True, help_text="Teaser for listings and feeds; first paragraph if blank.")
@@ -18,13 +28,26 @@ class Article(Publishable):
     image = models.ImageField(upload_to="%Y-%m/", max_length=255, blank=True)
     image_alt = models.CharField(max_length=255, blank=True)
     featured = models.BooleanField(default=False, help_text="Show at the top of the home page.")
+    page = models.CharField(max_length=20, blank=True, choices=PAGES, editable=False)
+
+    objects = ArticleQuerySet.as_manager()
 
     class Meta:
         ordering = ["-published_at"]
         constraints = [
             models.UniqueConstraint(fields=["slug"], name="article_slug_unique"),
             models.UniqueConstraint(fields=["featured"], condition=models.Q(featured=True), name="one_featured_article"),
+            models.UniqueConstraint(fields=["page"], condition=~models.Q(page=""), name="one_article_a_page"),
         ]
+
+    @classmethod
+    def help(cls):
+        """The Help article, published or not (it's the agreement at sign-up), or None."""
+        return cls.objects.filter(page=cls.HELP).first()
+
+    @property
+    def page_url(self) -> str:
+        return "/help" if self.page == self.HELP else ""
 
     @property
     def teaser(self) -> str:

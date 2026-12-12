@@ -8,7 +8,7 @@ the form shows the guess and the user can change it.
 import re
 
 # Leading words skipped when filing (case-insensitive).
-SKIP_PREFIXES = ("the", "dj", "dr", "mc", "a", "an")
+SKIP_PREFIXES = ("the", "dj", "dr", "mc", "mr", "mrs", "ms", "miss", "sir", "a", "an")
 _PREFIX_RE = re.compile(rf"(?:{'|'.join(SKIP_PREFIXES)})(?:\.\s*|\s+)", re.IGNORECASE)
 
 
@@ -25,6 +25,8 @@ def default_sort_name(title: str) -> str:
     'Mc'
     >>> default_sort_name("D.J.A.D.D.")
     'D.J.A.D.D.'
+    >>> default_sort_name("Mr. Bill")
+    'Bill'
     """
     name = title.strip()
     # Strip leading prefixes followed by a space or a period ("DJ Foo", "Dj.Foo"),

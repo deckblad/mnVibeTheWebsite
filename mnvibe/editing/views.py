@@ -34,7 +34,7 @@ from mnvibe.moderation import groups, held, records
 from mnvibe.network.models import NetworkLink
 from mnvibe.releases.models import Release
 
-from . import forms, images
+from . import duplicates, forms, images, titles
 
 
 @dataclass
@@ -202,8 +202,22 @@ def edit(request, kind, slug=None):
         data = files = None
     form, rows = build(config, item, data, files, request.user)
 
+    confirming = False  # asking about similar shows or media (duplicates.py) before saving
     if posted:
         ok = valid(form, rows)
+        if getattr(form, "duplicates", None):
+            messages.error(request, duplicates.refused(noun(config.model), form.duplicates, request.user))
+        if ok and request.POST.get(duplicates.CONFIRMED) != "1":
+            # Things to ask about before saving, all in one toast with OK and Cancel.
+            asks = []
+            if config.model in (Event, Release) and (similar := duplicates.similar(form)):
+                asks.append(duplicates.similar_note(noun(config.model), similar, request.user))
+            if (getattr(form, "caps", None) == "ask" and titles.shouting(form.cleaned_data.get("title", ""))
+                    and duplicates.renamed(form)):
+                asks.append(titles.SHOUTING_NAME)
+            if asks:
+                messages.warning(request, duplicates.question(asks))
+                ok, confirming = False, True
         if ok and holding and form.cleaned_data.get("status") == Status.DRAFT:
             holding = False  # an owner un-publishing: saved straight away, hidden from the public
         if ok and holding:
@@ -246,7 +260,7 @@ def edit(request, kind, slug=None):
         "form": form,
         "sections": _sections(form, rows),
         "datalists": _datalists(form, rows),
-        "has_errors": posted,
+        "has_errors": posted and not confirming,
         "can_delete": item is not None and can_delete(request.user, item),
         "holding": holding,
         "waiting": waiting,

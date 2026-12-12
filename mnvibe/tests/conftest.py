@@ -32,6 +32,19 @@ def two_factor_set_up(request, monkeypatch):
     monkeypatch.setattr(two_factor, "has_second_step", lambda user: True)
 
 
+@pytest.fixture(autouse=True)
+def pictures_optional(request, monkeypatch):
+    """Forms don't insist on a picture, so tests about other things needn't upload one. test_content_rules.py and
+    test_duplicates.py check the real rule (venues, shows, media and articles need one)."""
+    if request.module.__name__.endswith(("test_content_rules", "test_duplicates")):
+        return
+    from mnvibe.editing import forms
+
+    for form in (forms.VenueForm, forms.EventForm, forms.ReleaseForm):
+        monkeypatch.setattr(form, "picture_required", False)
+    monkeypatch.setattr(forms.ArticleForm, "picture_required", property(lambda self: False))
+
+
 @pytest.fixture
 def media(tmp_path):
     """The temporary media folder."""

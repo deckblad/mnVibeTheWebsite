@@ -9,7 +9,7 @@ import re
 import nh3
 
 ALLOWED_TAGS = {
-    "p", "br", "h3", "h4", "strong", "b", "em", "i", "u", "s", "sup", "sub",
+    "p", "br", "h2", "h3", "h4", "strong", "b", "em", "i", "u", "s", "sup", "sub",
     "ul", "ol", "li", "a", "blockquote", "hr",
     "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td",
     "img",  # legacy only: images uploaded to our own server

@@ -221,7 +221,7 @@ TINYMCE_DEFAULT_CONFIG = {
     "table_advtab": False,
     "table_cell_advtab": False,
     "table_row_advtab": False,
-    "block_formats": "Paragraph=p; Heading=h3; Subheading=h4",
+    "block_formats": "Paragraph=p; Heading=h2; Subheading=h3; Small heading=h4",
     # Plain tags the sanitizer keeps (TinyMCE's own underline is a styled span).
     "formats": {"underline": {"inline": "u", "exact": True}, "strikethrough": {"inline": "s", "exact": True}},
     # No inline styles at all (the sanitizer drops them on save anyway), so

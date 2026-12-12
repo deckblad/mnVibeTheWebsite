@@ -49,6 +49,8 @@
     button.textContent = "×";
     button.addEventListener("click", () => close(toast));
     toast.append(button);
+    // Its own buttons that close it: OK (which also saves) and Cancel on the duplicates question (editing/duplicates.py).
+    for (const other of toast.querySelectorAll("[data-toast-close]")) other.addEventListener("click", () => close(toast));
     if (toast.matches(".error, .warning") || toast.querySelector("a")) return; // stays until closed
     let left = STAY, from = 0, timer = 0;
     const go = () => { from = Date.now(); timer = setTimeout(() => close(toast), left); };

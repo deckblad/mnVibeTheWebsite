@@ -291,6 +291,27 @@
     });
   });
 
+  /* The letter to sort by, suggested from the name as it's typed, as core/sort_names.py files it: leading words
+   * such as "The", "DJ" or "Mr" skipped (data-skip), then the first letter, or # for a number. A letter changed by
+   * hand, or already saved, is left alone. */
+  function sortLetter(title, skip) {
+    var prefix = new RegExp("^(?:" + skip.join("|") + ")(?:\\.\\s*|\\s+)", "i");
+    var name = title.trim(), m;
+    while ((m = prefix.exec(name)) && name.slice(m[0].length).trim()) name = name.slice(m[0].length).trim();
+    var plain = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[ÆæÅå]/g, "A")
+      .replace(/[ØøŒœ]/g, "O").replace(/ß/g, "S").replace(/\$/g, "S");
+    var first = plain.match(/[A-Za-z0-9]/);
+    if (!first) return name ? "#" : "";
+    return /[0-9]/.test(first[0]) ? "#" : first[0].toUpperCase();
+  }
+  document.addEventListener("input", function (e) {
+    if (!e.target.id) return;
+    document.querySelectorAll('input[data-letter-from="' + e.target.id + '"]').forEach(function (box) {
+      if (box.value && box.value !== box.dataset.suggested) return;
+      box.value = box.dataset.suggested = sortLetter(e.target.value, box.dataset.skip.split(" "));
+    });
+  });
+
   // Also for rows added later, hence listening on the whole page.
   document.addEventListener("focusout", function (e) {
     var input = e.target;
