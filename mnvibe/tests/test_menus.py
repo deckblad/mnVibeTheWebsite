@@ -600,3 +600,16 @@ def test_the_debug_panel_switches_each_moving_part(client):
         text = (static / f"js/{script}.js").read_text()
         assert f'contains("fx-no-{name}")' in text and '"mnv:fx"' in text
     assert 'root.classList.contains("fx-no-floor")' in (static / "js/bg-floor.js").read_text()
+
+
+def test_full_width_bands_are_the_windows_width_so_phones_cant_zoom_out_past_the_page():
+    """A box reaching 100vmax past the page made phones lay the page out three times wider (v0.45.0's footer
+    shadow). Bands sized with 100cqw stop at the window's edges."""
+    import re
+    from pathlib import Path
+
+    from django.conf import settings
+
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
+    assert not re.search(r"(left|right):\s*-100vmax", css)
+    assert "footer::before { content: \"\"; position: absolute; left: calc(50% - 50cqw); width: 100cqw;" in css
