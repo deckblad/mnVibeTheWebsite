@@ -116,6 +116,19 @@ html.hard-motion { overflow-y: auto; }
      glass logo refracts whatever is behind it, so the hot dogs seen through it turn with them. */
   .header-fx, header::before { filter: hue-rotate(calc(var(--hue-f) * 1deg)) saturate(calc(1 + 2 * max(var(--sat-f), 0) + min(var(--sat-f), 0)))
     brightness(clamp(0, 1 + 0.4 * var(--lit-f), 1)); }
+  /* The title section's halftone is the hot dogs' pink, so it turns with them. The dots are a picture, so the band's
+     background (dots, dark violet and bevel, site.css) moves onto a layer behind the title, and that layer is turned. */
+  .content-card > :is(h1, .item-title, .section-head):first-child { position: relative; isolation: isolate;
+    background: none; box-shadow: none; }
+  .content-card > :is(h1, .item-title, .section-head):first-child::before { content: ""; position: absolute; inset: 0;
+    z-index: -1; border-radius: inherit;
+    box-shadow: inset -2px 2px 0 var(--title-edge-light), inset 2px 0 0 var(--title-edge-dark);
+    background: linear-gradient(var(--title-edge) 0 0) bottom / 100% 2px no-repeat,
+      url("../img/title-halftone.svg") 0 0 / 100% 100% no-repeat, var(--title-bg);
+    filter: hue-rotate(calc(var(--hue-f) * 1deg)) saturate(calc(1 + 2 * max(var(--sat-f), 0) + min(var(--sat-f), 0)))
+      brightness(clamp(0, 1 + 0.4 * var(--lit-f), 1)); }
+  /* The footer's grey links (Contact, Report a problem, RSS) take on a faint turning color with the footer's text. */
+  footer :is(.contact-link, .feed-link) { color: oklch(calc(0.6537 - 0.4 * max(var(--lit-b), -1 * var(--lit-b))) calc(0.0248 + 0.05 * var(--tint) + max(var(--sat-b), 0) * 0.2752 - max(-1 * var(--sat-b), 0) * (0.0248 + 0.05 * var(--tint))) calc(269.3 + var(--hue-b))); }
   /* The header stripe turns with the oranges' hue (the buttons), its orange and pink going round the wheel together.
      Only the hue, worked out in oklch: it stays as light and full as ever at every hue, still a light source (a
      hue-rotate filter would dull some hues). The layers are site.css's, with the colors turned. */
