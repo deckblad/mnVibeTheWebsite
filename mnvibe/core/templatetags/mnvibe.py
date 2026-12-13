@@ -1,5 +1,6 @@
 """Template helpers: {% load mnvibe %}."""
 
+import itertools
 from urllib.parse import quote_plus, urlsplit
 
 from django import template
@@ -161,7 +162,7 @@ def page_numbers(page, around=2, on_phones=1):
         return sorted({1, last, *range(max(1, current - each_side), min(last, current + each_side) + 1)})
 
     def gaps_after(shown):
-        return {a for a, b in zip(shown, shown[1:]) if b - a > 1}
+        return {a for a, b in itertools.pairwise(shown) if b - a > 1}
 
     wide, phone = near(around), set(near(on_phones))
     wide_gaps, phone_gaps = gaps_after(wide), gaps_after(sorted(phone))
