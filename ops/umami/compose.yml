@@ -1,0 +1,39 @@
+# Umami: mnVibe's self-hosted visitor stats (docs/deployment.md, "Visitor stats (Umami)").
+# Runs beside GlitchTip on its VM (10.0.0.170), dashboard on the local network only. Visitors' browsers reach it
+# through the site's /stats/ (Caddyfile), which passes on only the tracker script and its hits, so Umami is never
+# on the internet. Secrets live in .env beside this file (copy .env.example).
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pg-data:/var/lib/postgresql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umami -d umami"]
+      interval: 10s
+      retries: 6
+
+  umami:
+    image: ghcr.io/umami-software/umami:3
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://umami:${POSTGRES_PASSWORD}@postgres:5432/umami
+      # The visitor's address, as the site's Caddy passes it on (Umami keeps only the country and region).
+      CLIENT_IP_HEADER: x-client-ip
+      DISABLE_TELEMETRY: "1"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  pg-data:

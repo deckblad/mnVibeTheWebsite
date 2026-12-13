@@ -262,4 +262,5 @@ See [deployment.md](deployment.md) for setup, releases, backups and restores.
 - Galleries: after the first launch.
 - Public REST API: planned for a future mobile app. The models are ready for it.
 - Social cross-posting: an optional module for articles, added after launch.
-- Analytics: a separate self-hosted container (Umami / Plausible / Matomo), not part of this app.
+- Analytics: Google Analytics and a self-hosted Umami (beside GlitchTip, reached through `/stats/`). Their IDs are in
+  Site settings > Analytics, and both load on production only.

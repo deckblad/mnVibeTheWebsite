@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -231,6 +231,13 @@ class SiteSettings(models.Model):
     site_description = models.CharField(
         "Site description", max_length=300,
         default="Minnesota electronic music: shows, artists, venues, mixes, releases and stories.")
+    # --- Analytics: Google's tag on every page (base.html), on production only ---
+    google_analytics_id = models.CharField(
+        "Google Analytics tracking ID", max_length=30, blank=True, default="UA-207509467-1",
+        validators=[RegexValidator(r"^(G-[A-Z0-9]+|UA-\d+-\d+|GT-[A-Z0-9]+)$",
+                                   "Use an ID like G-XXXXXXXXXX or UA-123456789-1.")])
+    # Our own Umami (ops/umami), reached through /stats/ (Caddyfile).
+    umami_website_id = models.UUIDField("Umami website ID", null=True, blank=True)
     # --- Email ---
     email_sender = models.CharField("Email sender", max_length=200, blank=True, default=_default_email_sender)
     # The "contact us" links on the sign-in and password pages.
