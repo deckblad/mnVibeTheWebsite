@@ -96,6 +96,8 @@ a { color: var(--link); text-decoration: none; }
 a:hover { color: var(--link-hover); }
 a:is(:hover, :focus-visible), .prose a { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* pages.js focuses <main> after swapping in a page, as a starting point for screen readers, not a control: no outline. */
+main[tabindex="-1"]:focus { outline: none; }
 a:not(.button, .cancel, .logo):focus-visible { border-radius: 3px; } /* the focus outline round links (text, thumbnails) gets slightly rounded corners */
 h1, h2, h3 { line-height: 1.2; margin: 1.25em 0 0.5em; }
 h1 { margin: 0 0 0.5rem; } /* every page title leaves the same room, so content starts level */
@@ -346,7 +348,7 @@ nav.has-toggle form.inline { display: block; }
   border-right-width: 0; } /* joined to the button: no edge where they meet */
 /* Joined pieces: the one glowing sits behind its neighbor, so its glow fades out around the neighbor's edges
    instead of lighting the side where they meet. */
-.site-search > :not(:focus, .strike) { position: relative; z-index: 2; }
+.site-search > :is(input, button):not(:focus, .strike) { position: relative; z-index: 2; } /* not the suggestions list */
 ul.pager > .pager-pages { position: relative; z-index: 2; }
 /* The logo sits in a solid glass cylinder with round ends (logo-glass.js), which refracts whatever the header shows
    behind it and reflects a photo, brightest at the top right. Everyone sees the glass a little dark and blue with
@@ -465,7 +467,8 @@ nav li { margin: 0; }
   background: var(--deep); border-bottom: 2px solid var(--deep-edge); }
 .main-menu a { color: var(--link); font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase;
   letter-spacing: 0.04em; font-size: 0.85rem; text-decoration: none; -webkit-text-stroke: 0.04em currentColor;
-  display: inline-block; --pad-t: 0.2rem; --pad-b: 0.2rem; padding: var(--pad-t) 0 var(--pad-b); }
+  display: inline-block; --pad-t: 0.2rem; --pad-b: 0.2rem; padding: var(--pad-t) 0 var(--pad-b);
+  --cap-room: 0.14em; } /* Michroma leaves 0.14em more above its capitals than below them: the focus pill takes it off its top */
 .main-menu a:hover { color: var(--link-hover); text-decoration: none; }
 .main-menu a[aria-current] { color: var(--link); font-weight: normal; }
 /* The main menu's, tabs' and page numbers' blue underline is lit like the header stripe: a whiter core down its middle and
@@ -1003,9 +1006,9 @@ button.link, .remove-upload { display: inline; min-height: 0; box-shadow: none; 
   --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18);
   box-shadow: inset 0 0 0 1px var(--focus-edge), inset 0 0 8px 1px var(--glow-near), 0 0 7px 1.5px var(--glow-near), 0 0 14px 3px var(--glow-far); }
 :is(.main-menu a, nav.tabs li > a, button.link, .remove-upload):not(nav.has-toggle *):focus-visible {
-  --room: 0.9em; --room-y: 0.15em; margin: calc(-1 * var(--room-y)) calc(-1 * var(--room)); }
+  --room: 0.9em; --room-y: 0.15em; margin: calc(var(--cap-room, 0em) - var(--room-y)) calc(-1 * var(--room)) calc(-1 * var(--room-y)); }
 :is(.main-menu a, nav.tabs li > a):focus-visible {
-  padding: calc(var(--pad-t) + var(--room-y)) var(--room) calc(var(--pad-b) + var(--room-y)); }
+  padding: calc(var(--pad-t) + var(--room-y) - var(--cap-room, 0em)) var(--room) calc(var(--pad-b) + var(--room-y)); }
 :is(button.link, .remove-upload):not(nav.has-toggle *):focus-visible { padding: var(--room-y) var(--room); }
 :is(.main-menu, nav.tabs) a:focus-visible::before { left: var(--room); right: var(--room); bottom: var(--room-y); }
 @media (prefers-reduced-motion: no-preference) {
@@ -1074,7 +1077,7 @@ button.remove-picture:hover { color: var(--error); }
 .player .waveform { cursor: pointer; }
 
 /* Venue maps (Google Maps Embed). */
-iframe.map { border: 0; max-width: 100%; display: block; }
+iframe.map { border: 0; max-width: 100%; display: block; filter: grayscale(100%); }
 
 /* Moderation Queue: the action list with its buttons on one line; a table of submissions. */
 .bulk-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
