@@ -74,7 +74,7 @@ class Notifications(models.Model):
 
 class Membership(models.Model):
     """Who owns one content item (an Artist, Venue, Event...): whoever added
-    it. Every item has one owner at most; Admins change it in the back office."""
+    it. Every item has one owner at most; Moderators and Admins change it on the Edit page."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="memberships")
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)

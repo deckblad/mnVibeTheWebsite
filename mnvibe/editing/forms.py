@@ -14,6 +14,7 @@ from django.contrib.contenttypes.forms import (
     BaseGenericInlineFormSet,
     generic_inlineformset_factory,
 )
+from django.contrib.contenttypes.models import ContentType
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import UploadedFile
 from django.db import models
@@ -38,6 +39,7 @@ from mnvibe.releases.models import Release, ReleaseCredit
 
 from . import duplicates, images, titles, uploads
 from .fields import (
+    MemberChoiceField,
     NameChoiceField,
     NameListField,
     datalist_id,
@@ -304,6 +306,50 @@ class ContentForm(forms.ModelForm):
             if upload is not None:
                 upload.close()
             uploads.discard(path)
+
+    # --- The owner (Moderators and Admins, on the edit page) ---------------
+
+    def add_owner_field(self):
+        """The Owner box, for a saved item that has one. Moderators and Admins give it to any
+        member (an Admin's item is then out of a Moderator's reach); only Admins leave it with nobody."""
+        from mnvibe.core.permissions import owner
+
+        item = self.instance
+        if not (moderates(self.user) and item.pk and hasattr(item, "memberships")):
+            return
+        users = get_user_model().objects.filter(is_active=True)
+        self.fields["owner"] = MemberChoiceField(users, required=False, label="Owner", initial=owner(item))
+        if not is_admin(self.user):
+            self.fields["owner"].widget.attrs["required"] = True
+
+    def clean_owner(self):
+        """A form sent without the Owner box keeps the owner; only Admins empty it."""
+        if self.add_prefix("owner") not in self.data:
+            return self.fields["owner"].initial
+        chosen = self.cleaned_data.get("owner")
+        if chosen is None and not is_admin(self.user):
+            raise forms.ValidationError("Choose an owner.")
+        return chosen
+
+    def save_owner(self, item):
+        """Give ``item`` to the chosen owner, with the other dates of its series."""
+        from mnvibe.accounts.models import Membership
+        from mnvibe.core.permissions import owner
+
+        if "owner" not in self.fields or self.cleaned_data["owner"] == owner(item):
+            return
+
+        items = [item]
+        if getattr(item, "series_id", None) and not item.detached_from_series:
+            items += list(item.series.events.filter(detached_from_series=False).exclude(pk=item.pk))
+        chosen = self.cleaned_data["owner"]
+        for each in items:
+            if chosen is None:
+                each.memberships.all().delete()
+            else:
+                Membership.objects.update_or_create(
+                    content_type=ContentType.objects.get_for_model(each), object_id=each.pk,
+                    defaults={"user": chosen})
 
     def clean_status(self):
         return self.cleaned_data.get("status") or self.instance.status
@@ -620,7 +666,7 @@ class EventForm(ContentForm):
                 pk=event.pk).exclude(status=Status.ARCHIVED).update(status=event.status, updated_at=timezone.now())
         if self.mode == "this":
             # The repeat boxes don't apply to "this date only".
-            if rows_changed or set(self.changed_data) - {"status", "apply_to", *self.REPEAT_FIELDS}:
+            if rows_changed or set(self.changed_data) - {"status", "owner", "apply_to", *self.REPEAT_FIELDS}:
                 event.detached_from_series = True
                 event.save(update_fields=["detached_from_series", "updated_at"])
             return False

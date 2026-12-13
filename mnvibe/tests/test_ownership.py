@@ -57,11 +57,61 @@ def test_owner_shows_on_the_edit_page_for_moderators_and_admins(client, people):
     for name in ("mod", "boss"):
         client.force_login(people[name])
         page = client.get(edit_url).content.decode()
-        assert "<legend>Owner</legend>" in page and "<p>ann</p>" in page, name
+        assert "<legend>Owner</legend>" in page and 'name="owner" value="ann"' in page, name
     client.force_login(people["ann"])
     assert "<legend>Owner</legend>" not in client.get(edit_url).content.decode()
     assert client.get(f"/artist/{act.slug}/authors").status_code == 404
     assert client.get("/account/invites").status_code == 404
+
+
+def owners(item):
+    return [m.user.username for m in item.memberships.all()]
+
+
+def test_moderators_and_admins_give_an_item_to_another_member(client, people):
+    act = artist()
+    on_team(people["ann"], act)
+    client.force_login(people["mod"])
+    client.post(f"/artist/{act.slug}/edit", edit_data(act, status="published", owner="bob"))
+    assert owners(act) == ["bob"]
+    client.force_login(people["boss"])
+    client.post(f"/artist/{act.slug}/edit", edit_data(act, status="published", owner="tia"))
+    assert owners(act) == ["tia"]
+
+
+def test_only_admins_leave_an_item_with_nobody(client, people):
+    act = artist()
+    on_team(people["ann"], act)
+    client.force_login(people["mod"])
+    page = client.post(f"/artist/{act.slug}/edit", edit_data(act, status="published", owner="")).content.decode()
+    assert "Nothing was saved yet" in page
+    assert owners(act) == ["ann"]
+    client.force_login(people["boss"])
+    client.post(f"/artist/{act.slug}/edit", edit_data(act, status="published", owner=""))
+    assert owners(act) == []
+
+
+def test_a_moderator_gives_an_item_to_an_admin_and_loses_it(client, people):
+    act = artist()
+    on_team(people["ann"], act)
+    client.force_login(people["mod"])
+    client.post(f"/artist/{act.slug}/edit", edit_data(act, status="published", owner="boss"))
+    assert owners(act) == ["boss"]
+    assert client.get(f"/artist/{act.slug}/edit").status_code == 403
+
+
+def test_owner_box_takes_a_display_name_or_the_suggestion(client, people):
+    people["bob"].display_name = "Bob Ross"
+    people["bob"].save()
+    act = artist()
+    on_team(people["ann"], act)
+    client.force_login(people["boss"])
+    page = client.get(f"/artist/{act.slug}/edit").content.decode()
+    assert '<option value="Bob Ross (bob)">' in page
+    client.post(f"/artist/{act.slug}/edit", edit_data(act, status="published", owner="bob ross"))
+    assert owners(act) == ["bob"]
+    client.post(f"/artist/{act.slug}/edit", edit_data(act, status="published", owner="Tia (tia)"))
+    assert owners(act) == ["tia"]
 
 
 # --- Un-publishing ------------------------------------------------------------

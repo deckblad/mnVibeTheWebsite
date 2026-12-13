@@ -24,7 +24,6 @@ from mnvibe.core.permissions import (
     can_delete,
     can_edit,
     moderates,
-    owner,
     publishes_directly,
 )
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
@@ -35,6 +34,7 @@ from mnvibe.network.models import NetworkLink
 from mnvibe.releases.models import Release
 
 from . import duplicates, forms, images, titles
+from .fields import MEMBER_LIST, member_options
 
 
 @dataclass
@@ -165,6 +165,8 @@ def apply(form, rows, user, item, old_url, *, new_status=True):
     address_moved_on = form.after_save(obj, rows_changed=rows_changed) if hasattr(form, "after_save") else False
     if not address_moved_on:
         _keep_old_address(old_url, _own_url(obj))
+    if hasattr(form, "save_owner"):
+        form.save_owner(obj)
     return obj
 
 
@@ -201,6 +203,8 @@ def edit(request, kind, slug=None):
     else:
         data = files = None
     form, rows = build(config, item, data, files, request.user)
+    if hasattr(form, "add_owner_field"):
+        form.add_owner_field()
 
     confirming = False  # asking about similar shows or media (duplicates.py) before saving
     if posted:
@@ -253,8 +257,6 @@ def edit(request, kind, slug=None):
     return render(request, "editing/form.html", {
         "heading": f"Edit {name}: {_title(item)}" if item else add_heading(config.model),
         "item": item,
-        "owner": owner(item) if item is not None and moderates(request.user) and hasattr(item, "memberships") else None,
-        "shows_owner": item is not None and moderates(request.user) and hasattr(item, "memberships"),
         "kind": kind,
         "noun": name,
         "form": form,
@@ -340,7 +342,10 @@ def _datalists(form, rows):
     for _, formset in rows:
         fields += formset.empty_form.fields.values()
     ids = dict.fromkeys(f.widget.attrs.get("list") for f in fields)
-    return [(list_id, forms.DATALISTS[list_id]()) for list_id in ids if list_id]
+    lists = [(list_id, forms.DATALISTS[list_id]()) for list_id in ids if list_id and list_id in forms.DATALISTS]
+    if "owner" in form.fields:
+        lists.append((MEMBER_LIST, member_options(form.fields["owner"].users)))
+    return lists
 
 
 def _title(item) -> str:
