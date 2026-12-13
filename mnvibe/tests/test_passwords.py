@@ -121,7 +121,7 @@ def test_the_other_ways_to_confirm_are_buttons_in_a_titled_card(client):
                                  "/accounts/password/reset/key/1-bad-token/", "/accounts/inactive/"])
 def test_sign_in_pages_have_everything_under_the_heading_in_the_content_card(client, url):
     page = client.get(url).content.decode()
-    assert page.index("</h1>") < page.index('<div class="content-card">') < page.index("</main>")
+    assert page.index('<div class="content-card">') < page.index("</h1>") < page.index("</main>")
 
 
 def test_sign_up_lists_the_password_rules_one_a_line_without_repeating_your_password(client):

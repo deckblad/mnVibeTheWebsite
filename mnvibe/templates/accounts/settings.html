@@ -3,7 +3,6 @@
 {% load static %}
 {% block head %}{% if panel == "notifications" %}<script src="{% static 'accounts/notifications.js' %}" defer></script>{% endif %}{% endblock %}
 {% block content %}
-<h1>Account</h1>
 {% include "accounts/settings_nav.html" %}
 <h2 class="visually-hidden">{% if panel == "notifications" %}Notifications{% else %}Display name{% endif %}</h2>
 

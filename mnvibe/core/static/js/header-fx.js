@@ -315,7 +315,7 @@
   if (!gl) return;
 
   // The still pattern (img/header-hot-dogs.svg): a 16px hot dog in each 24px cell, turned -33deg,
-  // pink at 22% on dark violet.
+  // a deeper pink (#ff4a9a) at 30% on dark violet.
   const CELL = 24, DOG = 16, TILE = 256, BASE_ANGLE = -33 * Math.PI / 180;
   const ZOOM_OUT = 1 + 2 / 3 * 0.8, ZOOM_IN = 1 / (3 * 1.2 * 1.5); // the test's range: out 80% as far, in 80% further
   const ZOOM_MID = (ZOOM_OUT + ZOOM_IN) / 2, ZOOM_SWING = (ZOOM_OUT - ZOOM_IN) / 2;
@@ -331,8 +331,8 @@ uniform mat2 turn;       // turn and zoom, device pixels to pattern cells
 uniform vec2 drift;      // pattern cells, kept within one cell
 uniform sampler2D tile;  // one cell: the hot dog's shape in the alpha
 void main(){
-  float a = .22 * texture2D(tile, turn * (gl_FragCoord.xy - centre) + drift).a;
-  gl_FragColor = vec4(mix(vec3(.0784, .0706, .0980), vec3(1., .4353, .6588), a), 1.);
+  float a = .30 * texture2D(tile, turn * (gl_FragCoord.xy - centre) + drift).a;
+  gl_FragColor = vec4(mix(vec3(.0784, .0706, .0980), vec3(1., .2902, .6039), a), 1.);
 }`;
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {

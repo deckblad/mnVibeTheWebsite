@@ -1,6 +1,7 @@
 {% load mnvibe %}{% rejected_count user as rejected %}{% with here=request.resolver_match.url_name %}
 {# Opens the content card; each page that includes this closes it (</div>) after its content. #}
 <div class="content-card">
+<h1>Account</h1>
 <nav class="tabs" aria-label="Account settings">
   <ul>
     <li><a href="{% url 'my' %}"{% if here == "my" %} aria-current="page"{% endif %}>Content</a></li>

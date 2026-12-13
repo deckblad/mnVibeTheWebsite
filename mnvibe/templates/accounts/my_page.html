@@ -1,7 +1,6 @@
 {% extends "base.html" %}{% load mnvibe %}
 {% block title %}Account: {% if tab == "my" %}Content{% else %}My Rejected Content{% endif %}{% endblock %}
 {% block content %}
-<h1>Account</h1>
 {% include "accounts/settings_nav.html" %}
 
 {% if tab == "my" %}

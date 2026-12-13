@@ -3,8 +3,8 @@
 {% block title %}Moderation: Content{% endblock %}
 {% block head %}<script src="{% static 'moderation/bulk.js' %}" defer></script>{% endblock %}
 {% block content %}
-<h1>Moderation</h1>
 <div class="content-card">
+<h1>Moderation</h1>
 {% include "moderation/nav.html" %}
 <h2 class="visually-hidden">Content</h2>
 {# The Status filter is its own GET form; its controls sit above the table, with the bulk actions. #}

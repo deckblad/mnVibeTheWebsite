@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% load mnvibe %}
 {% block title %}{{ genre.name }}{% if tab != "shows" %} {{ label }}{% endif %}{% endblock %}
 {% block content %}
-{% item_title genre genre.name %}
 <div class="content-card">
+{% item_title genre genre.name %}
 <nav class="tabs" aria-label="{{ genre.name }}">
   <ul>
     {% for key, t in tabs.items %}<li><a href="{% url t.1 genre.slug %}"{% if key == tab %} aria-current="page"{% endif %}>{{ t.0 }}</a></li>{% endfor %}
