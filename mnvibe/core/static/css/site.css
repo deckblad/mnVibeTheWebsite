@@ -609,13 +609,15 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
   padding: calc(1.2rem + 2px) calc(var(--gap) + 2px) calc(0.5rem + 2px) calc(1.9rem + 2px); /* left room like the room above the letters */ border-radius: var(--control-r) var(--control-r) 0 0;
   box-shadow: inset -2px 2px 0 var(--title-edge-light), inset 2px 0 0 var(--title-edge-dark);
   /* its bottom edge is a strip under the side edges (the shadows paint over it), so it stops at them; under that,
-     a grey line the full width (a border, outside the shadows and the background's box) */
-  border-bottom: 2px solid #30333a;
+     room for a grey line (::after) between the card's side edges, which show through at its ends */
+  position: relative; border-bottom: 2px solid transparent;
   background: linear-gradient(var(--title-edge) 0 0) bottom / 100% 2px no-repeat,
-    url("../img/title-halftone.svg") 0 0 / 100% 100% no-repeat, var(--title-bg); }
+    url("../img/title-halftone.svg") 0 0 / 100% 100% no-repeat, var(--title-bg); background-clip: padding-box; }
+.content-card > :is(h1, .item-title, .section-head):first-child::after { content: ""; position: absolute; top: 100%;
+  left: 2px; right: 2px; height: 2px; background: #30333a; pointer-events: none; }
 .content-card > :is(.item-title, .section-head):first-child > :is(h1, h2) { margin: 0; }
-/* A faint drop shadow lifts the titles off the dots. */
-.content-card > :is(h1, .item-title, .section-head):first-child :is(h1, h2), .content-card > h1:first-child { text-shadow: 2px 2px 2px rgb(0 0 0 / 0.55); }
+/* A faint shadow, even all round, lifts the titles off the dots. */
+.content-card > :is(h1, .item-title, .section-head):first-child :is(h1, h2), .content-card > h1:first-child { text-shadow: 0 0 0.25em rgb(0 0 0 / 0.85), 0 0 0.25em rgb(0 0 0 / 0.85), 0 0 0.25em rgb(0 0 0 / 0.85); } /* em: it keeps its size to the title's */
 /* With the title section above it, the tab bar (or the A-Z letters) runs straight across the card under it. */
 .content-card > :is(h1, .item-title) + nav.tabs { margin-top: 0; border-radius: 0; }
 .content-card > :is(h1, .item-title):first-child:has(+ nav.tabs) { margin-bottom: 0; }
