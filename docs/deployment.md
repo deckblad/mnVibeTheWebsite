@@ -643,6 +643,16 @@ gunzip -c /mnt/nas/deployBackups/latest.sql.gz | docker compose exec -T db \
 docker compose restart web worker
 ```
 
+## Problems list (back office)
+
+Back office > Core > Problems lists what goes wrong for visitors besides errors (`mnvibe/core/problems.py`):
+missing pages (with the page that linked to them; bots' probes left out), form errors (form, field and message,
+never what was typed), failed sign-ins (no usernames), pages slower than Site settings > Problems > "Slow page",
+and reports members send from the footer's "Report a problem" (signed-in members only). Repeats add to one row's
+count and reopen it if it was marked resolved; rows not seen for 90 days are deleted by the scheduler
+(`clear_problems`). The back office itself isn't recorded. Server logs (`docker compose logs web`) show warnings
+and worse, plus mnVibe's own info lines.
+
 ## Error tracking (GlitchTip)
 
 Errors from staging and production go to **GlitchTip**, a self-hosted error tracker, on its own VM at

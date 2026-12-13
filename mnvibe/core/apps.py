@@ -6,6 +6,7 @@ class CoreConfig(AppConfig):
     label = "core"
 
     def ready(self):
-        from . import signals
+        from . import problems, signals
 
         signals.connect()
+        problems.watch_forms()  # form errors and failed sign-ins for the back office's Problems list

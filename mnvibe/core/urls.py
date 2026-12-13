@@ -1,7 +1,7 @@
 from django.contrib.sitemaps.views import sitemap
 from django.urls import path
 
-from . import feeds, robots, views
+from . import feeds, problems, robots, views
 from .sitemaps import SITEMAPS
 
 urlpatterns = [
@@ -9,6 +9,7 @@ urlpatterns = [
     path("genre/<str:slug>", views.genre_detail, name="genre"),
     path("genre/<str:slug>/performances", views.genre_detail, {"tab": "performances"}, name="genre-performances"),
     path("genre/<str:slug>/releases", views.genre_detail, {"tab": "releases"}, name="genre-releases"),
+    path("report-a-problem", problems.report, name="report-problem"),
     path("search", views.search, name="search"),
     path("search/node", views.legacy_search),
     path("search/suggest", views.search_suggest, name="search-suggest"),

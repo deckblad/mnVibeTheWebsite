@@ -5,7 +5,8 @@
 Every hour: create the next dates of repeating shows (``extend_series``),
 delete abandoned uploads (``clear_pending_uploads``) and send the daily
 review-queue summaries when it's time (``send_moderation_summaries``) and back
-the database and media up after 4 am (``back_up``). Each job is safe
+the database and media up after 4 am (``back_up``), and delete old rows from the back
+office's Problems list (``clear_problems``). Each job is safe
 to run at any time, so a missed or repeated hour does no harm.
 """
 
@@ -18,7 +19,7 @@ from django.db import close_old_connections
 
 log = logging.getLogger(__name__)
 
-JOBS = ["extend_series", "clear_pending_uploads", "send_moderation_summaries", "back_up"]
+JOBS = ["extend_series", "clear_pending_uploads", "send_moderation_summaries", "back_up", "clear_problems"]
 EVERY_SECONDS = 60 * 60
 
 

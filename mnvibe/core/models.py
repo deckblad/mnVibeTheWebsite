@@ -259,6 +259,9 @@ class SiteSettings(models.Model):
                                                                validators=[MinValueValidator(1)])
     series_ahead = models.PositiveSmallIntegerField("Repeating shows: upcoming dates", default=4,
                                                     validators=[MinValueValidator(1), MaxValueValidator(52)])
+    # --- Problems: the back office's list of what goes wrong for visitors (mnvibe/core/problems.py) ---
+    slow_page_ms = models.PositiveIntegerField("Slow page (milliseconds)", default=2000,
+                                               validators=[MinValueValidator(500)])
     # --- Members ---
     rejected_days = models.PositiveSmallIntegerField("Days a rejection stays on the Rejected tab", default=30,
                                                      validators=[MinValueValidator(1)])
@@ -328,3 +331,36 @@ class SiteSettings(models.Model):
 def site_settings() -> SiteSettings:
     """The site's settings (the one row, made with the defaults if missing)."""
     return SiteSettings.load()
+
+
+class Problem(models.Model):
+    """Something that went wrong for a visitor, for the back office's Problems list (mnvibe/core/problems.py).
+    Repeats add to one row's count; member reports each get their own. No personal data: no IP addresses,
+    usernames or anything typed into forms, only the member's role (and the member, on their own report)."""
+
+    class Kind(models.TextChoices):
+        MISSING = "404", "Missing page"
+        FORM = "form", "Form error"
+        SIGN_IN = "sign-in", "Failed sign-in"
+        SLOW = "slow", "Slow page"
+        REPORT = "report", "Member report"
+
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    # The page: its address, or for form errors and slow pages its pattern (/show/<slug>/edit).
+    page = models.CharField(max_length=500)
+    detail = models.TextField(blank=True)
+    last_url = models.CharField("Last address", max_length=500, blank=True)
+    referrer = models.CharField("Linked from", max_length=500, blank=True)
+    role = models.CharField("Last role", max_length=20, blank=True)
+    member = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="+")
+    count = models.PositiveIntegerField(default=1)
+    first_seen = models.DateTimeField(default=timezone.now)
+    last_seen = models.DateTimeField(default=timezone.now, db_index=True)
+    resolved = models.BooleanField(default=False)
+
+    class Meta:
+        indexes = [models.Index(fields=["kind", "page"])]
+
+    def __str__(self):
+        return f"{self.get_kind_display()}: {self.page}"

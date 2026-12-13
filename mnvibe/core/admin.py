@@ -4,7 +4,7 @@ from django.shortcuts import redirect
 
 from . import backups
 from .admin_helpers import ContentAdmin
-from .models import Genre, SiteSettings, Tagline
+from .models import Genre, Problem, SiteSettings, Tagline
 
 admin.site.site_header = admin.site.site_title = "mnVibe back office"
 admin.site.index_title = "Back office"
@@ -60,6 +60,7 @@ class SiteSettingsAdmin(admin.ModelAdmin):
         ("Home page", {"fields": ["home_shows", "home_performances", "home_releases"]}),
         ("Lists", {"fields": ["per_page", "az_per_page", "search_per_page", "feed_size"]}),
         ("Shows", {"fields": ["just_announced_per_page", "series_ahead"]}),
+        ("Problems", {"fields": ["slow_page_ms"]}),
         ("Members", {"fields": ["rejected_days"]}),
         ("Moderation", {"fields": ["trusted_threshold", "summary_hour", "queue_rows"]}),
         ("Uploads", {"fields": ["image_max_mb", "audio_max_mb", "uploads_per_window", "upload_window_minutes",
@@ -105,3 +106,27 @@ class SiteSettingsAdmin(admin.ModelAdmin):
 
     def changelist_view(self, request, extra_context=None):
         return redirect("admin:core_sitesettings_change", SiteSettings.load().pk)
+
+
+@admin.register(Problem)
+class ProblemAdmin(admin.ModelAdmin):
+    """What went wrong for visitors (mnvibe/core/problems.py): recorded by the site, only marked resolved here."""
+
+    list_display = ["kind", "page", "short_detail", "count", "last_seen", "resolved"]
+    list_display_links = ["page"]
+    list_editable = ["resolved"]
+    list_filter = ["kind", "resolved", "last_seen"]
+    search_fields = ["page", "detail", "referrer"]
+    ordering = ["resolved", "-last_seen"]
+    list_per_page = 50
+    fields = ["kind", "page", "detail", "last_url", "referrer", "member", "role", "count", "first_seen", "last_seen",
+              "resolved"]
+    readonly_fields = [f for f in fields if f != "resolved"]
+    sortable_by = ["kind", "page", "count", "last_seen"]
+
+    @admin.display(description="Detail")
+    def short_detail(self, obj):
+        return obj.detail if len(obj.detail) <= 120 else obj.detail[:119] + "…"
+
+    def has_add_permission(self, request):
+        return False
