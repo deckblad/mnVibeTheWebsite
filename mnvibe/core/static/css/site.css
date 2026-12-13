@@ -42,6 +42,8 @@
   --deep-edge: #121317; /* darker bevel edge under the main menu's bar */
   --shade: #2a2d35; /* darker bevel edges of the grey panels */
   --shade-low: #27292f; /* darker bevel edges of the darker filter and page-number boxes */
+  --title-bg: #141219; --title-edge: #30333a; /* under the title section's halftone (the rotozoom's dark violet), and its edge below (a little lighter than the content card) */
+  --title-edge-light: #2a2430; --title-edge-dark: var(--content-edge-dark); /* the title section's own bevel: lit top and right in dark violet, the content card's left edge */
   color-scheme: dark;
 }
 /* Always keep room for the scrollbar, so short pages (an empty list) line up with long ones instead of shifting right.
@@ -91,6 +93,7 @@ a { color: var(--link); text-decoration: none; }
 a:hover { color: var(--link-hover); }
 a:is(:hover, :focus-visible), .prose a { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+a:not(.button, .cancel, .logo):focus-visible { border-radius: 3px; } /* the focus outline round links (text, thumbnails) gets slightly rounded corners */
 h1, h2, h3 { line-height: 1.2; margin: 1.25em 0 0.5em; }
 h1 { margin: 0 0 0.5rem; } /* every page title leaves the same room, so content starts level */
 h1, h2, h3, h4, h5, h6 { font-family: "Turret Road", system-ui, sans-serif; font-weight: 700; }
@@ -582,8 +585,22 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
   border-radius: calc(var(--control-r) - 2px) calc(var(--control-r) - 2px) 0 0; /* inside the card's 2px bevel */ background: var(--deep); border-bottom: 2px solid var(--deep-edge); }
 .content-card > nav.tabs li { margin-right: 0.6em; }
 .content-card > nav.tabs li > a { --pad-t: 0.2rem; --pad-b: 0.05rem; } /* the underline as close under the letters as the main menu's */
-/* With the page title above it in the card, the tab bar (or the A-Z letters) runs straight across the card under the title. */
-.content-card > :is(h1, .item-title) + nav.tabs { margin-top: 0; border-radius: 0; border-top: 2px solid color-mix(in srgb, var(--content-edge-light) 70%, var(--deep)); }
+/* The title section: the page title in a band across the top of the card, on a fine halftone in the hot dogs' pink
+   darkened (img/title-halftone.svg), magenta along the top and darker below. The dots cover the whole band, so a title
+   can run the full width and wrap. The home page's sections (a heading with "...[more]") get it too.
+   The band covers the card's bevel and draws its own, in dark violets to match it: lit top and right, shaded left. */
+.content-card > :is(h1, .item-title, .section-head):first-child { margin: calc(-1 * var(--gap) - 2px) calc(-1 * var(--gap) - 2px) var(--gap);
+  padding: calc(1.1rem + 2px) calc(var(--gap) + 2px) calc(1rem + 2px); border-radius: var(--control-r) var(--control-r) 0 0;
+  box-shadow: inset -2px 2px 0 var(--title-edge-light), inset 2px 0 0 var(--title-edge-dark);
+  /* its bottom edge is a strip under the side edges (the shadows paint over it), so it stops at them */
+  background: linear-gradient(var(--title-edge) 0 0) bottom / 100% 2px no-repeat,
+    url("../img/title-halftone.svg") 0 0 / 100% 100% no-repeat, var(--title-bg); }
+.content-card > :is(.item-title, .section-head):first-child > :is(h1, h2) { margin: 0; }
+/* A faint drop shadow lifts the titles off the dots. */
+.content-card > :is(h1, .item-title, .section-head):first-child :is(h1, h2), .content-card > h1:first-child { text-shadow: 2px 2px 2px rgb(0 0 0 / 0.55); }
+/* With the title section above it, the tab bar (or the A-Z letters) runs straight across the card under it. */
+.content-card > :is(h1, .item-title) + nav.tabs { margin-top: 0; border-radius: 0; }
+.content-card > :is(h1, .item-title):first-child:has(+ nav.tabs) { margin-bottom: 0; }
 .content-card > :first-child { margin-top: 0; }
 /* A card with nothing in it (a directory page with no picture, bio or links) isn't shown. */
 .content-card:not(:has(*)) { display: none; }
@@ -677,8 +694,9 @@ footer::after { content: ""; display: block; flex: 0 0 100%; height: 12px; margi
 /* A section heading followed by "... [more]" in the muted grey of the header's coordinates. */
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; }
 .content-card > .section-head > :is(h1, h2) { margin: 0 0 0.5rem; } /* the card's padding is the space above */
-.section-head .more-dots, .section-head .more { font-size: 0.8rem; color: var(--text-muted); }
-.section-head .more:hover, .section-head .more:focus-visible { color: var(--text); }
+.section-head .more-dots, .section-head .more { font-size: 0.95rem; color: var(--text-muted); }
+.section-head .more { color: var(--link); }
+.section-head .more:hover, .section-head .more:focus-visible { color: var(--link-hover); }
 
 /* A-Z pages: a grid of small square pictures with names under them. */
 /* The A-Z letters on the directory lists: the same bar as the tabs, so nothing shifts between pages. */
