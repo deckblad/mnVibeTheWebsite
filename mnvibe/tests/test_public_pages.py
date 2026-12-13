@@ -100,20 +100,24 @@ def test_home_keeps_its_title_for_screen_readers_only(client, site):
 
 
 def test_an_empty_card_is_not_shown(client):
-    """A directory page with no picture, bio or links: its intro card is empty, so the page starts with Shows."""
+    """A directory page with no picture, bio or links: its intro card holds just the title (a card left empty
+    isn't shown)."""
     bare = Artist.objects.create(title="Bare Act", status=Status.PUBLISHED, index_letter="B")
     html = client.get(bare.get_absolute_url()).content.decode()
-    assert html.split('<div class="content-card">')[1].split("</div>")[0].strip() == ""
+    card = html.split('<div class="content-card">')[1]
+    assert card.lstrip().startswith('<div class="item-title"><h1>Bare Act</h1>')
+    assert card.split("</h1>")[1].split("</div>", 2)[1].strip() == ""
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
     assert ".content-card:not(:has(*)) { display: none; }" in css
 
 
 def test_detail_pages_sit_in_content_cards(client, site):
-    """The title above; the rest in a card. Directory pages: the intro, then each of Shows and Releases, in its own."""
+    """The title at the top of the card, the rest in it too. Directory pages: the intro, then each of Shows and
+    Releases, in its own."""
     s = site
     for obj in (s["upcoming"], s["mix"], s["record"], s["article"]):
         html = client.get(obj.get_absolute_url()).content.decode()
-        assert html.count("content-card") == 1 and html.index("</h1>") < html.index("content-card"), obj
+        assert html.count("content-card") == 1 and html.index("content-card") < html.index("</h1>"), obj
     html = client.get(s["venue"].get_absolute_url()).content.decode()
     assert html.index('<div class="content-card">') < html.index("</h1>") < html.index("Address")
     assert html.index("Address") < html.index('<section class="content-card">') < html.index("<h2>Shows</h2>")
@@ -226,7 +230,7 @@ def test_content_card_is_rounded_with_an_inset_bevel():
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
     card = css[css.index(".content-card { --fill"):]
     card = card[:card.index("}")]
-    assert "border-radius: 15px; clip-path: none;" in card and "box-shadow: inset -2px 2px 0 var(--edge-light)" in card
+    assert "border-radius: var(--control-r); clip-path: none;" in card and "box-shadow: inset -2px 2px 0 var(--edge-light)" in card
     assert "border-radius: 10px; clip-path: none;" in css[css.index(".hero { display: block"):]
     assert ".hero > img { display: block; width: 100%; border-radius: 8px; }" in css
 
