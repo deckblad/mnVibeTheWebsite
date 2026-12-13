@@ -92,13 +92,14 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
    (the mask's second layer) fades the far end out, so its horizon and moire never show. This is the floor without
    WebGL, still; bg-floor.js draws the same floor on a canvas (.gl), where it slides, flies and has racers, without
    the masks a phone has to redo for every change. Its height is the window's with a phone browser's address bar
-   hidden (lvh), so the bar coming and going doesn't resize it and move the floor; the bar just covers its bottom. */
-.bg-arcs { position: fixed; inset: -60lvh -60% auto; height: 220lvh; z-index: -2; pointer-events: none;
+   hidden (lvh), and it's held to the window's bottom: the bar slides in at the top, moving the window's top edge
+   down but not its bottom, so the bar covers the floor's top instead of pushing it down. */
+.bg-arcs { position: fixed; inset: auto -60% -60lvh; height: 220lvh; z-index: -2; pointer-events: none;
   background: linear-gradient(135deg, #2b3f50, #232e2b);
   mask: url("../img/bg-arcs.svg") repeat, linear-gradient(to bottom, transparent 30%, #000 46%);
   mask-composite: intersect;
   transform: rotateZ(3deg) perspective(880px) rotateX(46deg) rotateY(6deg); }
-.bg-arcs.gl { inset: 0 0 auto; height: 100lvh; background: none; mask: none; transform: none; }
+.bg-arcs.gl { inset: auto 0 0; height: 100lvh; background: none; mask: none; transform: none; }
 .bg-arcs.gl > canvas { display: block; width: 100%; height: 100%; }
 /* Links are orange without underlines; they underline on hover and focus, and always inside text. */
 a { color: var(--link); text-decoration: none; }
