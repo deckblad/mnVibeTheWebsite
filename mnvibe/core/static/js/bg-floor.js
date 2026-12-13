@@ -219,8 +219,10 @@ void main(){
   const SETTLE = 1000;
   let easeFrom = 0, easeAt = -SETTLE;
   const slideFor = () => {
-    const room = root.scrollHeight - innerHeight; // how far the page can scroll
-    return room > 0 && !still() ? -(scrollY / room) * SLIDE * Math.min(1, room / 2500) : 0;
+    // How far the page can scroll, against the floor's height, not the window's: a phone's address bar coming and
+    // going changes the window's, and would move the floor.
+    const room = root.scrollHeight - vh;
+    return room > 0 && !still() ? -Math.min(1, scrollY / room) * SLIDE * Math.min(1, room / 2500) : 0;
   };
   const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
@@ -338,7 +340,10 @@ void main(){
     wake();
   };
   addEventListener("scroll", wake, { passive: true }); // the slide (asleep only when still, when it doesn't slide)
-  addEventListener("resize", () => { if (ready) { measure(); wake(); } });
+  // Only a real change of size: not a phone's address bar, which the floor's height (site.css) doesn't follow.
+  addEventListener("resize", () => {
+    if (ready && (canvas.clientWidth !== vw || canvas.clientHeight !== vh)) { measure(); wake(); }
+  });
   document.addEventListener("mnv:page", wake); // a new page swapped in (pages.js): a new length
   document.addEventListener("mnv:fx", wake); // the debug panel (debug-fx.js)
   reduce.addEventListener("change", changed);
