@@ -2,7 +2,7 @@
 
 Everyone uses the same form for a given kind of item. What differs by role
 is decided in :mod:`mnvibe.core.permissions` and by ``STAFF_FIELDS`` here:
-fields only Moderators and Admins see (and ``ADMIN_FIELDS``: only Admins).
+fields only Moderators and Admins see.
 """
 
 import posixpath
@@ -50,9 +50,9 @@ from .fields import (
 )
 
 #: Fields only Moderators and Admins see and change.
-STAFF_FIELDS = ("status", "featured", "byline")
-#: Fields only Admins see and change: the web address.
-ADMIN_FIELDS = ("slug",)
+STAFF_FIELDS = ("status", "featured", "byline", "slug")
+#: The "Use default URL slug" box shown above the web address (see add_default_slug).
+DEFAULT_SLUG = "default_slug"
 #: Image field -> its description field (alt text).
 IMAGE_ALT = {"image": "image_alt", "flyer": "flyer_alt", "cover": "cover_alt"}
 #: File fields whose uploads survive a form with errors (see uploads.py).
@@ -168,9 +168,6 @@ class ContentForm(forms.ModelForm):
                     self.fields["status"].required = False
                     continue
                 self.fields.pop(name, None)
-        if not is_admin(user):
-            for name in ADMIN_FIELDS:
-                self.fields.pop(name, None)
         if "body" in self.fields:
             self.fields["body"].widget = TinyMCE()
             self.fields["body"].label = "Description"
@@ -179,9 +176,8 @@ class ContentForm(forms.ModelForm):
         if "slug" in self.fields:
             self.fields["slug"].label = "Web address"
             self.fields["slug"].help_text = (
-                f"The last part of /{self.instance.url_prefix}/…  Leave blank to make one from the title. "
-                "Changing it keeps the old address working."
-            )
+                f"The last part of /{self.instance.url_prefix}/…  Changing it keeps the old address working.")
+        add_default_slug(self)
         for image, alt in IMAGE_ALT.items():
             if image in self.fields:
                 if self.picture_required:
@@ -371,9 +367,13 @@ class ContentForm(forms.ModelForm):
                 yield "rows", entry
                 continue
             legend, names = entry
+            names = [n for name in names for n in ((DEFAULT_SLUG, name) if name == "slug" else (name,))]
             fields = [self[name] for name in names if name in self.fields]
             if fields:
                 yield "fields", legend, fields, self.section_note(legend)
+
+    def clean_slug(self):
+        return clean_slug(self)
 
     def section_note(self, legend) -> str:
         """Text shown at the bottom of a section, if any."""
@@ -394,6 +394,26 @@ class ContentForm(forms.ModelForm):
             if image in self.fields and cleaned.get(image) and not (cleaned.get(alt) or "").strip():
                 cleaned[alt] = (cleaned.get("title") or "")[: self.instance._meta.get_field(alt).max_length]
         return cleaned
+
+
+def add_default_slug(form):
+    """The "Use default URL slug" box above the web address, as on the old Drupal site: ticked on new
+    items, and on saved ones whose address is still the one made from the title. While it's ticked the web address box is disabled (rows.js keeps the two in step), and
+    saving makes the address from the title."""
+    if "slug" not in form.fields:
+        return
+    form.fields["slug"].required = False
+    form.default_slug = form.add_prefix(DEFAULT_SLUG) in form.data if form.is_bound else (
+        form.instance.pk is None or form.instance.slug == form.instance.default_slug())
+    form.fields[DEFAULT_SLUG] = forms.BooleanField(
+        required=False, label="Use default URL slug", initial=form.default_slug,
+        widget=forms.CheckboxInput(attrs={"data-default-slug": form["slug"].auto_id}))
+    form.fields["slug"].disabled = form.default_slug
+
+
+def clean_slug(form) -> str:
+    """Empty (made from the title when saved) while "Use default URL slug" is ticked."""
+    return "" if form.default_slug else form.cleaned_data.get("slug", "")
 
 
 def _megapixels(upload) -> float:
@@ -975,12 +995,13 @@ class GenreForm(forms.ModelForm):
     def __init__(self, *args, user, uploader=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
-        self.fields["slug"].required = False
-        self.fields["slug"].help_text = "The last part of /genre/…  Leave blank to make one from the name."
-        if not is_admin(user):
+        self.fields["slug"].help_text = "The last part of /genre/…"
+        if not moderates(user):
             self.fields.pop("slug")
+        add_default_slug(self)
 
     layout = ContentForm.layout
+    clean_slug = ContentForm.clean_slug
     section_note = ContentForm.section_note
 
 

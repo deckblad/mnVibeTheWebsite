@@ -158,6 +158,9 @@ class Event(Publishable):
         base = slugs.slugify(f"{self.title} {local_day}", self.url_prefix)
         return slugs.unique_slug(base, self.slug_taken)
 
+    def default_slug(self) -> str:
+        return self.dated_slug() if self.series_id and self.starts_at else super().default_slug()
+
     def save(self, *args, **kwargs):
         if not self.slug and self.series_id and self.starts_at:
             self.slug = self.dated_slug()

@@ -30,7 +30,7 @@ def is_admin(user) -> bool:
 
 def moderates(user) -> bool:
     """Moderators and Admins: see unpublished items, set status, feature
-    articles. (Only Admins change web addresses: editing.forms.ADMIN_FIELDS.)"""
+    articles, change web addresses (editing.forms.STAFF_FIELDS)."""
     return is_admin(user) or has_role(user, MODERATOR)
 
 

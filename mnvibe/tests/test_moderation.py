@@ -436,17 +436,41 @@ def test_bulk_actions_on_decided_submissions(client, people):
     assert "Night Shift: it&#x27;s already published." in page.content.decode()
 
 
-def test_only_admins_change_web_addresses(client, people):
-    """Moderators set status but not the web address; a slug they send anyway is ignored."""
-    from mnvibe.accounts.models import User
+def test_moderators_and_admins_change_web_addresses(client, people):
+    """Moderators and Admins set the web address; a slug a member sends anyway is ignored."""
+    ann, mod = people
+    client.force_login(ann)
+    assert 'name="slug"' not in client.get("/artist/add").content.decode()
+    client.post("/artist/add", artist_data(title="Night Shift", slug="hijacked"))
+    assert Artist.objects.get(title="Night Shift").slug == "night-shift"
+    client.force_login(mod)
+    client.post("/artist/add", artist_data(title="Day Job", status=Status.PUBLISHED, slug="day-job-mn"))
+    assert Artist.objects.get(title="Day Job").slug == "day-job-mn"
 
+
+def test_use_default_url_slug(client, people):
+    """Ticked on new items, with the web address box disabled and empty, and on saved items whose address is
+    the one made from the title; unticked on others, showing their address. Ticked, saving makes the address
+    from the title (the old one redirects)."""
     _, mod = people
     client.force_login(mod)
     page = client.get("/artist/add").content.decode()
-    assert 'name="status"' in page and 'name="slug"' not in page
-    client.post("/artist/add", artist_data(title="Night Shift", status=Status.PUBLISHED, slug="hijacked"))
-    act = Artist.objects.get(title="Night Shift")
-    assert act.slug != "hijacked"
-    boss = User.objects.create_user("boss", "boss@example.com", "pw", is_superuser=True)
-    client.force_login(boss)
-    assert 'name="slug"' in client.get(f"/artist/{act.slug}/edit").content.decode()
+    assert re.search(r'<input type="checkbox" name="default_slug"[^>]* checked', page)
+    assert re.search(r'<input type="text" name="slug"(?![^>]*value=)[^>]* disabled', page)
+    client.post("/artist/add", artist_data(title="Night Shift", status=Status.PUBLISHED, slug="ignored",
+                                           default_slug="on"))
+    act = Artist.objects.get()
+    assert act.slug == "night-shift"
+    page = client.get(f"/artist/{act.slug}/edit").content.decode()
+    assert re.search(r'name="default_slug"[^>]* checked', page)
+    assert re.search(r'<input type="text" name="slug" value="night-shift"[^>]* disabled', page)
+    client.post(f"/artist/{act.slug}/edit", artist_data(status=Status.PUBLISHED, slug="night-shift-mn"))
+    act.refresh_from_db()
+    page = client.get(f"/artist/{act.slug}/edit").content.decode()
+    assert not re.search(r'name="default_slug"[^>]* checked', page)
+    assert re.search(r'<input type="text" name="slug" value="night-shift-mn"(?![^>]* disabled)', page)
+    client.post(f"/artist/{act.slug}/edit", artist_data(title="Day Shift", status=Status.PUBLISHED,
+                                                        default_slug="on"))
+    act.refresh_from_db()
+    assert act.slug == "day-shift"
+    assert client.get("/artist/night-shift-mn").url == "/artist/day-shift"

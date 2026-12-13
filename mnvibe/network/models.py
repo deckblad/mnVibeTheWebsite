@@ -37,10 +37,13 @@ class NetworkLink(HasEditPage, models.Model):
     def get_absolute_url(self):
         return "/network"
 
+    def default_slug(self) -> str:
+        return slugs.unique_slug(slugs.slugify(self.title, self.url_prefix) or "link", self.slug_taken)
+
     def slug_taken(self, candidate: str) -> bool:
         return candidate in RESERVED_SLUGS or NetworkLink.objects.filter(slug=candidate).exclude(pk=self.pk).exists()
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugs.unique_slug(slugs.slugify(self.title, self.url_prefix) or "link", self.slug_taken)
+            self.slug = self.default_slug()
         super().save(*args, **kwargs)
