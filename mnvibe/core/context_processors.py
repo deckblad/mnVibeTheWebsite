@@ -25,6 +25,12 @@ def site(request):
 
         values["error_tracking"] = {"dsn": settings.SENTRY_DSN, "environment": settings.ENVIRONMENT,
                                     "release": settings.APP_VERSION, "role": role(request.user)}
+    if settings.ENVIRONMENT == "production":  # dev and staging visits stay out of the numbers
+        from .models import site_settings
+
+        stats = site_settings()
+        values["analytics_id"] = stats.google_analytics_id
+        values["umami_id"] = stats.umami_website_id
     if values["moderates"]:
         from mnvibe.moderation.members import DEFAULT, listed
         from mnvibe.moderation.notify import waiting_for

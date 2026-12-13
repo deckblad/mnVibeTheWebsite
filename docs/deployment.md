@@ -676,6 +676,30 @@ on staging and production, then `docker compose up -d` there. Alert emails need 
 
 Like the site's VMs, GlitchTip is refreshed by building a new VM rather than updating in place.
 
+## Visitor stats (Umami and Google Analytics)
+
+Production pages carry two trackers, both set in the back office under **Site settings > Analytics**: Google
+Analytics (the tracking ID) and **Umami** (the website ID), our own cookie-free visitor stats. Either one left
+blank is switched off. Dev and staging never load them.
+
+Umami runs beside GlitchTip on VM 130, from `/srv/umami` (`ops/umami/compose.yml`: Umami and its own Postgres),
+with its dashboard at **http://10.0.0.170:3000** on the local network only. Visitors' browsers reach it through the
+site's `/stats/`, where Caddy passes on only the tracker script and its hits (`/stats/script.js`,
+`/stats/api/send`) to `UMAMI_UPSTREAM`. Umami gets each visitor's address from Caddy but keeps only the country and
+region.
+
+```sh
+# On the GlitchTip VM, once (files from ops/umami/)
+cd /srv/umami
+cp .env.example .env && chmod 600 .env
+# fill in APP_SECRET and POSTGRES_PASSWORD (openssl rand -hex 32)
+docker compose up -d
+```
+
+Then in Umami (http://10.0.0.170:3000): sign in as `admin` / `umami` and change the password straight away, add a
+website for mnvibe.com, and copy its **Website ID** into Site settings > Analytics. On production, set
+`UMAMI_UPSTREAM=10.0.0.170:3000` in `.env` and `docker compose up -d`.
+
 ## Refreshing staging and dev with production data
 
 Data only flows downhill: production is copied to staging and dev, never

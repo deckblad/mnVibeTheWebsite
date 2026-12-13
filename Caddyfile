@@ -45,6 +45,17 @@
 		file_server
 	}
 
+	# Visitor stats: only Umami's tracker script and its hits are passed on
+	# (UMAMI_UPSTREAM, e.g. 10.0.0.170:3000); its dashboard stays on the LAN.
+	@stats path /stats/script.js /stats/api/send
+	handle @stats {
+		uri strip_prefix /stats
+		reverse_proxy {$UMAMI_UPSTREAM:127.0.0.1:9} {
+			header_up Host {upstream_hostport}
+			header_up X-Client-IP {client_ip}
+		}
+	}
+
 	handle {
 		# Pages can't be framed by other sites or load plugins, and relative
 		# links can't be pointed elsewhere.
