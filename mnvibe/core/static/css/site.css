@@ -42,8 +42,10 @@
   --deep-edge: #121317; /* darker bevel edge under the main menu's bar */
   --shade: #2a2d35; /* darker bevel edges of the grey panels */
   --shade-low: #27292f; /* darker bevel edges of the darker filter and page-number boxes */
-  --title-bg: #141219; --title-edge: #30333a; /* under the title section's halftone (the rotozoom's dark violet), and its edge below (a little lighter than the content card) */
-  --title-edge-light: #211e25; --title-edge-dark: color-mix(in srgb, var(--content-edge-dark), #000 15%); /* the title section's own bevel: top and right a dark violet just brighter than the left, which is the content card's left edge as drawn (its shaded edge, 15% darker) */
+  --floor-shadow: rgb(0 0 0 / 0.28); /* the footer's soft shadow over the truchet floor */
+  --card-shadow: rgb(0 0 0 / 0.55); /* the content cards' shadow: darker, as the cards are dark too */
+  --title-bg: #141219; --title-edge: #2c1b24; /* under the title section's halftone (the rotozoom's dark violet), and its edge below (the halftone's dark magenta, muted and darker) */
+  --title-edge-light: #3a2430; --title-edge-dark: var(--title-edge); /* the title section's own bevel in the dark magenta: top and right a little brighter, lit like the card's */
   color-scheme: dark;
 }
 /* Always keep room for the scrollbar, so short pages (an empty list) line up with long ones instead of shifting right.
@@ -465,6 +467,9 @@ nav li { margin: 0; }
 .main-menu { position: relative; isolation: isolate; padding-top: 0.6rem; padding-bottom: 0.75rem; }
 .main-menu::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50cqw); width: 100cqw;
   background: var(--deep); border-bottom: 2px solid var(--deep-edge); }
+/* The footer's soft shadow, falling from the bar over the truchet floor. */
+.main-menu::after { content: ""; position: absolute; z-index: -1; top: 100%; height: 14px; left: calc(50% - 50cqw); width: 100cqw;
+  background: linear-gradient(var(--floor-shadow), transparent); pointer-events: none; }
 .main-menu a { color: var(--link); font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase;
   letter-spacing: 0.04em; font-size: 0.85rem; text-decoration: none; -webkit-text-stroke: 0.04em currentColor;
   display: inline-block; --pad-t: 0.2rem; --pad-b: 0.2rem; padding: var(--pad-t) 0 var(--pad-b);
@@ -503,10 +508,14 @@ nav li { margin: 0; }
 @media (min-width: 30rem) { .main-menu a { font-size: 0.95rem; } }
 /* The first card sits 4.4rem under the header on every page (the room the home page's blank title used to hold). */
 main { flex: 1 0 auto; padding-top: 4.4rem; padding-bottom: 6rem; } /* room above the footer to see the truchet floor */
-footer { background: var(--deep); box-shadow: 0 0 0 100vmax var(--deep); clip-path: inset(0 -100vmax);
+/* The band runs the window's width (a shadow moved down by its own spread, so it starts at the footer's top), and a
+   soft shadow rises from it over the truchet floor. */
+footer { position: relative; background: var(--deep); box-shadow: 0 100vmax 0 100vmax var(--deep); clip-path: inset(-14px -100vmax 0);
   padding-top: var(--gap); padding-bottom: 0.75rem;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 2rem; }
 footer p { margin: 0; }
+footer::before { content: ""; position: absolute; left: -100vmax; right: -100vmax; bottom: 100%; height: 14px;
+  background: linear-gradient(transparent, var(--floor-shadow)); pointer-events: none; }
 /* The Contact and RSS links in a medium grey, quieter than the directory links. */
 footer :is(.contact-link, .feed-link) { color: #8a90a0; }
 footer :is(.contact-link, .feed-link):hover, footer :is(.contact-link, .feed-link):focus-visible { color: var(--text); }
@@ -585,7 +594,8 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 /* Rounded on all four corners instead of notched: the bevel is inset shadows, so it follows the curves. */
 .content-card { --fill: var(--shade-low); --edge-light: var(--content-edge-light); --edge-dark: var(--content-edge-dark);
   border: 0; border-radius: var(--control-r); clip-path: none; background: var(--fill);
-  box-shadow: inset -2px 2px 0 var(--edge-light), inset 2px -2px 0 color-mix(in srgb, var(--edge-dark), #000 15%), inset 2px 0 0 var(--edge-dark);
+  box-shadow: inset -2px 2px 0 var(--edge-light), inset 2px -2px 0 color-mix(in srgb, var(--edge-dark), #000 15%), inset 2px 0 0 var(--edge-dark),
+    0 0 18px 4px var(--card-shadow); /* a soft shadow, even all round, over the truchet floor */
   padding: calc(var(--gap) + 2px); margin-bottom: var(--gap); }
 .content-card > nav.tabs { margin: calc(-1 * var(--gap)) calc(-1 * var(--gap)) var(--gap); padding: 0.6rem var(--gap);
   border-radius: calc(var(--control-r) - 2px) calc(var(--control-r) - 2px) 0 0; /* inside the card's 2px bevel */ background: var(--deep); border-bottom: 2px solid var(--deep-edge); }
@@ -598,7 +608,9 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 .content-card > :is(h1, .item-title, .section-head):first-child { margin: calc(-1 * var(--gap) - 2px) calc(-1 * var(--gap) - 2px) var(--gap);
   padding: calc(1.2rem + 2px) calc(var(--gap) + 2px) calc(0.5rem + 2px) calc(1.9rem + 2px); /* left room like the room above the letters */ border-radius: var(--control-r) var(--control-r) 0 0;
   box-shadow: inset -2px 2px 0 var(--title-edge-light), inset 2px 0 0 var(--title-edge-dark);
-  /* its bottom edge is a strip under the side edges (the shadows paint over it), so it stops at them */
+  /* its bottom edge is a strip under the side edges (the shadows paint over it), so it stops at them; under that,
+     a grey line the full width (a border, outside the shadows and the background's box) */
+  border-bottom: 2px solid #30333a;
   background: linear-gradient(var(--title-edge) 0 0) bottom / 100% 2px no-repeat,
     url("../img/title-halftone.svg") 0 0 / 100% 100% no-repeat, var(--title-bg); }
 .content-card > :is(.item-title, .section-head):first-child > :is(h1, h2) { margin: 0; }
@@ -668,10 +680,11 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 .now-line { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.65rem;
   grid-column: 1 / -1; margin: 0.25rem 0; }
 .now-line::before, .now-line::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
-/* The bottom of every page: a dashed line across the footer on a row of its own, ending in the color squares, as thin as
-   the other lines but brighter, with a faint shadow. The line fades in from nothing at the left: the mask
-   keeps the squares whole and cuts the line into dashes that fade. */
-footer::after { content: ""; display: block; flex: 0 0 100%; height: 12px; margin-top: 0.25rem;
+/* The bottom of every page: a dashed line across the footer on a row of its own, ending in the color squares and the
+   ///, with the tagline after them. The line is as thin as the other lines but brighter, with a faint shadow, and fades
+   in from nothing at the left: the mask keeps the squares whole and cuts the line into dashes that fade. */
+.swatch-line { flex: 0 0 100%; display: flex; align-items: center; gap: 0.75rem; margin-top: 0.25rem; }
+.swatch-line::before { content: ""; flex: 1 1 auto; min-width: 150px; height: 12px;
   background: url("../img/glyph-title.svg") right center / 110px 12px no-repeat,
     linear-gradient(#6b7180, #6b7180) left center / calc(100% - 122px) 1px no-repeat;
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.8));
