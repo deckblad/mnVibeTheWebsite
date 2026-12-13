@@ -235,6 +235,21 @@ def test_content_card_is_rounded_with_an_inset_bevel():
     assert ".hero > img { display: block; width: 100%; border-radius: 8px; }" in css
 
 
+def test_title_section_has_a_halftone_band():
+    """The page title sits in a band across the top of the content card, on the magenta halftone, which is drawn at
+    the band's own size (no viewBox) so a full-width or wrapped title never stretches the dots."""
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    css = (static / "css/site.css").read_text()
+    band = css[css.index(".content-card > :is(h1, .item-title, .section-head):first-child {"):]
+    band = band[:band.index("}")]
+    assert 'url("../img/title-halftone.svg") 0 0 / 100% 100% no-repeat, var(--title-bg)' in band
+    assert "margin: calc(-1 * var(--gap) - 2px) calc(-1 * var(--gap) - 2px) var(--gap)" in band  # over the card's bevel
+    assert "box-shadow: inset -2px 2px 0 var(--title-edge-light), inset 2px 0 0 var(--title-edge-dark)" in band
+    assert ".content-card > :is(h1, .item-title):first-child:has(+ nav.tabs) { margin-bottom: 0; }" in css
+    svg = (static / "img/title-halftone.svg").read_text()
+    assert "viewBox" not in svg and 'patternTransform="rotate(30)"' in svg and "#562540" in svg
+
+
 def test_buttons_and_filter_bars_have_round_ends_not_notches():
     """Only item and section cards are notched; buttons, Prev/Next and the filter bars are 38px with 19px corners."""
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text(encoding="utf-8")
