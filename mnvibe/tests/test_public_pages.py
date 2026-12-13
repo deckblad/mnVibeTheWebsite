@@ -268,7 +268,7 @@ def test_title_section_has_a_halftone_band():
     assert "box-shadow: inset -2px 2px 0 var(--title-edge-light), inset 2px 0 0 var(--title-edge-dark)" in band
     assert ".content-card > :is(h1, .item-title):first-child:has(+ nav.tabs) { margin-bottom: 0; }" in css
     svg = (static / "img/title-halftone.svg").read_text()
-    assert "viewBox" not in svg and 'patternTransform="rotate(30)"' in svg and "#4a2037" in svg
+    assert "viewBox" not in svg and 'patternTransform="rotate(30)"' in svg and "#672d4d" in svg  # magenta dots: 4.5:1 with the orange titles
 
 
 def test_buttons_and_filter_bars_have_round_ends_not_notches():
