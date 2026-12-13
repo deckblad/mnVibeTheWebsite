@@ -318,14 +318,26 @@ class ContentForm(forms.ModelForm):
         if not (moderates(self.user) and item.pk and hasattr(item, "memberships")):
             return
         users = get_user_model().objects.filter(is_active=True)
-        self.fields["owner"] = MemberChoiceField(users, required=not is_admin(self.user), label="Owner",
-                                                 initial=owner(item))
+        self.fields["owner"] = MemberChoiceField(users, required=False, label="Owner", initial=owner(item))
+        if not is_admin(self.user):
+            self.fields["owner"].widget.attrs["required"] = True
+
+    def clean_owner(self):
+        """A form sent without the Owner box keeps the owner; only Admins empty it."""
+        if self.add_prefix("owner") not in self.data:
+            return self.fields["owner"].initial
+        chosen = self.cleaned_data.get("owner")
+        if chosen is None and not is_admin(self.user):
+            raise forms.ValidationError("Choose an owner.")
+        return chosen
 
     def save_owner(self, item):
         """Give ``item`` to the chosen owner, with the other dates of its series."""
-        if "owner" not in self.fields or "owner" not in self.changed_data:
-            return
         from mnvibe.accounts.models import Membership
+        from mnvibe.core.permissions import owner
+
+        if "owner" not in self.fields or self.cleaned_data["owner"] == owner(item):
+            return
 
         items = [item]
         if getattr(item, "series_id", None) and not item.detached_from_series:

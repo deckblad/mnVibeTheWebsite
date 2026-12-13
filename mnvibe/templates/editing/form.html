@@ -38,7 +38,7 @@
   {% if form.owner %}
   <fieldset class="owner">
     <legend>Owner</legend>
-    <div class="field bare{% if form.owner.field.required %} required{% endif %}">{{ form.owner.as_field_group }}</div>
+    <div class="field bare{% if form.owner.field.widget.attrs.required %} required{% endif %}">{{ form.owner.as_field_group }}</div>
   </fieldset>
   {% endif %}
 
