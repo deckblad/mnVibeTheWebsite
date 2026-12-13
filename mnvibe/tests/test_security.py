@@ -25,27 +25,12 @@ def no_turnstile(settings):
     settings.TURNSTILE_SITE_KEY = settings.TURNSTILE_SECRET_KEY = ""
 
 
-@pytest.mark.parametrize("password", ["short1x", "password1234", "1234567890123", "ann@example.com"])
-def test_weak_passwords_are_refused_at_sign_up(client, no_turnstile, password):
-    response = client.post("/accounts/signup/", {**SIGNUP, "password1": password, "password2": password})
+def test_sign_up_refuses_a_weak_password_and_takes_a_long_passphrase(client, no_turnstile):
+    """One of each: test_passwords.py checks the rules themselves."""
+    response = client.post("/accounts/signup/", {**SIGNUP, "password1": "password1234", "password2": "password1234"})
     assert response.status_code == 200 and not User.objects.exists()
-
-
-def test_a_long_passphrase_is_accepted(client, no_turnstile):
     client.post("/accounts/signup/", {**SIGNUP, "password1": "a long Passphrase 42", "password2": "a long Passphrase 42"})
     assert User.objects.filter(username="ann").exists()
-
-
-def test_password_rules_are_listed_only_at_sign_up(client, no_turnstile):
-    assert "at least 15" in client.get("/accounts/signup/").content.decode()
-    ann = User.objects.create_user("ann", "ann@example.com", "an old Passphrase 1")
-    client.force_login(ann)
-    assert "at least 15" not in client.get("/accounts/password/change/").content.decode()
-    response = client.post("/accounts/password/change/", {"oldpassword": "an old Passphrase 1",
-                                                          "password1": "short1x", "password2": "short1x"})
-    assert "at least 15" in response.content.decode()
-    ann.refresh_from_db()
-    assert ann.check_password("an old Passphrase 1")
 
 
 def test_sign_in_limits_count_the_address_caddy_passes(client, settings):

@@ -51,14 +51,11 @@ def test_check_urls_counts_planned_moves():
     assert _by_design("/artist/x", "/artist/y") == "redirected"
 
 
-def test_performances_list_and_the_old_mixes_address(client):
+def test_the_old_mixes_address_goes_to_performances(client):
+    """The Performances list and its menu marking are checked in test_public_pages.py and test_menus.py."""
     from mnvibe.legacy.models import LegacyPath
 
-    Release.objects.create(title="Deep Mix", kind=Release.Kind.PERFORMANCE, status=Status.PUBLISHED)
     LegacyPath.objects.create(path="/mixes", target="/performances")  # made by the importer
-    page = client.get("/performances").content.decode()
-    assert "Deep Mix" in page and '<a href="/performances" aria-current="page">Performances</a>' in page
-    assert '<a href="/performances" aria-current="true">Performances</a>' in client.get("/media/deep-mix").content.decode()
     old = client.get("/mixes?genre=techno&page=2")
     assert old.status_code == 301 and old["Location"] == "/performances?genre=techno&page=2"
     assert _by_design("/mixes", "/performances") == "mixes → performances"

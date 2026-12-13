@@ -124,10 +124,19 @@ def test_sign_in_pages_have_everything_under_the_heading_in_the_content_card(cli
     assert page.index('<div class="content-card">') < page.index("</h1>") < page.index("</main>")
 
 
-def test_sign_up_lists_the_password_rules_one_a_line_without_repeating_your_password(client):
+def test_password_rules_are_listed_one_a_line_at_sign_up_and_only_there(client):
     page = client.get("/accounts/signup/").content.decode()
     assert "<br>Your password:<br>Can’t be too similar to your other personal information.<br>Must contain at least 15" in page
     assert page.count("Your password") == 1
+    # Changing a password: no list, just the reason when one is refused, and the old password stays.
+    ann = User.objects.create_user("ann", "ann@example.com", "an old Passphrase 1")
+    client.force_login(ann)
+    assert "at least 15" not in client.get("/accounts/password/change/").content.decode()
+    response = client.post("/accounts/password/change/", {"oldpassword": "an old Passphrase 1",
+                                                          "password1": "short1x", "password2": "short1x"})
+    assert "at least 15" in response.content.decode()
+    ann.refresh_from_db()
+    assert ann.check_password("an old Passphrase 1")
 
 
 @pytest.mark.parametrize("url", ["/accounts/password/reset/", "/accounts/confirm-email/"])

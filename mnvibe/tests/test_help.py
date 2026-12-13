@@ -3,21 +3,11 @@
 import pytest
 from django.urls import reverse
 
-from mnvibe.accounts.models import User
 from mnvibe.articles.models import Article
 
 from .helpers import member
 
 pytestmark = pytest.mark.django_db
-
-SIGNUP = {"email": "ann@example.com", "username": "ann", "display_name": "Ann Example",
-          "password1": "a long Passphrase 42", "password2": "a long Passphrase 42"}
-
-
-@pytest.fixture
-def no_turnstile(settings):
-    settings.TURNSTILE_SITE_KEY = settings.TURNSTILE_SECRET_KEY = ""
-
 
 def test_the_help_article_comes_with_the_site_and_shows_at_help(client):
     help_article = Article.help()
@@ -40,16 +30,6 @@ def test_the_account_menu_always_has_help_above_log_out_when_signed_in(client):
     client.force_login(member("ann"))
     menu = client.get("/").content.decode().split('aria-label="Account menu"')[1].split("</nav>")[0]
     assert menu.index('<li><a href="/help">Help</a></li>') < menu.index(">Log out</button>")
-
-
-def test_sign_up_shows_the_guidelines_and_needs_them_accepted(client, no_turnstile):
-    page = client.get("/accounts/signup/").content.decode()
-    assert '<section class="guidelines" tabindex="0" aria-labelledby="guidelines-title">' in page
-    assert page.index('id="guidelines-title">Submission Guidelines</h2>') < page.index('name="guidelines"')
-    refused = client.post("/accounts/signup/", SIGNUP)
-    assert refused.status_code == 200 and not User.objects.exists()
-    client.post("/accounts/signup/", {**SIGNUP, "guidelines": "on"})
-    assert User.objects.get(username="ann").guidelines_accepted_at is not None
 
 
 def test_members_from_before_have_no_acceptance_recorded():

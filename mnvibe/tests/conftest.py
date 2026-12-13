@@ -19,6 +19,13 @@ def isolated(settings, tmp_path):
     settings.ALLAUTH_TRUSTED_CLIENT_IP_HEADER = None  # no Caddy in tests, whatever DJANGO_ENV says
     settings.SKIP_TWO_FACTOR = False  # the real two-factor rules, whatever dev's .env says
     settings.TASKS = {"default": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}}
+    # A fast hasher for the tests' own passwords: PBKDF2's million rounds cost a fraction of a second per member.
+    # The Drupal hashers stay, so migrated passwords still check.
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher", *settings.PASSWORD_HASHERS[1:]]
+    # Plain static addresses: dev's ?v=<modified time> looks up every file on disk for each {% static %}, which was
+    # nine tenths of a page's time in tests.
+    settings.STORAGES = {**settings.STORAGES,
+                         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}
 
 
 @pytest.fixture(autouse=True)

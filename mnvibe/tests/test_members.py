@@ -25,14 +25,17 @@ def no_turnstile(settings):
     settings.TURNSTILE_SITE_KEY = settings.TURNSTILE_SECRET_KEY = ""
 
 
-def test_sign_up_asks_for_a_display_name_and_gives_the_user_role(client, no_turnstile):
+def test_sign_up_needs_a_display_name_and_the_guidelines_and_gives_the_user_role(client, no_turnstile):
     page = client.get("/accounts/signup/").content.decode()
     assert "Display name" in page and "Your real name, shown when your name appears on the site." in page
-    missing = client.post("/accounts/signup/", {**SIGNUP, "display_name": ""})
-    assert missing.status_code == 200 and not User.objects.exists()
+    assert '<section class="guidelines" tabindex="0" aria-labelledby="guidelines-title">' in page
+    assert page.index('id="guidelines-title">Submission Guidelines</h2>') < page.index('name="guidelines"')
+    for missing in ({**SIGNUP, "display_name": ""}, {k: v for k, v in SIGNUP.items() if k != "guidelines"}):
+        assert client.post("/accounts/signup/", missing).status_code == 200 and not User.objects.exists()
     client.post("/accounts/signup/", SIGNUP)
     ann = User.objects.get(username="ann")
     assert ann.display_name == "Ann Example" and str(ann) == "Ann Example"
+    assert ann.guidelines_accepted_at is not None
     assert roles.listed(ann) == ["User"]
 
 
