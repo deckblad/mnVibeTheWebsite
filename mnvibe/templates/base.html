@@ -55,7 +55,7 @@
 <script src="{% static 'js/errors.js' %}" data-dsn="{{ error_tracking.dsn }}" data-environment="{{ error_tracking.environment }}" data-release="{{ error_tracking.release }}" data-role="{{ error_tracking.role }}" defer></script>{% endif %}
 {% if analytics_id %}{# Site settings > Analytics; production only (core/context_processors.py) #}
 <script async src="https://www.googletagmanager.com/gtag/js?id={{ analytics_id|urlencode }}"></script>
-<script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag("js", new Date()); gtag("config", "{{ analytics_id|escapejs }}", {"anonymize_ip": true});</script>{% endif %}
+<script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag("js", new Date()); gtag("config", "{{ analytics_id }}", {"anonymize_ip": true});</script>{% endif %}
 {% if umami_id %}<script src="/stats/script.js" data-website-id="{{ umami_id }}" defer></script>{% endif %}
 <script src="{% static 'js/menu.js' %}" defer></script>
 <script src="{% static 'js/motion.js' %}" data-transitions="{% static 'css/page-transitions.css' %}" data-hard="{% static 'css/hard-motion.css' %}" defer></script>
