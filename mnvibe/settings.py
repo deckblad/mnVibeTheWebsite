@@ -77,6 +77,7 @@ MIDDLEWARE = [
     "mnvibe.core.errors.RoleTag",  # errors (to GlitchTip) say the member's role
     "mnvibe.accounts.passwords.ChangeRequired",  # after sign-in with a breached password
     "mnvibe.accounts.two_factor.Required",  # Moderators and Admins set up two-factor first
+    "mnvibe.core.problems.Recorder",  # missing pages, form errors, failed sign-ins, slow pages (back office)
     # Last: turns 404s on old Drupal URLs into 301 redirects.
     "mnvibe.legacy.middleware.LegacyPathMiddleware",
 ]
@@ -244,6 +245,20 @@ if SENTRY_DSN:
     sentry_sdk.init(dsn=SENTRY_DSN, environment=ENVIRONMENT, release=APP_VERSION, traces_sample_rate=0,
                     data_collection={"user_info": False, "cookies": {"mode": "off"}, "http_bodies": [],
                                      "database_query_data": False, "stack_frame_variables": False})
+
+# Server logs (docker compose logs web): warnings and worse from everything, info from mnVibe's own code, one line
+# each with the time and where it came from. Errors also go to GlitchTip (above); what goes wrong for visitors is
+# listed in the back office's Problems (mnvibe/core/problems.py).
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"line": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "line"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    # Django's own logger would also print through its default handler; one line each is enough.
+    "loggers": {"mnvibe": {"level": "INFO"},
+                "django": {"handlers": ["console"], "level": "WARNING", "propagate": False}},
+}
 
 # --- Locale ---
 LANGUAGE_CODE = "en-us"

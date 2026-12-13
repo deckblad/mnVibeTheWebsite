@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Report a Problem{% endblock %}
+{% block content %}
+<div class="content-card">
+<h1>Report a Problem</h1>
+
+{% if form.errors %}
+<div role="alert"><p><strong>Nothing was sent yet.</strong> Please fix the problems marked below.</p></div>
+{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+  {{ form.page }}
+  <p>Page: <a href="{{ back }}">{{ back }}</a></p>
+  <div class="field required">{{ form.description.as_field_group }}</div>
+  <p><button type="submit">Send</button> <a href="{{ back }}" class="cancel">Cancel</a></p>
+</form>
+</div>
+{% endblock %}
