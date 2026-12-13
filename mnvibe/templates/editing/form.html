@@ -35,10 +35,10 @@
 
   {% include "editing/fields.html" %}
 
-  {% if shows_owner %}
+  {% if form.owner %}
   <fieldset class="owner">
     <legend>Owner</legend>
-    <p>{{ owner|default:"Nobody" }}</p>
+    <div class="field bare{% if form.owner.field.required %} required{% endif %}">{{ form.owner.as_field_group }}</div>
   </fieldset>
   {% endif %}
 

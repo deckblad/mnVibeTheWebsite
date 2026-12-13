@@ -181,3 +181,55 @@ class NameListField(forms.Field):
         def norm(s):
             return sorted(n.strip().lower() for n in (s or "").split(",") if n.strip())
         return norm(self.prepare_value(initial)) != norm(data)
+
+
+# --- Members (an item's owner) ---------------------------------------------
+MEMBER_LIST = "member-names"
+_WITH_USERNAME = re.compile(r"(?P<name>.*\S)\s+\((?P<username>[^()\s]+)\)")
+
+
+def member_label(user) -> str:
+    """ "Display Name (username)", or just the username."""
+    return f"{user.display_name} ({user.username})" if user.display_name else user.username
+
+
+def member_options(users) -> list[str]:
+    return sorted((member_label(u) for u in users.only("username", "display_name")), key=str.lower)
+
+
+class MemberChoiceField(forms.Field):
+    """A text box that resolves to a member of ``users`` by username, display name or
+    "Display Name (username)". Empty is None."""
+
+    def __init__(self, users, **kwargs):
+        self.users = users
+        kwargs.setdefault("widget", forms.TextInput(attrs={"list": MEMBER_LIST, "autocomplete": "off"}))
+        super().__init__(**kwargs)
+
+    def prepare_value(self, value):
+        if value is None or isinstance(value, str):
+            return value or ""
+        return member_label(value)
+
+    def to_python(self, value):
+        text = (value or "").strip()
+        if not text:
+            return None
+        match = _WITH_USERNAME.fullmatch(text)
+        found = self.users.filter(username__iexact=match["username"]).first() if match else None
+        found = found or self.users.filter(username__iexact=text).first()
+        if found is not None:
+            return found
+        named = list(self.users.filter(display_name__iexact=text)[:2])
+        if len(named) == 1:
+            return named[0]
+        if named:
+            raise forms.ValidationError(f'More than one member is called "{text}". Pick the right one from the '
+                                        "suggestions; each shows its username in brackets.")
+        raise forms.ValidationError(f'No member called "{text}" can own this.')
+
+    def has_changed(self, initial, data):
+        try:
+            return self.to_python(data) != initial
+        except forms.ValidationError:
+            return True
