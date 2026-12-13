@@ -11,7 +11,7 @@
     </table>
     {% else %}<p>These changes don't change anything visible.</p>{% endif %}
   {% endif %}
-  {% if pending %}<p><a href="{{ row.url }}">Preview the page</a></p>{% endif %}
+  {% if back or pending %}<p>{% if back %}<a href="{% url 'moderation:queue' %}">Back to Moderation</a>{% endif %}{% if back and pending %} · {% endif %}{% if pending %}<a href="{{ row.url }}">Preview the page</a>{% endif %}</p>{% endif %}
   {% with form=row.form.form %}
   {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
   {{ form.non_field_errors }}

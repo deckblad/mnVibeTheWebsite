@@ -21,11 +21,11 @@
 /* --- Base --------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
 /* Colors ("16-bit console"): slate grey page, light text, orange links, green accent for
-   markers, the current tab and focus. The header shares the page grey: an orange logo, light links,
+   markers, blue for the current-page underline, the logo glow and focus. The header shares the page grey: an orange logo, light links,
    and an orange stripe along its bottom edge; only the logo and stripe are orange in it. */
 :root {
   --gap: 1rem; --page: 72rem; --search-h: 38px; --control-h: 38px; --control-r: 19px;
-  --bg: #2d3038; --text: #e6e8ee; --title: #7cc6f2; --text-muted: #a7adbb; --muted: #383c46; --line: #4f5563;
+  --bg: #2d3038; --text: #e6e8ee; --title: #7cc6f2; --focus: #7cc6f2; --text-muted: #a7adbb; --muted: #383c46; --line: #4f5563;
   --link: #9fd880; --link-hover: #c9ecb3; /* links: the accent green, lighter on hover (7:1 on the Ocean cards) */
   --orange: #ef9762; --orange-hover: #f6b791; /* main buttons and the Previous/Next page buttons */
   --accent: #9fd880; --error: #ff8a80;
@@ -90,36 +90,46 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 a { color: var(--link); text-decoration: none; }
 a:hover { color: var(--link-hover); }
 a:is(:hover, :focus-visible), .prose a { text-decoration: underline; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 h1, h2, h3 { line-height: 1.2; margin: 1.25em 0 0.5em; }
 h1 { margin: 0 0 0.5rem; } /* every page title leaves the same room, so content starts level */
 h1, h2, h3, h4, h5, h6 { font-family: "Turret Road", system-ui, sans-serif; font-weight: 700; }
 /* Page and section titles in sky blue; day headings and list rows keep the text color. */
-main :is(h1, h2):not(.day-heading) { color: var(--title); }
+main :is(h1, h2, h3):not(.day-heading) { color: var(--orange); }
 
 /* --- Form controls ---------------------------------------------------------
-   Boxes: darker than the page, with a thin border that turns green while in use. */
+   Boxes: darker than the page, with a thin border. In use, a box glows neon blue (the logo's glow, in blue),
+   all the way round and in front of whatever it touches (the header search's button). --bloom-base keeps a box's
+   own shadow (a saved sign-in's colors) under the glow. */
 input, select, textarea { font: inherit; }
 input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=hidden]), select, textarea {
   background: var(--field); color: var(--text); border: 1px solid var(--line); border-radius: 3px;
   padding: 0.3rem 0.5rem; }
 input:not([type=checkbox], [type=radio], [type=file], [type=range]):focus, select:focus, textarea:focus {
-  border-color: var(--accent); }
-/* Light bloom: when a green line appears (a box taking focus, a checkbox or radio button being ticked), a green
-   glow bursts from it and fades out in 0.7s, leaving only the line (the current menu item's, tab's and page
-   number's underlines light up like a fluorescent tube instead: see the main menu's). bloom.js decides what glows:
-   only what the visitor clicked (the .bloom class), and text boxes only once the visitor has clicked or typed
-   (.bloom-ready). --bloom-base keeps a box's own shadow
-   (a saved sign-in's colors) under the glow. Not for visitors who ask for less motion. */
+  outline: none; border-color: rgb(190 228 252 / 0.8); position: relative; z-index: 1;
+  box-shadow: var(--bloom-base, 0 0 transparent), 0 0 7px 1.5px rgb(125 195 245 / 0.6), 0 0 14px 3px rgb(85 170 240 / 0.18); }
+/* Light bloom: when a checkbox or radio button is ticked, a blue glow bursts from it and fades out in 0.7s (the
+   current menu item's, tab's and page number's underlines light up like a fluorescent tube instead: see the main
+   menu's). A box taking focus strikes like the logo: a whiter flash that settles into its blue glow. bloom.js
+   decides what glows: only what the visitor clicked (the .bloom class), and text boxes only once the visitor has
+   clicked or typed (.bloom-ready). Not for visitors who ask for less motion. */
 @media (prefers-reduced-motion: no-preference) {
   .bloom-ready :is(input:not([type=checkbox], [type=radio], [type=file], [type=range]), select, textarea):focus {
-    animation: box-bloom 0.7s ease-out; }
+    animation: field-strike 0.67s linear both; }
   input:is([type=checkbox], [type=radio]).bloom { animation: box-bloom 0.7s ease-out; }
   input[type=radio] { border-radius: 50%; } /* a round glow */
 }
+@keyframes field-strike {
+  0% { border-color: var(--line); box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 transparent, 0 0 0 0 transparent; }
+  6% { border-color: rgb(240 248 255 / 1);
+    box-shadow: var(--bloom-base, 0 0 transparent), 0 0 7px 1.5px rgb(190 228 252 / 0.9), 0 0 14px 3px rgb(100 180 245 / 0.4);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
+  100% { border-color: rgb(190 228 252 / 0.8);
+    box-shadow: var(--bloom-base, 0 0 transparent), 0 0 7px 1.5px rgb(125 195 245 / 0.6), 0 0 14px 3px rgb(85 170 240 / 0.18); }
+}
 @keyframes box-bloom {
   0% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 transparent, 0 0 0 0 transparent; }
-  15% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 4px 1px color-mix(in srgb, var(--accent) 90%, transparent), 0 0 18px 5px color-mix(in srgb, var(--accent) 60%, transparent); }
+  15% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 4px 1px color-mix(in srgb, var(--focus) 90%, transparent), 0 0 18px 5px color-mix(in srgb, var(--focus) 60%, transparent); }
   100% { box-shadow: var(--bloom-base, 0 0 transparent), 0 0 0 0 transparent, 0 0 0 0 transparent; }
 }
 
@@ -153,7 +163,16 @@ button, a.cancel, a.button, .menu-toggle, .site-search button, .row, .notice, .p
     linear-gradient(var(--edge-dark) 0 0) bottom / 100% 2px no-repeat border-box,
     linear-gradient(var(--edge-light) 0 0) right / 2px 100% no-repeat border-box,
     linear-gradient(var(--edge-dark) 0 0) left / 2px 100% no-repeat border-box;
-  --bevel: inset 0 2px 0 var(--edge-light), inset 0 -2px 0 var(--edge-dark), inset -2px 0 0 var(--edge-light), inset 2px 0 0 var(--edge-dark); }
+  /* --glow is the focus glow (see the buttons' :focus-visible), a blue edge over the bevel and a haze round it:
+     clear until its colors are set. */
+  --haze: 0 0 7px 1.5px var(--glow-near), 0 0 14px 3px var(--glow-far);
+  --glow: inset 0 0 0 1px var(--focus-edge), var(--haze); /* the edge 1px, like a text box's border */
+  --bevel: var(--glow), inset 0 2px 0 var(--edge-light), inset 0 -2px 0 var(--edge-dark), inset -2px 0 0 var(--edge-light),
+    inset 2px 0 0 var(--edge-dark);
+  /* For a piece joined to its neighbor on one side: no edge where they meet, so the two read as one raised pill,
+     and no blue edge there when it glows (its haze goes behind the neighbor, where they're used). */
+  --bevel-joined-left: inset 0 1px 0 var(--focus-edge), inset 0 -1px 0 var(--focus-edge), inset -1px 0 0 var(--focus-edge), var(--haze), inset 0 2px 0 var(--edge-light), inset 0 -2px 0 var(--edge-dark), inset -2px 0 0 var(--edge-light);
+  --bevel-joined-right: inset 0 1px 0 var(--focus-edge), inset 0 -1px 0 var(--focus-edge), inset 1px 0 0 var(--focus-edge), var(--haze), inset 0 2px 0 var(--edge-light), inset 0 -2px 0 var(--edge-dark), inset 2px 0 0 var(--edge-dark); }
 button, a.cancel, a.button, input[type=file]::file-selector-button {
   font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em;
   font-size: 0.75rem; line-height: 1.2; padding: 0.55rem 1rem; cursor: pointer; }
@@ -164,7 +183,40 @@ button, a.cancel, a.button {
 :where(button, a.cancel, a.button):not(.tox *) { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
   min-height: var(--control-h); padding: 0 calc(1rem + 2px); box-shadow: var(--bevel); }
 :is(button, a.cancel, a.button):hover { --fill: var(--orange-hover); }
-:is(button, a.cancel, a.button):focus-visible { outline: none; --edge-light: var(--accent); --edge-dark: var(--accent); }
+/* Focused from the keyboard, a button glows neon blue like a box in use: a pale blue edge and the logo's haze,
+   struck like the logo (a whiter flash that settles into the blue). Clicked, it strikes the same way and the glow
+   fades out (bloom.js marks it .strike). The colors are registered so they can fade. */
+@property --focus-edge { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --glow-near { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --glow-far { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@keyframes button-strike {
+  0% { --focus-edge: rgb(240 248 255 / 1); --glow-near: rgb(190 228 252 / 0.9); --glow-far: rgb(100 180 245 / 0.4);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
+  100% { --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
+}
+@keyframes button-click {
+  0% { --focus-edge: rgb(240 248 255 / 1); --glow-near: rgb(190 228 252 / 0.9); --glow-far: rgb(100 180 245 / 0.4);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
+  30% { --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18);
+    animation-timing-function: ease-in; }
+  100% { --focus-edge: transparent; --glow-near: transparent; --glow-far: transparent; }
+}
+@keyframes danger-click {
+  0% { border-color: rgb(240 248 255 / 1); box-shadow: 0 0 7px 1.5px rgb(190 228 252 / 0.9), 0 0 14px 3px rgb(100 180 245 / 0.4);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
+  30% { border-color: rgb(190 228 252 / 0.8); box-shadow: 0 0 7px 1.5px rgb(125 195 245 / 0.6), 0 0 14px 3px rgb(85 170 240 / 0.18);
+    animation-timing-function: ease-in; }
+  100% { border-color: var(--error); box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, a.cancel, a.button):focus-visible, ul.pager a:is([rel=prev], [rel=next]):focus-visible, .pager-pages a:focus-visible::after,
+  .tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon):focus-visible { animation: button-strike 0.67s linear both; }
+  :is(button.danger, a.button.danger, button.remove-row):focus-visible { animation: field-strike 0.67s linear both; }
+  .strike { z-index: 1; animation: button-click 0.9s linear; }
+  :is(button.danger, a.button.danger, button.remove-row).strike { animation: danger-click 0.9s linear; }
+}
+:is(button, a.cancel, a.button):focus-visible { outline: none; z-index: 1;
+  --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
 button[type=button], button[type=reset], button.secondary, a.cancel, a.button.secondary {
   --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--bg); color: #fff; }
 :is(button[type=button], button[type=reset], button.secondary, a.cancel, a.button.secondary):hover { --fill: #5a6070; color: #fff; }
@@ -177,7 +229,8 @@ button.show-password { margin-left: 0.5rem; padding: 0 0.8rem; vertical-align: m
 button.danger, a.button.danger, button.remove-row { background: var(--field); color: var(--error); border: 1px solid var(--error);
   box-shadow: none; border-radius: 0; }
 :is(button.danger, a.button.danger, button.remove-row):hover { background: var(--error); color: var(--on-orange); }
-:is(button.danger, a.button.danger, button.remove-row):focus-visible { outline: 2px solid var(--accent); }
+:is(button.danger, a.button.danger, button.remove-row):focus-visible { outline: none; border-color: rgb(190 228 252 / 0.8);
+  box-shadow: 0 0 7px 1.5px rgb(125 195 245 / 0.6), 0 0 14px 3px rgb(85 170 240 / 0.18); }
 button.playpause { --fill: var(--orange); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange); min-width: 6rem; }
 button.playpause:hover { --fill: var(--orange-hover); }
 a.cancel { text-decoration: none; margin-left: 0.5em; }
@@ -250,7 +303,7 @@ header nav[aria-label="Account menu"] { flex: none; position: relative; }
 /* The menu button (three lines) and the list it opens under it, lined up on the right. */
 .menu-toggle, .site-search button { --fill: var(--muted); --edge-light: var(--line); --edge-dark: var(--shade); color: var(--text); }
 .menu-toggle { position: relative; display: grid; place-items: center; padding: 0; width: var(--search-h); height: var(--search-h); border-radius: 0; }
-.site-search button { height: var(--search-h); border-radius: 0 var(--control-r) 0 0; } /* its notch was top right */
+.site-search button { height: var(--search-h); border-radius: 0 var(--control-r) var(--control-r) 0; box-shadow: var(--bevel-joined-left); } /* joined to the box: round on the right only */
 header .menu-toggle:hover, header .menu-toggle[aria-expanded="true"], .site-search button:hover { --fill: var(--line); color: #fff; }
 .menu-toggle svg { display: block; }
 .menu-badge { position: absolute; top: -0.5rem; right: -0.5rem; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem;
@@ -273,17 +326,22 @@ nav.has-toggle > ul :is(a, button.link):hover { background: var(--line); color: 
 nav.has-toggle form.inline { display: block; }
 /* Search: a fixed-width box on the right, beside the menu button, the same size at every width
    (it gives way only on a screen too narrow for it). */
-.site-search { display: flex; gap: 0.5rem; min-width: 0; position: relative; }
+.site-search { display: flex; gap: 0; min-width: 0; position: relative; }
 /* Suggestions while typing, under the search box (menu.js), styled like the account menu's list. */
 .search-suggestions { position: absolute; top: calc(100% + 0.35rem); left: 0; z-index: 50; width: max(100%, 22rem);
   max-width: calc(100vw - 2 * var(--gap)); max-height: 70vh; overflow-y: auto; margin: 0; padding: 0.35rem 0; list-style: none;
   background: var(--muted); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.35); }
 .search-suggestions li { display: block; margin: 0; padding: 0.4rem 1rem; cursor: pointer; }
 .search-suggestions li:hover, .search-suggestions li[aria-selected="true"] { background: var(--line); }
-.search-suggestions li[aria-selected="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.search-suggestions li[aria-selected="true"] { outline: 2px solid var(--focus); outline-offset: -2px; }
 .suggestion-title { display: block; color: var(--text); }
 .suggestion-about { display: block; font-size: 0.75rem; color: var(--text-muted); }
-.site-search input { flex: 0 1 14rem; width: 14rem; min-width: 0; }
+.site-search input { flex: 0 1 14rem; width: 14rem; min-width: 0; border-radius: var(--control-r) 0 0 var(--control-r); padding-left: 0.9rem;
+  border-right-width: 0; } /* joined to the button: no edge where they meet */
+/* Joined pieces: the one glowing sits behind its neighbor, so its glow fades out around the neighbor's edges
+   instead of lighting the side where they meet. */
+.site-search > :not(:focus, .strike) { position: relative; z-index: 2; }
+ul.pager > .pager-pages { position: relative; z-index: 2; }
 /* The logo sits in a solid glass cylinder with round ends (logo-glass.js), which refracts whatever the header shows
    behind it and reflects a photo, brightest at the top right. Everyone sees the glass a little dark and blue with
    the reflection and light on its rim; Chrome and Edge also see the view bend through it. */
@@ -292,16 +350,16 @@ nav.has-toggle form.inline { display: block; }
   box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.30), inset 0 -1px 0 rgb(255 255 255 / 0.10),
     inset 0 0 0 1px rgb(255 255 255 / 0.10);
   -webkit-backdrop-filter: url(#logo-lens); backdrop-filter: url(#logo-lens); }
-/* On the home page the glass glows neon green around its rim (::before). Clicked, it strikes like the main menu's
+/* On the home page the glass glows neon blue around its rim (::before). Clicked, it strikes like the main menu's
    underline (bloom.js marks it): a flash a little whiter and brighter (::after), in the same space, that fades as
-   the green settles in. */
+   the blue settles in. */
 .logo::before, .logo::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit;
   pointer-events: none; opacity: 0; transition: opacity 0.4s; }
-.logo::before { box-shadow: inset 0 0 0 1px rgb(170 240 130 / 0.5), inset 0 0 6px rgb(170 240 130 / 0.1),
-    0 0 1px 1px rgb(205 255 170 / 0.8), 0 0 7px 1.5px rgb(150 245 110 / 0.6), 0 0 14px 3px rgb(110 240 80 / 0.18); }
+.logo::before { box-shadow: inset 0 0 0 1px rgb(150 210 245 / 0.5), inset 0 0 6px rgb(150 210 245 / 0.1),
+    0 0 1px 1px rgb(190 228 252 / 0.8), 0 0 7px 1.5px rgb(125 195 245 / 0.6), 0 0 14px 3px rgb(85 170 240 / 0.18); }
 .logo[aria-current="page"]::before { opacity: 1; }
-.logo::after { box-shadow: inset 0 0 0 1px rgb(235 255 225 / 0.9), inset 0 0 6px rgb(215 255 195 / 0.3),
-    0 0 1px 1px rgb(245 255 240 / 1), 0 0 7px 1.5px rgb(205 255 175 / 0.9), 0 0 14px 3px rgb(140 250 100 / 0.4); }
+.logo::after { box-shadow: inset 0 0 0 1px rgb(225 240 255 / 0.9), inset 0 0 6px rgb(200 230 255 / 0.3),
+    0 0 1px 1px rgb(240 248 255 / 1), 0 0 7px 1.5px rgb(190 228 252 / 0.9), 0 0 14px 3px rgb(100 180 245 / 0.4); }
 @media (prefers-reduced-motion: no-preference) {
   .logo.bloom[aria-current="page"]::before { animation: tube-warm 0.67s linear both; }
   .logo.bloom[aria-current="page"]::after { animation: tube-strike 0.67s linear both; }
@@ -399,31 +457,31 @@ nav li { margin: 0; }
 .main-menu { position: relative; isolation: isolate; padding-top: 0.6rem; padding-bottom: 0.75rem; }
 .main-menu::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw;
   background: var(--deep); border-bottom: 2px solid var(--deep-edge); }
-.main-menu a { color: var(--text); font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase;
+.main-menu a { color: var(--link); font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase;
   letter-spacing: 0.04em; font-size: 0.85rem; text-decoration: none; -webkit-text-stroke: 0.04em currentColor;
-  display: inline-block; padding: 0.2rem 0 0.2rem; }
-.main-menu a:hover { color: #fff; text-decoration: none; }
-.main-menu a[aria-current] { color: #fff; font-weight: normal; }
-/* The main menu's, tabs' and page numbers' green underline is lit like the header stripe: a whiter core down its middle and
-   a soft glow of its own green all round, its ends rounded (--g how far, --k how strong). */
+  display: inline-block; --pad-t: 0.2rem; --pad-b: 0.2rem; padding: var(--pad-t) 0 var(--pad-b); }
+.main-menu a:hover { color: var(--link-hover); text-decoration: none; }
+.main-menu a[aria-current] { color: var(--link); font-weight: normal; }
+/* The main menu's, tabs' and page numbers' blue underline is lit like the header stripe: a whiter core down its middle and
+   a soft glow of its own blue all round, its ends rounded (--g how far, --k how strong). */
 :is(.main-menu, nav.tabs, ul.pager) a:is([aria-current], .unbloom) { position: relative; }
 :is(.main-menu, nav.tabs, ul.pager) a[aria-current]::before,
 :is(.main-menu, nav.tabs, ul.pager) a:is(.bloom[aria-current], .unbloom)::after {
   --g: 5px; --k: 0.52;
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 1.5px; pointer-events: none;
-  background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.5) 50%, transparent), var(--accent);
-  box-shadow: 0 0 calc(0.6 * var(--g)) calc(0.1 * var(--g)) color-mix(in srgb, var(--accent) calc(var(--k) * 90%), transparent),
-    0 0 calc(1.6 * var(--g)) calc(0.2 * var(--g)) color-mix(in srgb, var(--accent) calc(var(--k) * 55%), transparent); }
+  background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.5) 50%, transparent), var(--focus);
+  box-shadow: 0 0 calc(0.6 * var(--g)) calc(0.1 * var(--g)) color-mix(in srgb, var(--focus) calc(var(--k) * 90%), transparent),
+    0 0 calc(1.6 * var(--g)) calc(0.2 * var(--g)) color-mix(in srgb, var(--focus) calc(var(--k) * 55%), transparent); }
 :is(.main-menu, nav.tabs, ul.pager) a.bloom[aria-current]::after, :is(.main-menu, nav.tabs, ul.pager) a.unbloom::after { content: none; }
 /* Like a fluorescent tube (bloom.js marks the links). Clicked, the line strikes: a single flash nearly white
-   at the stripe's full glow, then it settles into its green as the white fades. The line it took over from
+   at the stripe's full glow, then it settles into its blue as the white fades. The line it took over from
    (on the new page, the link that was current) goes out like one: a quick fading afterglow.
    Not for visitors who ask for less motion, nor members with motion graphics off (bloom.js marks nothing). */
 @media (prefers-reduced-motion: no-preference) {
   :is(.main-menu, nav.tabs, ul.pager) a.bloom[aria-current]::before { animation: tube-warm 0.67s linear both; }
   :is(.main-menu, nav.tabs, ul.pager) a.bloom[aria-current]::after { content: ""; --g: 10px; --k: 1;
-    background: rgb(245 255 240); box-shadow: 0 0 3px 1px rgb(240 255 235 / 0.9), 0 0 10px 2px rgb(225 255 215 / 0.6),
-      0 0 16px 3px color-mix(in srgb, var(--accent) 55%, transparent);
+    background: rgb(240 248 255); box-shadow: 0 0 3px 1px rgb(230 243 255 / 0.9), 0 0 10px 2px rgb(210 235 255 / 0.6),
+      0 0 16px 3px color-mix(in srgb, var(--focus) 55%, transparent);
     animation: tube-strike 0.67s linear both; }
   :is(.main-menu, nav.tabs, ul.pager) a.unbloom:not([aria-current])::after { content: ""; animation: tube-off 0.35s ease-out both; }
 }
@@ -434,7 +492,8 @@ nav li { margin: 0; }
 .main-menu ul { gap: 0.25rem 2rem; }
 .main-menu li { margin-right: 0; }
 @media (min-width: 30rem) { .main-menu a { font-size: 0.95rem; } }
-main { flex: 1 0 auto; padding-top: 1.5rem; padding-bottom: 6rem; } /* room above the footer to see the truchet floor */
+/* The first card sits 4.4rem under the header on every page (the room the home page's blank title used to hold). */
+main { flex: 1 0 auto; padding-top: 4.4rem; padding-bottom: 6rem; } /* room above the footer to see the truchet floor */
 footer { background: var(--deep); box-shadow: 0 0 0 100vmax var(--deep); clip-path: inset(0 -100vmax);
   padding-top: var(--gap); padding-bottom: 0.75rem;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 2rem; }
@@ -452,7 +511,7 @@ footer :is(.contact-link, .feed-link):hover, footer :is(.contact-link, .feed-lin
 .guidelines .prose h2 { font-size: 1rem; }
 .guidelines .prose h3 { font-size: 0.95rem; }
 .guidelines .prose h4 { font-size: 0.9rem; }
-.guidelines:focus-visible { outline: 2px solid var(--title); outline-offset: 2px; }
+.guidelines:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .guidelines-accept { display: flex; align-items: center; gap: 0.5rem; }
 
 /* Messages after an action ("Saved."): toasts floating over the page, centered below the header and main menu, so nothing
@@ -489,10 +548,10 @@ main [role="alert"] { background: var(--muted); border: 1px solid var(--line); b
 /* Tabs (Account, Moderation, Shows): plain light text; the current tab is white, underlined in green. */
 nav.tabs { margin-bottom: var(--gap); }
 nav.tabs li > a {
-  display: inline-block; padding-bottom: 0.4rem; color: var(--text); }
-nav.tabs li > a:hover { color: #fff; }
+  display: inline-block; --pad-t: 0; --pad-b: 0.4rem; padding: var(--pad-t) 0 var(--pad-b); color: var(--link); }
+nav.tabs li > a:hover { color: var(--link-hover); }
 nav [aria-current="page"] { text-decoration: none; }
-nav.tabs [aria-current="page"] { color: var(--text); } /* underlined in lit green: see the main menu's */
+nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue: see the main menu's */
 
 /* --- Rows in lists (shows, performances, releases, articles) ------------ */
 .row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: var(--gap);
@@ -516,13 +575,15 @@ nav.tabs [aria-current="page"] { color: var(--text); } /* underlined in lit gree
 /* Its bevel is lit and shaded against its own grey in the same proportions as the Ocean cards' bevel against Ocean. */
 /* Rounded on all four corners instead of notched: the bevel is inset shadows, so it follows the curves. */
 .content-card { --fill: var(--shade-low); --edge-light: var(--content-edge-light); --edge-dark: var(--content-edge-dark);
-  border: 0; border-radius: 15px; clip-path: none; background: var(--fill);
+  border: 0; border-radius: var(--control-r); clip-path: none; background: var(--fill);
   box-shadow: inset -2px 2px 0 var(--edge-light), inset 2px -2px 0 color-mix(in srgb, var(--edge-dark), #000 15%), inset 2px 0 0 var(--edge-dark);
   padding: calc(var(--gap) + 2px); margin-bottom: var(--gap); }
 .content-card > nav.tabs { margin: calc(-1 * var(--gap)) calc(-1 * var(--gap)) var(--gap); padding: 0.6rem var(--gap);
-  border-radius: 13px 13px 0 0; background: var(--deep); border-bottom: 2px solid var(--deep-edge); }
+  border-radius: calc(var(--control-r) - 2px) calc(var(--control-r) - 2px) 0 0; /* inside the card's 2px bevel */ background: var(--deep); border-bottom: 2px solid var(--deep-edge); }
 .content-card > nav.tabs li { margin-right: 0.6em; }
-.content-card > nav.tabs li > a { padding: 0.2rem 0 0.05rem; } /* the underline as close under the letters as the main menu's */
+.content-card > nav.tabs li > a { --pad-t: 0.2rem; --pad-b: 0.05rem; } /* the underline as close under the letters as the main menu's */
+/* With the page title above it in the card, the tab bar (or the A-Z letters) runs straight across the card under the title. */
+.content-card > :is(h1, .item-title) + nav.tabs { margin-top: 0; border-radius: 0; border-top: 2px solid color-mix(in srgb, var(--content-edge-light) 70%, var(--deep)); }
 .content-card > :first-child { margin-top: 0; }
 /* A card with nothing in it (a directory page with no picture, bio or links) isn't shown. */
 .content-card:not(:has(*)) { display: none; }
@@ -615,7 +676,7 @@ footer::after { content: ""; display: block; flex: 0 0 100%; height: 12px; margi
 }
 /* A section heading followed by "... [more]" in the muted grey of the header's coordinates. */
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; }
-.content-card > .section-head > h2 { margin-top: 0; } /* the card's padding is the space above */
+.content-card > .section-head > :is(h1, h2) { margin: 0 0 0.5rem; } /* the card's padding is the space above */
 .section-head .more-dots, .section-head .more { font-size: 0.8rem; color: var(--text-muted); }
 .section-head .more:hover, .section-head .more:focus-visible { color: var(--text); }
 
@@ -632,8 +693,8 @@ footer::after { content: ""; display: block; flex: 0 0 100%; height: 12px; margi
    block going down the page, most of all on a phone, where they stack. Only between: the last keeps the usual space
    above the closing line, and side by side (below) Performances and Releases both end the page. */
 .content-card.home-section:not(:last-child) { margin-bottom: 2.5rem; }
-.featured > h2 { margin: 0 0 0.5rem; font-size: 2rem; }
-.featured > h2 a { color: inherit; }
+.featured > h1 { margin: 0 0 0.5rem; font-size: 2rem; }
+.featured > h1 a { color: inherit; }
 .featured .hero { margin-bottom: 0.75rem; }
 .featured .panel { margin: 0; }
 .featured .more { display: inline-block; margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
@@ -686,7 +747,7 @@ dl.facts dd { grid-column: 2; margin: 0; }
 .block { margin: 0 0 1.5rem; }
 .block > :is(h2, h3) { margin: 0 0 0.5rem; }
 /* A card heading one level down (the Security tab's parts) looks like the others. */
-main .block > h3 { color: var(--title); font-size: 1.5em; }
+main .block > h3 { color: var(--orange); font-size: 1.5em; }
 .block > .panel { margin: 0; }
 dl.facts ul.tags { margin: 0; }
 .lineup-panel ul.lineup { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
@@ -715,11 +776,22 @@ ul.pager li { display: flex; margin: 0; }
 ul.pager > li { flex: none; }
 ul.pager > .pager-pages { flex: 0 1 auto; min-width: 0; }
 ul.pager a { display: flex; align-items: center; justify-content: center; min-width: 2rem; padding: 0.25rem 0.4rem; }
-.pager-pages { --edge-light: var(--line); --edge-dark: var(--shade-low); border: 2px solid transparent; min-height: var(--control-h);
+.pager-pages { --edge-light: var(--line); --edge-dark: color-mix(in srgb, var(--shade-low), var(--deep)); border: 2px solid transparent; border-inline-width: 0; min-height: var(--control-h);
   background: linear-gradient(#2c2f37, #2c2f37) padding-box, var(--edges); }
 .pager-pages > ul { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 0.25rem;
   list-style: none; margin: 0; padding: 0 0.5rem; }
 .pager-pages a { color: var(--text); }
+/* A page number focused from the keyboard lights the grey bar's edges just above and below it, pale blue with a
+   haze, struck white first (in place of its underline; the number turns white). The lines sit on the bar's
+   edges, the bar as tall as a button and the number centered in it. */
+.pager-pages a:focus-visible { outline: none; color: #fff; text-decoration: none; position: relative; }
+.pager-pages a:focus-visible::after { content: ""; position: absolute; left: 0; right: 0; pointer-events: none;
+  top: calc(50% - var(--control-h) / 2); height: var(--control-h); box-sizing: border-box;
+  --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18);
+  border-block: 1px solid var(--focus-edge); box-shadow: 0 0 7px 1.5px var(--glow-near), 0 0 14px 3px var(--glow-far);
+  /* Prev and Next's haze, above and below only: the sides fade out (the mask reaches past the box to keep the haze). */
+  mask: linear-gradient(to right, transparent, #000 0.4rem, #000 calc(100% - 0.4rem), transparent) center / 100% calc(100% + 3rem) no-repeat;
+  mask-clip: no-clip; }
 ul.pager [aria-current="page"] { color: var(--text); text-decoration: none; } /* underlined in lit green, like the main menu's */
 /* Previous and Next look like the orange buttons, with the page numbers between them: round on their outer
    ends only, so the three read as one. */
@@ -728,8 +800,8 @@ ul.pager .pager-step { display: flex; align-items: center; min-height: var(--con
   font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em;
   font-size: 0.75rem; line-height: 1.2; padding: 0 calc(1rem + 2px); text-decoration: none;
   background: var(--fill); box-shadow: var(--bevel); }
-.pager-step:is([rel=next], .cap-next) { border-radius: 0 var(--control-r) var(--control-r) 0; }
-.pager-step:is([rel=prev], .cap-prev) { border-radius: var(--control-r) 0 0 var(--control-r); }
+ul.pager .pager-step:is([rel=next], .cap-next) { border-radius: 0 var(--control-r) var(--control-r) 0; box-shadow: var(--bevel-joined-left); }
+ul.pager .pager-step:is([rel=prev], .cap-prev) { border-radius: var(--control-r) 0 0 var(--control-r); box-shadow: var(--bevel-joined-right); }
 /* Where there is no Previous or Next, the same shape in grey holds its place. */
 ul.pager .pager-step:is(.cap-prev, .cap-next) { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--shade); color: var(--text-muted); }
 /* On phones Previous and Next shrink to arrows; the words stay for screen readers. */
@@ -739,10 +811,20 @@ ul.pager .pager-step:is(.cap-prev, .cap-next) { --fill: var(--line); --edge-ligh
   .pager-arrow { display: inline; font-size: 1.1rem; position: relative; top: -0.15em; }
   .pager-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   ul.pager .pager-step { padding: 0.4rem 0.7rem; }
-  .pager-pages > ul { padding: 0.15rem 0.25rem; }
+  .pager-pages > ul { padding: 0 0.25rem; } /* no room above and below: it never wraps (page_numbers), so it stays button height */
+  /* Fewer page numbers, set closer, so the pager stays on one line (page_numbers marks which). */
+  .pager-pages .wide-only { display: none; }
+  ul.pager .pager-pages a { min-width: 1.75rem; padding-inline: 0.2rem; }
+}
+@media (width > 30rem) { .pager-pages .phone-only { display: none; } }
+@media (max-width: 22rem) { /* the narrowest phones: closer still */
+  ul.pager .pager-step { padding-inline: 0.5rem; }
+  .pager-pages > ul { gap: 0 0.1rem; }
+  ul.pager .pager-pages a { min-width: 1.5rem; padding-inline: 0.1rem; }
 }
 ul.pager a:is([rel=prev], [rel=next]):hover { --fill: var(--orange-hover); color: var(--on-orange); text-decoration: none; }
-ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; --edge-light: var(--accent); --edge-dark: var(--accent); }
+ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; position: relative; z-index: 1;
+  --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
 
 /* A pointer to the other Shows tab when the dates chosen belong there. */
 .hint { border-left: 3px solid var(--line); padding: 0.25rem 0 0.25rem 0.75rem; }
@@ -750,15 +832,53 @@ ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; --edge-ligh
 /* Filter panel (dates, genres). */
 /* In the cards' Ocean and bevel, but not notched: round ends, as tall as the buttons when closed. */
 .list-filter, .queue-controls { border: 0; border-radius: var(--control-r); clip-path: none; background: var(--fill);
-  box-shadow: inset 0 2px 0 var(--edge-light), inset 0 -2px 0 color-mix(in srgb, var(--edge-dark), #000 15%), inset -2px 0 0 var(--edge-light), inset 2px 0 0 var(--edge-dark); }
+  box-shadow: var(--glow), inset 0 2px 0 var(--edge-light), inset 0 -2px 0 color-mix(in srgb, var(--edge-dark), #000 15%), inset -2px 0 0 var(--edge-light), inset 2px 0 0 var(--edge-dark); }
 .list-filter { padding: 0 calc(var(--gap) + 2px); margin-bottom: var(--gap); }
 .list-filter[open] { padding-bottom: 0.75rem; }
-.list-filter > summary { cursor: pointer; line-height: var(--control-h); }
+.list-filter > summary { cursor: pointer; line-height: var(--control-h); list-style: none; }
+/* Its arrow points right while shut and turns to point down when open (filter.js opens and shuts it, the page
+   below moving down and back up with it, in 1s quart in-out; it shuts with the arrow already turning back). */
+.list-filter > summary::-webkit-details-marker { display: none; }
+/* Focused from the keyboard, the whole Filter box glows (shut or open), round its rounded corners, not the line. */
+.list-filter > summary:focus-visible { outline: none; }
+.list-filter:has(> summary:focus-visible) { position: relative; z-index: 1;
+  --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.no-motion) .list-filter:has(> summary:focus-visible) { animation: button-strike 0.67s linear both; } }
+.list-filter > summary::before { content: ""; display: inline-block; width: 0; height: 0; margin-right: 0.6em;
+  border-left: 0.45em solid currentColor; border-block: 0.3em solid transparent; vertical-align: 0.05em;
+  transition: rotate 1s cubic-bezier(0.76, 0, 0.24, 1); }
+.list-filter[open]:not(.shutting) > summary::before { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { .list-filter > summary::before { transition: none; } }
+html.no-motion .list-filter > summary::before { transition: none; }
+/* The arrow is green. Clicked, it strikes like the main menu's underline as it turns (filter.js marks the panel
+   .struck): a flash nearly white that fades back to its plain green. Arriving open (Back, Forward), it is just green.
+   Shutting plays the same flash under another name, so it starts again. */
+.list-filter > summary::before { color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.no-motion) .list-filter.struck:not(.shutting) > summary::before { animation: arrow-strike 0.67s linear; }
+  html:not(.no-motion) .list-filter.struck.shutting > summary::before { animation: arrow-strike-back 0.67s linear; }
+}
+@keyframes arrow-strike {
+  0% { color: var(--accent); filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); }
+  6% { color: rgb(245 255 240); filter: drop-shadow(0 0 3px rgb(240 255 235 / 0.9)) drop-shadow(0 0 8px rgb(from var(--accent) r g b / 0.55));
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
+  100% { color: var(--accent); filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); }
+}
+@keyframes arrow-strike-back {
+  0% { color: var(--accent); filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); }
+  6% { color: rgb(245 255 240); filter: drop-shadow(0 0 3px rgb(240 255 235 / 0.9)) drop-shadow(0 0 8px rgb(from var(--accent) r g b / 0.55));
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
+  100% { color: var(--accent); filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); }
+}
 .list-filter form { margin: 0.5rem 0 0.75rem; }
 .list-filter fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 0.25rem 1.25rem; }
 .list-filter fieldset .field { margin: 0; }
-/* Its sections (Dates, Genre): Ocean a little darker and greyer, so they stand apart from the Ocean around them. */
-.list-filter fieldset::before { --fill: #263641; --edge-light: #3d4d58; --edge-dark: #182129; }
+/* Its sections (Dates, Genre): Ocean a little darker and greyer, so they stand apart from the Ocean around them.
+   Round where the notch was (top right), not notched. */
+.list-filter fieldset::before { --fill: #263641; --edge-light: #3d4d58; --edge-dark: #1f2c35;
+  border: 0; border-radius: 0 var(--control-r) 0 0; clip-path: none; background: var(--fill);
+  box-shadow: inset 0 2px 0 var(--edge-light), inset 0 -2px 0 color-mix(in srgb, var(--edge-dark), #000 15%), inset -2px 0 0 var(--edge-light), inset 2px 0 0 var(--edge-dark); }
 
 /* Tables scroll sideways on small screens instead of squashing. */
 .table-scroll { overflow-x: auto; position: relative; margin-bottom: var(--gap); }
@@ -824,7 +944,7 @@ fieldset { --pad: calc(0.8rem + 2px); --title-h: 1.7rem; --title-gap: 0.5rem;
 fieldset::before { content: ""; position: absolute; inset: calc(var(--title-h) + var(--title-gap)) 0 0 0; z-index: -1; }
 fieldset > legend { float: left; box-sizing: border-box; width: calc(100% + 2 * var(--pad)); height: var(--title-h);
   margin: 0 calc(-1 * var(--pad)) calc(var(--title-gap) + var(--pad)); padding: 0; line-height: var(--title-h);
-  font-family: "Turret Road", system-ui, sans-serif; font-weight: 700; font-size: 1.15rem; color: var(--title);
+  font-family: "Turret Road", system-ui, sans-serif; font-weight: 700; font-size: 1.15rem; color: var(--orange);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 fieldset > legend ~ * { clear: both; }
 fieldset:not(:has(> legend:not(.visually-hidden))) { padding-top: var(--pad); }
@@ -837,7 +957,24 @@ fieldset:not(:has(> legend:not(.visually-hidden)))::before { inset: 0; }
 .helptext, .field > p[id$="_help"], .field > div[id$="_helptext"] { color: var(--text-muted); }
 button.link, .remove-upload { display: inline; min-height: 0; box-shadow: none; border-radius: 0; background: none; border: none; padding: 0; color: var(--link); text-decoration: underline;
   text-transform: none; letter-spacing: normal; cursor: pointer; font: inherit; }
-:is(button.link, .remove-upload):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Text-like controls (the main menu, tabs, the account menu's items, link buttons) focused from the keyboard glow
+   like the buttons: a pale green edge, a haze outside and a fainter one inside, struck white first, in a pill
+   round the words. The pill reaches past the words on every side (padding in, the same margin out, so nothing
+   moves and the bars they sit in don't grow); their lit underline keeps to the words. */
+:is(.main-menu a, nav.tabs li > a, nav.has-toggle > ul :is(a, button.link), button.link, .remove-upload):focus-visible {
+  outline: none; text-decoration: none; border-radius: 999px; position: relative; z-index: 1;
+  --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18);
+  box-shadow: inset 0 0 0 1px var(--focus-edge), inset 0 0 8px 1px var(--glow-near), 0 0 7px 1.5px var(--glow-near), 0 0 14px 3px var(--glow-far); }
+:is(.main-menu a, nav.tabs li > a, button.link, .remove-upload):not(nav.has-toggle *):focus-visible {
+  --room: 0.9em; --room-y: 0.15em; margin: calc(-1 * var(--room-y)) calc(-1 * var(--room)); }
+:is(.main-menu a, nav.tabs li > a):focus-visible {
+  padding: calc(var(--pad-t) + var(--room-y)) var(--room) calc(var(--pad-b) + var(--room-y)); }
+:is(button.link, .remove-upload):not(nav.has-toggle *):focus-visible { padding: var(--room-y) var(--room); }
+:is(.main-menu, nav.tabs) a:focus-visible::before { left: var(--room); right: var(--room); bottom: var(--room-y); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.no-motion) :is(.main-menu a, nav.tabs li > a, nav.has-toggle > ul :is(a, button.link), button.link, .remove-upload):focus-visible {
+    animation: button-strike 0.67s linear both; }
+}
 
 /* Text for screen readers only (e.g. which article a "Read more" opens). */
 .visually-hidden, .field.bare > label {
@@ -948,13 +1085,10 @@ table.profile .edit-cell { width: 1%; white-space: nowrap; text-align: right; pa
 }
 table.content-table .author { white-space: nowrap; }
 
-/* Error pages (404, 500): a big code in the accent color above the heading. */
-.error-page { padding: 2rem 0 3rem; }
-.error-code { font-family: "Michroma", system-ui, sans-serif; font-size: clamp(4rem, 18vw, 9rem); line-height: 1;
-  margin: 0; color: var(--accent); letter-spacing: 0.06em; }
-.error-page h1 { margin-top: 0.5rem; }
-.error-search { display: flex; gap: 0.5rem; max-width: 30rem; }
-.error-search input { flex: 1; min-width: 0; }
+/* Error pages (403, 404, 500) look like any other page: the title and text in the content card. The 404's search is
+   the header's joined box and button, wider. */
+.error-search { max-width: 30rem; }
+.error-search input { flex: 1 1 auto; width: auto; }
 
 /* Account: the Add links as a row of small buttons, filled like Cancel. */
 .add-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0 0 var(--gap); }
@@ -986,7 +1120,7 @@ dialog.image-editor h2 { margin-top: 0; }
 .image-editor-stage canvas { display: block; }
 .image-editor-crop { position: absolute; box-sizing: border-box; cursor: move; outline: 2px dashed var(--accent);
   box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.6); }
-.image-editor-crop:focus-visible { outline: 3px solid var(--accent); }
+.image-editor-crop:focus-visible { outline: 3px solid var(--focus); }
 /* Handles sit just inside the box, so they can be grabbed even when it fills the whole picture. */
 .image-editor-crop .handle { position: absolute; width: 24px; height: 24px; }
 .image-editor-crop .handle::after { content: ""; position: absolute; inset: 6px; background: var(--accent);
@@ -1017,7 +1151,8 @@ button.edit-picture { margin: 0.25rem 0.5rem 0.25rem 0; }
 .tox .tox-dialog .tox-dialog__footer .tox-button--secondary:not(.tox-button--icon) { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--bg); color: #fff; }
 .tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon):hover { --fill: var(--orange-hover); color: var(--on-orange); }
 .tox .tox-dialog .tox-dialog__footer .tox-button--secondary:not(.tox-button--icon):hover { --fill: #5a6070; color: #fff; }
-.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon):focus-visible { --edge-light: var(--accent); --edge-dark: var(--accent); }
+.tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon):focus-visible { outline: none;
+  --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
 .tox .tox-dialog .tox-dialog__footer .tox-button:not(.tox-button--icon)::before { display: none; }
 /* The text editor's full screen covers the header and the whole width: its box (isolated for the card behind it) lets
    it out, and the page keeps no room for a scroll bar, meanwhile. */
@@ -1039,6 +1174,6 @@ html:has(body.tox-fullscreen) { scrollbar-gutter: auto; }
 .fx-panel > div { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .fx-panel output { color: #9fd880; font-size: 0.85rem; }
 .fx-panel button { all: unset; cursor: pointer; padding: 0 0.3rem; font-size: 1.1rem; color: #ff6fa8; }
-.fx-panel button:focus-visible { outline: 2px solid var(--accent); }
+.fx-panel button:focus-visible { outline: 2px solid var(--focus); }
 .fx-panel label { display: flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
 .fx-panel input { accent-color: #9fd880; margin: 0; }

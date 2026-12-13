@@ -67,6 +67,8 @@ def test_new_item_waits_in_the_queue_and_approving_publishes_it(client, people, 
     assert '<nav aria-label="Account menu" data-waiting="1">' in client.get("/account/").content.decode()  # badge
     page = client.get(f"/moderation/{submission.pk}/").content.decode()
     assert "Preview the page" in page and ">Approve</button>" in page
+    # The way back to the list sits first on the line with the preview link, inside the card.
+    assert '<a href="/moderation/">Back to Moderation</a> · <a href="' in page and "Back to Content" not in page
 
     with django_capture_on_commit_callbacks(execute=True):
         response = client.post(f"/moderation/{submission.pk}/", {"decision": "approve"})

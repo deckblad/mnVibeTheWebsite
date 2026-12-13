@@ -1,0 +1,8 @@
+{# Right after a filter panel: on Back or Forward to a page loaded in full, the panel is as it was left, open or shut, #}
+{# before the page is first drawn (pages.js keeps the states; it sets them itself on pages it swaps in). #}
+<script>(() => { try {
+  const panel = document.currentScript.previousElementSibling;
+  const i = [...document.querySelectorAll("details.list-filter")].indexOf(panel);
+  const kept = (JSON.parse(sessionStorage.getItem("mnvibe-filters")) || {})[history.state?.key];
+  if (kept && i >= 0 && kept[i] != null) panel.toggleAttribute("open", kept[i]);
+} catch { /* nothing kept */ } })();</script>

@@ -1,4 +1,4 @@
-{% comment %}A section's heading followed by "... [more]". Pass title, url, more (what "More" opens, e.g. "shows"); without url, just the heading.{% endcomment %}<div class="section-head">
-  <h2>{{ title }}</h2>{% if url %}
+{% comment %}A section's heading followed by "... [more]". Pass title, url, more (what "More" opens, e.g. "shows") and level (the heading's, 2 by default); without url, just the heading.{% endcomment %}<div class="section-head">
+  <h{{ level|default:2 }}>{{ title }}</h{{ level|default:2 }}>{% if url %}
   <span class="more-dots" aria-hidden="true">...</span><a class="more" href="{{ url }}" aria-label="More {{ more }}">[more]</a>{% endif %}
 </div>

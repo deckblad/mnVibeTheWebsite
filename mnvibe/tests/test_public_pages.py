@@ -78,7 +78,7 @@ def test_detail_pages_load(client, site):
 ])
 def test_lists_sit_in_a_content_card(client, site, url):
     html = client.get(url).content.decode()
-    assert html.count('class="content-card"') == 1 and html.index("</h1>") < html.index('class="content-card"'), url
+    assert html.count('class="content-card"') == 1 and html.index('class="content-card"') < html.index("</h1>"), url
 
 
 @pytest.mark.parametrize("url, title", [
@@ -87,34 +87,39 @@ def test_lists_sit_in_a_content_card(client, site, url):
 ])
 def test_main_menu_pages_show_their_title(client, site, url, title):
     html = client.get(url).content.decode()
-    assert html.split('<main id="main">')[1].lstrip().startswith(f"<h1>{title}</h1>")
+    assert html.split('<main id="main">')[1].lstrip().startswith(f'<div class="content-card">\n<h1>{title}</h1>')
 
 
 def test_home_keeps_its_title_for_screen_readers_only(client, site):
-    """A blank title holds the usual room, so the content starts level with pages that show theirs."""
+    """The home page's title is for screen readers only and takes no room: every page's first card starts the same
+    distance under the header (main's padding)."""
     html = client.get("/").content.decode()
-    assert html.split('<main id="main">')[1].lstrip().startswith('<h1><span class="visually-hidden">mnVibe</span>&nbsp;</h1>')
+    assert html.split('<main id="main">')[1].lstrip().startswith('<h1 class="visually-hidden">mnVibe</h1>')
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
     assert "\nh1 { margin: 0 0 0.5rem; }" in css and "article > h1 {" not in css
 
 
 def test_an_empty_card_is_not_shown(client):
-    """A directory page with no picture, bio or links: its intro card is empty, so the page starts with Shows."""
+    """A directory page with no picture, bio or links: its intro card holds just the title (a card left empty
+    isn't shown)."""
     bare = Artist.objects.create(title="Bare Act", status=Status.PUBLISHED, index_letter="B")
     html = client.get(bare.get_absolute_url()).content.decode()
-    assert html.split('<div class="content-card">')[1].split("</div>")[0].strip() == ""
+    card = html.split('<div class="content-card">')[1]
+    assert card.lstrip().startswith('<div class="item-title"><h1>Bare Act</h1>')
+    assert card.split("</h1>")[1].split("</div>", 2)[1].strip() == ""
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
     assert ".content-card:not(:has(*)) { display: none; }" in css
 
 
 def test_detail_pages_sit_in_content_cards(client, site):
-    """The title above; the rest in a card. Directory pages: the intro, then each of Shows and Releases, in its own."""
+    """The title at the top of the card, the rest in it too. Directory pages: the intro, then each of Shows and
+    Releases, in its own."""
     s = site
     for obj in (s["upcoming"], s["mix"], s["record"], s["article"]):
         html = client.get(obj.get_absolute_url()).content.decode()
-        assert html.count("content-card") == 1 and html.index("</h1>") < html.index("content-card"), obj
+        assert html.count("content-card") == 1 and html.index("content-card") < html.index("</h1>"), obj
     html = client.get(s["venue"].get_absolute_url()).content.decode()
-    assert html.index("</h1>") < html.index('<div class="content-card">') < html.index("Address")
+    assert html.index('<div class="content-card">') < html.index("</h1>") < html.index("Address")
     assert html.index("Address") < html.index('<section class="content-card">') < html.index("<h2>Shows</h2>")
     for url in (f"/genre/{s['techno'].slug}", f"/venue/{s['venue'].slug}/venue-shows"):
         assert client.get(url).content.decode().count('class="content-card"') == 1, url
@@ -198,7 +203,7 @@ def test_az_digits_file_under_hash(client, site):
 def test_home_has_shows_performances_and_releases(client, site):
     """Upcoming Shows sits above the Performances and Releases row; no Stuff list."""
     html = client.get("/").content.decode()
-    order = ["<h2>Upcoming Shows</h2>", 'class="home-grid"', "<h2>Performances</h2>", "<h2>Releases</h2>"]
+    order = ["<h1>Upcoming Shows</h1>", 'class="home-grid"', "<h1>Performances</h1>", "<h1>Releases</h1>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
     assert "<h2>Stuff</h2>" not in html
@@ -212,11 +217,12 @@ def test_home_leads_with_the_featured_article(client, site):
     assert "featured" not in html and html.count('class="content-card home-section"') == 3
     Article.objects.create(title="Big News", status=PUBLISHED, featured=True, summary="<p>Read all about it.</p>")
     html = client.get("/").content.decode()
+    assert '<h1 id="featured-title"><a href="/article/big-news">Big News</a></h1>' in html  # a title like the other sections
     assert html.count('<section class="featured content-card home-section"') == 1
     assert html.count('class="content-card home-section"') == 3
     assert ".content-card.home-section:not(:last-child) { margin-bottom: 2.5rem; }" in (
         Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
-    assert html.index("Read all about it.") < html.index("[read more]") < html.index("<h2>Upcoming Shows</h2>")
+    assert html.index("Read all about it.") < html.index("[read more]") < html.index("<h1>Upcoming Shows</h1>")
     assert 'href="/article/big-news" aria-label="Read more: Big News">[read more]</a>' in html
 
 
@@ -224,7 +230,7 @@ def test_content_card_is_rounded_with_an_inset_bevel():
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
     card = css[css.index(".content-card { --fill"):]
     card = card[:card.index("}")]
-    assert "border-radius: 15px; clip-path: none;" in card and "box-shadow: inset -2px 2px 0 var(--edge-light)" in card
+    assert "border-radius: var(--control-r); clip-path: none;" in card and "box-shadow: inset -2px 2px 0 var(--edge-light)" in card
     assert "border-radius: 10px; clip-path: none;" in css[css.index(".hero { display: block"):]
     assert ".hero > img { display: block; width: 100%; border-radius: 8px; }" in css
 
@@ -327,7 +333,7 @@ def test_shows_has_upcoming_just_announced_and_past_tabs(client, site):
         tabs = html.split('<nav class="tabs" aria-label="Shows">')[1].split("</nav>")[0]
         assert tabs.index(">Upcoming<") < tabs.index(">Just Announced<") < tabs.index(">Past<")
         assert f'aria-current="page">{current}</a>' in tabs and tabs.count("aria-current") == 1
-        assert html.index('<h1>Shows</h1>') < html.index('<nav class="tabs" aria-label="Shows">') < html.index(f'<h2 class="visually-hidden">{current}')
+        assert html.index('<div class="content-card">\n<h1>Shows</h1>') < html.index('<nav class="tabs" aria-label="Shows">') < html.index(f'<h2 class="visually-hidden">{current}')
         assert f"<title>{title} | mnVibe</title>" in html
     assert 'href="/shows"' in client.get("/shows-past").content.decode().split('<nav class="tabs" aria-label="Shows">')[1]
     assert "Last Party" in client.get("/shows-past").content.decode()
@@ -349,6 +355,15 @@ def test_the_filter_panel_narrows_shows_by_dates_and_genres(client, site):
     assert client.get("/shows?from=not-a-date").status_code == 200  # ignored
 
 
+def test_the_filter_panel_is_as_it_was_left_on_back_and_forward(client, site):
+    html = client.get("/shows").content.decode()
+    # Right after the panel, before the page is drawn: its kept state (pages.js keeps them by history entry).
+    after = html[html.index('<details class="list-filter"'):].split("</details>", 1)[1]
+    assert after.lstrip().startswith("<script>") and 'sessionStorage.getItem("mnvibe-filters")' in after.split("</script>")[0]
+    pages = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/pages.js").read_text(encoding="utf-8")
+    assert 'const FILTERS = "mnvibe-filters"' in pages and "if (scroll != null) keepFilters(doc);" in pages
+
+
 def test_pager_links_to_nearby_and_end_pages(client, site):
     from types import SimpleNamespace
 
@@ -357,10 +372,17 @@ def test_pager_links_to_nearby_and_end_pages(client, site):
     def numbers(current, last):
         return page_numbers(SimpleNamespace(number=current, paginator=SimpleNamespace(num_pages=last)))
 
-    assert numbers(1, 3) == [1, 2, 3]
-    assert numbers(1, 131) == [1, 2, 3, None, 131]
-    assert numbers(6, 131) == [1, None, 4, 5, 6, 7, 8, None, 131]
-    assert numbers(131, 131) == [1, None, 129, 130, 131]
+    def wide(current, last):
+        return [n for n, only in numbers(current, last) if only != "phone"]
+
+    def phone(current, last):
+        return [n for n, only in numbers(current, last) if only != "wide"]
+
+    assert wide(1, 3) == [1, 2, 3] and phone(1, 3) == [1, 2, 3]
+    assert wide(1, 131) == [1, 2, 3, None, 131] and phone(1, 131) == [1, 2, None, 131]
+    assert wide(6, 131) == [1, None, 4, 5, 6, 7, 8, None, 131] and phone(6, 131) == [1, None, 5, 6, 7, None, 131]
+    assert wide(4, 131) == [1, 2, 3, 4, 5, 6, None, 131] and phone(4, 131) == [1, None, 3, 4, 5, None, 131]
+    assert wide(131, 131) == [1, None, 129, 130, 131] and phone(131, 131) == [1, None, 130, 131]
 
 
 def test_a_hint_points_to_the_other_tab_when_the_dates_belong_there(client, site):
@@ -471,11 +493,11 @@ def test_error_pages_match_the_site(client, rf):
     page = client.get("/no-such-page")
     assert page.status_code == 404
     html = page.content.decode()
-    assert "<h1>Page Not Found</h1>" in html and 'class="error-search"' in html and "css/site.css" in html
+    assert '<div class="content-card">\n<h1>Page Not Found</h1>' in html and 'class="site-search error-search"' in html and "css/site.css" in html
 
     # The 500 page renders without the request context, so it can't rely on context processors.
     html = server_error(rf.get("/")).content.decode()
-    assert "<h1>Something Went Wrong</h1>" in html and "css/site.css" in html
+    assert '<div class="content-card">\n<h1>Something Went Wrong</h1>' in html and "error-code" not in html and "css/site.css" in html
 
 
 def test_links_sit_beside_a_picture_when_there_is_no_description(client):
@@ -568,7 +590,7 @@ def test_performances_and_releases_lists_sit_in_a_grid(client, site):
         html = client.get(url).content.decode()
         assert html.index('<div class="row-grid">') < html.index(title)
         heading = url.strip("/").title()  # no "New" in front
-        assert f'<h1>{heading}</h1>' in html
+        assert f'<div class="content-card">\n<h1>{heading}</h1>' in html  # the title inside the card, at its top
         assert f"<title>{heading} | mnVibe</title>" in html
 
 
@@ -677,3 +699,13 @@ def test_just_announced_lists_every_show_by_when_it_was_published(client, site):
     settings_row.save()
     page = client.get("/shows-just-announced").content.decode()
     assert "Last Party" in page and "Next Party" not in page and 'rel="next"' in page
+
+
+def test_the_filter_panel_opens_and_shuts_with_motion(client, site):
+    assert "js/filter.js" in client.get("/shows").content.decode()
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    script = (static / "js/filter.js").read_text(encoding="utf-8")
+    assert '"cubic-bezier(0.76, 0, 0.24, 1)"' in script and "duration: 1000" in script
+    assert "prefers-reduced-motion: reduce" in script and "no-motion" in script  # at once for visitors who ask
+    css = (static / "css/site.css").read_text(encoding="utf-8")
+    assert ".list-filter[open]:not(.shutting) > summary::before { rotate: 90deg; }" in css

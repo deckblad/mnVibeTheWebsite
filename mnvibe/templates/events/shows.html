@@ -2,8 +2,8 @@
 {% block feeds %}<link rel="alternate" type="application/rss+xml" title="mnVibe: Upcoming Shows" href="{% url 'feed-shows' %}">{% endblock %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<h1>Shows</h1>
 <div class="content-card">
+<h1>Shows</h1>
 <nav class="tabs" aria-label="Shows">
   <ul>
     {% for key, t in tabs.items %}<li><a href="{% url t.2 %}"{% if key == tab %} aria-current="page"{% endif %}>{{ t.0 }}</a></li>{% endfor %}

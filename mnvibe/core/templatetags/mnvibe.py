@@ -148,17 +148,28 @@ def page_url(context, number):
 
 
 @register.simple_tag
-def page_numbers(page, around=2):
-    """{% page_numbers page as numbers %}: the page numbers to link to: the
-    first, the last, and those near the current page, with None where some
-    are skipped. 1 … 4 5 [6] 7 8 … 131."""
+def page_numbers(page, around=2, on_phones=1):
+    """{% page_numbers page as numbers %}: the page numbers to link to, as
+    (number, only) pairs: the first, the last, and those near the current
+    page, with None where some are skipped. 1 … 4 5 [6] 7 8 … 131 on wider
+    screens; on phones fewer near ones, so the pager never wraps:
+    1 … 5 [6] 7 … 131. ``only`` is "wide" or "phone" for what shows on just
+    one of them (the pager's CSS hides it on the other), "" for both."""
     last, current = page.paginator.num_pages, page.number
-    shown = sorted({1, last, *range(max(1, current - around), min(last, current + around) + 1)})
+
+    def near(each_side):
+        return sorted({1, last, *range(max(1, current - each_side), min(last, current + each_side) + 1)})
+
+    def gaps_after(shown):
+        return {a for a, b in zip(shown, shown[1:]) if b - a > 1}
+
+    wide, phone = near(around), set(near(on_phones))
+    wide_gaps, phone_gaps = gaps_after(wide), gaps_after(sorted(phone))
     numbers = []
-    for n in shown:
-        if numbers and n - numbers[-1] > 1:
-            numbers.append(None)
-        numbers.append(n)
+    for n in wide:
+        numbers.append((n, "" if n in phone else "wide"))
+        if n in wide_gaps or n in phone_gaps:
+            numbers.append((None, "" if n in wide_gaps and n in phone_gaps else "wide" if n in wide_gaps else "phone"))
     return numbers
 
 

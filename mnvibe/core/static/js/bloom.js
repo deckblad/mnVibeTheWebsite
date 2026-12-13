@@ -5,6 +5,7 @@
 // - The header logo: clicked, its green glow on the home page strikes the same way.
 // - Checkboxes and radio buttons: glow each time one is ticked.
 // - Text boxes: glow on focus, but only once the visitor has clicked or typed (not a box focused on load).
+// - Buttons: clicked, they strike green and fade out (the strike class). Keyboard focus lights them in site.css.
 (() => {
   if (document.documentElement.classList.contains("no-motion")) return; // Account > Profile: motion graphics off
   const GROUPS = { menu: ".main-menu", tabs: "nav.tabs", pager: "ul.pager" };
@@ -49,8 +50,18 @@
     void box.offsetWidth; // start the animation again on a second tick
     box.classList.add("bloom");
   });
+  const BUTTONS = "button:not(.link), a.cancel, a.button, ul.pager a:is([rel=prev], [rel=next]), .tox-dialog__footer .tox-button:not(.tox-button--icon)";
+  document.addEventListener("click", (event) => {
+    if (!event.detail) return; // Enter or Space: keyboard focus already lights it
+    const button = event.target.closest?.(BUTTONS);
+    if (!button) return;
+    button.classList.remove("strike");
+    void button.offsetWidth; // strike again on a second click
+    button.classList.add("strike");
+  });
   document.addEventListener("animationend", (event) => {
     if (event.target.matches?.("input.bloom")) event.target.classList.remove("bloom");
+    if (event.target.classList?.contains("strike")) event.target.classList.remove("strike");
   });
 
   const ready = () => document.documentElement.classList.add("bloom-ready");
