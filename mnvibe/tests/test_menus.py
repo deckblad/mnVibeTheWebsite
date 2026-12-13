@@ -385,7 +385,10 @@ def test_the_floor_is_drawn_with_webgl_and_falls_back_to_css(client):
     assert "if (count || look !== shown)" in js  # drawn again only when something's moved
     css = (static / "css/site.css").read_text()
     assert "mask: url(\"../img/bg-arcs.svg\") repeat" in css  # the fallback
-    assert ".bg-arcs.gl { inset: 0; background: none; mask: none; transform: none; }" in css
+    assert ".bg-arcs.gl { inset: 0 0 auto; height: 100lvh; background: none; mask: none; transform: none; }" in css
+    # A phone's address bar coming and going doesn't resize the floor or change its slide.
+    assert "const room = root.scrollHeight - vh;" in js
+    assert "canvas.clientWidth !== vw || canvas.clientHeight !== vh" in js
 
 
 def test_account_menu_order_for_staff(client, staff):
