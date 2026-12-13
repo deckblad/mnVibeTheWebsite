@@ -8,7 +8,7 @@
   {% item_title article article.title %}
   {% edit_links article %}
   {% include "includes/byline.html" %}
-  {% if article.image %}{% include "includes/hero.html" with image=article.image alt=article.image_alt %}{% endif %}
+  {% if article.image %}{% include "includes/hero.html" with image=article.image alt=article.image_alt zoom=True %}{% endif %}
   <div class="panel"><div class="prose">{{ article.body|safe }}</div></div>
   </div>
 </article>

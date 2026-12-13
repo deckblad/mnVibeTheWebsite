@@ -152,6 +152,28 @@ def test_show_detail_order(client, site):
     assert "<h2>Genres</h2>" not in html  # one genre, listed with the facts
 
 
+def test_detail_page_pictures_open_full_size(client, site, media):
+    from .helpers import png
+
+    event = site["upcoming"]
+    event.flyer = png()
+    event.flyer_alt = "Purple flyer"
+    event.save()
+    html = client.get(event.get_absolute_url()).content.decode()
+    assert f'<a href="{event.flyer.url}" class="hero zoom' in html and "data-zoom>" in html
+    assert 'alt="Purple flyer"' in html and "js/picture-zoom.js" in html
+    for key, field in (("artist", "image"), ("venue", "image"), ("record", "cover"), ("article", "image")):
+        obj = site[key]
+        setattr(obj, field, png(f"{key}.png"))
+        obj.save()
+        assert f'<a href="{getattr(obj, field).url}" class="hero zoom' in client.get(obj.get_absolute_url()).content.decode(), key
+    # the home page's featured picture links to its article instead
+    site["article"].featured = True
+    site["article"].save()
+    home = client.get("/").content.decode()
+    assert site["article"].image.name in home and "data-zoom" not in home
+
+
 def test_entry_pages_list_their_shows_and_releases(client, site):
     s = site
     assert "Next Party" in client.get(s["artist"].get_absolute_url()).content.decode()  # in the lineup
