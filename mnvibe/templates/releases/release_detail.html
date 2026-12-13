@@ -15,11 +15,11 @@
 
   {% with embed=release.embed_url|player wide=release.cover|is_wide %}
   {% if release.cover and not wide and not embed.video %}<div class="intro">
-  {% include "includes/hero.html" with image=release.cover alt=release.cover_alt %}
+  {% include "includes/hero.html" with image=release.cover alt=release.cover_alt zoom=True %}
   <div class="intro-text">{% include "releases/release_audio.html" %}{% include "releases/release_info.html" %}</div>
   </div>
   {% else %}
-  {% if release.cover and not embed.video %}{% include "includes/hero.html" with image=release.cover alt=release.cover_alt %}{% endif %}
+  {% if release.cover and not embed.video %}{% include "includes/hero.html" with image=release.cover alt=release.cover_alt zoom=True %}{% endif %}
   {% if embed.video %}
   {% panel label="Video" %}
   <iframe class="video" src="{{ embed.src }}" title="Video: {{ release.title }}" width="560" height="315" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>

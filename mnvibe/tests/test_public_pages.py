@@ -152,6 +152,28 @@ def test_show_detail_order(client, site):
     assert "<h2>Genres</h2>" not in html  # one genre, listed with the facts
 
 
+def test_detail_page_pictures_open_full_size(client, site, media):
+    from .helpers import png
+
+    event = site["upcoming"]
+    event.flyer = png()
+    event.flyer_alt = "Purple flyer"
+    event.save()
+    html = client.get(event.get_absolute_url()).content.decode()
+    assert f'<a href="{event.flyer.url}" class="hero zoom' in html and "data-zoom>" in html
+    assert 'alt="Purple flyer"' in html and "js/picture-zoom.js" in html
+    for key, field in (("artist", "image"), ("venue", "image"), ("record", "cover"), ("article", "image")):
+        obj = site[key]
+        setattr(obj, field, png(f"{key}.png"))
+        obj.save()
+        assert f'<a href="{getattr(obj, field).url}" class="hero zoom' in client.get(obj.get_absolute_url()).content.decode(), key
+    # the home page's featured picture links to its article instead
+    site["article"].featured = True
+    site["article"].save()
+    home = client.get("/").content.decode()
+    assert site["article"].image.name in home and "data-zoom" not in home
+
+
 def test_entry_pages_list_their_shows_and_releases(client, site):
     s = site
     assert "Next Party" in client.get(s["artist"].get_absolute_url()).content.decode()  # in the lineup
@@ -247,7 +269,7 @@ def test_title_section_has_a_halftone_band():
     assert "box-shadow: inset -2px 2px 0 var(--title-edge-light), inset 2px 0 0 var(--title-edge-dark)" in band
     assert ".content-card > :is(h1, .item-title):first-child:has(+ nav.tabs) { margin-bottom: 0; }" in css
     svg = (static / "img/title-halftone.svg").read_text()
-    assert "viewBox" not in svg and 'patternTransform="rotate(30)"' in svg and "#562540" in svg
+    assert "viewBox" not in svg and 'patternTransform="rotate(30)"' in svg and "#4a2037" in svg
 
 
 def test_buttons_and_filter_bars_have_round_ends_not_notches():
@@ -472,7 +494,7 @@ def test_the_main_picture_comes_first_in_text_order(client, site):
     artist.image, artist.body = "artists/a.jpg", "<p>Plays records.</p>"
     artist.save()
     html = client.get(artist.get_absolute_url()).content.decode()
-    assert html.index('class="hero"') < html.index("<p>Plays records.")
+    assert html.index('class="hero zoom"') < html.index("<p>Plays records.")
     mix = site["mix"]
     mix.cover = "covers/c.jpg"
     mix.save()
@@ -650,10 +672,10 @@ def test_a_wide_picture_runs_full_width(client, site, media):
     event = site["upcoming"]
     event.flyer = "2026-12/wide-flyer.png"
     event.save()
-    assert '<span class="hero wide"><img' in client.get(event.get_absolute_url()).content.decode()
+    assert 'class="hero zoom wide" data-zoom><img' in client.get(event.get_absolute_url()).content.decode()
     event.flyer = "2026-12/near-square.png"
     event.save()
-    assert '<span class="hero"><img' in client.get(event.get_absolute_url()).content.decode()
+    assert 'class="hero zoom" data-zoom><img' in client.get(event.get_absolute_url()).content.decode()
 
 
 def test_artist_bio_and_links_sit_in_panels(client, site):

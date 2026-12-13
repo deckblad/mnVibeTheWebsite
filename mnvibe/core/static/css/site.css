@@ -43,7 +43,7 @@
   --shade: #2a2d35; /* darker bevel edges of the grey panels */
   --shade-low: #27292f; /* darker bevel edges of the darker filter and page-number boxes */
   --title-bg: #141219; --title-edge: #30333a; /* under the title section's halftone (the rotozoom's dark violet), and its edge below (a little lighter than the content card) */
-  --title-edge-light: #2a2430; --title-edge-dark: var(--content-edge-dark); /* the title section's own bevel: lit top and right in dark violet, the content card's left edge */
+  --title-edge-light: #211e25; --title-edge-dark: color-mix(in srgb, var(--content-edge-dark), #000 15%); /* the title section's own bevel: top and right a dark violet just brighter than the left, which is the content card's left edge as drawn (its shaded edge, 15% darker) */
   color-scheme: dark;
 }
 /* Always keep room for the scrollbar, so short pages (an empty list) line up with long ones instead of shifting right.
@@ -52,6 +52,9 @@
 html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--top-h, 0px) + 0.5rem);
   background: var(--page-bg); } /* flat behind the scrollbar's room as well */
 .site-top { position: sticky; top: 0; z-index: 40; overflow-x: clip; } /* the stripe's strip runs well past the window */
+/* Its width is the page's, without the scrollbar: the header's and main menu's full-width bands are sized from it (cqw), as
+   zoomed-in Chrome takes a full-size scrollbar off 100vw and the bands came up short at both sides. */
+.site-top { container-type: inline-size; }
 /* menu.js slides them up out of the window as the page scrolls down, and back out as it scrolls up (a drawer);
    brought out for a jump, the open account menu or keyboard focus, they slide out with this. */
 .site-top.drawer-slide { transition: translate 0.2s ease-out; }
@@ -259,7 +262,7 @@ body > a[href="#main"]:focus { left: var(--gap); top: var(--gap); z-index: 100; 
 header, .main-menu, main, footer { width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
 header { display: grid; gap: 0.75rem var(--gap); padding-top: var(--gap); padding-bottom: calc(0.75rem + 6px);
   position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
-  grid-template-areas: "logo sys" "tools tools"; container-type: inline-size; }
+  grid-template-areas: "logo sys" "tools tools"; }
 /* The logo top left, the lat/lon block top right, and search and the menu button on a row of their own below, on
    the right. */
 .header-tools { grid-area: tools; display: flex; justify-content: flex-end; align-items: center; gap: var(--gap); min-width: 0;
@@ -269,7 +272,7 @@ header { display: grid; gap: 0.75rem var(--gap); padding-top: var(--gap); paddin
    With WebGL and motion allowed, header-fx.js draws the hot dogs turning and zooming on a canvas behind; the fade stays
    in front of it, and the still hot dogs below are what everyone else sees. */
 header { --header-fade: linear-gradient(180deg, rgba(20, 18, 25, 0) 0%, rgba(20, 18, 25, 0.4) 50%, #141219 100%); }
-header::before, .header-fx { position: absolute; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw; }
+header::before, .header-fx { position: absolute; top: 0; bottom: 0; left: calc(50% - 50cqw); width: 100cqw; }
 header::before { content: ""; z-index: -1;
   background: var(--header-fade),
     url("../img/header-hot-dogs.svg") 0 0 / 100% 100%,
@@ -458,7 +461,7 @@ nav li { margin: 0; }
 /* Its bar is the footer's color, the full width of the window like the stripe above it, with a darker
    bevel edge along the bottom like the panels'. */
 .main-menu { position: relative; isolation: isolate; padding-top: 0.6rem; padding-bottom: 0.75rem; }
-.main-menu::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw;
+.main-menu::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50cqw); width: 100cqw;
   background: var(--deep); border-bottom: 2px solid var(--deep-edge); }
 .main-menu a { color: var(--link); font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase;
   letter-spacing: 0.04em; font-size: 0.85rem; text-decoration: none; -webkit-text-stroke: 0.04em currentColor;
@@ -590,7 +593,7 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
    can run the full width and wrap. The home page's sections (a heading with "...[more]") get it too.
    The band covers the card's bevel and draws its own, in dark violets to match it: lit top and right, shaded left. */
 .content-card > :is(h1, .item-title, .section-head):first-child { margin: calc(-1 * var(--gap) - 2px) calc(-1 * var(--gap) - 2px) var(--gap);
-  padding: calc(1.1rem + 2px) calc(var(--gap) + 2px) calc(1rem + 2px); border-radius: var(--control-r) var(--control-r) 0 0;
+  padding: calc(1.2rem + 2px) calc(var(--gap) + 2px) calc(0.5rem + 2px) calc(1.9rem + 2px); /* left room like the room above the letters */ border-radius: var(--control-r) var(--control-r) 0 0;
   box-shadow: inset -2px 2px 0 var(--title-edge-light), inset 2px 0 0 var(--title-edge-dark);
   /* its bottom edge is a strip under the side edges (the shadows paint over it), so it stops at them */
   background: linear-gradient(var(--title-edge) 0 0) bottom / 100% 2px no-repeat,
@@ -652,21 +655,27 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
   .show-cell.day-start:nth-child(odd):has(+ .show-cell:not(.day-start)) > .day-heading {
     margin-right: calc(-100% - var(--gap)); } /* the heading spans both columns and the gap */
   .show-cell.day-start:nth-child(odd):has(+ .show-cell:not(.day-start)) > .day-heading .day-rule {
-    flex-basis: calc(60% + 0.4 * var(--gap)); } /* a column's 20%, plus a column and the gap */
+    flex-basis: calc(70% + 0.3 * var(--gap)); } /* a column's 40%, plus a column and the gap */
 }
-.day-rule { flex: 0 0 20%; border-top: 1px dashed var(--line); }
+/* The dashed rule fades out to the right. */
+.day-rule { flex: 0 0 40%; border-top: 1px dashed var(--line); mask: linear-gradient(90deg, #000, transparent); }
 /* Every glyph gets the widest one's slot, left-aligned, so the dates line up. */
 .day-glyph { display: block; flex: none; width: 34px; height: 12px; }
 /* Shows on entry pages: a dashed line marked "+ NOW +" between upcoming and past shows, across the grid. */
 .now-line { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.65rem;
   grid-column: 1 / -1; margin: 0.25rem 0; }
 .now-line::before, .now-line::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
-/* The bottom of every page: a ruled line across the footer on a row of its own, ending in the color squares, a little
-   heavier and brighter than the other lines, with a faint shadow. */
+/* The bottom of every page: a dashed line across the footer on a row of its own, ending in the color squares, as thin as
+   the other lines but brighter, with a faint shadow. The line fades in from nothing at the left: the mask
+   keeps the squares whole and cuts the line into dashes that fade. */
 footer::after { content: ""; display: block; flex: 0 0 100%; height: 12px; margin-top: 0.25rem;
   background: url("../img/glyph-title.svg") right center / 110px 12px no-repeat,
-    linear-gradient(#6b7180, #6b7180) left center / calc(100% - 122px) 2px no-repeat;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.8)); }
+    linear-gradient(#6b7180, #6b7180) left center / calc(100% - 122px) 1px no-repeat;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.8));
+  mask: linear-gradient(#000, #000) right / 110px 100% no-repeat,
+    repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 6px) left / calc(100% - 122px) 100% no-repeat,
+    linear-gradient(90deg, transparent, #000) left / calc(100% - 122px) 100% no-repeat;
+  mask-composite: add, intersect, add; }
 .thumb { width: 100%; display: block; }
 @media (min-width: 48rem) {
   .row { grid-template-columns: 8rem minmax(0, 1fr); }
@@ -746,6 +755,16 @@ article .panel iframe.video:not(.map) { height: auto; aspect-ratio: 16 / 9; }
 /* A wide picture (25% or more wider than tall) runs full width, with the sections below it. */
 .hero.wide { max-width: none; }
 .intro:has(> .hero.wide) { display: block; }
+/* A picture that opens full size (a detail page's main picture, js/picture-zoom.js): over the page, as big as the window
+   allows, on a dark veil. The page underneath stays put while it's open. */
+.hero.zoom { cursor: zoom-in; }
+.picture-zoom { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: var(--gap); border: 0;
+  background: none; overflow: hidden; cursor: zoom-out; }
+.picture-zoom[open] { display: grid; place-items: center; }
+.picture-zoom::backdrop { background: rgb(0 0 0 / 0.85); }
+.picture-zoom > img { max-width: 100%; max-height: calc(100dvh - 2 * var(--gap)); object-fit: contain; border-radius: 8px; }
+.picture-zoom-close { position: fixed; top: var(--gap); right: var(--gap); }
+html:has(.picture-zoom[open]) { overflow: hidden; }
 
 /* Key facts: label column and value column. */
 dl.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem var(--gap); }

@@ -6,7 +6,7 @@
   <div class="content-card">
   {% item_title article "Help" %}
   {% edit_links article %}
-  {% if article.image %}{% include "includes/hero.html" with image=article.image alt=article.image_alt %}{% endif %}
+  {% if article.image %}{% include "includes/hero.html" with image=article.image alt=article.image_alt zoom=True %}{% endif %}
   <div class="panel"><div class="prose">{{ article.body|safe }}</div></div>
   </div>
 </article>

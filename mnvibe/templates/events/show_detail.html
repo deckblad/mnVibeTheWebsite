@@ -10,7 +10,7 @@
   {% if event.cancelled %}<p class="notice cancelled-notice"><strong class="badge-cancelled">Cancelled</strong></p>{% endif %}
 
   <div class="intro">
-  {% if event.flyer %}{% include "includes/hero.html" with image=event.flyer alt=event.flyer_alt %}{% endif %}
+  {% if event.flyer %}{% include "includes/hero.html" with image=event.flyer alt=event.flyer_alt zoom=True %}{% endif %}
   <div class="intro-text">
   {% panel "Info" %}
   <dl class="facts">
