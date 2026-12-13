@@ -150,7 +150,7 @@
       <li><a class="feed-link" href="{% url 'feed' %}">RSS</a></li>
     </ul>
   </nav>
-  {% if tagline %}<p>{{ tagline }}</p>{% endif %}
+  <div class="swatch-line">{% if tagline %}<p>{{ tagline }}</p>{% endif %}</div>
 </footer>
 {% block body_end %}{% endblock %}
 </body>

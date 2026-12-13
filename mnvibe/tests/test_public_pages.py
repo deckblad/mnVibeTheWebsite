@@ -53,23 +53,22 @@ def site():
     return locals()
 
 
-@pytest.mark.parametrize("url", [
-    "/", "/shows", "/shows_upcoming", "/shows-just-announced", "/shows-past",
-    "/performances", "/releases", "/articles", "/network", "/artists", "/artists/d", "/artists/%23",
-    "/venues", "/promoters", "/labels", "/search", "/search?keys=party",
+@pytest.mark.parametrize("url", [  # the other lists load in test_lists_sit_in_a_content_card
+    "/", "/shows_upcoming", "/shows-just-announced", "/artists/d", "/artists/%23",
+    "/venues", "/promoters", "/labels", "/search",
 ])
 def test_lists_load(client, site, url):
     assert client.get(url).status_code == 200
 
 
 def test_detail_pages_load(client, site):
+    """The pages test_detail_pages_sit_in_content_cards doesn't open."""
     s = site
-    for obj in (s["upcoming"], s["venue"], s["artist"], s["promoter"], s["label"], s["mix"], s["record"], s["article"]):
+    for obj in (s["artist"], s["promoter"], s["label"]):
         assert client.get(obj.get_absolute_url()).status_code == 200, obj
     for url in (f"/artist/{s['artist'].slug}/releases", f"/artist/{s['artist'].slug}/artist-shows",
-                f"/venue/{s['venue'].slug}/venue-shows", f"/promoter/{s['promoter'].slug}/promoter-shows",
-                f"/label/{s['label'].slug}/releases", f"/label/{s['label'].slug}/label-shows",
-                f"/genre/{s['techno'].slug}"):
+                f"/promoter/{s['promoter'].slug}/promoter-shows",
+                f"/label/{s['label'].slug}/releases", f"/label/{s['label'].slug}/label-shows"):
         assert client.get(url).status_code == 200, url
 
 
