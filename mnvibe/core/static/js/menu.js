@@ -89,6 +89,7 @@
     offset = px;
     top.classList.toggle("drawer-slide", Boolean(slide) && !calm());
     top.style.translate = px ? `0 ${-px}px` : "";
+    top.style.setProperty("--drawer-away", `${px}px`); // its shadow stays in the window (site.css)
     // How far it's slid away, for the toasts to sit below what's left (toast.js). On the toasts only: set on the
     // page's root, every element would be restyled on every scroll step while the drawer slides.
     const toasts = document.querySelector("body > .toasts");
