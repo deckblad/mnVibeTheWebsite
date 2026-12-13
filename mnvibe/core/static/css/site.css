@@ -514,7 +514,7 @@ footer { position: relative; background: var(--deep); box-shadow: 0 100vmax 0 10
   padding-top: var(--gap); padding-bottom: 0.75rem;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 2rem; }
 footer p { margin: 0; }
-footer::before { content: ""; position: absolute; left: -100vmax; right: -100vmax; bottom: 100%; height: 14px;
+footer::before { content: ""; position: absolute; left: calc(50% - 50cqw); width: 100cqw; bottom: 100%; height: 14px; /* the window's width, like the main menu's bar: a wider box made phones zoom out past the page */
   background: linear-gradient(transparent, var(--floor-shadow)); pointer-events: none; }
 /* The Contact and RSS links in a medium grey, quieter than the directory links. */
 footer :is(.contact-link, .feed-link) { color: #8a90a0; }
