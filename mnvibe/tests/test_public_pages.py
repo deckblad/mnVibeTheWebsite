@@ -269,7 +269,7 @@ def test_title_section_has_a_halftone_band():
     assert "box-shadow: inset -2px 2px 0 var(--title-edge-light), inset 2px 0 0 var(--title-edge-dark)" in band
     assert ".content-card > :is(h1, .item-title):first-child:has(+ nav.tabs) { margin-bottom: 0; }" in css
     svg = (static / "img/title-halftone.svg").read_text()
-    assert "viewBox" not in svg and 'patternTransform="rotate(30)"' in svg and "#562540" in svg
+    assert "viewBox" not in svg and 'patternTransform="rotate(30)"' in svg and "#4a2037" in svg
 
 
 def test_buttons_and_filter_bars_have_round_ends_not_notches():
@@ -494,7 +494,7 @@ def test_the_main_picture_comes_first_in_text_order(client, site):
     artist.image, artist.body = "artists/a.jpg", "<p>Plays records.</p>"
     artist.save()
     html = client.get(artist.get_absolute_url()).content.decode()
-    assert html.index('class="hero"') < html.index("<p>Plays records.")
+    assert html.index('class="hero zoom"') < html.index("<p>Plays records.")
     mix = site["mix"]
     mix.cover = "covers/c.jpg"
     mix.save()
@@ -672,10 +672,10 @@ def test_a_wide_picture_runs_full_width(client, site, media):
     event = site["upcoming"]
     event.flyer = "2026-12/wide-flyer.png"
     event.save()
-    assert '<span class="hero wide"><img' in client.get(event.get_absolute_url()).content.decode()
+    assert 'class="hero zoom wide" data-zoom><img' in client.get(event.get_absolute_url()).content.decode()
     event.flyer = "2026-12/near-square.png"
     event.save()
-    assert '<span class="hero"><img' in client.get(event.get_absolute_url()).content.decode()
+    assert 'class="hero zoom" data-zoom><img' in client.get(event.get_absolute_url()).content.decode()
 
 
 def test_artist_bio_and_links_sit_in_panels(client, site):
