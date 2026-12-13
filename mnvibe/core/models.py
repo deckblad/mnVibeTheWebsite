@@ -111,10 +111,13 @@ class Publishable(HasEditPage, models.Model):
         if self.slug and self.slug_taken(self.slug):
             raise ValidationError({"slug": "This URL is already used by another item."})
 
+    def default_slug(self) -> str:
+        """The address made from the title, as a new item gets it ("Use default URL slug")."""
+        return slugs.unique_slug(slugs.slugify(self.title, self.url_prefix) or "untitled", self.slug_taken)
+
     def save(self, *args, **kwargs):
         if not self.slug:
-            base = slugs.slugify(self.title, self.url_prefix) or "untitled"
-            self.slug = slugs.unique_slug(base, self.slug_taken)
+            self.slug = self.default_slug()
         if hasattr(self, "body"):
             from .html import clean_html
 
@@ -151,10 +154,12 @@ class Genre(HasEditPage, models.Model):
     def __str__(self):
         return self.name
 
+    def default_slug(self) -> str:
+        return slugs.unique_slug(slugs.slugify(self.name, "genre") or "genre", self.slug_taken)
+
     def save(self, *args, **kwargs):
         if not self.slug:
-            base = slugs.slugify(self.name, "genre") or "genre"
-            self.slug = slugs.unique_slug(base, self.slug_taken)
+            self.slug = self.default_slug()
         super().save(*args, **kwargs)
 
     def slug_taken(self, candidate: str) -> bool:

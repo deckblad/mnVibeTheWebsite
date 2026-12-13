@@ -18,6 +18,8 @@
  * show when they apply: not for "Doesn't repeat", and not when saving a
  * repeating show's changes to this date only. The server checks it all too.
  *
+ * "Use default URL slug": ticking it disables the web address box.
+ *
  * Picture descriptions: when leaving the name box, an empty description
  * gets the name. Anything already typed there is left alone.
  *
@@ -283,6 +285,12 @@
       else if (e.key === "Escape") { close(); e.preventDefault(); }
     });
   }
+
+  /* "Use default URL slug": while ticked, the web address box is disabled (the server makes the address). */
+  document.addEventListener("change", function (e) {
+    var box = e.target.dataset && e.target.dataset.defaultSlug && document.getElementById(e.target.dataset.defaultSlug);
+    if (box) box.disabled = e.target.checked;
+  });
 
   document.addEventListener("focusout", function (e) {
     if (!e.target.id) return;
