@@ -6,7 +6,7 @@ from django.core.management import CommandError, call_command
 from mnvibe.accounts.models import User
 from mnvibe.core.models import Status
 from mnvibe.directory.models import Artist, Venue
-from mnvibe.events.models import Event
+from mnvibe.events.models import Event, EventSeries
 from mnvibe.moderation.models import Submission
 from mnvibe.releases.models import Release
 
@@ -20,7 +20,7 @@ def test_adds_members_whose_work_waits_for_review_and_removes_it_all(settings):
     boss = User.objects.create_superuser("boss", "boss@example.com", "x" * 20)
     call_command("mock_data", stdout=None)
     mock = User.objects.filter(username__startswith="mock-")
-    assert mock.count() == 4 and not any(u.has_usable_password() for u in mock)
+    assert mock.count() == 5 and not any(u.has_usable_password() for u in mock)
     waiting = Submission.objects.filter(state=Submission.State.PENDING, submitter__in=mock)
     assert waiting.count() == 10
     one = Event.objects.get(title="Mock Night One")
@@ -33,6 +33,10 @@ def test_adds_members_whose_work_waits_for_review_and_removes_it_all(settings):
     dee = User.objects.get(username="mock-dee")
     assert Submission.objects.filter(submitter=dee, state=Submission.State.APPROVED).count() == 10
     assert dee in listed(DEFAULT)
+    # Mock Eve's three weekly shows, published: four dates each, on their weekday.
+    runs = EventSeries.objects.order_by("title")
+    assert [run.describe() for run in runs] == ["Every Thursday", "Every Sunday", "Every Tuesday"]
+    assert all(run.events.filter(status=Status.PUBLISHED).count() == 4 for run in runs)
     with pytest.raises(CommandError):
         call_command("mock_data")  # already there
     # Each Admin has a rejected artist on their own My Rejected Content.
@@ -43,7 +47,7 @@ def test_adds_members_whose_work_waits_for_review_and_removes_it_all(settings):
 
     call_command("mock_data", "--remove", stdout=None)
     assert list(User.objects.all()) == [boss] and not Submission.objects.exists()
-    assert not Event.objects.exists() and not Release.objects.exists()
+    assert not Event.objects.exists() and not EventSeries.objects.exists() and not Release.objects.exists()
     assert list(Venue.objects.values_list("title", flat=True)) == ["Black Hart"]
     assert list(Artist.objects.values_list("title", flat=True)) == ["DJ Blue Funk"]
 

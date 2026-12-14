@@ -13,6 +13,8 @@ Examples (America/Chicago):
 'Sat, Dec 12th - Sun, Dec 13th 2026'
 >>> date_range(s, s.replace(hour=23, minute=30), with_time=True)
 'Sat, Dec 12th 2026, 10pm - 11:30pm'
+>>> date_range(s, e, with_time=True, joiner=" -\\n")
+'Sat, Dec 12th 2026, 10pm -\\nSun, Dec 13th 2026, 6am'
 >>> date_range(s, None)
 'Sat, Dec 12th 2026'
 >>> date_range(datetime(2026, 12, 31, 21, tzinfo=tz), datetime(2027, 1, 1, 4, tzinfo=tz))
@@ -73,8 +75,9 @@ def short_datetime(value) -> str:
     return f"{short_date(value)}, {short_time(value)}"
 
 
-def date_range(start, end, *, with_time=False) -> str:
-    """A show's dates, worded as on the old site."""
+def date_range(start, end, *, with_time=False, joiner=" - ") -> str:
+    """A show's dates, worded as on the old site. ``joiner`` goes between
+    two different days (" -\\n": on two lines, the hyphen ending the first)."""
     if not start:
         return ""
     start = _local(start)
@@ -89,7 +92,7 @@ def date_range(start, end, *, with_time=False) -> str:
     right = short_date(end)
     if with_time:
         left, right = f"{left}, {short_time(start)}", f"{right}, {short_time(end)}"
-    return f"{left} - {right}"
+    return f"{left}{joiner}{right}"
 
 
 def length(start, end) -> str:
@@ -99,7 +102,7 @@ def length(start, end) -> str:
     return f"{hours} hour{'' if hours == 1 else 's'}"
 
 
-def start_and_length(start, end, *, with_date=False) -> str:
+def start_and_length(start, end, *, with_date=False, joiner=" - ") -> str:
     """A show's start time and how long it runs (10pm, 8 hours), for lists.
     Shows of a day or longer get their full dates and times instead."""
     if not start:
@@ -107,7 +110,7 @@ def start_and_length(start, end, *, with_date=False) -> str:
     start = _local(start)
     end = _local(end) if end else None
     if end and end - start >= timedelta(days=1):
-        return date_range(start, end, with_time=True)
+        return date_range(start, end, with_time=True, joiner=joiner)
     text = short_datetime(start) if with_date else short_time(start)
     if end and end > start:
         text = f"{text}, {length(start, end)}"

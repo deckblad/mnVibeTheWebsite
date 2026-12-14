@@ -5,7 +5,7 @@
   {% with presenters=event.presenters.all %}{% if presenters %}
   <p>Presented by: {% linked_names presenters "entity" %}</p>
   {% endif %}{% endwith %}
-  {% if grouped %}{% show_times event as when %}{% else %}{% show_times event True as when %}{% endif %}
+  {% if grouped %}{% show_times event lines=True as when %}{% else %}{% show_times event True lines=True as when %}{% endif %}
   <p>When: {% if event.cancelled %}<s>{{ when }}</s>{% else %}{{ when }}{% endif %}</p>
   {% if event.venue %}<p>Where: <a href="{{ event.venue.get_absolute_url }}">{{ event.venue }}</a></p>{% endif %}
   {% with genres=event.genres.all %}{% if genres %}

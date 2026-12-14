@@ -1,3 +1,39 @@
+// Drop-down menus (the account menu, a show's calendar menu): a button that opens a list under it. The box gets
+// .has-toggle; the list fades in and out (site.css: .has-toggle > ul, .shown), and hidden waits for the fade to
+// finish. Escape closes it and puts focus back on the button; so does clicking or tabbing elsewhere. box.close()
+// closes it.
+function dropMenu(box, list, button) {
+  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-controls", list.id);
+  box.classList.add("has-toggle");
+  list.hidden = true;
+  let hiding;
+  const setOpen = (open) => {
+    button.setAttribute("aria-expanded", String(open));
+    clearTimeout(hiding);
+    if (open) {
+      list.hidden = false;
+      void list.offsetWidth; // start the fade from transparent
+      list.classList.add("shown");
+    } else if (!list.hidden) {
+      list.classList.remove("shown");
+      const fade = parseFloat(getComputedStyle(list).transitionDuration) * 1000 || 0;
+      hiding = setTimeout(() => { list.hidden = true; }, fade);
+    }
+  };
+  box.close = () => setOpen(false);
+  button.addEventListener("click", () => setOpen(!list.classList.contains("shown")));
+  list.addEventListener("click", (e) => { if (e.target.closest("a")) setOpen(false); });
+  box.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && list.classList.contains("shown")) { setOpen(false); button.focus(); }
+  });
+  box.addEventListener("focusout", (e) => { if (e.relatedTarget && !box.contains(e.relatedTarget)) setOpen(false); });
+}
+// A click outside an open menu closes it.
+document.addEventListener("click", (e) => {
+  document.querySelectorAll(".has-toggle").forEach((box) => { if (!box.contains(e.target)) box.close(); });
+});
+
 // Account menu: a menu button (three lines) at the top right opens the list of
 // account links, with a badge for moderators showing how many submissions are waiting.
 // Without JavaScript the links stay on show in the header.
@@ -9,8 +45,6 @@
   const button = document.createElement("button");
   button.type = "button";
   button.className = "menu-toggle";
-  button.setAttribute("aria-expanded", "false");
-  button.setAttribute("aria-controls", list.id);
   button.setAttribute("aria-label", "Account menu");
   button.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">' +
     '<path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
@@ -28,33 +62,30 @@
   };
   count();
   nav.prepend(button);
-  nav.classList.add("has-toggle");
-  list.hidden = true;
-
-  // It fades in and out (site.css: nav.has-toggle > ul, .shown); hidden waits for the fade to finish.
-  let hiding;
-  const setOpen = (open) => {
-    button.setAttribute("aria-expanded", String(open));
-    clearTimeout(hiding);
-    if (open) {
-      list.hidden = false;
-      void list.offsetWidth; // start the fade from transparent
-      list.classList.add("shown");
-    } else if (!list.hidden) {
-      list.classList.remove("shown");
-      const fade = parseFloat(getComputedStyle(list).transitionDuration) * 1000 || 0;
-      hiding = setTimeout(() => { list.hidden = true; }, fade);
-    }
-  };
-  button.addEventListener("click", () => setOpen(!list.classList.contains("shown")));
-  document.addEventListener("mnv:page", () => { setOpen(false); count(); });
-  // Escape closes it and puts focus back on the button; so does clicking or tabbing elsewhere.
-  nav.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && list.classList.contains("shown")) { setOpen(false); button.focus(); }
-  });
-  document.addEventListener("click", (e) => { if (!nav.contains(e.target)) setOpen(false); });
-  nav.addEventListener("focusout", (e) => { if (e.relatedTarget && !nav.contains(e.relatedTarget)) setOpen(false); });
+  dropMenu(nav, list, button);
+  document.addEventListener("mnv:page", () => { nav.close(); count(); });
 })();
+
+// A show's calendar menu (events/calendar_menu.html): a calendar button after the time, opening the links to add
+// the show to Google Calendar, Outlook.com or another calendar app (.ics). Without JavaScript the links show as they are.
+const calendarMenus = () => {
+  document.querySelectorAll(".calendar-menu:not(.has-toggle)").forEach((box) => {
+    const list = box.querySelector("ul");
+    if (!list) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "menu-toggle calendar-toggle";
+    button.setAttribute("aria-label", "Add to calendar");
+    button.title = "Add to calendar";
+    button.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<rect x="3.5" y="5" width="17" height="15.5" rx="1"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+    box.prepend(button);
+    dropMenu(box, list, button);
+  });
+};
+calendarMenus();
+document.addEventListener("mnv:page", calendarMenus);
 
 // The header and main menu stick to the top of the window (.site-top): keep their height in --top-h, so
 // jumps to a spot on the page stop below them rather than under them.
