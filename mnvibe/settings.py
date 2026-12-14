@@ -232,6 +232,9 @@ TINYMCE_DEFAULT_CONFIG = {
     # No inline styles at all (the sanitizer drops them on save anyway), so
     # pasted colors, backgrounds and fonts never show while editing.
     "valid_styles": {"*": ""},
+    # The browser checks spelling, and a right-click opens its own menu (with spelling suggestions), not TinyMCE's.
+    "browser_spellcheck": True,
+    "contextmenu": False,
 }
 
 # The version running, shown in the header's system line. deploy.sh passes the image tag
