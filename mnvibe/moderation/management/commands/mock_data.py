@@ -16,11 +16,15 @@ would:
 * Mock Dee: past the Trusted threshold (Site settings): as many artists as
   the threshold, each sent in and published, so Mock Dee is listed under
   Moderation -> Members, ready to be made Trusted.
+* Mock Eve: three weekly repeating shows (Tuesday, Thursday and Sunday,
+  starting next week, for six months), published as a moderator would, so
+  their series pages and dates are on the public pages.
 * Each Admin: a rejected artist, "Mock Rejected Artist", with a moderator's
   note, on their own Account -> My Rejected Content (Admins publish
   directly, so a mock member sends it in and it's handed to the Admin).
 
-``--remove`` deletes the mock members and everything they added.
+``--remove`` deletes the mock members and everything they added (a
+repeating show's series and all its dates too).
 ``--reset`` removes, then adds again. Refuses to run when DJANGO_ENV is
 "production".
 """
@@ -28,6 +32,7 @@ would:
 import posixpath
 import random
 import re
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
@@ -35,21 +40,28 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import Q
 from django.test import Client
 from django.test.utils import override_settings
+from django.utils import timezone
 
 from mnvibe.accounts import roles
 from mnvibe.accounts.models import Membership, User
 from mnvibe.core.models import Status, site_settings
 from mnvibe.core.sort_names import default_sort_name, index_letter
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
-from mnvibe.events.models import Event
+from mnvibe.events import series
+from mnvibe.events.models import Event, EventSeries
 from mnvibe.moderation import actions
 from mnvibe.moderation.models import Submission
 from mnvibe.releases.models import Release
 
 PREFIX = "mock-"
-MEMBERS = [("mock-ana", "Mock Ana"), ("mock-ben", "Mock Ben"), ("mock-cy", "Mock Cy"), ("mock-dee", "Mock Dee")]
+MEMBERS = [("mock-ana", "Mock Ana"), ("mock-ben", "Mock Ben"), ("mock-cy", "Mock Cy"), ("mock-dee", "Mock Dee"),
+           ("mock-eve", "Mock Eve")]
+#: Mock Eve's weekly shows: (title, weekday (Monday 0), start, end (the next morning if earlier)).
+WEEKLY = [("Mock Techno Tuesdays", 1, "21:00", "01:00"), ("Mock Bass Thursdays", 3, "22:00", "02:00"),
+          ("Mock Sunday Ambient", 6, "16:00", "20:00")]
 #: Deleted in this order, so shows and media go before the artists and venues they use.
 MODELS = [Event, Release, Artist, Venue, Promoter, Label]
 
@@ -114,9 +126,9 @@ def _directory(title, **extra):
             **_picture("image"), **extra}
 
 
-def _show(title, day, venue, artist, presenter=None):
+def _show(title, day, venue, artist, presenter=None, start="22:00", end="23:59", end_day=None):
     data = {
-        "title": title, "starts_at_0": day, "starts_at_1": "22:00", "ends_at_0": day, "ends_at_1": "23:59",
+        "title": title, "starts_at_0": day, "starts_at_1": start, "ends_at_0": end_day or day, "ends_at_1": end,
         "venue": venue, "genres": "", "body": "", "flyer_alt": "", "age_limit": "", "tickets_url": "",
         **_rows("prices", 1), **_rows("lineup", 1), **_rows("presenters", 1 if presenter else 0), **_rows("links"),
         "prices-0-description": "Door", "prices-0-amount": "15", "prices-0-order": "1",
@@ -125,6 +137,15 @@ def _show(title, day, venue, artist, presenter=None):
     if presenter:
         data.update({"presenters-0-name": presenter, "presenters-0-order": "1"})
     return data
+
+
+def _weekly(title, weekday, start, end, venue, artist):
+    """A show repeating weekly on ``weekday`` from next week, for six months."""
+    today = timezone.localdate()
+    first = today + timedelta(days=7 + (weekday - today.weekday()) % 7)
+    end_day = first + timedelta(days=1) if end < start else first
+    return {**_show(title, first.isoformat(), venue, artist, start=start, end=end, end_day=end_day.isoformat()),
+            "repeats": series.WEEKLY, "repeat_every": "1", "repeat_until": (first + timedelta(weeks=26)).isoformat()}
 
 
 def _media(kind, title, artist, label=""):
@@ -156,10 +177,14 @@ class Command(BaseCommand):
         mock = User.objects.filter(username__startswith=PREFIX)
         with transaction.atomic():
             owned = Membership.objects.filter(user__in=mock)
+            runs = []
             for model in MODELS:
                 content_type = ContentType.objects.get_for_model(model)
                 pks = list(owned.filter(content_type=content_type).values_list("object_id", flat=True))
                 items = model.objects.filter(pk__in=pks)
+                if model is Event:  # a repeating show: every date of its series
+                    runs = list(EventSeries.objects.filter(events__pk__in=pks).distinct())
+                    items = Event.objects.filter(Q(pk__in=pks) | Q(series__in=runs))
                 # Submissions about mock items handed to real members (the Admins' rejected artist).
                 Submission.objects.filter(changes__content_type=content_type, changes__object_id__in=pks).delete()
                 files = [f.name for item in items for f in _files(item)]
@@ -167,6 +192,7 @@ class Command(BaseCommand):
                 transaction.on_commit(lambda files=files: _delete_files(files))
                 if counts.get(model._meta.label):
                     self.stdout.write(f"Deleted {counts[model._meta.label]} {model._meta.verbose_name_plural}")
+            EventSeries.objects.filter(pk__in=[run.pk for run in runs]).delete()
             users = mock.count()
             mock.delete()  # their submissions and ownerships go with them
         self.stdout.write(self.style.SUCCESS(f"Removed {users} mock members."))
@@ -200,6 +226,8 @@ class Command(BaseCommand):
             ("mock-cy", "/label/add", _directory("Mock Records")),
             ("mock-cy", "/media/add", _media("release", "Mock Debut LP", "Mock Synth Unit", "Mock Records")),
         ]
+        steps += [("mock-eve", "/show/add", _weekly(title, day, start, end, venue_name, artist_name))
+                  for title, day, start, end in WEEKLY]
         threshold = max(1, site_settings().trusted_threshold)
         steps += [("mock-dee", "/artist/add", _directory(f"Mock Dee Crew {n}")) for n in range(1, threshold + 1)]
         # The site's own forms, as the member would use them (the test client skips the CSRF check).
@@ -213,13 +241,14 @@ class Command(BaseCommand):
                     raise CommandError(f"{username} {url} wasn't saved: "
                                        + "; ".join(re.sub(r"<[^>]+>", " ", p).strip() for p in problems))
                 self.stdout.write(f"{members[username].display_name}: {response['Location']}")
-        # Mock Dee's work is published, as a moderator would (no reviewer named).
-        for submission in Submission.objects.filter(submitter=members["mock-dee"]):
+        # Mock Dee's and Mock Eve's work is published, as a moderator would (no reviewer named).
+        for submission in Submission.objects.filter(submitter__in=[members["mock-dee"], members["mock-eve"]]):
             actions.approve(submission, None)
         admins = self.rejected_for_admins(members["mock-ben"])
         self.stdout.write(self.style.SUCCESS(
             f"Added {len(MEMBERS)} mock members: 10 submissions waiting for review, Mock Dee with {threshold} "
-            f"published (past the Trusted threshold), and a rejected artist for {admins} Admin(s)."))
+            f"published (past the Trusted threshold), Mock Eve's {len(WEEKLY)} weekly shows published, and a "
+            f"rejected artist for {admins} Admin(s)."))
 
     def rejected_for_admins(self, sender):
         """A rejected "Mock Rejected Artist" on each Admin's My Rejected Content. Admins' own work publishes

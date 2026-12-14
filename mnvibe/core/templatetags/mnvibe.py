@@ -24,16 +24,31 @@ def contact_email():
 
 
 @register.simple_tag
-def show_dates(event, with_time=False):
-    """{% show_dates event %} or {% show_dates event True %}."""
-    return formatting.date_range(event.starts_at, event.ends_at, with_time=with_time)
+def show_dates(event, with_time=False, lines=False):
+    """{% show_dates event %} or {% show_dates event True %}. With lines=True,
+    a show over two or more days goes on two lines, the hyphen ending the first."""
+    if not lines:
+        return formatting.date_range(event.starts_at, event.ends_at, with_time=with_time)
+    return _lines(formatting.date_range(event.starts_at, event.ends_at, with_time=with_time, joiner=TWO_LINES))
 
 
 @register.simple_tag
-def show_times(event, with_date=False):
+def show_times(event, with_date=False, lines=False):
     """{% show_times event %}: start time and length for show lists; with
-    True, the start date too (lists not grouped by day)."""
-    return formatting.start_and_length(event.starts_at, event.ends_at, with_date=with_date)
+    True, the start date too (lists not grouped by day). lines=True as for
+    show_dates."""
+    if not lines:
+        return formatting.start_and_length(event.starts_at, event.ends_at, with_date=with_date)
+    return _lines(formatting.start_and_length(event.starts_at, event.ends_at, with_date=with_date, joiner=TWO_LINES))
+
+
+#: Between the two days of a show on two lines: the hyphen ends the first line, held to the time before it by a
+#: no-break space so it never wraps onto a line of its own.
+TWO_LINES = "\u00a0-\n"
+
+
+def _lines(text):
+    return format_html_join(mark_safe("<br>"), "{}", ((line,) for line in text.split("\n")))
 
 
 @register.simple_tag

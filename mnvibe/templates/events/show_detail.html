@@ -20,10 +20,11 @@
     {% endif %}
     {% if series %}
     <dt>When</dt>
-    <dd>{{ series.describe }}, until {{ series.until|short_date }}</dd>
+    <dd><div class="when-line">{% if calendar %}{% include "events/calendar_menu.html" %}{% endif %}<span>{{ series.describe }}</span></div>
+    <time datetime="{{ next_date.starts_at|date:'c' }}">{% show_times next_date lines=True %}</time></dd>
     {% elif event.starts_at %}
     <dt>When</dt>
-    <dd><time datetime="{{ event.starts_at|date:'c' }}">{% if event.cancelled %}<s>{% show_dates event True %}</s>{% else %}{% show_dates event True %}{% endif %}</time>{% if event.series %}<br>One of the dates of <a href="{{ event.series.get_absolute_url }}">{{ event.series }}</a>{% endif %}</dd>
+    <dd><div class="when-line">{% if calendar %}{% include "events/calendar_menu.html" %}{% endif %}<time datetime="{{ event.starts_at|date:'c' }}">{% if event.cancelled %}<s>{% show_dates event True lines=True %}</s>{% else %}{% show_dates event True lines=True %}{% endif %}</time></div>{% if event.series %}One of the dates of <a href="{{ event.series.get_absolute_url }}">{{ event.series }}</a>{% endif %}</dd>
     {% endif %}
     {% if event.venue %}
     <dt>Where</dt>

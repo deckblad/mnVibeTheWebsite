@@ -505,7 +505,7 @@ def test_account_menu_fades_in_and_out_unless_motion_is_off():
     js = (static / "js/menu.js").read_text()
     css = (static / "css/site.css").read_text()
     assert 'list.classList.add("shown")' in js and "hiding = setTimeout(() => { list.hidden = true; }, fade)" in js
-    assert "html:not(.no-motion) nav.has-toggle > ul { transition: opacity 0.2s cubic-bezier(0, 0.55, 0.45, 1); }" in css
+    assert "html:not(.no-motion) .has-toggle > ul { transition: opacity 0.2s cubic-bezier(0, 0.55, 0.45, 1); }" in css
 
 
 def test_coordinates_glitch_only_when_motion_is_welcome():

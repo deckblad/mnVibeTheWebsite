@@ -3,7 +3,7 @@ Just Announced, Past)."""
 
 from datetime import date
 
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -12,6 +12,7 @@ from mnvibe.core.models import Genre, Status, site_settings
 from mnvibe.core.pagination import other_params, paginate
 from mnvibe.core.permissions import can_edit
 
+from . import calendar
 from .models import Event, EventSeries
 
 
@@ -48,7 +49,18 @@ def show_detail(request, slug):
         return series_detail(request, get_object_or_404(EventSeries, slug=slug), visible)
     if event.follows_series:
         return redirect(event.series.get_absolute_url())
-    return render(request, "events/show_detail.html", {"event": event, "presenters": _presenters(event)})
+    return render(request, "events/show_detail.html", {
+        "event": event, "presenters": _presenters(event), "calendar": calendar.links(event)})
+
+
+def show_calendar(request, slug):
+    """A show as an .ics file, for Apple Calendar, Outlook and the rest."""
+    event = get_object_or_404(Event.objects.visible_to(request.user).select_related("venue"), slug=slug)
+    if not calendar.can_add(event):
+        raise Http404
+    response = HttpResponse(calendar.ics(event), content_type="text/calendar; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{event.slug}.ics"'
+    return response
 
 
 def _presenters(event):
@@ -66,12 +78,16 @@ def series_detail(request, series, visible):
              or dates.filter(ends_at__gte=now).first() or dates.last())
     if event is None:
         raise Http404
+    upcoming = [d for d in dates if d.ends_at and d.ends_at >= now]
+    next_date = next((d for d in upcoming if calendar.can_add(d)), None)
     return render(request, "events/show_detail.html", {
         "event": event,
         "presenters": _presenters(event),
         "series": series,
+        "calendar": calendar.links(next_date) if next_date else None,  # the next date that isn't cancelled
+        "next_date": next_date or event,
         "can_edit_dates": can_edit(request.user, event),
-        "upcoming_dates": [d for d in dates if d.ends_at and d.ends_at >= now],
+        "upcoming_dates": upcoming,
         "past_dates": [d for d in reversed(dates) if not d.ends_at or d.ends_at < now],
     })
 
