@@ -1,0 +1,18 @@
+{% load mnvibe %}{# One feed entry's whole content (<content:encoded>): picture, key facts, description. Links are made absolute after rendering. #}
+{% if picture %}<p><img src="{{ picture|thumb:'large' }}" alt="{{ alt }}"></p>{% endif %}
+{% if kind == "Event" %}
+{% if item.cancelled %}<p><strong>Cancelled</strong></p>{% endif %}
+{% if item.starts_at %}<p><strong>When:</strong> {% show_times item True %}{% if item.series %} (one of the dates of <a href="{{ item.series.get_absolute_url }}">{{ item.series }}</a>){% endif %}</p>{% endif %}
+{% if item.venue %}<p><strong>Where:</strong> <a href="{{ item.venue.get_absolute_url }}">{{ item.venue }}</a>{% if item.venue.street %}, {{ item.venue.street }}{% endif %}{% if item.venue.city %}, {{ item.venue.city }}{% endif %}</p>{% endif %}
+{% with prices=item.prices.all %}{% if prices %}<p><strong>Price:</strong> {{ prices|join:", " }}</p>{% endif %}{% endwith %}
+{% if item.age_limit %}<p><strong>Age:</strong> {{ item.get_age_limit_display }}</p>{% endif %}
+{% if item.tickets_url|web_url %}<p><a href="{{ item.tickets_url }}">Get tickets</a></p>{% endif %}
+{% with lineup=item.lineup.all %}{% if lineup %}<p><strong>Lineup:</strong> {% linked_names lineup "artist" %}</p>{% endif %}{% endwith %}
+{% with genres=item.genres.all %}{% if genres %}<p><strong>{% if genres|length > 1 %}Genres{% else %}Genre{% endif %}:</strong> {% linked_names genres %}</p>{% endif %}{% endwith %}
+{% with presenters=item.presenters.all %}{% if presenters %}<p><strong>Presented by:</strong> {% for p in presenters %}<a href="{{ p.entity.get_absolute_url }}">{{ p.entity }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}{% endwith %}
+{% elif kind == "Release" %}
+{% with credits=item.credits.all %}{% if credits %}<p><strong>By:</strong> {% linked_names credits "artist" %}</p>{% endif %}{% endwith %}
+{% if item.label %}<p><strong>Label:</strong> <a href="{{ item.label.get_absolute_url }}">{{ item.label }}</a></p>{% endif %}
+{% with genres=item.genres.all %}{% if genres %}<p><strong>{% if genres|length > 1 %}Genres{% else %}Genre{% endif %}:</strong> {% linked_names genres %}</p>{% endif %}{% endwith %}
+{% endif %}
+{{ item.body|safe }}

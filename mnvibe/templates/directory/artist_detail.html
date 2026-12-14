@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load seo %}{% block meta %}{% seo_meta entry %}{% endblock %}
+{% block feeds %}<link rel="alternate" type="application/rss+xml" title="mnVibe: {{ entry }}" href="{% url 'feed-artist' entry.slug %}">{% endblock %}
 {% block title %}{{ entry.title }}{% endblock %}
 {% block content %}
 {# Name, picture, bio, links; shows (latest first, a "now" line between upcoming and past); performances; releases. #}
