@@ -26,6 +26,10 @@ ROLLING_BACKUP_HOST_DIR = env("ROLLING_BACKUP_DIR", default="")
 ROLLING_BACKUP_DIR = "/data/rolling-backups" if ROLLING_BACKUP_HOST_DIR else ""
 ALLOWED_HOSTS = [SITE_DOMAIN, *EXTRA_HOSTS, "localhost", "127.0.0.1", "web"]
 CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in (SITE_DOMAIN, *EXTRA_HOSTS)]
+if DEBUG:
+    # A VS Code tunnel: forwarded to localhost on the desktop, or a devtunnels.ms link in vscode.dev.
+    ALLOWED_HOSTS += [".devtunnels.ms"]
+    CSRF_TRUSTED_ORIGINS += ["http://localhost:8000", "http://127.0.0.1:8000", "https://*.devtunnels.ms"]
 # Caddy (and Cloudflare in front of it) terminate HTTPS and say so in this header.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
