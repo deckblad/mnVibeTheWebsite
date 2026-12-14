@@ -276,12 +276,14 @@ def test_az_digits_file_under_hash(client, site):
 
 
 def test_home_has_shows_performances_and_releases(client, site):
-    """Upcoming Shows sits above the Performances and Releases row; no Stuff list."""
+    """Upcoming Shows sits above the Performances and Releases row; no Stuff list. The sections are h2: the page's
+    only h1 is the screen-reader title."""
     html = client.get("/").content.decode()
-    order = ["<h1>Upcoming Shows</h1>", "<h1>Performances</h1>", "<h1>Releases</h1>"]
+    order = ["<h2>Upcoming Shows</h2>", "<h2>Performances</h2>", "<h2>Releases</h2>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
     assert "<h2>Stuff</h2>" not in html
+    assert html.count("<h1") == 1 and '<h1 class="visually-hidden">mnVibe</h1>' in html
     assert "img/logo" in html
 
 
@@ -292,12 +294,12 @@ def test_home_leads_with_the_featured_article(client, site):
     assert "featured" not in html and html.count('class="content-card home-section"') == 3
     Article.objects.create(title="Big News", status=PUBLISHED, featured=True, summary="<p>Read all about it.</p>")
     html = client.get("/").content.decode()
-    assert '<h1 id="featured-title"><a href="/article/big-news">Big News</a></h1>' in html  # a title like the other sections
+    assert '<h2 id="featured-title"><a href="/article/big-news">Big News</a></h2>' in html  # a title like the other sections
     assert html.count('<section class="featured content-card home-section"') == 1
     assert html.count('class="content-card home-section"') == 3
     assert ".content-card.home-section:not(:last-child) { margin-bottom: 2.5rem; }" in (
         Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
-    assert html.index("Read all about it.") < html.index("[read more]") < html.index("<h1>Upcoming Shows</h1>")
+    assert html.index("Read all about it.") < html.index("[read more]") < html.index("<h2>Upcoming Shows</h2>")
     assert 'href="/article/big-news" aria-label="Read more: Big News">[read more]</a>' in html
 
 
@@ -315,7 +317,7 @@ def test_title_section_has_a_halftone_band():
     the band's own size (no viewBox) so a full-width or wrapped title never stretches the dots."""
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
     css = (static / "css/site.css").read_text()
-    band = css[css.index(".content-card > :is(h1, .item-title, .section-head):first-child {"):]
+    band = css[css.index(".content-card > :is(h1, .item-title, .section-head):first-child, .content-card.featured > h2:first-child {"):]
     band = band[:band.index("}")]
     assert 'url("../img/title-halftone.svg") 0 0 / 100% 100% no-repeat, var(--title-bg)' in band
     assert "margin: calc(-1 * var(--gap) - 2px) calc(-1 * var(--gap) - 2px) var(--gap)" in band  # over the card's bevel

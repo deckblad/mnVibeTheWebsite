@@ -45,4 +45,6 @@ def test_venue_form_previews_the_map(client, staff, venue, settings):
     assert "q=First+Avenue" in page
     assert 'class="map-empty" hidden' in page
     blank = client.get("/venue/add").content.decode()
-    assert 'src=""' in blank and "once there's an address" in blank
+    frame = blank[blank.index('<iframe class="map"'):]
+    frame = frame[:frame.index(">")]
+    assert " src=" not in frame and " hidden" in frame and "once there's an address" in blank  # no empty address

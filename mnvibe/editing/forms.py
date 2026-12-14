@@ -905,7 +905,7 @@ class ReleaseForm(ContentForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["kind"].choices = [("", ""), *Release.Kind.choices]
+        self.fields["kind"].choices = [("", "—"), *Release.Kind.choices]  # HTML wants the blank choice to show something
         if "audio_file" in self.fields:
             self.fields["audio_file"].label = "Audio file"
             self.fields["audio_file"].help_text = (

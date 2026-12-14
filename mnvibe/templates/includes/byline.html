@@ -1,1 +1,1 @@
-{% comment %}An article's author, then its date (no time) on the next line. Pass article.{% endcomment %}{% load mnvibe %}<p>{% if article.byline %}By {{ article.byline }}<br>{% endif %}<time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|long_date }}</time></p>
+{% comment %}An article's author, then its date (no time) on the next line. Pass article.{% endcomment %}{% load mnvibe %}<p>{% if article.byline %}By {{ article.byline }}<br>{% endif %}<time datetime="{{ article.published_at|html_datetime }}">{{ article.published_at|long_date }}</time></p>
