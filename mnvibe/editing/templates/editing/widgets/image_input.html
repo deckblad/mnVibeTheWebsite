@@ -8,5 +8,5 @@
 <span class="replace-label">{{ widget.input_text }}:</span>{% endif %}
 <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
 <span class="upload-status" role="status"></span>
-<span class="new-upload" hidden><a class="new-preview-link" target="_blank" rel="noopener"><img class="new-preview" alt="New picture, not saved yet (opens in a new tab)"></a>
+<span class="new-upload" hidden><a class="new-preview-link" data-alt="New picture, not saved yet (opens in a new tab)"></a>
 <button type="button" class="remove-upload">Remove</button></span>

@@ -46,6 +46,7 @@ Two rules keep this trustworthy:
 | `caddy` | Serves static and uploaded files, proxies to `web`, and handles HTTPS when the VM faces the internet directly |
 | `cloudflared` | *Optional* (`COMPOSE_PROFILES=tunnel`): Cloudflare Tunnel connector |
 | `mailpit` | *Optional* (`COMPOSE_PROFILES=mailpit`): catches all outgoing email in a web inbox on port 8025 |
+| `validator` | *Dev only* (`compose.dev.yml`): the W3C's HTML checker. `test_html_valid.py` sends it every kind of page and fails on any HTML error; without it running those tests fail, and outside dev (no `VALIDATOR_URL`) they're skipped |
 
 Everything that must survive is the database and Caddy certificates in
 `./data/`, uploaded media (`MEDIA_DIR`), database dumps (`BACKUP_DIR`) and

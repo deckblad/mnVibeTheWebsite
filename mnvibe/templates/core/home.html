@@ -1,10 +1,10 @@
 {% extends "base.html" %}{% load mnvibe %}
 {% block page_title %}mnVibe{% endblock %}
 {% block content %}
-<h1 class="visually-hidden">mnVibe</h1>
+<h1 class="visually-hidden">mnVibe</h1>{# the only top-level heading: the sections below are h2 #}
 {% if featured %}
 <section class="featured content-card home-section" aria-labelledby="featured-title">
-  <h1 id="featured-title"><a href="{{ featured.get_absolute_url }}">{{ featured.title }}</a></h1>
+  <h2 id="featured-title"><a href="{{ featured.get_absolute_url }}">{{ featured.title }}</a></h2>
   {% if featured.image %}<a href="{{ featured.get_absolute_url }}" tabindex="-1">{% include "includes/hero.html" with image=featured.image alt=featured.image_alt wide=True %}</a>{% endif %}
   <div class="panel">
     <div class="prose">{{ featured.teaser|safe }}</div>
@@ -13,20 +13,20 @@
 </section>
 {% endif %}
 <section class="content-card home-section">
-  {% url 'shows' as url %}{% include "includes/section_head.html" with title="Upcoming Shows" more="shows" level=1 %}
-  {% include "includes/show_cells.html" with events=shows level=2 row_level=3 %}
+  {% url 'shows' as url %}{% include "includes/section_head.html" with title="Upcoming Shows" more="shows" %}
+  {% include "includes/show_cells.html" with events=shows level=3 row_level=4 %}
   {% include "includes/section_foot.html" with title="Upcoming Shows" more="shows" %}
 </section>
 
 <section class="content-card home-section">
-  {% url 'performances' as url %}{% include "includes/section_head.html" with title="Performances" more="performances" level=1 %}
-  {% if performances %}<div class="row-grid">{% for release in performances %}{% include "includes/release_row.html" with row_level=2 %}{% endfor %}</div>{% else %}<p>No performances.</p>{% endif %}
+  {% url 'performances' as url %}{% include "includes/section_head.html" with title="Performances" more="performances" %}
+  {% if performances %}<div class="row-grid">{% for release in performances %}{% include "includes/release_row.html" with row_level=3 %}{% endfor %}</div>{% else %}<p>No performances.</p>{% endif %}
   {% include "includes/section_foot.html" with title="Performances" more="performances" %}
 </section>
 
 <section class="content-card home-section">
-  {% url 'releases' as url %}{% include "includes/section_head.html" with title="Releases" more="releases" level=1 %}
-  {% if releases %}<div class="row-grid">{% for release in releases %}{% include "includes/release_row.html" with row_level=2 %}{% endfor %}</div>{% else %}<p>No releases.</p>{% endif %}
+  {% url 'releases' as url %}{% include "includes/section_head.html" with title="Releases" more="releases" %}
+  {% if releases %}<div class="row-grid">{% for release in releases %}{% include "includes/release_row.html" with row_level=3 %}{% endfor %}</div>{% else %}<p>No releases.</p>{% endif %}
   {% include "includes/section_foot.html" with title="Releases" more="releases" %}
 </section>
 {% endblock %}

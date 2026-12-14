@@ -486,7 +486,7 @@ def test_pages_swap_below_the_header_so_it_never_reloads(client, staff):
     # Back and Forward light the main menu's new current item, as a click does
     bloom = (static / "core/static/js/bloom.js").read_text()
     assert 'clicked = { group: "menu", href: moved.now, was: moved.was };' in bloom
-    assert '<meta name="mnv-full-load">' in (static / "templates/editing/scripts.html").read_text()
+    assert '<meta name="mnv-full-load" content="yes">' in (static / "templates/editing/scripts.html").read_text()
     client.force_login(staff)
     assert '<form method="post" class="motion-choice" data-full' in client.get("/account/profile").content.decode()
     # page scripts set up again after each swap, and the header's own scripts refresh their page-specific parts

@@ -17,10 +17,10 @@
     {% if series %}
     <dt><span class="visually-hidden">When</span>{% if calendar %}{% include "events/calendar_menu.html" %}{% endif %}</dt>
     <dd><div>{{ series.describe }}</div>
-    <time datetime="{{ next_date.starts_at|date:'c' }}">{% show_times next_date True lines=True %}</time></dd>
+    <time datetime="{{ next_date.starts_at|html_datetime }}">{% show_times next_date True lines=True %}</time></dd>
     {% elif event.starts_at %}
     <dt><span class="visually-hidden">When</span>{% if calendar %}{% include "events/calendar_menu.html" %}{% endif %}</dt>
-    <dd><div><time datetime="{{ event.starts_at|date:'c' }}">{% if event.cancelled %}<s>{% show_times event True lines=True %}</s>{% else %}{% show_times event True lines=True %}{% endif %}</time></div>{% if event.series %}<div>One of the dates of <a href="{{ event.series.get_absolute_url }}">{{ event.series }}</a></div>{% endif %}</dd>
+    <dd><div><time datetime="{{ event.starts_at|html_datetime }}">{% if event.cancelled %}<s>{% show_times event True lines=True %}</s>{% else %}{% show_times event True lines=True %}{% endif %}</time></div>{% if event.series %}<div>One of the dates of <a href="{{ event.series.get_absolute_url }}">{{ event.series }}</a></div>{% endif %}</dd>
     {% endif %}
     {% if event.venue %}
     <dt>{% with maps=event.venue|maps_url embed=event.venue|map_embed_url %}{% if maps %}<span class="visually-hidden">Where</span><a class="button fact-button" href="{{ maps }}" rel="noopener" title="Map"{% if embed %} data-map="{{ embed }}" data-map-title="Map: {{ event.venue }}"{% endif %}>{% include "includes/fact_icon.html" with icon="where" label="Map" %}</a>{% else %}{% include "includes/fact_icon.html" with icon="where" label="Where" %}{% endif %}{% endwith %}</dt>

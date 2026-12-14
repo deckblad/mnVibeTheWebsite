@@ -5,6 +5,7 @@ from urllib.parse import quote_plus, urlsplit
 
 from django import template
 from django.contrib.contenttypes.models import ContentType
+from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
@@ -64,6 +65,15 @@ def by_day(events):
                          "events": []})
         days[-1]["events"].append(event)
     return days
+
+
+@register.filter
+def html_datetime(value):
+    """A date and time for a <time datetime="..."> attribute: local time to the second, with its offset. (Django's
+    date:'c' gives microseconds, which HTML doesn't allow: at most three digits after the second.)"""
+    if not value:
+        return ""
+    return timezone.localtime(value).isoformat(timespec="seconds")
 
 
 @register.filter

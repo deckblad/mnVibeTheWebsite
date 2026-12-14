@@ -1,6 +1,9 @@
 """The shared editing forms: who may use them, and that saving works."""
 
+from pathlib import Path
+
 import pytest
+from django.conf import settings
 from django.core.files.storage import default_storage
 from django.utils import timezone
 
@@ -287,7 +290,7 @@ def test_recording_type_and_label_by_name(client, staff):
     data = {"kind": "", "title": "EP", "label": "æther sound", "status": PUBLISHED, "slug": "",
             **management("credits"), **management("links")}
     page = client.post("/media/add", data).content.decode()
-    assert '<option value="" selected></option>' in page and not Release.objects.exists()  # Type is required
+    assert '<option value="" selected>—</option>' in page and not Release.objects.exists()  # Type is required
     data["kind"] = "release"
     assert client.post("/media/add", data).status_code == 302
     assert Release.objects.get(title="EP").label == label
@@ -312,7 +315,9 @@ def test_cancel_always_asks_when_the_form_came_back_with_problems(client, staff)
 
 def test_a_newly_chosen_picture_links_to_the_full_picture(client, staff):
     page = client.get("/artist/add").content.decode()
-    assert '<a class="new-preview-link" target="_blank" rel="noopener"><img class="new-preview"' in page
+    assert '<a class="new-preview-link" data-alt="New picture, not saved yet (opens in a new tab)"></a>' in page
+    rows = (Path(settings.BASE_DIR) / "mnvibe/editing/static/editing/rows.js").read_text()
+    assert 'link.target = "_blank"' in rows and 'preview.alt = link.dataset.alt' in rows
 
 
 def test_name_boxes_keep_their_suggestions_without_javascript(client, staff, things):

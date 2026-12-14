@@ -14,6 +14,7 @@ services:
     command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
     environment:
       DJANGO_DEBUG: "true"
+      VALIDATOR_URL: http://validator:8888/   # test_html_valid.py checks pages here
     ports:
       - "8000:8000"
     volumes:
@@ -30,6 +31,11 @@ services:
   db:
     ports:
       - "5432:5432"   # reach the dev database from tools on your PC
+
+  # The W3C's HTML checker (Nu Html Checker), for test_html_valid.py. Only the web container reaches it.
+  validator:
+    image: ghcr.io/validator/validator@sha256:d97d70b2f58b8468c6fbc6a6fdf5c3bd594647aa6cc5acadca608b90f62a943f
+    restart: unless-stopped
 
   # Not needed in dev: runserver serves the site, static and media files.
   caddy:

@@ -359,13 +359,22 @@
     }
     function mb(bytes) { return (bytes < 1048576 ? (bytes / 1048576).toFixed(1) : Math.round(bytes / 1048576).toLocaleString()) + " MB"; }
     function showPreview(file) {
-      if (!preview) return;
+      // The page holds an empty link; the picture goes in it once there is one (HTML has no picture without a file).
+      var link = holder.querySelector(".new-preview-link");
+      if (!link) return;
+      if (!preview) {
+        preview = document.createElement("img");
+        preview.className = "new-preview";
+        preview.alt = link.dataset.alt;
+        link.append(preview);
+      }
       if (preview.src) URL.revokeObjectURL(preview.src);
       if (chosenUrl) URL.revokeObjectURL(chosenUrl);
       chosenUrl = URL.createObjectURL(file);
       preview.src = URL.createObjectURL(file);
-      var link = holder.querySelector(".new-preview-link");
-      if (link) link.href = preview.src;  // the full picture, in a new tab
+      link.href = preview.src;  // the full picture, in a new tab
+      link.target = "_blank";
+      link.rel = "noopener";
       newUpload.hidden = false;
       holder.querySelectorAll("a.preview, .remove-picture").forEach(function (a) { a.hidden = true; });  // the old picture
     }
