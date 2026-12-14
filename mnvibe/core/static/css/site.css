@@ -660,13 +660,19 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
    number sits beside the picture and the card is no taller. */
 .row:has(.row-id) > :last-child:not(.row-id) { margin-bottom: calc(5px + 0.5rem); }
 /* Details under the title: tight lines with a small gap between them. */
-.row > * { grid-column: 2; margin: 0 0 5px; line-height: 1.2; }
+.row > * { grid-column: 2; margin: 0; }
+/* Every text line on a card is spaced the same: no gaps between the parts, only the line height, which leaves the
+   same 0.5rem between lines whatever their size (wrapped title, byline, two-line times, wrapped genres, teaser). */
+.row > :not(.row-thumb, .row-id) { line-height: calc(1em + 0.5rem); }
+/* The picture spans the text's rows and a last flexible one: where it's taller than the text, the extra height
+   goes to that last row, below the text, instead of being shared out under each line. */
+.row { grid-template-rows: repeat(7, auto) 1fr; }
 .row > .row-thumb { grid-column: 1; grid-row: 1 / span 8; align-self: start; margin-bottom: 0; }
-/* Stuff: the picture beside the title and byline only; the teaser runs the card's full width below them. */
-.article-row > .row-thumb { grid-row: 1 / span 2; }
-.article-row > .teaser { grid-column: 1 / -1; margin-top: 1.25rem; padding-left: calc(5.5rem / 3); } /* indented a third of the picture's width */
-.article-row > .teaser > :last-child { margin-bottom: 0; }
-.row > :is(h2, h3, h4) { margin: 0 0 5px; font-size: 1.4rem; }
+/* Stuff: the teaser is in the text column too, its paragraphs line after line like the rest. */
+.article-row > .teaser p { margin: 0; }
+/* Old teasers end paragraphs with blank lines or leave empty ones; they add no space. */
+.article-row > .teaser p:empty, .article-row > .teaser p > br:last-child { display: none; }
+.row > :is(h2, h3, h4) { font-size: 1.4rem; }
 
 /* Shows grouped by day, each day's heading led by that weekday's glyph and followed by a dashed rule. */
 .day-heading { display: flex; align-items: center; gap: 0.6rem; margin: 1.25rem 0 0.6rem; font-size: 1.15rem; font-weight: 400; }
@@ -729,7 +735,7 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 /* On phones the Network cards stay two across, with the text under the picture. */
 @media (max-width: 47.99rem) {
   .row-grid.link-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
-  .row-grid.link-cards > .row { margin: 0; grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .row-grid.link-cards > .row { margin: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-content: start; }
   .row-grid.link-cards > .row > * { grid-column: 1; }
   .row-grid.link-cards > .row > .row-thumb { grid-row: auto; margin-bottom: 0.5rem; }
   .row-grid.link-cards > .row > h2 { font-size: 1.05rem; }
@@ -848,7 +854,7 @@ article iframe:not(.map) { width: 100%; max-width: 48rem; display: block; margin
 ul.tags { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; }
 .genres { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin: 0 0 var(--gap); }
 .genres > ul { margin: 0; }
-.row > .genres { margin: 0.3rem 0 5px; }
+.row > .genres ul.tags { row-gap: 0; }
 
 /* Publication status and notes: a notice at the top of the content card, so the card starts at the same height on every page. */
 .item-status p { margin: 0.25rem 0; }
