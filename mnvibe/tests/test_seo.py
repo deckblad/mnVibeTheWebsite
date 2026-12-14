@@ -4,8 +4,10 @@ schema.org data)."""
 
 import json
 import re
+from datetime import timedelta
 
 import pytest
+from django.utils import timezone
 
 from mnvibe.articles.models import Article
 from mnvibe.core.models import Status
@@ -51,18 +53,60 @@ def test_site_feed_has_articles_shows_and_releases(client):
 
 
 def test_section_feeds(client):
-    show("Later", days=10)
-    show("Sooner", days=2)
+    show("Announced first", days=2, published_at=timezone.now() - timedelta(days=3))
+    show("Announced last", days=10, published_at=timezone.now() - timedelta(days=1))
     show("Gone", days=-30)
+    show("Called off", days=5, cancelled=True, published_at=timezone.now() - timedelta(days=5))
     Release.objects.create(title="Deep Mix", kind=Release.Kind.PERFORMANCE, status=PUBLISHED)
     Release.objects.create(title="New EP", kind=Release.Kind.RELEASE, status=PUBLISHED)
     shows = client.get("/shows/rss.xml").content.decode()
     titles = re.findall(r"<item><title>([^(<]+) \(", shows)
-    assert titles == ["Sooner", "Later"]
+    assert titles == ["Announced last", "Announced first", "CANCELLED: Called off"]
     assert "Deep Mix" in client.get("/performances/rss.xml").content.decode()
     assert "Deep Mix" not in client.get("/releases/rss.xml").content.decode()
     assert client.get("/articles/rss.xml").status_code == 200
     assert 'href="/shows/rss.xml"' in client.get("/shows").content.decode()
+
+
+def test_feed_entries_carry_content_and_categories(client):
+    from mnvibe.core.models import Genre
+    from mnvibe.events.models import EventPrice
+
+    venue = Venue.objects.create(title="The Warehouse", city="Minneapolis", status=PUBLISHED)
+    artist = Artist.objects.create(title="DJ Blue", status=PUBLISHED)
+    techno = Genre.objects.create(name="Techno", slug="techno")
+    event = show(venue=venue, age_limit="21", body='<p>Bring <a href="/artist/dj-blue">friends</a>.</p>')
+    event.genres.add(techno)
+    LineupSlot.objects.create(event=event, artist=artist)
+    EventPrice.objects.create(event=event, amount=15, description="Presale")
+    feed = client.get("/shows/rss.xml").content.decode()
+    assert 'xmlns:content="http://purl.org/rss/1.0/modules/content/"' in feed
+    content = re.search(r"<content:encoded>(.*?)</content:encoded>", feed, re.DOTALL)[1]
+    assert "Presale: $15.00" in content and "21+" in content and "Lineup:" in content
+    assert 'href="https://mnvibe.com/artist/dj-blue"' in content
+    assert "<category>Techno</category><category>DJ Blue</category><category>The Warehouse</category>" in feed
+
+
+def test_entry_feeds(client):
+    from mnvibe.core.models import Genre
+
+    venue = Venue.objects.create(title="The Warehouse", status=PUBLISHED)
+    artist = Artist.objects.create(title="DJ Blue", status=PUBLISHED)
+    techno = Genre.objects.create(name="Techno", slug="techno")
+    here = show("At The Warehouse", venue=venue)
+    LineupSlot.objects.create(event=here, artist=artist)
+    show("Elsewhere")
+    mix = Release.objects.create(title="Deep Mix", kind=Release.Kind.PERFORMANCE, status=PUBLISHED)
+    mix.artists.add(artist)
+    mix.genres.add(techno)
+    venue_feed = client.get(f"{venue.get_absolute_url()}/rss.xml").content.decode()
+    assert "At The Warehouse" in venue_feed and "Elsewhere" not in venue_feed and "Deep Mix" not in venue_feed
+    artist_feed = client.get(f"{artist.get_absolute_url()}/rss.xml").content.decode()
+    assert "At The Warehouse" in artist_feed and "Deep Mix" in artist_feed and "Elsewhere" not in artist_feed
+    genre_feed = client.get("/genre/techno/rss.xml").content.decode()
+    assert "Deep Mix" in genre_feed and "At The Warehouse" not in genre_feed
+    assert client.get("/promoter/nobody/rss.xml").status_code == 404
+    assert 'href="/artist/dj-blue/rss.xml"' in client.get("/artist/dj-blue").content.decode()
 
 
 def test_robots_txt(client, settings):

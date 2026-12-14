@@ -82,7 +82,7 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 | `/taxonomy/term/<tid>` | 301 → `/genre/<slug>` |
 | `/node/<nid>` | 301 → the item's URL |
 | `?page=N` on listings | Same parameter, now counted from 1 (Drupal counted from 0), so old list links land one page off |
-| `/rss.xml` | Site-wide feed (kept). Per-section feeds added: `/articles/rss.xml`, `/shows/rss.xml`, `/performances/rss.xml`, `/releases/rss.xml` |
+| `/rss.xml` | Site-wide feed (kept). Per-section feeds added: `/articles/rss.xml`, `/shows/rss.xml`, `/performances/rss.xml`, `/releases/rss.xml`, plus one per artist, venue, promoter and genre |
 | `/sitemap.xml` | Same path |
 | `/sites/default/files/…` | Not served any more (the owner's choice). The same files are at `/files/…`, same layout; pictures in imported text are rewritten to `/files/` by the importer |
 | `/user/<uid>`, `/chillwat` | 404. No public user pages |

@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% load mnvibe %}
 {% load seo %}{% block meta %}{% seo_meta entry %}{% endblock %}
+{% block feeds %}<link rel="alternate" type="application/rss+xml" title="mnVibe: {{ entry }}" href="{% url 'feed-venue' entry.slug %}">{% endblock %}
 {% block title %}{{ entry.title }}{% endblock %}
 {% block content %}
 {# Name, picture, description and links, address and map, upcoming and past shows. #}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}{% load mnvibe %}
+{% block feeds %}<link rel="alternate" type="application/rss+xml" title="mnVibe: {{ genre.name }}" href="{% url 'feed-genre' genre.slug %}">{% endblock %}
 {% block title %}{{ genre.name }}{% if tab != "shows" %} {{ label }}{% endif %}{% endblock %}
 {% block content %}
 <div class="content-card">
