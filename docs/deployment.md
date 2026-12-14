@@ -265,13 +265,14 @@ docker compose exec web python manage.py createsuperuser
 Copy the dump and the private exclusions file from your PC to the VM, then
 import. Re-running is safe: items are matched on their Drupal IDs.
 
-```powershell
-# On your PC (PowerShell, in the repo folder). Uses PuTTY's plink and pscp
-# with your Pageant key. Copies the newest .ignored\*.sql.gz by default;
-# pass -Dump <file> for another. Goes to staging (10.0.0.150) unless you
-# name another server.
-.\scripts\copy-import-files.ps1              # staging
-.\scripts\copy-import-files.ps1 10.0.0.160   # production
+```bash
+# On your PC (Git Bash on Windows, or any bash). Uses PuTTY's plink and
+# pscp with your Pageant key if plink is installed, otherwise ssh and scp
+# (MNV_SSH picks, as for scripts/mnv). Copies the newest .ignored/*.sql.gz
+# by default; pass --dump <file> for another. Goes to staging (10.0.0.150)
+# unless you name another server.
+scripts/copy-import-files.sh              # staging
+scripts/copy-import-files.sh 10.0.0.160   # production
 ```
 
 If it says it can't write to `~/import`, the folder is owned by root. On the

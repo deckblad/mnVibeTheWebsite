@@ -7,9 +7,9 @@
 #
 # Needs the private exclusions file beside the dump, named
 # migration-exclusions.toml (or pass --exclusions FILE). Copy both from your
-# PC first, in PowerShell:
+# PC first, in bash:
 #
-#   .\scripts\copy-import-files.ps1   # to staging; add the IP for another VM
+#   scripts/copy-import-files.sh   # to staging; add the IP for another VM
 #
 # Safe to re-run: items are matched on their Drupal IDs. Everywhere except
 # production, members are anonymized afterwards (emails replaced, passwords
