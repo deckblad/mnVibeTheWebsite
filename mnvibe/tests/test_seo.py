@@ -99,9 +99,9 @@ def test_entry_feeds(client):
     mix = Release.objects.create(title="Deep Mix", kind=Release.Kind.PERFORMANCE, status=PUBLISHED)
     mix.artists.add(artist)
     mix.genres.add(techno)
-    venue_feed = client.get("/venue/the-warehouse/rss.xml").content.decode()
+    venue_feed = client.get(f"{venue.get_absolute_url()}/rss.xml").content.decode()
     assert "At The Warehouse" in venue_feed and "Elsewhere" not in venue_feed and "Deep Mix" not in venue_feed
-    artist_feed = client.get("/artist/dj-blue/rss.xml").content.decode()
+    artist_feed = client.get(f"{artist.get_absolute_url()}/rss.xml").content.decode()
     assert "At The Warehouse" in artist_feed and "Deep Mix" in artist_feed and "Elsewhere" not in artist_feed
     genre_feed = client.get("/genre/techno/rss.xml").content.decode()
     assert "Deep Mix" in genre_feed and "At The Warehouse" not in genre_feed
