@@ -368,6 +368,13 @@ def test_editor_allows_no_inline_styles(settings):
     assert settings.TINYMCE_DEFAULT_CONFIG["valid_styles"] == {"*": ""}
 
 
+def test_editor_uses_the_browser_spell_checker(settings):
+    """Spelling is checked by the browser, and a right-click opens the browser's menu with its suggestions."""
+    config = settings.TINYMCE_DEFAULT_CONFIG
+    assert config["browser_spellcheck"] is True
+    assert config["contextmenu"] is False
+
+
 def test_remove_picture_removes_it_at_once(client, staff):
     act = Artist.objects.create(title="Night Shift", status=PUBLISHED, index_letter="N",
                                 image=default_storage.save("2026-01/photo.png", png("photo.png")))
