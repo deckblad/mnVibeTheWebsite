@@ -1,10 +1,9 @@
-{% comment %}An entry's shows, latest first, two across, with a "now" line between upcoming and past ones.
+{% comment %}An entry's shows, latest first, grouped by day as on Shows, with a "now" line between upcoming and past ones.
 Pass more_url (the page of all its shows).{% endcomment %}
 {% if shows or past_shows or more_shows %}<section class="content-card">
-{% if more_shows %}{% include "includes/section_head.html" with title="Shows" url=more_url more="shows" %}{% else %}<h2>Shows</h2>{% endif %}
-{% if shows or past_shows %}<div class="row-grid">
-  {% for event in shows reversed %}{% include "includes/show_row.html" %}{% endfor %}
-  {% if shows and past_shows %}{% include "includes/now_line.html" %}{% endif %}
-  {% for event in past_shows %}{% include "includes/show_row.html" %}{% endfor %}
-</div>{% endif %}
+{% include "includes/section_head.html" with title="Shows" url=more_url more="shows" %}
+{% if shows %}{% include "includes/show_cells.html" with events=shows level=3 row_level=4 %}{% endif %}
+{% if shows and past_shows %}{% include "includes/now_line.html" %}{% endif %}
+{% if past_shows %}{% include "includes/show_cells.html" with events=past_shows level=3 row_level=4 %}{% endif %}
+{% include "includes/section_foot.html" with title="Shows" url=more_url more="shows" %}
 </section>{% endif %}

@@ -15,18 +15,18 @@
 <section class="content-card home-section">
   {% url 'shows' as url %}{% include "includes/section_head.html" with title="Upcoming Shows" more="shows" level=1 %}
   {% include "includes/show_cells.html" with events=shows level=2 row_level=3 %}
+  {% include "includes/section_foot.html" with title="Upcoming Shows" more="shows" %}
 </section>
-
-<div class="home-grid">
 
 <section class="content-card home-section">
   {% url 'performances' as url %}{% include "includes/section_head.html" with title="Performances" more="performances" level=1 %}
-  {% for release in performances %}{% include "includes/release_row.html" with row_level=2 %}{% empty %}<p>No performances.</p>{% endfor %}
+  {% if performances %}<div class="row-grid">{% for release in performances %}{% include "includes/release_row.html" with row_level=2 %}{% endfor %}</div>{% else %}<p>No performances.</p>{% endif %}
+  {% include "includes/section_foot.html" with title="Performances" more="performances" %}
 </section>
 
 <section class="content-card home-section">
   {% url 'releases' as url %}{% include "includes/section_head.html" with title="Releases" more="releases" level=1 %}
-  {% for release in releases %}{% include "includes/release_row.html" with row_level=2 %}{% empty %}<p>No releases.</p>{% endfor %}
+  {% if releases %}<div class="row-grid">{% for release in releases %}{% include "includes/release_row.html" with row_level=2 %}{% endfor %}</div>{% else %}<p>No releases.</p>{% endif %}
+  {% include "includes/section_foot.html" with title="Releases" more="releases" %}
 </section>
-</div>
 {% endblock %}

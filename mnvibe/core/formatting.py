@@ -25,8 +25,8 @@ Examples (America/Chicago):
 'Sat, Dec 12th 2026, 10pm, 8 hours'
 >>> start_and_length(s, datetime(2026, 12, 14, 2, tzinfo=tz))
 'Sat, Dec 12th 2026, 10pm - Mon, Dec 14th 2026, 2am'
->>> long_datetime(s)
-'Saturday, December 12th, 2026 - 10:00pm'
+>>> long_date(s)
+'Saturday, December 12th, 2026'
 """
 
 from datetime import datetime, timedelta
@@ -117,8 +117,7 @@ def start_and_length(start, end, *, with_date=False, joiner=" - ") -> str:
     return text
 
 
-def long_datetime(value) -> str:
-    """Wednesday, September 24th, 2025 - 12:27pm (article dates)."""
+def long_date(value) -> str:
+    """Wednesday, September 24th, 2025 (article dates)."""
     value = _local(value)
-    hour = value.hour % 12 or 12
-    return f"{value:%A}, {value:%B} {ordinal(value.day)}, {value.year} - {hour}:{value.minute:02d}{'am' if value.hour < 12 else 'pm'}"
+    return f"{value:%A}, {value:%B} {ordinal(value.day)}, {value.year}"

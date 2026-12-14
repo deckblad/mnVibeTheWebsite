@@ -20,7 +20,6 @@ class Release(Publishable):
     artists = models.ManyToManyField("directory.Artist", through="ReleaseCredit", related_name="releases")
     label = models.ForeignKey("directory.Label", null=True, blank=True, on_delete=models.SET_NULL, related_name="releases")
     genres = models.ManyToManyField("core.Genre", related_name="releases", blank=True)
-    released_on = models.DateField(null=True, blank=True)
 
     # Player: the provider's player URL (SoundCloud, Bandcamp, Mixcloud,
     # YouTube...), normalized on save from whatever was pasted. See

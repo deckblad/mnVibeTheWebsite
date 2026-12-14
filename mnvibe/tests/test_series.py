@@ -54,7 +54,7 @@ def test_a_repeating_show_gets_a_series_page_and_four_dates(client, staff, thing
     # Dates link to the series page; their own addresses lead there too.
     assert client.get("/show/next-party-2027-02-13")["Location"] == "/show/next-party"
     page = client.get("/show/next-party").content.decode()
-    assert "<span>Every 2nd Saturday of the month</span>" in page and "until Fri, Dec 31st 2027" not in page
+    assert "<div>Every 2nd Saturday of the month</div>" in page and "until Fri, Dec 31st 2027" not in page
     assert "10pm, 5 hours</time></dd>" in page  # the next date's start and length, under the pattern
     # Dates (upcoming and past): the start and how long, unless a date runs a day or more.
     assert "Sat, Feb 13th 2027, 10pm, 5 hours" in page and "DJ Blue Funk" in page

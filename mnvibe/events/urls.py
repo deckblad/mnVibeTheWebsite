@@ -10,4 +10,5 @@ urlpatterns = [
     path("shows_upcoming", views.shows_upcoming, name="shows-upcoming"),
     path("shows-just-announced", views.shows_just_announced, name="shows-just-announced"),
     path("shows-past", views.shows_past, name="shows-past"),
+    path("shows-all", views.shows_all, name="shows-all"),
 ]

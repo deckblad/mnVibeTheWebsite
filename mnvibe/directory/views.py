@@ -71,10 +71,13 @@ def shows_for(entry):
     return events.for_list()
 
 
-def releases_for(entry):
+def releases_for(entry, kind=None):
+    """An artist's or label's media, newest first; with kind, only performances or only releases."""
     from mnvibe.releases.models import Release
 
     releases = Release.objects.published()
+    if kind:
+        releases = releases.filter(kind=kind)
     if isinstance(entry, Artist):
         releases = releases.filter(credits__artist=entry)
     elif isinstance(entry, Label):
@@ -89,19 +92,24 @@ def _entry(request, model, slug):
 
 
 def _detail(request, model, slug, template):
-    """An entry page: its next upcoming shows and its most recent past ones.
-    "More shows" opens all of them."""
+    """An entry page: its next upcoming shows and its most recent past ones, then its newest performances and
+    releases. "More" opens all of each."""
+    from mnvibe.releases.models import Release
+
     entry = _entry(request, model, slug)
     shows = shows_for(entry)
     now = timezone.now()
-    upcoming = list(shows.filter(finishes_at__gte=now).order_by("starts_at", "pk")[:BLOCK])
+    # The next ones, then listed latest first like the past ones.
+    upcoming = list(shows.filter(finishes_at__gte=now).order_by("starts_at", "pk")[:BLOCK])[::-1]
     shown = len(upcoming)
     context = {"entry": entry, "shows": upcoming}
     context["past_shows"] = list(shows.filter(finishes_at__lt=now).order_by("-starts_at", "-pk")[:BLOCK])
     shown += len(context["past_shows"])
-    releases = releases_for(entry)
+    performances = releases_for(entry, Release.Kind.PERFORMANCE)
+    releases = releases_for(entry, Release.Kind.RELEASE)
     context.update({
         "more_shows": shows.count() > shown,
+        "performances": performances[:BLOCK], "more_performances": performances.count() > BLOCK,
         "releases": releases[:BLOCK], "more_releases": releases.count() > BLOCK,
     })
     return render(request, template, context)
@@ -126,21 +134,25 @@ def label_detail(request, slug):
 def entry_shows(request, model, slug):
     entry = _entry(request, model, slug)
     page = paginate(request, shows_for(entry), site_settings().per_page)
-    return render(request, "directory/entry_shows.html", {"entry": entry, "page": page, "now_after": _now_after(page)})
+    upcoming, past = _split_at_now(page)
+    return render(request, "directory/entry_shows.html", {"entry": entry, "page": page, "upcoming": upcoming, "past": past})
 
 
-def _now_after(events):
-    """In a newest-first list, the last show that hasn't finished yet, when others follow it on the same
-    page: the "now" line goes after it."""
+def _split_at_now(events):
+    """A newest-first page of shows as the ones that haven't finished yet and the ones that have, so the
+    "now" line can go between them when the page has both."""
     now = timezone.now()
-    events = list(events)
-    unfinished = [i for i, e in enumerate(events) if getattr(e, "finishes_at", None) and e.finishes_at >= now]
-    if unfinished and unfinished[-1] < len(events) - 1:
-        return events[unfinished[-1]].pk
-    return None
+    upcoming, past = [], []
+    for event in events:
+        (upcoming if event.finishes_at and event.finishes_at >= now else past).append(event)
+    return upcoming, past
 
 
-def entry_releases(request, model, slug):
+def entry_releases(request, model, slug, kind):
+    """All of an artist's or label's performances, or all its releases."""
+    from mnvibe.releases.models import Release
+
     entry = _entry(request, model, slug)
-    page = paginate(request, releases_for(entry), site_settings().per_page)
-    return render(request, "directory/entry_releases.html", {"entry": entry, "page": page})
+    page = paginate(request, releases_for(entry, kind), site_settings().per_page)
+    what = "performances" if kind == Release.Kind.PERFORMANCE else "releases"
+    return render(request, "directory/entry_releases.html", {"entry": entry, "page": page, "what": what})

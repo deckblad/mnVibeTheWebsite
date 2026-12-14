@@ -144,11 +144,49 @@ def test_genre_filter(client, site):
 
 def test_show_detail_order(client, site):
     html = client.get(site["upcoming"].get_absolute_url()).content.decode()
-    order = ["<h1>Next Party", '<section class="block">', "<h2>Info</h2>", '<div class="panel">', "<dt>Presented by</dt>", "<dt>When</dt>", "<dt>Where</dt>",
-             "<dt>Genre</dt>", "</dl>", '<section class="block lineup-panel">', "<h2>Lineup</h2>"]
+    order = ["<h1>Next Party", '<section class="block">', "<h2>Info</h2>", '<div class="panel">', '<span class="visually-hidden">When</span>', '<span class="visually-hidden">Where</span>',
+             '<span class="visually-hidden">Genre</span>', '<span class="visually-hidden">Presented by</span>', "</dl>", '<section class="block lineup-panel">', "<h2>Lineup</h2>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
     assert "<h2>Genres</h2>" not in html  # one genre, listed with the facts
+
+
+def test_show_detail_gives_a_short_show_its_start_and_length(client, site):
+    """Under a day long: the start date and time and how many hours, as in the lists."""
+    from mnvibe.core import formatting
+
+    event = site["upcoming"]
+    html = client.get(event.get_absolute_url()).content.decode()
+    assert f"{formatting.short_datetime(event.starts_at)}, 5 hours</time>" in html
+
+
+def test_show_detail_makes_the_price_icon_the_tickets_button(client, site):
+    event = site["upcoming"]
+    event.tickets_url = "https://example.com/tickets"
+    event.save()
+    html = client.get(event.get_absolute_url()).content.decode()
+    assert '<span class="visually-hidden">Price</span>' in html and '<span class="visually-hidden">Tickets</span>' not in html
+    assert '<a class="button fact-button" href="https://example.com/tickets" rel="noopener" title="Get tickets">' in html
+    assert '<span class="visually-hidden">Get tickets</span></a>' in html and ">Get tickets</a></dd>" not in html
+
+
+def test_show_detail_makes_the_venue_icon_a_map_button(client, site):
+    """The Where icon links to Google Maps; with a map key it carries the embed for js/map-dialog.js."""
+    venue = site["venue"]
+    venue.street, venue.city = "1 Main St", "St Paul"
+    venue.save()
+    html = client.get(site["upcoming"].get_absolute_url()).content.decode()
+    assert '<a class="button fact-button" href="https://www.google.com/maps/search/?api=1&amp;query=1+Main+St+St+Paul' in html
+    assert '<span class="visually-hidden">Map</span></a>' in html
+
+
+def test_show_detail_puts_the_age_with_the_price(client, site):
+    event = site["upcoming"]
+    event.age_limit = "21"
+    event.save()
+    html = client.get(event.get_absolute_url()).content.decode()
+    assert f"<dd>{event.get_age_limit_display()}</dd>" in html
+    assert '<span class="visually-hidden">Age</span>' not in html  # no row of its own
 
 
 def test_detail_page_pictures_open_full_size(client, site, media):
@@ -184,7 +222,23 @@ def test_entry_pages_list_their_shows_and_releases(client, site):
     assert "Upcoming Shows" not in label_page and "Past Shows" not in label_page
     assert "Last Party" in client.get(f"/label/{s['label'].slug}/label-shows").content.decode()
     artist_page = client.get(s["artist"].get_absolute_url()).content.decode()
-    assert artist_page.index("<h2>Shows</h2>") < artist_page.index("<h2>Releases</h2>")
+    assert artist_page.index("<h2>Shows</h2>") < artist_page.index("<h2>Performances</h2>")
+
+
+def test_entry_pages_list_performances_and_releases_apart(client, site):
+    """Artist and label pages: a Performances list and a Releases list, each with its own page of all of them."""
+    artist = site["artist"]
+    record = Release.objects.create(title="Fresh Cut", status=PUBLISHED, kind=Release.Kind.RELEASE)
+    ReleaseCredit.objects.create(release=record, artist=artist)
+    html = client.get(artist.get_absolute_url()).content.decode()
+    performances = html[html.index("<h2>Performances</h2>"):html.index("<h2>Releases</h2>")]
+    releases = html[html.index("<h2>Releases</h2>"):]
+    assert "Live at Communion" in performances and "Fresh Cut" not in performances
+    assert "Fresh Cut" in releases and "Live at Communion" not in releases
+    assert f'href="/artist/{artist.slug}/performances"' in html and f'href="/artist/{artist.slug}/releases"' in html
+    every = client.get(f"/artist/{artist.slug}/performances").content.decode()
+    assert "Live at Communion" in every and "Fresh Cut" not in every and ": all performances" in every
+    assert "Live at Communion" not in client.get(f"/artist/{artist.slug}/releases").content.decode()
 
 
 def test_paging_counts_from_one(client, site):
@@ -224,7 +278,7 @@ def test_az_digits_file_under_hash(client, site):
 def test_home_has_shows_performances_and_releases(client, site):
     """Upcoming Shows sits above the Performances and Releases row; no Stuff list."""
     html = client.get("/").content.decode()
-    order = ["<h1>Upcoming Shows</h1>", 'class="home-grid"', "<h1>Performances</h1>", "<h1>Releases</h1>"]
+    order = ["<h1>Upcoming Shows</h1>", "<h1>Performances</h1>", "<h1>Releases</h1>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
     assert "<h2>Stuff</h2>" not in html
@@ -316,8 +370,7 @@ def test_show_lists_give_start_time_and_length(client, site):
     start = site["upcoming"].starts_at
     timed = f"{formatting.short_time(start)}, 5 hours"
     dated = f"{formatting.short_datetime(start)}, 5 hours"
-    assert f"When: {timed}" in client.get("/shows").content.decode()
-    assert "Where: <a" in client.get("/shows").content.decode()
+    assert f"<p>{timed}" in client.get("/shows").content.decode()
     assert dated not in client.get("/shows").content.decode()
     assert dated in client.get("/shows-just-announced").content.decode()
 
@@ -436,12 +489,12 @@ def test_a_hint_points_to_the_other_tab_when_the_dates_belong_there(client, site
 
 def test_genres_are_labelled_genre_or_genres(client, site):
     show = site["upcoming"]
-    assert "<dt>Genre</dt>" in client.get(show.get_absolute_url()).content.decode()
+    assert '<span class="visually-hidden">Genre</span>' in client.get(show.get_absolute_url()).content.decode()
     show.genres.add(site["house"])
-    assert "<dt>Genres</dt>" in client.get(show.get_absolute_url()).content.decode()
-    rows = client.get("/shows").content.decode()
-    assert "<span>Genres:</span>" in rows and "<span>Genre:</span>" in rows  # Next Party has two, On Now one
-    assert "Genre(s)" not in rows
+    assert '<span class="visually-hidden">Genres</span>' in client.get(show.get_absolute_url()).content.decode()
+    for url in ("/shows", "/performances", "/releases"):  # list rows: the genres with no label
+        rows = client.get(url).content.decode()
+        assert "Genre:" not in rows and "Genres:" not in rows and "Genre(s)" not in rows, url
 
 
 def test_audio_page_order(client, site):
@@ -451,11 +504,11 @@ def test_audio_page_order(client, site):
     mix.genres.add(site["house"])
     html = client.get(mix.get_absolute_url()).content.decode()
     order = ["<h1>Live at Communion", '<div class="intro">', 'class="hero', '<div class="intro-text">', 'aria-label="Audio"',
-             "<iframe", "<h2>Info</h2>", "<dt>By</dt>", "DJ Blue Funk</a></dd>", "<dt>Label</dt>", "<dt>Genre</dt>",
+             "<iframe", "<h2>Info</h2>", '<span class="visually-hidden">By</span>', "DJ Blue Funk</a></dd>", '<span class="visually-hidden">Label</span>', '<span class="visually-hidden">Genre</span>',
              "<h2>Desc.</h2>", '<div class="prose"><p>Recorded live.']
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
-    assert "<h2>About</h2>" not in html and "<h2>Audio</h2>" not in html and "<dt>Type</dt>" not in html
+    assert "<h2>About</h2>" not in html and "<h2>Audio</h2>" not in html and 'visually-hidden">Type<' not in html
 
 
 def test_artist_pages_list_shows_latest_first_with_a_now_line(client, site):
@@ -464,11 +517,12 @@ def test_artist_pages_list_shows_latest_first_with_a_now_line(client, site):
                                  starts_at=timezone.now() + timedelta(days=9))
     LineupSlot.objects.create(event=later, artist=site["artist"])
     html = client.get(site["artist"].get_absolute_url()).content.decode()
-    order = ["<h2>Shows</h2>", "Later Party", "Next Party", "+ NOW +", "Last Party", "<h2>Releases</h2>"]
+    order = ["<h2>Shows</h2>", "Later Party", "Next Party", "+ NOW +", "Last Party", "<h2>Performances</h2>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
     assert "Upcoming Shows" not in html and "Past Shows" not in html
-    assert 'aria-label="More shows"' not in html  # all the shows are on the page
+    # The banded heading and [more], top and bottom, even when all the shows (and performances) are on the page.
+    assert html.count('aria-label="More shows"') == 2 and html.count('aria-label="More performances"') == 2
     other = client.get(site["other"].get_absolute_url()).content.decode()
     assert "<h2>Shows</h2>" not in other  # no shows, no section
 
@@ -507,7 +561,7 @@ def test_show_page_genres_lineup_and_description_follow_the_facts(client, site):
     event.save()
     html = client.get(event.get_absolute_url()).content.decode()
     # The facts (with the genres) and the lineup sit beside the flyer; the description follows, full width.
-    order = ['class="intro-text"', "<dt>Genre</dt>", "</dl>", '<ul class="plain lineup">',
+    order = ['class="intro-text"', '<span class="visually-hidden">Genre</span>', "</dl>", '<ul class="plain lineup">',
              '<h2>Desc.</h2>', '<div class="prose"><p>Bring earplugs.']
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
@@ -515,12 +569,20 @@ def test_show_page_genres_lineup_and_description_follow_the_facts(client, site):
     assert f'<a href="{site["artist"].get_absolute_url()}"><span class="thumb no-picture" aria-hidden="true"></span> <span class="name">DJ Blue Funk</span></a>' in html
 
 
-def test_show_rows_put_presented_by_above_the_date(client, site):
+def test_home_lists_repeat_title_and_more_after_the_last_card(client, site):
+    html = client.get("/").content.decode()
+    for title, url in (("Upcoming Shows", "/shows"), ("Performances", "/performances"), ("Releases", "/releases")):
+        assert f'<span>{title}</span><span class="more-dots" aria-hidden="true">...</span><a class="more" href="{url}"' in html, title
+
+
+def test_show_rows_have_no_labels(client, site):
+    """Show rows: title, date, venue and genres with no "Presented by", "When", "Where" or "Genres" labels."""
     html = client.get("/shows").content.decode()
     row = html[html.index(">Next Party<"):]
     row = row[:row.index("</article>")]
-    assert row.index("Presented by: ") < row.index("5 hours")
-    assert "Promoter:" not in html
+    assert "5 hours" in row
+    for label in ("Presented by", "When:", "Where:", "Genre", "Promoter:"):
+        assert label not in row, label
 
 
 def test_error_pages_match_the_site(client, rf):
@@ -573,12 +635,12 @@ def test_cancelled_shows_are_marked_in_lists_and_on_their_page(client, site):
     row = client.get("/shows").content.decode()
     row = row[row.rindex('<article', 0, row.index(">Next Party<")):]
     row = row[:row.index("</article>")]
-    assert 'class="row cancelled"' in row and "When: <s>" in row
+    assert 'class="row cancelled"' in row and "<p><s>" in row
     # The badge sits on its own line straight under the title.
     assert '</a></h4>\n  <p><strong class="badge-cancelled">Cancelled</strong></p>' in row
     page = client.get(event.get_absolute_url()).content.decode()
     assert '<p class="notice cancelled-notice"><strong class="badge-cancelled">Cancelled</strong>' in page
-    assert "<s>" in page.split("<dt>When</dt>")[1].split("</dd>")[0]
+    assert "<s>" in page.split('<span class="visually-hidden">When</span>')[1].split("</dd>")[0]
 
 
 def test_day_headings_lead_with_a_glyph_for_the_weekday(client, site):
@@ -635,7 +697,7 @@ def test_show_page_sections_have_headings(client, site):
     event.body = "<p>Bring earplugs.</p>"
     event.save()
     html = client.get(event.get_absolute_url()).content.decode()
-    order = ["<h2>Info</h2>", "<dt>When</dt>", "<h2>Lineup</h2>", "<h2>Desc.</h2>", '<div class="prose"><p>Bring earplugs.']
+    order = ["<h2>Info</h2>", '<span class="visually-hidden">When</span>', "<h2>Lineup</h2>", "<h2>Desc.</h2>", '<div class="prose"><p>Bring earplugs.']
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
 
@@ -693,14 +755,27 @@ def test_artist_bio_and_links_sit_in_panels(client, site):
     assert '<section class="block">\n<h2>Address</h2>\n<div class="panel">' in venue_page
 
 
-def test_all_shows_page_is_a_grid_with_a_now_line(client, site):
+def test_entry_show_lists_are_grouped_by_day_with_a_now_line(client, site):
+    """An artist's page and its all-shows page: day headings as on Shows, upcoming above the "now" line."""
     LineupSlot.objects.create(event=site["past"], artist=site["artist"])
-    html = client.get(f"/artist/{site['artist'].slug}/artist-shows").content.decode()
-    order = ['<div class="row-grid">', "Next Party", "+ NOW +", "Last Party"]
-    positions = [html.index(marker) for marker in order]
-    assert positions == sorted(positions)
+    for url in (site["artist"].get_absolute_url(), f"/artist/{site['artist'].slug}/artist-shows"):
+        html = client.get(url).content.decode()
+        order = ['<div class="show-cells">', 'class="day-heading"', "Next Party", "+ NOW +", 'class="day-heading"', "Last Party"]
+        positions, start = [], 0
+        for marker in order:
+            start = html.index(marker, start)
+            positions.append(start)
+        assert positions == sorted(positions), url
     venue_shows = client.get(f"/venue/{site['venue'].slug}/venue-shows").content.decode()
     assert venue_shows.count("+ NOW +") == 1
+
+
+def test_all_shows_tab_lists_every_show_latest_first(client, site):
+    html = client.get("/shows-all").content.decode()
+    tabs = html[html.index('<nav class="tabs"'):html.index("</nav>", html.index('<nav class="tabs"'))]
+    assert tabs.index(">Past<") < tabs.index('<a href="/shows-all" aria-current="page">All<')
+    assert '<div class="show-cells">' in html
+    assert html.index("Next Party") < html.index("Last Party")  # upcoming above past, by date
 
 
 def test_show_tabs_lay_their_shows_out_two_across(client, site):

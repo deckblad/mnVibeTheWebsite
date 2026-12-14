@@ -249,8 +249,8 @@ class SiteSettings(models.Model):
     contact_email = models.EmailField("Contact address", default="info@mnvibe.com")
     # --- Home page ---
     home_shows = models.PositiveSmallIntegerField("Upcoming shows", default=6, validators=[MinValueValidator(1)])
-    home_performances = models.PositiveSmallIntegerField("Performances", default=5, validators=[MinValueValidator(1)])
-    home_releases = models.PositiveSmallIntegerField("Releases", default=4, validators=[MinValueValidator(1)])
+    home_performances = models.PositiveSmallIntegerField("Performances", default=6, validators=[MinValueValidator(1)])
+    home_releases = models.PositiveSmallIntegerField("Releases", default=6, validators=[MinValueValidator(1)])
     # --- Lists ---
     per_page = models.PositiveSmallIntegerField("Items per page", default=10, validators=[MinValueValidator(1)])
     # These two lists are three across, so their pages fill whole rows.

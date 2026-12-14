@@ -1,6 +1,9 @@
-{% if releases %}
+{% comment %}An artist's or label's newest performances or releases. Pass items, title, what ("performances" or
+"releases", for [more]) and more_url (the page of all of them).{% endcomment %}
+{% if items %}
 <section class="content-card">
-  {% if more_releases %}{% include "includes/section_head.html" with title="Releases" url=more_url more="releases" %}{% else %}<h2>Releases</h2>{% endif %}
-  <div class="row-grid">{% for release in releases %}{% include "includes/release_row.html" %}{% endfor %}</div>
+  {% include "includes/section_head.html" with title=title url=more_url more=what %}
+  <div class="row-grid">{% for release in items %}{% include "includes/release_row.html" %}{% endfor %}</div>
+  {% include "includes/section_foot.html" with title=title url=more_url more=what %}
 </section>
 {% endif %}

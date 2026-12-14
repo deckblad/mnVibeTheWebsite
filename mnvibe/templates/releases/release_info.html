@@ -1,16 +1,16 @@
-{# A release's details: artists, label, genres. #}
+{# A release's details: artists, label, genres, each labeled by an icon as on show pages (the words for screen readers). #}
 {% load mnvibe %}{% panel "Info" %}
-<dl class="facts">
+<dl class="facts iconed">
   {% with credits=release.credits.all %}{% if credits %}
-  <dt>By</dt>
+  <dt>{% include "includes/fact_icon.html" with icon="by" label="By" %}</dt>
   <dd>{% linked_names credits "artist" %}</dd>
   {% endif %}{% endwith %}
   {% if release.label %}
-  <dt>Label</dt>
+  <dt>{% include "includes/fact_icon.html" with icon="label" label="Label" %}</dt>
   <dd><a href="{{ release.label.get_absolute_url }}">{{ release.label }}</a></dd>
   {% endif %}
   {% with genres=release.genres.all %}{% if genres %}
-  <dt>Genre{{ genres|length|pluralize }}</dt>
+  <dt>{% if genres|length > 1 %}{% include "includes/fact_icon.html" with icon="genres" label="Genres" %}{% else %}{% include "includes/fact_icon.html" with icon="genres" label="Genre" %}{% endif %}</dt>
   <dd>{% include "includes/tag_list.html" %}</dd>
   {% endif %}{% endwith %}
 </dl>

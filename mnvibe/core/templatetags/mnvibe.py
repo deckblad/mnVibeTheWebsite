@@ -91,8 +91,8 @@ def table_stamp(value):
 
 
 @register.filter
-def long_datetime(value):
-    return formatting.long_datetime(value) if value else ""
+def long_date(value):
+    return formatting.long_date(value) if value else ""
 
 
 @register.filter

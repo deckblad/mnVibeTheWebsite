@@ -884,12 +884,11 @@ class ReleaseForm(ContentForm):
     class Meta:
         model = Release
         fields = [
-            "kind", "title", "label", "released_on", "embed_url", "audio_file",
+            "kind", "title", "label", "embed_url", "audio_file",
             "cover", "cover_alt", "genres", "body", "status", "slug",
         ]
-        labels = {"kind": "Type", "released_on": "Release date", "embed_url": "Player link", "cover": "Image"}
+        labels = {"kind": "Type", "embed_url": "Player link", "cover": "Image"}
         widgets = {
-            "released_on": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "embed_url": forms.Textarea(attrs={"rows": 3}),
         }
 
@@ -897,7 +896,7 @@ class ReleaseForm(ContentForm):
         ("Recording", ["kind", "title", "cover", "cover_alt"]),
         ("Player", ["embed_url", "audio_file"]),
         "credits",
-        ("Details", ["released_on", "body"]),
+        ("Details", ["body"]),
         ("Label", ["label"]),
         ("Genres", ["genres"]),
         "links",
