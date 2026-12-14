@@ -2,7 +2,7 @@
 {% load seo %}{% block meta %}{% seo_meta event %}{% endblock %}
 {% block title %}{{ event.title }}{% endblock %}
 {% block content %}
-{# Title, flyer; beside it the key facts (presented by, when, where, price, age, tickets, genres) and the lineup, each in a panel; then the description and links, and a series' dates. #}
+{# Title, flyer; beside it the key facts (when with the calendar button, where, price and age with the tickets button, genres, presented by) and the lineup, each in a panel; then the description and links, and a series' dates. #}
 <article>
   <div class="content-card">
   {% item_title event event.title %}
@@ -13,40 +13,33 @@
   {% if event.flyer %}{% include "includes/hero.html" with image=event.flyer alt=event.flyer_alt zoom=True %}{% endif %}
   <div class="intro-text">
   {% panel "Info" %}
-  <dl class="facts">
-    {% if presenters %}
-    <dt>Presented by</dt>
-    {% for p in presenters %}<dd><a href="{{ p.entity.get_absolute_url }}">{{ p.entity }}</a></dd>{% endfor %}
-    {% endif %}
+  <dl class="facts iconed">
     {% if series %}
-    <dt>When</dt>
-    <dd><div class="when-line">{% if calendar %}{% include "events/calendar_menu.html" %}{% endif %}<span>{{ series.describe }}</span></div>
-    <time datetime="{{ next_date.starts_at|date:'c' }}">{% show_times next_date lines=True %}</time></dd>
+    <dt><span class="visually-hidden">When</span>{% if calendar %}{% include "events/calendar_menu.html" %}{% endif %}</dt>
+    <dd><div>{{ series.describe }}</div>
+    <time datetime="{{ next_date.starts_at|date:'c' }}">{% show_times next_date True lines=True %}</time></dd>
     {% elif event.starts_at %}
-    <dt>When</dt>
-    <dd><div class="when-line">{% if calendar %}{% include "events/calendar_menu.html" %}{% endif %}<time datetime="{{ event.starts_at|date:'c' }}">{% if event.cancelled %}<s>{% show_dates event True lines=True %}</s>{% else %}{% show_dates event True lines=True %}{% endif %}</time></div>{% if event.series %}One of the dates of <a href="{{ event.series.get_absolute_url }}">{{ event.series }}</a>{% endif %}</dd>
+    <dt><span class="visually-hidden">When</span>{% if calendar %}{% include "events/calendar_menu.html" %}{% endif %}</dt>
+    <dd><div><time datetime="{{ event.starts_at|date:'c' }}">{% if event.cancelled %}<s>{% show_times event True lines=True %}</s>{% else %}{% show_times event True lines=True %}{% endif %}</time></div>{% if event.series %}<div>One of the dates of <a href="{{ event.series.get_absolute_url }}">{{ event.series }}</a></div>{% endif %}</dd>
     {% endif %}
     {% if event.venue %}
-    <dt>Where</dt>
+    <dt>{% with maps=event.venue|maps_url embed=event.venue|map_embed_url %}{% if maps %}<span class="visually-hidden">Where</span><a class="button fact-button" href="{{ maps }}" rel="noopener" title="Map"{% if embed %} data-map="{{ embed }}" data-map-title="Map: {{ event.venue }}"{% endif %}>{% include "includes/fact_icon.html" with icon="where" label="Map" %}</a>{% else %}{% include "includes/fact_icon.html" with icon="where" label="Where" %}{% endif %}{% endwith %}</dt>
     <dd><a href="{{ event.venue.get_absolute_url }}">{{ event.venue }}</a><br>
     {% include "includes/address.html" with venue=event.venue %}</dd>
     {% endif %}
-    {% with prices=event.prices.all %}{% if prices %}
-    <dt>Price</dt>
+    {% with prices=event.prices.all %}{% if prices or event.tickets_url or event.age_limit %}
+    <dt>{% if event.tickets_url %}<span class="visually-hidden">Price</span><a class="button fact-button" href="{{ event.tickets_url }}" rel="noopener" title="Get tickets">{% include "includes/fact_icon.html" with icon="price" label="Get tickets" %}</a>{% else %}{% include "includes/fact_icon.html" with icon="price" label="Price" %}{% endif %}</dt>
     {% for p in prices %}<dd>{{ p }}</dd>{% endfor %}
+    {% if event.age_limit %}<dd>{{ event.get_age_limit_display }}</dd>{% elif not prices %}<dd></dd>{% endif %}
     {% endif %}{% endwith %}
-    {% if event.age_limit %}
-    <dt>Age</dt>
-    <dd>{{ event.get_age_limit_display }}</dd>
-    {% endif %}
-    {% if event.tickets_url %}
-    <dt>Tickets</dt>
-    <dd><a href="{{ event.tickets_url }}" rel="noopener">Get tickets</a></dd>
-    {% endif %}
     {% with genres=event.genres.all %}{% if genres %}
-    <dt>Genre{{ genres|length|pluralize }}</dt>
+    <dt>{% if genres|length > 1 %}{% include "includes/fact_icon.html" with icon="genres" label="Genres" %}{% else %}{% include "includes/fact_icon.html" with icon="genres" label="Genre" %}{% endif %}</dt>
     <dd>{% include "includes/tag_list.html" %}</dd>
     {% endif %}{% endwith %}
+    {% if presenters %}
+    <dt>{% include "includes/fact_icon.html" with icon="presented" label="Presented by" %}</dt>
+    {% for p in presenters %}<dd><a href="{{ p.entity.get_absolute_url }}">{{ p.entity }}</a></dd>{% endfor %}
+    {% endif %}
   </dl>
   {% endpanel %}
 

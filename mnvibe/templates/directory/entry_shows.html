@@ -3,10 +3,10 @@
 {% block content %}
 <div class="content-card">
 <h1><span><a href="{{ entry.get_absolute_url }}">{{ entry.title }}</a>: all shows</span></h1>
-{% if page %}<div class="row-grid">
-  {% for event in page %}{% include "includes/show_row.html" with row_level=2 %}
-  {% if event.pk == now_after %}{% include "includes/now_line.html" %}{% endif %}{% endfor %}
-</div>
+{% if page %}
+{% if upcoming %}{% include "includes/show_cells.html" with events=upcoming level=2 row_level=3 %}{% endif %}
+{% if upcoming and past %}{% include "includes/now_line.html" %}{% endif %}
+{% if past %}{% include "includes/show_cells.html" with events=past level=2 row_level=3 %}{% endif %}
 {% else %}<p>No shows.</p>{% endif %}
 {% include "includes/pager.html" %}
 </div>

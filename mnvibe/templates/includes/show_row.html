@@ -2,13 +2,10 @@
   {% include "includes/row_thumb.html" with url=event.get_absolute_url image=event.flyer alt=event.flyer_alt item=event %}
   <h{{ row_level|default:3 }}><a href="{{ event.get_absolute_url }}">{{ event.title }}</a></h{{ row_level|default:3 }}>
   {% if event.cancelled %}<p><strong class="badge-cancelled">Cancelled</strong></p>{% endif %}
-  {% with presenters=event.presenters.all %}{% if presenters %}
-  <p>Presented by: {% linked_names presenters "entity" %}</p>
-  {% endif %}{% endwith %}
   {% if grouped %}{% show_times event lines=True as when %}{% else %}{% show_times event True lines=True as when %}{% endif %}
-  <p>When: {% if event.cancelled %}<s>{{ when }}</s>{% else %}{{ when }}{% endif %}</p>
-  {% if event.venue %}<p>Where: <a href="{{ event.venue.get_absolute_url }}">{{ event.venue }}</a></p>{% endif %}
+  <p>{% if event.cancelled %}<s>{{ when }}</s>{% else %}{{ when }}{% endif %}</p>
+  {% if event.venue %}<p><a href="{{ event.venue.get_absolute_url }}">{{ event.venue }}</a></p>{% endif %}
   {% with genres=event.genres.all %}{% if genres %}
-  {% include "includes/genre_tags.html" %}
+  <div class="genres">{% include "includes/tag_list.html" %}</div>
   {% endif %}{% endwith %}
 </article>

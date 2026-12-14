@@ -1,5 +1,5 @@
 """Public show pages: /show/<slug>, and /shows with its tabs (Upcoming,
-Just Announced, Past)."""
+Just Announced, Past, All)."""
 
 from datetime import date
 
@@ -97,16 +97,19 @@ TABS = {
     "upcoming": ("Upcoming", "Upcoming Shows", "shows"),
     "just_announced": ("Just Announced", "Just Announced", "shows-just-announced"),
     "past": ("Past", "Past Shows", "shows-past"),
+    "all": ("All", "All Shows", "shows-all"),
 }
 
 
 def _tab(request, tab, title=None):
     """One tab of /shows: its full list, a page at a time, with the Filter
-    panel (dates and genres). Upcoming and Past are grouped by day."""
+    panel (dates and genres). All but Just Announced are grouped by day; All runs latest first."""
     if tab == "upcoming":
         events = Event.objects.upcoming()
     elif tab == "just_announced":
         events = Event.objects.just_announced()
+    elif tab == "all":
+        events = Event.objects.newest_first()
     else:
         events = Event.objects.past()
     events, filters = show_filter(request, events)
@@ -150,3 +153,7 @@ def shows_just_announced(request):
 
 def shows_past(request):
     return _tab(request, "past")
+
+
+def shows_all(request):
+    return _tab(request, "all")

@@ -342,23 +342,15 @@ header .menu-toggle:hover, header .menu-toggle[aria-expanded="true"], .site-sear
   text-decoration: none; }
 .has-toggle > ul :is(a, button.link):hover { background: var(--line); color: #fff; }
 .has-toggle form.inline { display: block; }
-/* A show's calendar menu (menu.js): a smaller menu button after the time, its list styled and faded like the
-   account menu's. */
-/* The time and the button side by side (the button comes first in the page, so a phone can float it): a long time
-   wraps in its own column, the button staying to its right on the first line, the calendar drawing's bottom line on
-   the letters' baseline. On a phone the column is too narrow to share all the way down, so the button floats at the
-   top right and the time's lines below it use the full width. */
-.when-line { display: flex; align-items: flex-start; }
-.when-line > :not(.calendar-menu) { min-width: 0; }
-.calendar-menu { flex: none; order: 1; position: relative; margin: calc((1lh - 30px) / 2) 0 calc((1lh - 30px) / 2) 0.6rem;
-  translate: 0 -2px; }
-@media (max-width: 29.99rem) {
-  .when-line { display: block; }
-  .calendar-menu { float: right; }
-}
+/* A show's calendar menu (menu.js): a small menu button in the When fact's icon column, its list styled and faded
+   like the account menu's, opening from the button's left edge. */
+.calendar-menu { position: relative; width: fit-content; }
 .calendar-menu > ul { margin: 0; white-space: nowrap; }
-.menu-toggle.calendar-toggle { width: 30px; height: 30px; min-height: 0; }
-.calendar-toggle:hover, .calendar-toggle[aria-expanded="true"] { --fill: var(--line); color: #fff; }
+.calendar-menu.has-toggle > ul { right: auto; left: 0; }
+.menu-toggle.calendar-toggle { width: 26px; height: 26px; min-height: 0; padding: 0; display: grid; place-items: center; }
+.calendar-toggle svg { width: 16px; height: 16px; }
+.menu-toggle.calendar-toggle { --fill: var(--orange); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange); } /* the orange button */
+button.menu-toggle.calendar-toggle:is(:hover, [aria-expanded="true"]) { --fill: var(--orange-hover); color: var(--on-orange); } /* over the grey hover of type=button buttons */
 /* Search: a fixed-width box on the right, beside the menu button, the same size at every width
    (it gives way only on a screen too narrow for it). */
 .site-search { display: flex; gap: 0; min-width: 0; position: relative; }
@@ -670,12 +662,14 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 /* Details under the title: tight lines with a small gap between them. */
 .row > * { grid-column: 2; margin: 0 0 5px; line-height: 1.2; }
 .row > .row-thumb { grid-column: 1; grid-row: 1 / span 8; align-self: start; margin-bottom: 0; }
-.row > :is(h2, h3, h4) { margin: 0 0 5px; font-size: 1.3125rem; }
+/* Stuff: the picture beside the title and byline only; the teaser runs the card's full width below them. */
+.article-row > .row-thumb { grid-row: 1 / span 2; }
+.article-row > .teaser { grid-column: 1 / -1; margin-top: 1.25rem; padding-left: calc(5.5rem / 3); } /* indented a third of the picture's width */
+.article-row > .teaser > :last-child { margin-bottom: 0; }
+.row > :is(h2, h3, h4) { margin: 0 0 5px; font-size: 1.4rem; }
 
 /* Shows grouped by day, each day's heading led by that weekday's glyph and followed by a dashed rule. */
 .day-heading { display: flex; align-items: center; gap: 0.6rem; margin: 1.25rem 0 0.6rem; font-size: 1.15rem; font-weight: 400; }
-/* Articles: a small orange diamond between the byline and the date. */
-.byline-sep { color: var(--link); font-size: 0.75em; margin: 0 0.4em; }
 /* Shows by day (home page, Upcoming and Past): the shows in one compact grid, two across on wider screens. A day's heading shares its first show's
    cell, and the cells in a row share a heading track (subgrid), so the shows in a row line up. */
 .show-cells { margin-bottom: var(--gap); }
@@ -697,7 +691,7 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
     flex-basis: calc(70% + 0.3 * var(--gap)); } /* a column's 40%, plus a column and the gap */
 }
 /* The dashed rule fades out to the right. */
-.day-rule { flex: 0 0 40%; border-top: 1px dashed var(--line); mask: linear-gradient(90deg, #000, transparent); }
+.day-rule { flex: 0 0 40%; border-top: 1px dashed currentColor; /* the date's color */ mask: linear-gradient(90deg, #000, transparent); }
 /* Every glyph gets the widest one's slot, left-aligned, so the dates line up. */
 .day-glyph { display: block; flex: none; width: 34px; height: 12px; }
 /* Shows on entry pages: a dashed line marked "+ NOW +" between upcoming and past shows, across the grid. */
@@ -746,6 +740,12 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 .section-head .more-dots, .section-head .more { font-size: 0.95rem; color: var(--text-muted); }
 .section-head .more { color: var(--link); }
 .section-head .more:hover, .section-head .more:focus-visible { color: var(--link-hover); }
+/* The same "Title ... [more]" again after a section's last card. */
+.section-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 0.5rem;
+  margin: var(--gap) calc(0.75rem - var(--gap)) calc(0.5rem - var(--gap)) 0; /* into the card's padding, by its bottom right corner */ font-size: 0.95rem; color: var(--text-muted); }
+:is(.row-grid, .show-cells) + .section-foot { margin-top: 0; } /* the grid's own margin is the space above */
+.section-foot .more { color: var(--link); }
+.section-foot .more:hover, .section-foot .more:focus-visible { color: var(--link-hover); }
 
 /* A-Z pages: a grid of small square pictures with names under them. */
 /* The A-Z letters on the directory lists: the same bar as the tabs, so nothing shifts between pages. */
@@ -767,11 +767,6 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 .featured .more { display: inline-block; margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
 .featured .more:hover, .featured .more:focus-visible { color: var(--text); }
 
-/* Home page: Upcoming Shows full width, then Performances and Releases side by side on wide screens. */
-@media (min-width: 72rem) {
-  .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 3rem; }
-  .home-grid > .content-card.home-section { margin-bottom: var(--gap); }
-}
 
 /* --- Content pages -------------------------------------------------------- */
 /* The main picture, with its key details beside it on wide screens. Rounded like the content card, with its
@@ -805,11 +800,27 @@ article .panel iframe.video:not(.map) { height: auto; aspect-ratio: 16 / 9; }
 .picture-zoom > img { max-width: 100%; max-height: calc(100dvh - 2 * var(--gap)); object-fit: contain; border-radius: 8px; }
 .picture-zoom-close { position: fixed; top: var(--gap); right: var(--gap); }
 html:has(.picture-zoom[open]) { overflow: hidden; }
+/* A show's venue map (js/map-dialog.js): the map as big as the window allows, up to 60rem wide, on the same dark veil. */
+.map-dialog { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: var(--gap); border: 0; background: none; overflow: hidden; }
+.map-dialog[open] { display: grid; place-items: center; }
+.map-dialog::backdrop { background: rgb(0 0 0 / 0.85); }
+.map-dialog > iframe.map { width: min(100%, 60rem); height: auto; aspect-ratio: 3 / 2; max-height: calc(100dvh - 2 * var(--gap) - var(--control-h) - 0.75rem); border-radius: 8px; }
+.map-dialog-close { position: fixed; top: var(--gap); right: var(--gap); }
+html:has(.map-dialog[open]) { overflow: hidden; }
 
 /* Key facts: label column and value column. */
 dl.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem var(--gap); }
 dl.facts dt { grid-column: 1; font-weight: bold; }
 dl.facts dd { grid-column: 2; margin: 0; }
+/* A show's facts: each label an icon in a narrow column (the words for screen readers), level with the value's first
+   line; each fact a little apart from the next. */
+dl.facts.iconed { column-gap: 0.75rem; row-gap: 0.15rem; }
+dl.facts.iconed dt { color: var(--text-muted); height: 1lh; display: flex; align-items: center; justify-content: center; } /* the icons centered under the calendar button */
+dl.facts.iconed dt:not(:first-child), dl.facts.iconed dt:not(:first-child) + dd { margin-top: 0.6rem; }
+.fact-icon { display: block; }
+/* The tickets link: the price's ticket icon as a small orange button, the calendar button's size. */
+a.button.fact-button { width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 0; flex: none; }
+a.button.fact-button .fact-icon { width: 16px; height: 16px; }
 
 /* Long text keeps to a readable line length. */
 .prose { max-width: 42rem; }
@@ -837,7 +848,7 @@ article iframe:not(.map) { width: 100%; max-width: 48rem; display: block; margin
 ul.tags { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; }
 .genres { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin: 0 0 var(--gap); }
 .genres > ul { margin: 0; }
-.row > .genres { margin: 0 0 5px; }
+.row > .genres { margin: 0.3rem 0 5px; }
 
 /* Publication status and notes: a notice at the top of the content card, so the card starts at the same height on every page. */
 .item-status p { margin: 0.25rem 0; }

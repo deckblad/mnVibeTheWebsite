@@ -66,7 +66,7 @@ document.addEventListener("click", (e) => {
   document.addEventListener("mnv:page", () => { nav.close(); count(); });
 })();
 
-// A show's calendar menu (events/calendar_menu.html): a calendar button after the time, opening the links to add
+// A show's calendar menu (events/calendar_menu.html): a calendar button under the time, opening the links to add
 // the show to Google Calendar, Outlook.com or another calendar app (.ics). Without JavaScript the links show as they are.
 const calendarMenus = () => {
   document.querySelectorAll(".calendar-menu:not(.has-toggle)").forEach((box) => {
