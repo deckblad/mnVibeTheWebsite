@@ -18,7 +18,7 @@ approves or rejects it as one unit.
   member sees their draft. The public sees the live version. Approving
   applies the change through the same form used for editing.
 
-* **Members who publish directly** (Trusted, Contributor, Moderator; see
+* **Members who publish directly** (Trusted, Writer, Moderator; see
   ``core.permissions.publishes_directly``) go through the same path, but
   their submissions are approved automatically. The submission stays as a
   history record that moderators can review afterwards.

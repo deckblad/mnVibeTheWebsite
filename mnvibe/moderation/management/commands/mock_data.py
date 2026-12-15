@@ -1,6 +1,6 @@
 """Mock members and their submissions, for trying out moderation on dev or staging.
 
-``manage.py mock_data`` adds three members with only the User role
+``manage.py mock_data`` adds three Contributors
 (usernames starting ``mock-``, ``@example.invalid`` addresses, no password,
 so nobody can sign in as them) and has them send in work through the real
 add forms, so everything waits in the Moderation queue as a real member's
@@ -19,6 +19,8 @@ would:
 * Mock Eve: three weekly repeating shows (Tuesday, Thursday and Sunday,
   starting next week, for six months), published as a moderator would, so
   their series pages and dates are on the public pages.
+* Mock Fay: only a User, whose application to be a Contributor waits under
+  Moderation -> Applications.
 * Each Admin: a rejected artist, "Mock Rejected Artist", with a moderator's
   note, on their own Account -> My Rejected Content (Admins publish
   directly, so a mock member sends it in and it's handed to the Admin).
@@ -46,7 +48,7 @@ from django.test.utils import override_settings
 from django.utils import timezone
 
 from mnvibe.accounts import roles
-from mnvibe.accounts.models import Membership, User
+from mnvibe.accounts.models import Application, Membership, User
 from mnvibe.core.models import Status, site_settings
 from mnvibe.core.sort_names import default_sort_name, index_letter
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
@@ -58,7 +60,9 @@ from mnvibe.releases.models import Release
 
 PREFIX = "mock-"
 MEMBERS = [("mock-ana", "Mock Ana"), ("mock-ben", "Mock Ben"), ("mock-cy", "Mock Cy"), ("mock-dee", "Mock Dee"),
-           ("mock-eve", "Mock Eve")]
+           ("mock-eve", "Mock Eve"), ("mock-fay", "Mock Fay")]
+#: The member who can't post yet, and has applied to.
+APPLICANT = "mock-fay"
 #: Mock Eve's weekly shows: (title, weekday (Monday 0), start, end (the next morning if earlier)).
 WEEKLY = [("Mock Techno Tuesdays", 1, "21:00", "01:00"), ("Mock Bass Thursdays", 3, "22:00", "02:00"),
           ("Mock Sunday Ambient", 6, "16:00", "20:00")]
@@ -180,7 +184,9 @@ class Command(BaseCommand):
             runs = []
             for model in MODELS:
                 content_type = ContentType.objects.get_for_model(model)
-                pks = list(owned.filter(content_type=content_type).values_list("object_id", flat=True))
+                # What they own, and what they added that was handed to a real member (the Admins' rejected artist).
+                pks = list({*owned.filter(content_type=content_type).values_list("object_id", flat=True),
+                            *model.objects.filter(created_by__in=mock).values_list("pk", flat=True)})
                 items = model.objects.filter(pk__in=pks)
                 if model is Event:  # a repeating show: every date of its series
                     runs = list(EventSeries.objects.filter(events__pk__in=pks).distinct())
@@ -203,8 +209,12 @@ class Command(BaseCommand):
             user = User.objects.create(username=username, email=f"{username}@example.invalid", display_name=display)
             user.set_unusable_password()
             user.save()
-            roles.give(user, roles.USER)
+            roles.give(user, roles.USER, *([] if username == APPLICANT else [roles.CONTRIBUTOR]), quiet=True)
             members[username] = user
+
+        Application.objects.create(
+            user=members[APPLICANT],
+            wants_to_post="I book the shows at Mock Warehouse. I'd post our weekly shows, and recordings of the sets.")
 
         # Existing published things for Ben and Cy to use; Ana's new ones on an empty database.
         venue = Venue.objects.filter(status=Status.PUBLISHED).order_by("title").first()
@@ -247,12 +257,12 @@ class Command(BaseCommand):
         admins = self.rejected_for_admins(members["mock-ben"])
         self.stdout.write(self.style.SUCCESS(
             f"Added {len(MEMBERS)} mock members: 10 submissions waiting for review, Mock Dee with {threshold} "
-            f"published (past the Trusted threshold), Mock Eve's {len(WEEKLY)} weekly shows published, and a "
+            f"published (past the Trusted threshold), Mock Eve's {len(WEEKLY)} weekly shows published, Mock Fay's application waiting, and a "
             f"rejected artist for {admins} Admin(s)."))
 
     def rejected_for_admins(self, sender):
         """A rejected "Mock Rejected Artist" on each Admin's My Rejected Content. Admins' own work publishes
-        directly, so ``sender`` sends it in and the submission is handed to the Admin, then turned down."""
+        directly, so ``sender`` sends it in and the submission and artist are handed to the Admin, then turned down."""
         admins = User.objects.filter(is_superuser=True, is_active=True).exclude(username__startswith=PREFIX)
         with override_settings(ALLOWED_HOSTS=["*"]):
             for admin in admins:
@@ -264,6 +274,8 @@ class Command(BaseCommand):
                 submission = Submission.objects.filter(submitter=sender).latest("pk")
                 submission.submitter = admin
                 submission.save(update_fields=["submitter"])
+                change = submission.changes.get()
+                Membership.objects.filter(content_type=change.content_type, object_id=change.object_id).update(user=admin)
                 actions.reject(submission, None, "Mock note: this artist is already on the site.", tell=False)
                 self.stdout.write(f"{admin}: a rejected artist on My Rejected Content")
         return admins.count()

@@ -24,7 +24,7 @@ from django.urls import reverse
 from django.utils import timezone
 from tinymce.widgets import TinyMCE
 
-from mnvibe.accounts.roles import CONTRIBUTOR
+from mnvibe.accounts.roles import WRITER
 from mnvibe.articles.models import Article
 from mnvibe.core import embeds, formatting, maps, thumbnails, waveforms
 from mnvibe.core.html import clean_html
@@ -975,12 +975,12 @@ class ArticleForm(ContentForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if "byline" in self.fields:
-            writers = Q(is_superuser=True) | Q(groups__name=CONTRIBUTOR) | Q(pk=self.instance.byline_id)
+            writers = Q(is_superuser=True) | Q(groups__name=WRITER) | Q(pk=self.instance.byline_id)
             self.fields["byline"].queryset = get_user_model().objects.filter(writers).distinct().order_by("username")
             if not self.instance.pk:
                 self.initial.setdefault("byline", self.user.pk)
         elif not self.instance.pk:
-            self.instance.byline = self.user  # a Contributor's article is under their name
+            self.instance.byline = self.user  # a Writer's article is under their name
 
 
 class GenreForm(forms.ModelForm):

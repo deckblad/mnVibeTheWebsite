@@ -54,7 +54,7 @@ items, 121 genres and 29 users, with 0 unresolved URLs.
 | `node.type = article`, `field_by` | `articles.Article`, `byline` |
 | `body` (+ format) | `body`, sanitized with `nh3`. Facebook emoji pasted as images become emoji characters. YouTube iframes become links. External hot-linked images are dropped |
 | `node.status` | published items only. Unpublished items are not imported |
-| role `administrator` / `contributor` | staff + superuser (Admin) / trusted member, i.e. Contributor (they already published directly) |
+| role `administrator` / `contributor` | staff + superuser (Admin) / User + Contributor + Trusted (they already published directly) |
 | `node.uid` | `created_by` + `Membership` (owner) |
 | taxonomy `genre` | `core.Genre` (all 121 kept) |
 | taxonomy `random_catch_phrase` | `core.Tagline` |

@@ -2,8 +2,8 @@
 Trusted role, with how many of their submissions were published, rejected
 or are waiting. Tick members, then Make Trusted or Remove Trust.
 
-Listed: active members with the User role (banned members have lost it)
-who aren't Admins, Contributors or Moderators (those already publish
+Listed: active Contributors (plain Users can't post, so have nothing to trust)
+who aren't Admins, Writers or Moderators (those already publish
 straight away). "Past Threshold" (the default) lists members who aren't
 Trusted and have at least the Past Threshold of published submissions
 (back office: Site settings); "Not Trusted" lists those who have
@@ -31,8 +31,8 @@ ACTIONS = {"trust": ("Make Trusted", "Made Trusted"), "untrust": ("Remove Trust"
 
 def eligible():
     """Members whose Trusted role this page may change."""
-    return (get_user_model().objects.filter(is_active=True, is_superuser=False, groups__name=roles.USER)
-            .exclude(groups__name__in=[roles.CONTRIBUTOR, roles.MODERATOR]))
+    return (get_user_model().objects.filter(is_active=True, is_superuser=False, groups__name=roles.CONTRIBUTOR)
+            .exclude(groups__name__in=[roles.WRITER, roles.MODERATOR]))
 
 
 def listed(show):

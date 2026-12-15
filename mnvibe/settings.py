@@ -181,7 +181,7 @@ SKIP_TWO_FACTOR = ENVIRONMENT == "dev" and env.bool("DEV_SKIP_TWO_FACTOR", defau
 # Links in emails. Servers are
 # reached over HTTPS through Cloudflare even where Caddy itself sees HTTP.
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http" if ENVIRONMENT == "dev" else "https"
-LOGIN_REDIRECT_URL = "/account/"
+LOGIN_REDIRECT_URL = "/account/profile"
 # Log out is a button in the footer (a form, so other sites can't log
 # members out), so there's no "are you sure?" page. Then the log-in page.
 ACCOUNT_LOGOUT_REDIRECT_URL = "account_login"

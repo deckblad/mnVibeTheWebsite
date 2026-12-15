@@ -5,5 +5,5 @@ You no longer have the {{ taken|join:", " }} role{{ taken|length|pluralize }} on
 
 Your account: {{ account_url }}
 
-You get this email because you asked to be emailed when your role changes. To change that: {{ site }}{% url 'account_notifications' %}
+You get this email because you're emailed when your role changes. To change that: {{ site }}{% url 'account_notifications' %}
 {% endautoescape %}

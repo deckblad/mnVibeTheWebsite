@@ -1,0 +1,15 @@
+{% autoescape off %}Hi {{ user }},
+{% if approved %}
+Your application to post on mnVibe was approved. You can now add shows, media and more from your account:
+{{ account_url }}
+{% else %}
+A moderator looked at your application to post on mnVibe and didn't approve it.
+{% if application.note %}
+Note from the moderator:
+{{ application.note }}
+{% endif %}
+You can apply again:
+{{ apply_url }}
+{% endif %}
+You get this email because you're emailed when your role changes. To change that: {{ site }}{% url 'account_notifications' %}
+{% endautoescape %}

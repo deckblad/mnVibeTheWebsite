@@ -262,7 +262,7 @@ def test_only_admins_are_offered_the_choice(client, staff):
     assert User.objects.get(pk=staff.pk).notifications.backup_failures
 
     mod = User.objects.create_user("mod", "mod@example.com", "pw")
-    roles.give(mod, roles.USER, roles.MODERATOR)
+    roles.give(mod, roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
     client.force_login(mod)
     assert "Backup failed" not in client.get("/account/settings/notifications").content.decode()
 

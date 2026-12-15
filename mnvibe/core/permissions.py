@@ -4,24 +4,25 @@ Every editing view, template link and preview asks these functions, so the
 rules live in one place. The roles are described in
 :mod:`mnvibe.accounts.roles`; in short:
 
-* Every item has one owner: whoever added it. Members with the User role
-  add items and edit the items they own. New items wait as "Pending review", hidden
+* Members with only the User role can't post: they may apply to be a
+  Contributor (:mod:`mnvibe.moderation.applications`).
+* Every item has one owner: whoever added it. Contributors add items and edit the items they own. New items wait as "Pending review", hidden
   until a moderator publishes them; changes to a published item are held
   for review while the public keeps seeing it as it was
   (:mod:`mnvibe.moderation.held`).
-* Trusted members, Contributors and Moderators publish straight away.
-* Only Contributors and Admins write articles; only Admins delete.
+* Trusted members, Writers and Moderators publish straight away.
+* Only Writers and Admins write articles; only Admins delete.
 * Moderators edit and un-publish any item owned by a non-admin. Items
   owned by an Admin or nobody (most of the imported site) stay Admin-only.
 * Owners may un-publish their items.
-* Genres are shared by everyone: members who publish directly may add one;
+* Genres are shared by everyone: Contributors who publish directly may add one;
   Moderators and Admins edit them.
 * The Network page's links are Admins' only.
 """
 
 from django.contrib.contenttypes.models import ContentType
 
-from mnvibe.accounts.roles import CONTRIBUTOR, MODERATOR, TRUSTED, USER, has_role
+from mnvibe.accounts.roles import CONTRIBUTOR, MODERATOR, TRUSTED, USER, WRITER, has_role
 
 
 def is_admin(user) -> bool:
@@ -35,14 +36,24 @@ def moderates(user) -> bool:
 
 
 def can_submit(user) -> bool:
-    """May ``user`` add or edit anything at all? (Every role but a
-    restricted member's, who holds none.)"""
-    return is_admin(user) or has_role(user, USER, TRUSTED, CONTRIBUTOR, MODERATOR)
+    """May ``user`` add or edit anything at all?"""
+    return posts(user) or has_role(user, WRITER)
+
+
+def posts(user) -> bool:
+    """May ``user`` add shows, media, artists... (anything but articles)?"""
+    return moderates(user) or has_role(user, CONTRIBUTOR)
+
+
+def can_apply(user) -> bool:
+    """May ``user`` apply to be a Contributor? (A blocked member, who holds
+    no role at all, may not.)"""
+    return has_role(user, USER) and not can_submit(user)
 
 
 def publishes_directly(user) -> bool:
     """Is ``user``'s work published without review?"""
-    return is_admin(user) or has_role(user, TRUSTED, CONTRIBUTOR, MODERATOR)
+    return is_admin(user) or has_role(user, TRUSTED, WRITER, MODERATOR)
 
 
 def _is_article(model) -> bool:
@@ -97,10 +108,10 @@ def can_add(user, model) -> bool:
     if not can_submit(user) or _is_network_link(model):
         return False
     if _is_article(model):
-        return has_role(user, CONTRIBUTOR)
+        return has_role(user, WRITER)
     if _is_genre(model):
-        return publishes_directly(user)
-    return True
+        return posts(user) and publishes_directly(user)
+    return posts(user)
 
 
 def can_edit(user, item) -> bool:
@@ -115,8 +126,8 @@ def can_edit(user, item) -> bool:
         return True
     if not owns(user, item):
         return False
-    # Only Contributors (and Admins) write articles.
-    return not (_is_article(item) and not has_role(user, CONTRIBUTOR))
+    # Only Writers (and Admins) write articles; everything else takes a Contributor.
+    return has_role(user, WRITER) if _is_article(item) else posts(user)
 
 
 def can_unpublish(user, item) -> bool:

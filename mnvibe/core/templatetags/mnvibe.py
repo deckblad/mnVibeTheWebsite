@@ -242,6 +242,14 @@ def rejected_count(user):
     return recent_rejections(user).count() if user.is_authenticated else 0
 
 
+@register.simple_tag
+def applies_to_post(user):
+    """Does the member have the Apply to Post tab in place of Content (Account settings)?"""
+    from mnvibe.core.permissions import can_apply
+
+    return can_apply(user)
+
+
 #: Main menu sections, and the pages that belong to each: url name -> section.
 SECTIONS = {
     "shows": "shows", "shows-upcoming": "shows", "shows-just-announced": "shows", "shows-past": "shows",

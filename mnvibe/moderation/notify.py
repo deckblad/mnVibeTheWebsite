@@ -1,13 +1,14 @@
-"""Emails about the review queue. Every one is opt-in (Account settings →
-Notifications); see :class:`mnvibe.accounts.models.Notifications`.
+"""Emails about the review queue. Members choose them in Account settings →
+Notifications, and all but "Role change" start off; see :class:`mnvibe.accounts.models.Notifications`.
 
+* Members hear, unless they turned "Role change" off, when they're given or
+  lose the Contributor, Trusted, Writer or Moderator role (:func:`role_changed`)
+  and what was decided on their application to post (:func:`application_decided`).
 * Members who ticked it hear when what they submitted is published or
   rejected, with the moderator's note.
   Members whose work publishes straight away (Trusted and up) aren't sent these.
-* Members who ticked it hear when they're given or lose the Trusted,
-  Contributor or Moderator role (:func:`role_changed`).
 * Moderators and Admins who chose "each" get an email per new submission
-  they can review; those who chose "daily" get a summary each morning
+  they can review, and per application to be a Contributor; those who chose "daily" get a summary each morning
   (:func:`send_daily_summaries`, run by the scheduler), only on days with
   something waiting.
 
@@ -93,8 +94,31 @@ def new_submission(submission) -> None:
         })
 
 
+def new_application(application) -> None:
+    """Tell Moderators and Admins who chose "each" that someone applied to be a Contributor."""
+    from mnvibe.accounts.roles import MODERATOR
+
+    people = get_user_model().objects.filter(
+        Q(is_superuser=True) | Q(groups__name=MODERATOR), is_active=True,
+        notification_settings__queue=Notifications.Queue.EACH).distinct()
+    for person in people:
+        _send_later(person, f"Application: {application.user}", "moderation/email/new_application.txt", {
+            "application": application, "review_url": site_url(reverse("moderation:applications"))})
+
+
+def application_decided(application) -> None:
+    """Tell a member whether their application was approved, unless they turned "Role change" emails off."""
+    if not application.user.notifications.role_changes:
+        return
+    approved = application.state == application.State.APPROVED
+    _send_later(application.user, "Application approved" if approved else "Application not approved",
+                "moderation/email/application_decided.txt", {
+                    "application": application, "approved": approved, "account_url": site_url(reverse("my")),
+                    "apply_url": site_url(reverse("account_apply"))})
+
+
 def role_changed(member, given=(), taken=()) -> None:
-    """Tell a member they were given or lost roles, if they asked to hear."""
+    """Tell a member they were given or lost roles, unless they turned it off."""
     if not (given or taken) or not member.is_active or not member.notifications.role_changes:
         return
     names = ", ".join([*given, *taken])
@@ -153,6 +177,8 @@ def send_daily_summaries(now=None) -> int:
     the summary hour (Site settings, Central time), if something is waiting for them. Returns how many were sent."""
     from mnvibe.core.permissions import moderates
 
+    from .applications import waiting as waiting_applications
+
     local = timezone.localtime(now or timezone.now())
     if local.hour < site_settings().summary_hour:
         return 0
@@ -165,11 +191,13 @@ def send_daily_summaries(now=None) -> int:
         if not moderates(choice.user):
             continue
         waiting = waiting_for(choice.user)
-        if not waiting:
+        applications = list(waiting_applications().select_related("user"))
+        if not (waiting or applications):
             continue
-        _send_later(choice.user, f"{len(waiting)} waiting for review", "moderation/email/daily_summary.txt", {
+        _send_later(choice.user, f"{len(waiting) + len(applications)} waiting for review", "moderation/email/daily_summary.txt", {
             "waiting": [{"submission": s, "rows": describe(s)} for s in waiting],
             "queue_url": site_url(reverse("moderation:queue")),
+            "applications": applications, "applications_url": site_url(reverse("moderation:applications")),
         })
         sent += 1
     return sent

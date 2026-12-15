@@ -16,7 +16,7 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def people():
-    return member("ann", roles.USER), member("mod", roles.USER, roles.MODERATOR)
+    return member("ann", roles.USER, roles.CONTRIBUTOR), member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
 
 
 def as_sent(data, n=0):

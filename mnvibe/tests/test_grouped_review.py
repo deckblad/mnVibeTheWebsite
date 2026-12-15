@@ -121,7 +121,7 @@ def test_new_things_a_waiting_show_drops_are_deleted(client, things):
     from .helpers import member
     from .test_editing import show_data
 
-    ann = member("ann", roles.USER)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     client.force_login(ann)
     client.post("/venue/add", {"title": "New Hall", "index_letter": "N", "body": "", "image_alt": "",
                                "street": "1 Main St", "city": "Minneapolis", "state": "MN", "postal_code": "55401",

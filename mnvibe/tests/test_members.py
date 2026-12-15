@@ -16,7 +16,7 @@ pytestmark = pytest.mark.django_db
 
 
 # --- Signing up ----------------------------------------------------------
-SIGNUP = {"email": "ann@example.com", "username": "ann", "display_name": "Ann Example", "guidelines": "on",
+SIGNUP = {"email": "ann@example.com", "username": "ann", "display_name": "Ann Example",
           "password1": "a long Passphrase 42", "password2": "a long Passphrase 42"}
 
 
@@ -25,17 +25,15 @@ def no_turnstile(settings):
     settings.TURNSTILE_SITE_KEY = settings.TURNSTILE_SECRET_KEY = ""
 
 
-def test_sign_up_needs_a_display_name_and_the_guidelines_and_gives_the_user_role(client, no_turnstile):
+def test_sign_up_needs_a_display_name_and_gives_the_user_role(client, no_turnstile):
     page = client.get("/accounts/signup/").content.decode()
     assert "Display name" in page and "Your real name, shown when your name appears on the site." in page
-    assert '<section class="guidelines" tabindex="0" aria-labelledby="guidelines-title">' in page
-    assert page.index('id="guidelines-title">Submission Guidelines</h2>') < page.index('name="guidelines"')
-    for missing in ({**SIGNUP, "display_name": ""}, {k: v for k, v in SIGNUP.items() if k != "guidelines"}):
-        assert client.post("/accounts/signup/", missing).status_code == 200 and not User.objects.exists()
+    assert "guidelines" not in page  # accepted when applying to post (test_applications)
+    nameless = client.post("/accounts/signup/", {**SIGNUP, "display_name": ""})
+    assert nameless.status_code == 200 and not User.objects.exists()
     client.post("/accounts/signup/", SIGNUP)
     ann = User.objects.get(username="ann")
     assert ann.display_name == "Ann Example" and str(ann) == "Ann Example"
-    assert ann.guidelines_accepted_at is not None
     assert roles.listed(ann) == ["User"]
 
 
@@ -50,8 +48,8 @@ def test_sign_up_turnstile_check(client, settings, monkeypatch):
     assert tokens == ["bad", "good"] and User.objects.filter(username="ann").exists()
 
 
-def test_a_users_work_waits_for_review(client):
-    ann = member("ann", roles.USER)
+def test_a_contributors_work_waits_for_review(client):
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     client.force_login(ann)
     response = client.post("/artist/add", artist_data())
     act = Artist.objects.get()
@@ -81,7 +79,7 @@ def test_a_users_work_waits_for_review(client):
 
 
 def test_trusted_members_publish_straight_away(client):
-    tia = member("tia", roles.USER, roles.TRUSTED)
+    tia = member("tia", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED)
     client.force_login(tia)
     client.post("/artist/add", artist_data())
     act = Artist.objects.get()
@@ -97,7 +95,7 @@ def test_trusted_members_publish_straight_away(client):
 
 
 def test_only_the_owner_edits_and_only_admins_delete(client):
-    owner, stranger = member("own", roles.USER, roles.TRUSTED), member("x", roles.USER)
+    owner, stranger = member("own", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED), member("x", roles.USER, roles.CONTRIBUTOR)
     act = Artist.objects.create(title="Shared", status=Status.DRAFT)
     on_team(owner, act)
     assert permissions.can_edit(owner, act) and not permissions.can_edit(stranger, act)
@@ -112,8 +110,9 @@ def test_restricted_members_can_sign_in_but_not_add():
     assert not permissions.can_add(nobody, Artist) and not permissions.can_submit(nobody)
 
 
-def test_articles_are_for_contributors_and_admins(client):
-    tia, cora = member("tia", roles.USER, roles.TRUSTED), member("cora", roles.USER, roles.CONTRIBUTOR)
+def test_articles_are_for_writers_and_admins(client):
+    tia = member("tia", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED)
+    cora = member("cora", roles.USER, roles.CONTRIBUTOR, roles.WRITER)
     assert not permissions.can_add(tia, Article) and permissions.can_add(cora, Article)
     client.force_login(tia)
     assert client.get("/article/add").status_code == 403
@@ -125,7 +124,8 @@ def test_articles_are_for_contributors_and_admins(client):
 
 
 def test_moderators_reach_items_owned_by_a_non_admin():
-    root, mod, ann = member("root", is_superuser=True), member("mod", roles.USER, roles.MODERATOR), member("ann", roles.USER)
+    root, mod = member("root", is_superuser=True), member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     admins_own = Artist.objects.create(title="Imported", status=Status.PUBLISHED)
     on_team(root, admins_own)
     shared = Artist.objects.create(title="Shared", status=Status.PUBLISHED)
@@ -139,8 +139,8 @@ def test_moderators_reach_items_owned_by_a_non_admin():
 
 
 def test_genres(client):
-    ann, tia = member("ann", roles.USER), member("tia", roles.USER, roles.TRUSTED)
-    mod = member("mod", roles.USER, roles.MODERATOR)
+    ann, tia = member("ann", roles.USER, roles.CONTRIBUTOR), member("tia", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED)
+    mod = member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
     techno = Genre.objects.create(name="Techno")
     assert not permissions.can_add(ann, Genre) and permissions.can_add(tia, Genre)
     assert not permissions.can_edit(tia, techno) and permissions.can_edit(mod, techno)
@@ -148,7 +148,7 @@ def test_genres(client):
 
 # --- My page and settings ------------------------------------------------
 def test_my_page_lists_my_items_but_not_roles(client):
-    ann = member("ann", roles.USER)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     act = Artist.objects.create(title="Night Shift", status=Status.PENDING)
     on_team(ann, act)
     client.force_login(ann)
@@ -170,28 +170,29 @@ def test_my_page_add_links_are_alphabetical(client, staff):
 
 
 def test_content_and_rejected_are_the_first_account_tabs(client):
-    ann = member("ann", roles.USER)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     client.force_login(ann)
     for url, label, legend in (("/account/", "Content", "Content"), ("/account/rejected", "My Rejected Content (0)", "My Rejected Content")):
         page = client.get(url).content.decode()
         assert page.index('<div class="content-card">') < page.index("<h1>Account</h1>") and "Signed in as" not in page
         menu = page.split('<nav class="tabs" aria-label="Account settings">')[1].split("</nav>")[0]
         assert f'<a href="{url}" aria-current="page">{label}</a>' in menu
-        assert menu.index(">Content<") < menu.index(">My Rejected Content (0)<") < menu.index(">Notifications<") < menu.index(">Profile<")
+        assert (menu.index(">Profile<") < menu.index(">Notifications<") < menu.index(">Security<")
+                < menu.index(">Content<") < menu.index(">My Rejected Content (0)<"))
         assert menu and page.index('aria-label="Account settings"') < page.index(f'<h2 class="visually-hidden">{legend}</h2>')
         assert "<fieldset>" not in page
     assert ">Moderation (" not in client.get("/account/").content.decode()  # members don't moderate
 
 
-@pytest.mark.parametrize("role", [roles.TRUSTED, roles.CONTRIBUTOR, roles.MODERATOR])
+@pytest.mark.parametrize("role", [roles.TRUSTED, roles.WRITER, roles.MODERATOR])
 def test_every_member_has_the_rejected_tab(client, role):
-    client.force_login(member("pat", roles.USER, role))
+    client.force_login(member("pat", roles.USER, roles.CONTRIBUTOR, role))
     assert ">My Rejected Content (0)</a>" in client.get("/account/").content.decode()
     assert client.get("/account/rejected").status_code == 200
 
 
 def test_display_name_can_be_changed(client):
-    ann = member("ann", roles.USER)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     client.force_login(ann)
     assert client.post("/account/profile/display-name", {"display_name": ""}).status_code == 200
     response = client.post("/account/profile/display-name", {"display_name": "Ann B. Example"})
@@ -203,7 +204,7 @@ def test_display_name_can_be_changed(client):
 def test_profile_tab_shows_current_values_with_links(client):
     from allauth.account.models import EmailAddress
 
-    ann = member("ann", roles.USER, display_name="Ann Example")
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR, display_name="Ann Example")
     EmailAddress.objects.create(user=ann, email=ann.email, verified=True, primary=True)
     client.force_login(ann)
     page = client.get("/account/profile").content.decode()
@@ -224,7 +225,7 @@ def test_profile_tab_shows_current_values_with_links(client):
 
 
 def test_password_change_goes_back_to_profile(client):
-    ann = member("ann", roles.USER)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     client.force_login(ann)
     response = client.post("/accounts/password/change/", {"oldpassword": "pw", "password1": "a-Long-new-pass-42",
                                                            "password2": "a-Long-new-pass-42"})
@@ -232,9 +233,10 @@ def test_password_change_goes_back_to_profile(client):
 
 
 def test_notification_choices(client):
-    ann = member("ann", roles.USER)
-    # Every notification is opt-in.
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
+    # Every notification is opt-in but Role change.
     choices = ann.notifications
+    assert choices.role_changes
     assert not choices.published and not choices.rejected and choices.queue == Notifications.Queue.NONE
     client.force_login(ann)
     page = client.get("/account/settings/notifications").content.decode()
@@ -249,7 +251,7 @@ def test_notification_choices(client):
     client.post("/account/settings/notifications", {})  # unticked again
     assert not User.objects.get(pk=ann.pk).notifications.rejected
 
-    mod = member("mod", roles.USER, roles.MODERATOR)
+    mod = member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
     client.force_login(mod)
     assert 'value="none" required id="id_queue_0" checked' in client.get("/account/settings/notifications").content.decode()
     client.post("/account/settings/notifications", {"published": "on", "queue": "each"})
@@ -262,7 +264,7 @@ def test_anonymizing_keeps_names_and_staff_logins(settings):
     from django.core.management import call_command
 
     settings.ENVIRONMENT = "staging"
-    ann = member("ann", roles.USER)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     ann.display_name = "Ann Example"
     ann.save()
     EmailAddress.objects.create(user=ann, email=ann.email, verified=True, primary=True)
@@ -277,7 +279,7 @@ def test_anonymizing_keeps_names_and_staff_logins(settings):
 
 
 def test_trusted_members_dont_get_submission_notification_choices(client):
-    ann = member("ann", roles.USER, roles.TRUSTED)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED)
     Notifications.objects.create(user=ann, published=True)
     client.force_login(ann)
     page = client.get("/account/settings/notifications").content.decode()
@@ -286,12 +288,12 @@ def test_trusted_members_dont_get_submission_notification_choices(client):
     choices = Notifications.objects.get(user=ann)
     assert choices.published and choices.role_changes  # the hidden choice is kept
 
-    client.force_login(member("bob", roles.USER))
+    client.force_login(member("bob", roles.USER, roles.CONTRIBUTOR))
     assert "<legend>Submissions</legend>" in client.get("/account/settings/notifications").content.decode()
 
 
 def test_publication_status_hidden_once_published(client):
-    ann = member("ann", roles.USER, roles.TRUSTED)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED)
     act = Artist.objects.create(title="Night Shift", status=Status.PUBLISHED, index_letter="N")
     on_team(ann, act)
     client.force_login(ann)
@@ -300,7 +302,7 @@ def test_publication_status_hidden_once_published(client):
 
 
 def test_publishing_a_members_item_approves_their_submission(client):
-    ann, mod = member("ann", roles.USER), member("mod", roles.USER, roles.MODERATOR)
+    ann, mod = member("ann", roles.USER, roles.CONTRIBUTOR), member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
     client.force_login(ann)
     client.post("/artist/add", artist_data())
     act = Artist.objects.get()
@@ -315,7 +317,7 @@ def test_publishing_a_members_item_approves_their_submission(client):
 def test_one_email_address_per_account(client, settings):
     from allauth.account.models import EmailAddress
 
-    ann = member("ann", roles.USER)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     EmailAddress.objects.create(user=ann, email=ann.email, verified=True, primary=True)
     client.force_login(ann)
     page = client.get("/accounts/email/").content.decode()

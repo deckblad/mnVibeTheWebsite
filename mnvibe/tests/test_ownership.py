@@ -18,10 +18,10 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def people():
     return {
-        "ann": member("ann", roles.USER),
-        "bob": member("bob", roles.USER),
-        "tia": member("tia", roles.USER, roles.TRUSTED),
-        "mod": member("mod", roles.USER, roles.MODERATOR),
+        "ann": member("ann", roles.USER, roles.CONTRIBUTOR),
+        "bob": member("bob", roles.USER, roles.CONTRIBUTOR),
+        "tia": member("tia", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED),
+        "mod": member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR),
         "boss": member("boss", is_superuser=True, is_staff=True),
     }
 
