@@ -21,6 +21,7 @@ from mnvibe.core import formatting
 from mnvibe.core.models import Genre, Status, Tagline
 from mnvibe.core.permissions import (
     can_add,
+    can_apply,
     can_delete,
     can_edit,
     moderates,
@@ -188,6 +189,8 @@ def edit(request, kind, slug=None):
     item = get_item(config.model, slug) if slug else None
     allowed = can_edit(request.user, item) if item else can_add(request.user, config.model)
     if not allowed:
+        if item is None and can_apply(request.user):
+            return redirect("account_apply")
         return _deny(request)
 
     old_url = _own_url(item) if item else None

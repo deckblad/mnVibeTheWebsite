@@ -19,7 +19,7 @@ from django.http import Http404, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from mnvibe.accounts.roles import ADMIN, CONTRIBUTOR, MODERATOR, TRUSTED, USER, roles
+from mnvibe.accounts.roles import ADMIN, CONTRIBUTOR, MODERATOR, TRUSTED, USER, WRITER, roles
 
 #: The most a browser's error report may be (bigger ones are turned away).
 MAX_REPORT = 256 * 1024
@@ -30,7 +30,7 @@ def role(user) -> str:
     if not (user and user.is_authenticated):
         return "Visitor"
     held = roles(user)
-    return next((name for name in (ADMIN, MODERATOR, CONTRIBUTOR, TRUSTED, USER) if name in held), "Member")
+    return next((name for name in (ADMIN, MODERATOR, WRITER, TRUSTED, CONTRIBUTOR, USER) if name in held), "Member")
 
 
 class RoleTag:

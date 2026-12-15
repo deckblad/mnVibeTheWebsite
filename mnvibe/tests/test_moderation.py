@@ -23,8 +23,8 @@ CHICAGO = ZoneInfo("America/Chicago")
 
 @pytest.fixture
 def people():
-    ann = member("ann", roles.USER)
-    mod = member("mod", roles.USER, roles.MODERATOR)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
+    mod = member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
     return ann, mod
 
 
@@ -63,7 +63,7 @@ def test_new_item_waits_in_the_queue_and_approving_publishes_it(client, people, 
     assert f'<a href="/moderation/{submission.pk}/">Night Shift</a>' in queue
     assert "<td>Artist</td>" in queue and "<td>Pending review</td>" in queue and "<td>ann (ann)</td>" in queue
     menu = client.get("/account/").content.decode().split('aria-label="Account menu"')[1].split("</nav>")[0]
-    assert menu.index('<a href="/account/">Account</a>') < menu.index('<a href="/moderation/">Moderation (1)</a>')         < menu.index(">Log out<")
+    assert menu.index('<a href="/account/profile">Account</a>') < menu.index('<a href="/moderation/">Moderation (1)</a>')         < menu.index(">Log out<")
     assert '<nav aria-label="Account menu" data-waiting="1">' in client.get("/account/").content.decode()  # badge
     page = client.get(f"/moderation/{submission.pk}/").content.decode()
     assert "Preview the page" in page and ">Approve</button>" in page
@@ -261,7 +261,7 @@ def test_conflict_warning_when_the_page_changed_meanwhile(client, people):
 
 
 def test_trusted_members_changes_are_not_held(client):
-    tia = member("tia", roles.USER, roles.TRUSTED)
+    tia = member("tia", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED)
     act = published_artist(tia)
     client.force_login(tia)
     client.post(f"/artist/{act.slug}/edit", edit_data(act, title="Night Shift Crew"))
@@ -379,7 +379,7 @@ def test_deleting_held_changes_keeps_the_published_page(client, staff, people):
 
 def test_queue_status_filter_defaults_to_pending_review(client, people):
     ann, mod = people
-    tia = member("tia", roles.USER, roles.TRUSTED)
+    tia = member("tia", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED)
     client.force_login(ann)
     client.post("/artist/add", artist_data("Night Shift"))
     client.post("/artist/add", artist_data("Day Job"))

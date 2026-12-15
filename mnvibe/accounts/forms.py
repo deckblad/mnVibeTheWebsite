@@ -7,9 +7,9 @@ from django.contrib.auth import password_validation
 from django.utils.html import format_html, format_html_join
 
 from . import passwords, turnstile
-from .models import DISPLAY_NAME_HELP, Notifications, User
+from .models import DISPLAY_NAME_HELP, Application, Notifications, User
 
-FIELD_ORDER = ["email", "username", "display_name", "password1", "password2", "guidelines", "turnstile"]
+FIELD_ORDER = ["email", "username", "display_name", "password1", "password2", "turnstile"]
 
 
 def display_name_field():
@@ -68,22 +68,37 @@ class SignupForm(AllauthSignupForm):
     Turnstile check. The adapter saves the display name."""
 
     field_order = FIELD_ORDER
-    template_name_p = "accounts/signup_fields.html"  # the guidelines in a box above their checkbox
+    template_name_p = "accounts/signup_fields.html"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["display_name"] = display_name_field()
-        # The submission guidelines (the Help article): read in the form, and accepted to sign up.
-        from mnvibe.articles.models import Article
-
-        self.guidelines_article = Article.help()
-        if self.guidelines_article is not None:
-            self.fields["guidelines"] = forms.BooleanField(label="I've read and accept the submission guidelines", label_suffix="")
         if "password1" in self.fields:
             self.fields["password1"].help_text = password_rules()
         if turnstile.enabled():
             self.fields["turnstile"] = turnstile.TurnstileField()
         self.order_fields(FIELD_ORDER)
+
+
+class ApplicationForm(forms.ModelForm):
+    """Applying to be a Contributor. The submission guidelines (the Help
+    article) are read in the form, and accepted to apply."""
+
+    class Meta:
+        model = Application
+        fields = ["wants_to_post"]
+        widgets = {"wants_to_post": forms.Textarea(attrs={"rows": 5})}
+
+    def __init__(self, *args, **kwargs):
+        from mnvibe.articles.models import Article
+
+        super().__init__(*args, **kwargs)
+        self.label_suffix = ""
+        self.guidelines_article = Article.help()
+        if self.guidelines_article is not None:
+            self.fields["guidelines"] = forms.BooleanField(
+                label="I've read and accept the submission guidelines",
+                error_messages={"required": "Read and accept the submission guidelines."})
 
 
 class ProfileForm(forms.ModelForm):

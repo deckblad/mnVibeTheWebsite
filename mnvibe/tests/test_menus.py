@@ -52,7 +52,7 @@ def test_main_menu_has_the_sections_and_the_logo_is_home(client):
 def test_account_and_log_out_are_in_the_account_menu(client, staff):
     page = client.get(reverse("home")).content.decode()
     account = menu(page, "Account menu")
-    assert account.index('<a href="/account/">Account</a>') < account.index(">Log out<")
+    assert account.index('<a href="/account/profile">Account</a>') < account.index(">Log out<")
     assert ">My page<" not in page and ">Account<" not in menu(page, "Main menu")
     footer = page.split("<footer>")[1]
     assert ">Account<" not in footer and ">Log out<" not in footer

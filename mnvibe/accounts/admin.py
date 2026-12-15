@@ -12,7 +12,7 @@ class NotificationsInline(admin.StackedInline):
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    """Roles: tick User, Trusted, Contributor or Moderator under Groups.
+    """Roles: tick User, Contributor, Trusted, Writer or Moderator under Groups.
     Admin is "Superuser status"."""
 
     list_display = ["username", "email", "display_name", "role_list", "last_login"]
@@ -23,8 +23,8 @@ class UserAdmin(BaseUserAdmin):
         ("Personal info", {"fields": ["display_name", "first_name", "last_name", "email"]}),
         ("Roles", {
             "fields": ["groups", "is_superuser", "is_staff", "is_active"],
-            "description": "Roles are the groups (User, Trusted, Contributor, Moderator). Superuser status makes "
-                           "an Admin. Staff status opens this back office.",
+            "description": "Roles are the groups (User, Contributor, Trusted, Writer, Moderator). Superuser status "
+                           "makes an Admin. Staff status opens this back office.",
         }),
         ("Important dates", {"fields": ["last_login", "date_joined"]}),
     ]

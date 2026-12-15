@@ -500,7 +500,7 @@ nav li { margin: 0; }
   background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.5) 50%, transparent), var(--focus);
   box-shadow: 0 0 calc(0.6 * var(--g)) calc(0.1 * var(--g)) color-mix(in srgb, var(--focus) calc(var(--k) * 90%), transparent),
     0 0 calc(1.6 * var(--g)) calc(0.2 * var(--g)) color-mix(in srgb, var(--focus) calc(var(--k) * 55%), transparent); }
-:is(.main-menu, nav.tabs, ul.pager) a.bloom[aria-current]::after, :is(.main-menu, nav.tabs, ul.pager) a.unbloom::after { content: none; }
+:is(.main-menu, nav.tabs, ul.pager) a.bloom[aria-current]::after, :is(.main-menu, nav.tabs, ul.pager) a.unbloom:not([aria-current])::after { content: none; }
 /* Like a fluorescent tube (bloom.js marks the links). Clicked, the line strikes: a single flash nearly white
    at the stripe's full glow, then it settles into its blue as the white fades. The line it took over from
    (on the new page, the link that was current) goes out like one: a quick fading afterglow.
@@ -534,11 +534,11 @@ footer::before { content: ""; position: absolute; left: calc(50% - 50cqw); width
 footer :is(.contact-link, .feed-link) { color: #8a90a0; }
 footer :is(.contact-link, .feed-link):hover, footer :is(.contact-link, .feed-link):focus-visible { color: var(--text); }
 
-/* Sign-up: the submission guidelines (the Help article) in a sunken box that scrolls, above the checkbox accepting them. */
+/* Applying to be a Contributor: the submission guidelines (the Help article) in a sunken box that scrolls, above the checkbox accepting them. */
 .guidelines { max-height: 18rem; overflow-y: auto; overscroll-behavior: contain; margin: 1.5rem 0 0.75rem;
   padding: 0.25rem 1rem 0.5rem; background: var(--field); border-radius: 5px;
   box-shadow: inset 2px 2px 0 #1f2127, inset -2px -2px 0 #5d6474; }
-.guidelines h2 { font-size: 1.1rem; margin: 0.75rem 0 0.5rem; }
+.guidelines > h3 { font-size: 1.1rem; margin: 0.75rem 0 0.5rem; }
 .guidelines .prose { max-width: none; }
 .guidelines .prose h2 { font-size: 1rem; }
 .guidelines .prose h3 { font-size: 0.95rem; }

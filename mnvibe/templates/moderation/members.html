@@ -44,7 +44,7 @@
       <tr>
         <td><input type="checkbox" name="selected" value="{{ m.pk }}" id="pick-{{ m.pk }}" aria-labelledby="name-{{ m.pk }}"></td>
         <th scope="row" id="name-{{ m.pk }}">{{ m }} ({{ m.username }})</th>
-        {% if show == "all" %}<td>{% if m.trusted %}Trusted{% else %}User{% endif %}</td>{% endif %}
+        {% if show == "all" %}<td>{% if m.trusted %}Trusted{% else %}Contributor{% endif %}</td>{% endif %}
         <td>{{ m.published }}</td>
         <td>{{ m.rejected }}</td>
         <td>{{ m.pending }}</td>

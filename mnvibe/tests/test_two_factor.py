@@ -16,7 +16,7 @@ PASSWORD = "purple tractor dances slowly"
 def member(username, *role_names, **extra):
     user = User.objects.create_user(username, f"{username}@example.com", PASSWORD, **extra)
     EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
-    roles.give(user, roles.USER, *role_names)
+    roles.give(user, roles.USER, roles.CONTRIBUTOR, *role_names)
     return user
 
 

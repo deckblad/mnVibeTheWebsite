@@ -393,7 +393,7 @@ def test_members_whose_changes_are_reviewed_remove_pictures_at_once_too(client):
 
     from .helpers import member, on_team
 
-    ann = member("ann", roles.USER)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     act = Artist.objects.create(title="Night Shift", status=PUBLISHED, index_letter="N",
                                 image=default_storage.save("2026-01/photo.png", png("photo.png")))
     on_team(ann, act)
@@ -402,5 +402,5 @@ def test_members_whose_changes_are_reviewed_remove_pictures_at_once_too(client):
     assert client.post(f"/artist/{act.slug}/remove-picture/image").status_code == 200
     act.refresh_from_db()
     assert not act.image and act.status == PUBLISHED
-    client.force_login(member("bob", roles.USER))  # not theirs
+    client.force_login(member("bob", roles.USER, roles.CONTRIBUTOR))  # not theirs
     assert client.post(f"/artist/{act.slug}/remove-picture/image").status_code == 403

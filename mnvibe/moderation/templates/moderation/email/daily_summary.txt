@@ -1,11 +1,18 @@
 {% autoescape off %}Hi {{ user }},
-
+{% if waiting %}
 {{ waiting|length }} submission{{ waiting|length|pluralize }} waiting for review:
 {% for entry in waiting %}
 - {% for row in entry.rows %}{{ row.what }}: {{ row.item }}{% if not forloop.last %}; {% endif %}{% endfor %} (from {{ entry.submission.submitter }}, {{ entry.submission.submitted_at|date:"M j" }}){% endfor %}
 
 Open the queue:
 {{ queue_url }}
+{% endif %}{% if applications %}
+{{ applications|length }} application{{ applications|length|pluralize }} to be a Contributor:
+{% for application in applications %}
+- {{ application.user }}, {{ application.created_at|date:"M j" }}{% endfor %}
 
+Open the applications:
+{{ applications_url }}
+{% endif %}
 You get this email because you chose a morning summary of the moderation queue. To change that: {{ site }}{% url 'account_notifications' %}
 {% endautoescape %}

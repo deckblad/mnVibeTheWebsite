@@ -62,10 +62,10 @@ def test_delete_page_offers_editing_instead(client, staff):
 
 
 def test_moderator_can_correct_a_submission_on_the_review_page(client):
-    client.force_login(member("ann", roles.USER))
+    client.force_login(member("ann", roles.USER, roles.CONTRIBUTOR))
     client.post("/artist/add", artist_data())
     submission = Submission.objects.get()
-    client.force_login(member("mod", roles.USER, roles.MODERATOR))
+    client.force_login(member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR))
     page = client.get(f"/moderation/{submission.pk}/").content.decode()
     assert 'name="p0-title" value="Night Shift"' in page  # the edit form itself, on the review page
 

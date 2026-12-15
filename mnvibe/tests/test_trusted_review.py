@@ -23,9 +23,9 @@ def names(page):
 
 
 def test_only_moderators_and_admins_see_the_list(client):
-    client.force_login(member("ann", roles.USER, roles.TRUSTED))
+    client.force_login(member("ann", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED))
     assert client.get("/moderation/members").status_code == 403
-    client.force_login(member("mod", roles.USER, roles.MODERATOR))
+    client.force_login(member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR))
     assert client.get("/moderation/members").status_code == 200
     client.force_login(member("boss", is_superuser=True))
     assert client.get("/moderation/members").status_code == 200
@@ -33,15 +33,15 @@ def test_only_moderators_and_admins_see_the_list(client):
 
 def test_lists_untrusted_members_by_published_then_rejected(client):
     A, R, P = Submission.State.APPROVED, Submission.State.REJECTED, Submission.State.PENDING
-    sent(member("ann", roles.USER), A, R, R)
-    sent(member("bob", roles.USER), A, A, P)
-    sent(member("cat", roles.USER), A)
-    member("dan", roles.USER)  # never submitted
-    sent(member("eve", roles.USER, roles.TRUSTED), A)
-    sent(member("fay", roles.USER, roles.CONTRIBUTOR), A)
-    sent(member("gus"), A)  # banned: no User role
-    sent(member("hal", roles.USER, is_superuser=True), A)
-    client.force_login(member("mod", roles.USER, roles.MODERATOR))
+    sent(member("ann", roles.USER, roles.CONTRIBUTOR), A, R, R)
+    sent(member("bob", roles.USER, roles.CONTRIBUTOR), A, A, P)
+    sent(member("cat", roles.USER, roles.CONTRIBUTOR), A)
+    member("dan", roles.USER, roles.CONTRIBUTOR)  # never submitted
+    sent(member("eve", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED), A)
+    sent(member("fay", roles.USER, roles.CONTRIBUTOR, roles.WRITER), A)
+    sent(member("gus"), A)  # banned: no roles
+    sent(member("hal", roles.USER, roles.CONTRIBUTOR, is_superuser=True), A)
+    client.force_login(member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR))
     page = client.get("/moderation/members?role=not").content.decode()
     assert names(page) == ["bob (bob)", "cat (cat)", "ann (ann)"]
     assert "<td>2</td>" in page and "<td>1</td>" in page
@@ -54,10 +54,10 @@ def test_lists_untrusted_members_by_published_then_rejected(client):
 
 def test_past_threshold_is_the_default_and_set_in_the_back_office(client):
     A = Submission.State.APPROVED
-    sent(member("ann", roles.USER), *[A] * 10)
-    sent(member("bob", roles.USER), *[A] * 9)
-    sent(member("eve", roles.USER, roles.TRUSTED), *[A] * 12)
-    mod = member("mod", roles.USER, roles.MODERATOR)
+    sent(member("ann", roles.USER, roles.CONTRIBUTOR), *[A] * 10)
+    sent(member("bob", roles.USER, roles.CONTRIBUTOR), *[A] * 9)
+    sent(member("eve", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED), *[A] * 12)
+    mod = member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
     client.force_login(mod)
     page = client.get("/moderation/members").content.decode()
     assert names(page) == ["ann (ann)"]
@@ -72,17 +72,17 @@ def test_past_threshold_is_the_default_and_set_in_the_back_office(client):
 
 
 def test_make_trusted_and_remove_trust(client, mailoutbox, django_capture_on_commit_callbacks):
-    ann, bob = member("ann", roles.USER), member("bob", roles.USER)
+    ann, bob = member("ann", roles.USER, roles.CONTRIBUTOR), member("bob", roles.USER, roles.CONTRIBUTOR)
     sent(ann, Submission.State.APPROVED)
     sent(bob, Submission.State.APPROVED)
-    Notifications.objects.create(user=ann, role_changes=True)
-    client.force_login(member("mod", roles.USER, roles.MODERATOR))
+    Notifications.objects.create(user=bob, role_changes=False)
+    client.force_login(member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR))
 
     with django_capture_on_commit_callbacks(execute=True):
         response = client.post("/moderation/members", {"action": "trust", "selected": [ann.pk, bob.pk]}, follow=True)
     assert "Made Trusted: ann, bob." in response.content.decode()
     assert roles.has_role(type(ann).objects.get(pk=ann.pk), roles.TRUSTED)
-    assert [m.to for m in mailoutbox] == [["ann@example.com"]]  # bob didn't ask
+    assert [m.to for m in mailoutbox] == [["ann@example.com"]]  # on unless turned off, as bob did
     assert mailoutbox[0].subject.endswith("Role change: Trusted")
     assert "given the Trusted role" in mailoutbox[0].body
 
@@ -95,19 +95,19 @@ def test_make_trusted_and_remove_trust(client, mailoutbox, django_capture_on_com
     assert "no longer have the Trusted role" in mailoutbox[-1].body
 
 
-def test_cannot_change_admins_moderators_or_contributors(client):
-    fay = member("fay", roles.USER, roles.CONTRIBUTOR)
-    boss = member("boss", roles.USER, is_superuser=True)
-    client.force_login(member("mod", roles.USER, roles.MODERATOR))
+def test_cannot_change_admins_moderators_or_writers(client):
+    fay = member("fay", roles.USER, roles.CONTRIBUTOR, roles.WRITER)
+    boss = member("boss", roles.USER, roles.CONTRIBUTOR, is_superuser=True)
+    client.force_login(member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR))
     response = client.post("/moderation/members", {"action": "trust", "selected": [fay.pk, boss.pk]}, follow=True)
     assert "Tick at least one member first." in response.content.decode()
     assert not fay.groups.filter(name=roles.TRUSTED).exists()
 
 
 def test_back_office_role_changes_email_too(mailoutbox, django_capture_on_commit_callbacks):
-    ann = member("ann", roles.USER)
-    Notifications.objects.create(user=ann, role_changes=True)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     with django_capture_on_commit_callbacks(execute=True):
         roles.give(ann, roles.USER)  # not announced
+        roles.give(ann, roles.WRITER, quiet=True)
         roles.give(ann, roles.MODERATOR)
     assert len(mailoutbox) == 1 and mailoutbox[0].subject.endswith("Role change: Moderator")

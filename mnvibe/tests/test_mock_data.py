@@ -3,8 +3,10 @@
 import pytest
 from django.core.management import CommandError, call_command
 
+from mnvibe.accounts import roles
 from mnvibe.accounts.models import User
 from mnvibe.core.models import Status
+from mnvibe.core.permissions import owner
 from mnvibe.directory.models import Artist, Venue
 from mnvibe.events.models import Event, EventSeries
 from mnvibe.moderation.models import Submission
@@ -20,7 +22,9 @@ def test_adds_members_whose_work_waits_for_review_and_removes_it_all(settings):
     boss = User.objects.create_superuser("boss", "boss@example.com", "x" * 20)
     call_command("mock_data", stdout=None)
     mock = User.objects.filter(username__startswith="mock-")
-    assert mock.count() == 5 and not any(u.has_usable_password() for u in mock)
+    assert mock.count() == 6 and not any(u.has_usable_password() for u in mock)
+    fay = mock.get(username="mock-fay")  # can't post yet: an application waiting
+    assert roles.listed(fay) == ["User"] and fay.applications.get().state == "pending"
     waiting = Submission.objects.filter(state=Submission.State.PENDING, submitter__in=mock)
     assert waiting.count() == 10
     one = Event.objects.get(title="Mock Night One")
@@ -44,6 +48,7 @@ def test_adds_members_whose_work_waits_for_review_and_removes_it_all(settings):
 
     [rejected] = recent_rejections(boss)
     assert rejected.moderator_note.startswith("Mock note") and Artist.objects.get(title="Mock Rejected Artist")
+    assert owner(rejected.changes.get().item) == boss  # so it opens even if they stop being an Admin
 
     call_command("mock_data", "--remove", stdout=None)
     assert list(User.objects.all()) == [boss] and not Submission.objects.exists()

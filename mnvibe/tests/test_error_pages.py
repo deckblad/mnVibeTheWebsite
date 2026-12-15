@@ -26,7 +26,7 @@ def test_second_login_copy_sends_a_signed_in_person_on():
     response = client.post("/accounts/login/?next=/shows", {"login": "x", "password": "y"})
     assert response.status_code == 302 and response["Location"] == "/shows"
     response = client.post("/accounts/login/?next=https://evil.example/", {"login": "x", "password": "y"})
-    assert response["Location"] == "/account/"
+    assert response["Location"] == "/account/profile"
 
 
 def test_expired_form_elsewhere_still_fails_when_signed_in():

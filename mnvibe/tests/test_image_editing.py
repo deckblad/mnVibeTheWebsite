@@ -147,7 +147,7 @@ def test_animated_pictures_arent_edited(client, staff):
 
 
 def test_held_changes_are_edited_when_published(client):
-    ann, mod = member("ann", roles.USER), member("mod", roles.USER, roles.MODERATOR)
+    ann, mod = member("ann", roles.USER, roles.CONTRIBUTOR), member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
     act = Artist.objects.create(title="Night Shift", status=Status.PUBLISHED, index_letter="N", image=png())
     act.image.save("photo.png", picture(), save=True)
     on_team(ann, act)

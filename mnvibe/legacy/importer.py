@@ -55,7 +55,7 @@ RELEASE_KINDS = {"Performance": Release.Kind.PERFORMANCE, "Release": Release.Kin
 
 #: Every imported account published directly on the old site, so keeps
 #: doing so here. Drupal administrators become Admins (superusers).
-IMPORTED_ROLES = (roles.USER, roles.TRUSTED)
+IMPORTED_ROLES = (roles.USER, roles.CONTRIBUTOR, roles.TRUSTED)
 
 
 # --------------------------------------------------------------------------
@@ -281,7 +281,7 @@ class DrupalImporter:
             drupal_roles = self.roles[uid]
             user.is_staff = user.is_superuser = "administrator" in drupal_roles
             user.save()
-            roles.give(user, *IMPORTED_ROLES)
+            roles.give(user, *IMPORTED_ROLES, quiet=True)
             # The Drupal address becomes the user's only address. On a re-import
             # this also replaces anonymize_users' placeholder, which would
             # otherwise be a second primary address (allauth allows one).

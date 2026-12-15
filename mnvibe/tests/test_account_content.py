@@ -27,7 +27,7 @@ def names(client, **params):
 
 @pytest.fixture
 def site():
-    ann = member("ann", roles.USER)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     mine = Artist.objects.create(title="Night Shift", status=PUBLISHED)
     on_team(ann, mine)
     Artist.objects.create(title="Day Shift", status=Status.DRAFT)
@@ -49,7 +49,7 @@ def test_who_sees_what(client, site):
     client.force_login(site)
     assert names(client) == ["Night Shift"]  # only what they're on the team of
 
-    client.force_login(member("mod", roles.USER, roles.MODERATOR))
+    client.force_login(member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR))
     assert set(names(client)) == {"Night Shift", "Day Shift", "Black Hart", "Techno"}  # not links or taglines
     assert "<td>Moderator</td>" in client.get("/account/").content.decode()
 
@@ -128,7 +128,7 @@ def test_newest_change_first_and_pages_of_twenty(client):
 
 
 def test_rejected_submissions_page(client):
-    ann = member("ann", roles.USER)
+    ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     client.force_login(ann)
     for i in range(22):
         Submission.objects.create(submitter=ann, state=Submission.State.REJECTED, reviewed_at=timezone.now())
@@ -159,8 +159,8 @@ def test_admins_add_edit_and_delete_taglines(client, staff):
 
 def test_only_admins_manage_taglines(client):
     tagline = Tagline.objects.create(text="Bass in your face")
-    for role in (roles.USER, roles.TRUSTED, roles.CONTRIBUTOR, roles.MODERATOR):
-        client.force_login(member(f"m-{role.lower()}", roles.USER, role))
+    for role in (roles.USER, roles.CONTRIBUTOR, roles.TRUSTED, roles.WRITER, roles.MODERATOR):
+        client.force_login(member(f"m-{role.lower()}", roles.USER, roles.CONTRIBUTOR, role))
         assert client.get("/tagline/add").status_code == 403
         assert client.post("/tagline/add", {"text": "Nope"}).status_code == 403
         assert client.post(tagline.edit_url, {"text": "Nope"}).status_code == 403

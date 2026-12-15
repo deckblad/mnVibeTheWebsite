@@ -23,7 +23,7 @@ def articles(request):
 
 
 def help_page(request):
-    """Help: the Help article (submission guidelines), the same text new members accept at sign-up."""
+    """Help: the Help article (submission guidelines), the same text members accept when they apply to post."""
     article = Article.help()
     if article is None:
         raise Http404

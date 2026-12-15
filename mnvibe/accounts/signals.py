@@ -1,5 +1,5 @@
-"""Emails a member (if they asked) when they gain or lose the Trusted,
-Contributor or Moderator role, whether that's done on /moderation/members
+"""Emails a member (unless they turned it off) when they gain or lose the
+Contributor, Trusted, Writer or Moderator role, whether that's done on /moderation/members
 or in the back office. Changing a password lifts the breached-password
 block (`passwords.ChangeRequired`)."""
 
@@ -32,6 +32,8 @@ def role_changed(sender, instance, action, reverse, pk_set, **kwargs):
     names = [n for n in roles.GROUPS if n in names]
     for member in members:
         member.__dict__.pop("_mnvibe_roles", None)
+        if getattr(member, "_quiet_roles", False):
+            continue  # roles.give(quiet=True)
         if action == "post_add":
             notify.role_changed(member, given=names)
         else:

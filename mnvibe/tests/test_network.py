@@ -65,8 +65,8 @@ def test_admins_add_edit_and_delete_links(client, staff):
 
 def test_only_admins_manage_links(client):
     link = NetworkLink.objects.create(title="Alpha Records", url="https://alpha.example/")
-    for role in (roles.USER, roles.TRUSTED, roles.CONTRIBUTOR, roles.MODERATOR):
-        client.force_login(member(f"m-{role.lower()}", roles.USER, role))
+    for role in (roles.USER, roles.CONTRIBUTOR, roles.TRUSTED, roles.WRITER, roles.MODERATOR):
+        client.force_login(member(f"m-{role.lower()}", roles.USER, roles.CONTRIBUTOR, role))
         assert client.get("/network/add").status_code == 403
         assert client.post("/network/add", link_data()).status_code == 403
         assert client.get(link.edit_url).status_code == 403
@@ -97,7 +97,7 @@ def test_every_admin_sees_every_link_in_their_content(client, staff):
     assert "<td>Admin</td>" in row and 'aria-label="Edit Twin Cities Techno">Edit</a>' in row
     client.force_login(staff)
     assert "<td>Owner</td>" in client.get("/account/").content.decode()
-    client.force_login(member("mod", roles.USER, roles.MODERATOR))
+    client.force_login(member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR))
     assert "Twin Cities Techno" not in client.get("/account/").content.decode()
 
 

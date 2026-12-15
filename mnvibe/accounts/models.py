@@ -1,6 +1,6 @@
 """Members, their notification choices, and who owns each content item.
 
-Site-wide roles (User, Trusted, Contributor, Moderator, Admin) are Django
+Site-wide roles (User, Contributor, Trusted, Writer, Moderator, Admin) are Django
 groups; see :mod:`mnvibe.accounts.roles`.
 """
 
@@ -23,7 +23,8 @@ class User(AbstractUser):
     BPM_CHOICES = [(n, str(n)) for n in range(210, 79, -10)]
     bpm = models.PositiveSmallIntegerField("BPM", choices=BPM_CHOICES, default=130)
     legacy_uid = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
-    # When they accepted the submission guidelines (the Help article) at sign-up; members from before have none.
+    # When they accepted the submission guidelines (the Help article), when applying to be a
+    # Contributor (at sign-up before 2026-12-15). Members from before that have none.
     guidelines_accepted_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     def __str__(self):
@@ -40,7 +41,7 @@ class User(AbstractUser):
 
 class Notifications(models.Model):
     """What a member wants to be emailed about. Set in Account ->
-    Notifications. Every one of these is opt-in: off
+    Notifications. Every one of these but role_changes is opt-in: off
     until the member turns it on. Only account emails (confirming an
     address, resetting a password) are always sent. Emails are sent by the
     review queue (mnvibe.moderation) and by role changes
@@ -56,8 +57,9 @@ class Notifications(models.Model):
     published = models.BooleanField("Published", default=False)
     #: What the member sent in was rejected (sent back to them, with any note).
     rejected = models.BooleanField("Rejected", default=False)
-    #: The member was given or lost the Trusted, Contributor or Moderator role.
-    role_changes = models.BooleanField("Role change", default=False)
+    #: The member was given or lost the Contributor, Trusted, Writer or Moderator role,
+    #: or their application to post was decided. The one choice that starts on.
+    role_changes = models.BooleanField("Role change", default=True)
     #: Moderators and admins: submissions waiting in the moderation queue.
     queue = models.CharField("Moderation queue", max_length=5, choices=Queue.choices, default=Queue.NONE)
     #: Admins: the nightly database backup failed (mnvibe.core.backups).
@@ -70,6 +72,36 @@ class Notifications(models.Model):
 
     def __str__(self):
         return f"Notifications for {self.user}"
+
+
+class Application(models.Model):
+    """A User's request to be a Contributor, who may post. Sent from
+    /account/apply; a Moderator or Admin decides it on
+    /moderation/applications (mnvibe.moderation.applications). A member
+    turned down may apply again, as a new application."""
+
+    class State(models.TextChoices):
+        PENDING = "pending", "Pending review"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="applications")
+    wants_to_post = models.TextField("Describe yourself and what you intend to post.", max_length=2000)
+    state = models.CharField(max_length=8, choices=State.choices, default=State.PENDING, db_index=True, editable=False)
+    #: Shown to the member with a rejection.
+    note = models.TextField(blank=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="+", editable=False)
+
+    class Meta:
+        ordering = ["created_at"]  # oldest first: the queue
+        constraints = [models.UniqueConstraint(fields=["user"], condition=models.Q(state="pending"),
+                                               name="one_pending_application_per_member")]
+
+    def __str__(self):
+        return f"Application by {self.user} ({self.get_state_display()})"
 
 
 class Membership(models.Model):

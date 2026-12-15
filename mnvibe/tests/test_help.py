@@ -1,4 +1,4 @@
-"""Help: the submission guidelines, an article shown only at /help, accepted by new members at sign-up."""
+"""Help: the submission guidelines, an article shown only at /help, accepted when applying to post (test_applications)."""
 
 import pytest
 from django.urls import reverse

@@ -72,11 +72,24 @@ def test_public_pages_are_valid_html(client, site):  # noqa: F811
 
 @needs_validator
 def test_member_pages_and_forms_are_valid_html(client, site):  # noqa: F811
-    client.force_login(member("ana", roles.CONTRIBUTOR))
+    client.force_login(member("ana", roles.USER, roles.CONTRIBUTOR, roles.WRITER))
     check(client, [
         "/account/", "/account/rejected", "/account/profile", "/account/settings/notifications", "/report-a-problem",
         "/show/add", "/artist/add", "/venue/add", "/promoter/add", "/label/add", "/media/add", "/article/add",
     ])
+
+
+@needs_validator
+def test_application_pages_are_valid_html(client):
+    from mnvibe.accounts.models import Application
+
+    ann = member("ann", roles.USER)
+    client.force_login(ann)
+    check(client, ["/account/apply"])
+    Application.objects.create(user=ann, wants_to_post="My mixes.")
+    check(client, ["/account/apply"])
+    client.force_login(member("boss", is_superuser=True))
+    check(client, ["/moderation/applications"])
 
 
 @needs_validator
