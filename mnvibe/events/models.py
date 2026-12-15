@@ -3,7 +3,7 @@
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import Case, Exists, F, OuterRef, Q, Subquery, When
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -86,12 +86,17 @@ class EventQuerySet(PublishedQuerySet):
     def upcoming(self):
         return self.dated().filter(finishes_at__gte=timezone.now()).order_by("starts_at", "pk")
 
-    def past(self):
-        return self.dated().filter(finishes_at__lt=timezone.now()).order_by("-starts_at", "-pk")
-
     def just_announced(self):
-        """Every show, past ones too, most recently published first."""
-        return self.dated().order_by(F("published_at").desc(nulls_last=True), "-pk")
+        """Shows that haven't ended, most recently announced first. A repeating show is listed once, as its next
+        date (of those in this queryset, so filter by date or genre first), and counts from when its first date was published: the dates it adds by itself
+        later aren't news."""
+        upcoming = self.upcoming()
+        sooner = upcoming.filter(series=OuterRef("series")).filter(
+            Q(starts_at__lt=OuterRef("starts_at")) | Q(starts_at=OuterRef("starts_at"), pk__lt=OuterRef("pk")))
+        first = Event.objects.dated().filter(series=OuterRef("series")).order_by(F("published_at").asc(nulls_last=True))
+        return upcoming.exclude(Exists(sooner)).annotate(announced_at=Case(
+            When(series__isnull=True, then=F("published_at")), default=Subquery(first.values("published_at")[:1]),
+        )).order_by(F("announced_at").desc(nulls_last=True), "-pk")
 
     def newest_first(self):
         return self.dated().order_by("-starts_at", "-pk")

@@ -248,7 +248,7 @@ class SiteSettings(models.Model):
     # The "contact us" links on the sign-in and password pages.
     contact_email = models.EmailField("Contact address", default="info@mnvibe.com")
     # --- Home page ---
-    home_shows = models.PositiveSmallIntegerField("Upcoming shows", default=6, validators=[MinValueValidator(1)])
+    home_shows = models.PositiveSmallIntegerField("Just Announced shows", default=6, validators=[MinValueValidator(1)])
     home_performances = models.PositiveSmallIntegerField("Performances", default=6, validators=[MinValueValidator(1)])
     home_releases = models.PositiveSmallIntegerField("Releases", default=6, validators=[MinValueValidator(1)])
     # --- Lists ---

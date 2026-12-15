@@ -928,6 +928,59 @@ ul.pager a:is([rel=prev], [rel=next]):hover { --fill: var(--orange-hover); color
 ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; position: relative; z-index: 1;
   --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
 
+/* The calendar on Shows (includes/show_calendar.html): a line of seven days, or the month's weeks, under a bar with the
+   arrows. Past days are a darker blue than today's and later ones; today is outlined in light blue, and in the month
+   the week listed below in orange. */
+.cal { --past: #18242d; --day-h: 46px; margin-bottom: var(--gap); }
+.cal ul.pager { margin: 0 0 0.4rem; padding: 0; }
+.cal ul.pager > .pager-pages { flex: 1 1 0; }
+.cal ul.pager .pager-step { gap: 0.5em; }
+.cal-arrow { font-size: 1.1rem; position: relative; top: -0.1em; }
+.cal-month ul.pager > li:is(:nth-child(2), :nth-child(4)) > .pager-step { border-radius: 0; } /* only the outer ends are round */
+.cal-month ul.pager > li:is(:first-child, :nth-child(4)) { margin-right: 2px; }
+.cal-month ul.pager > li:nth-child(4) { margin-left: 0; }
+.cal ul.pager .cal-toggle { flex: 1; flex-wrap: wrap; gap: 0 0.75rem; padding: 0 0.5rem; line-height: 1.25; }
+.cal-title { font-family: "Turret Road", sans-serif; font-weight: 700; font-size: 1.15rem; color: var(--orange); white-space: nowrap; }
+.cal-title::before { content: ""; display: inline-block; margin-right: 0.6em; border-left: 0.5em solid var(--accent);
+  border-block: 0.33em solid transparent; vertical-align: 0.06em; }
+.cal-month .cal-title::before { rotate: 90deg; }
+.cal-distance { color: var(--text-muted); }
+.cal-short { display: none; }
+.cal-toggle:hover { text-decoration: none; }
+.cal-toggle:hover .cal-title { color: var(--orange-hover); }
+.cal-names, .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-names { padding: 0 4px; text-align: center; font-size: 0.85rem; color: var(--text-muted); }
+.cal .cal-weeks { display: block; }
+.cal .cal-weeks li { display: block; margin: 0; }
+.cal-weeks .cal-week { padding: 2px; border: 2px solid transparent; text-decoration: none; }
+.cal-weeks .cal-week:hover { border-color: var(--line); }
+.cal-weeks .cal-week[aria-current] { border-color: var(--orange); }
+.cal-day { position: relative; display: flex; align-items: center; gap: 3px; height: var(--day-h); padding: 3px 3px 3px 8px;
+  overflow: hidden; background: var(--card); color: var(--text); }
+.cal-day.past { background: var(--past); color: var(--text-muted); }
+.cal-day.today { outline: 2px solid var(--title); outline-offset: -2px; box-shadow: inset 0 0 8px rgb(124 198 242 / 0.5); }
+.cal-date { flex: none; margin-right: auto; white-space: nowrap; line-height: 1; }
+.cal-flyers { display: flex; justify-content: flex-end; gap: 3px; min-width: 0; height: 100%; }
+.cal-flyers > * { flex: 0 1 40px; width: 40px; min-width: 0; height: 100%; object-fit: cover; }
+.cal-flyers > .cancelled { opacity: 0.4; }
+@media (max-width: 40rem) { /* phones: the flyers fill the day, its number on top */
+  .cal { --day-h: 44px; }
+  .cal-word, .cal-long { display: none; }
+  .cal-short { display: inline; }
+  .cal ul.pager .pager-step { padding: 0 0.7rem; }
+  .cal-month ul.pager .pager-step { padding: 0 0.55rem; }
+  .cal-title { font-size: 1.05rem; }
+  .cal:not(.cal-month) ul.pager .cal-toggle { flex-direction: column; padding-block: 0.25rem; }
+  .cal-distance { font-size: 0.8rem; }
+  .cal-day { padding: 0; }
+  .cal-date { position: absolute; z-index: 1; top: 4px; left: 4px; font-size: 0.8rem; }
+  .cal-name { display: inline-block; width: 1ch; overflow: hidden; vertical-align: bottom; } /* M, T, W... */
+  .cal-flyers { flex: 1; gap: 1px; }
+  .cal-flyers > * { flex: 1 1 0; width: 0; }
+  .cal-day:has(.cal-flyers) .cal-date { color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
+  .cal-day.today .cal-flyers { padding: 2px; }
+}
+
 /* A pointer to the other Shows tab when the dates chosen belong there. */
 .hint { border-left: 3px solid var(--line); padding: 0.25rem 0 0.25rem 0.75rem; }
 

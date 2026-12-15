@@ -1,8 +1,8 @@
-"""Public show pages: /show/<slug>, and /shows with its tabs (Upcoming,
-Just Announced, Past, All)."""
+"""Public show pages: /show/<slug>, and /shows with its tabs (All, with the calendar, and Just Announced)."""
 
 from datetime import date
 
+from django.db.models import Exists, OuterRef, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -14,6 +14,7 @@ from mnvibe.core.permissions import can_edit
 
 from . import calendar
 from .models import Event, EventSeries
+from .weeks import ShowCalendar
 
 
 def _day(text):
@@ -92,68 +93,48 @@ def series_detail(request, series, visible):
     })
 
 
-#: The tabs on /shows: key -> (label, page title, URL name). /shows itself is Upcoming.
-TABS = {
-    "upcoming": ("Upcoming", "Upcoming Shows", "shows"),
-    "just_announced": ("Just Announced", "Just Announced", "shows-just-announced"),
-    "past": ("Past", "Past Shows", "shows-past"),
-    "all": ("All", "All Shows", "shows-all"),
-}
-
-
-def _tab(request, tab, title=None):
-    """One tab of /shows: its full list, a page at a time, with the Filter
-    panel (dates and genres). All but Just Announced are grouped by day; All runs latest first."""
-    if tab == "upcoming":
-        events = Event.objects.upcoming()
-    elif tab == "just_announced":
-        events = Event.objects.just_announced()
-    elif tab == "all":
-        events = Event.objects.newest_first()
-    else:
-        events = Event.objects.past()
-    events, filters = show_filter(request, events)
-    per_page = site_settings().just_announced_per_page if tab == "just_announced" else site_settings().per_page
-    page = paginate(request, events.for_list(), per_page)
-    return render(request, "events/shows.html", {
-        "tab": tab, "tabs": TABS, "label": TABS[tab][0], "title": title or TABS[tab][1],
-        "page": page, "by_day": tab != "just_announced", "hint": _wrong_tab(request, tab, filters), **filters,
-    })
-
-
-def _wrong_tab(request, tab, filters):
-    """A pointer to the other tab when the chosen dates fall on its side of
-    today: earlier dates on Upcoming, later dates on Past. The link keeps the
-    filter."""
-    today = timezone.localdate()
-    chosen = [d for d in (filters["date_from"], filters["date_to"]) if d]
-    params = other_params(request)
-    query = f"?{params.urlencode()}" if params else ""
-    if tab == "upcoming" and any(d < today for d in chosen):
-        return {"text": "Upcoming lists shows from today on. For earlier dates, see", "link": "Past shows",
-                "url": reverse("shows-past") + query}
-    if tab == "past" and any(d > today for d in chosen):
-        return {"text": "Past lists shows up to today. For later dates, see", "link": "Upcoming shows",
-                "url": reverse("shows") + query}
-    return None
+#: The tabs on /shows: key -> (label, URL name). /shows itself is All, with the calendar.
+TABS = {"all": ("All", "shows"), "just_announced": ("Just Announced", "shows-just-announced")}
 
 
 def shows(request):
-    return _tab(request, "upcoming", title="Shows")
-
-
-def shows_upcoming(request):
-    """The old site's address for the upcoming list; the same as /shows."""
-    return _tab(request, "upcoming")
+    """Every show, past and to come, a week at a time under the calendar, with the Filter panel (genres)."""
+    events = Event.objects.dated()
+    selected = request.GET.getlist("genre")
+    if selected:
+        events = events.filter(Exists(Genre.objects.filter(events=OuterRef("pk"), slug__in=selected)))
+    cal = ShowCalendar(request, events)
+    # The genres of what's coming and what's on the calendar, so there's always something to choose.
+    on_calendar = {show.pk for row in cal.rows for day in row["days"] for show in day["shows"]}
+    choices = Genre.objects.filter(Q(events__in=Event.objects.upcoming().values("pk")) | Q(events__in=on_calendar)
+                                   | Q(slug__in=selected)).distinct()
+    return render(request, "events/shows.html", {
+        "tab": "all", "tabs": TABS, "label": cal.week_title, "cal": cal,
+        "title": f"Shows: {cal.title}" if cal.chosen else "Shows",
+        "genre_choices": choices, "genres_selected": selected, "filtering": bool(selected),
+        # Filtering and Clear stay on the week or month that was opened.
+        "filter_keeps": [(name, request.GET[name]) for name in ("month", "week") if cal.chosen and name in request.GET],
+    })
 
 
 def shows_just_announced(request):
-    return _tab(request, "just_announced")
+    """Shows that haven't ended, latest announced first, a page at a time, with the Filter panel (dates and genres)."""
+    events, filters = show_filter(request, Event.objects.upcoming())
+    page = paginate(request, events.just_announced().for_list(), site_settings().just_announced_per_page)
+    return render(request, "events/shows.html", {
+        "tab": "just_announced", "tabs": TABS, "label": "Just Announced", "title": "Just Announced",
+        "page": page, "hint": _earlier_dates(request, filters), **filters,
+    })
 
 
-def shows_past(request):
-    return _tab(request, "past")
-
-
-def shows_all(request):
-    return _tab(request, "all")
+def _earlier_dates(request, filters):
+    """A pointer to All when the dates chosen on Just Announced are over, at their week and with the genres kept."""
+    earlier = min((d for d in (filters["date_from"], filters["date_to"]) if d), default=None)
+    if earlier is None or earlier >= timezone.localdate():
+        return None
+    params = other_params(request)
+    params.pop("from", None)
+    params.pop("to", None)
+    params["week"] = earlier.isoformat()
+    return {"text": "Just Announced lists shows from today on. For earlier dates, see", "link": "All shows",
+            "url": f"{reverse('shows')}?{params.urlencode()}"}

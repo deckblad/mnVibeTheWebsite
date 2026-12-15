@@ -2,6 +2,7 @@
 <details class="list-filter"{% if filtering %} open{% endif %}>
   <summary>Filter</summary>
   <form method="get">
+    {% for name, value in filter_keeps %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
     {% if date_filter %}
     <fieldset class="date-range">
       <legend>Dates</legend>
@@ -17,7 +18,7 @@
       {% endfor %}
     </fieldset>
     {% endif %}
-    <button type="submit">Filter</button>{% if filtering %} <a href="{{ request.path }}">Clear</a>{% endif %}
+    <button type="submit">Filter</button>{% if filtering %} <a href="{{ request.path }}{% for name, value in filter_keeps %}{% if forloop.first %}?{% else %}&amp;{% endif %}{{ name }}={{ value|urlencode }}{% endfor %}">Clear</a>{% endif %}
   </form>
 </details>
 {% include "includes/filter_kept.html" %}

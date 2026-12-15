@@ -421,7 +421,7 @@ def test_the_main_menu_marks_the_current_section(client):
         return [a for a in menu(client.get(url).content.decode(), "Main menu").split("<li>") if "aria-current" in a]
 
     assert current("/") == []
-    shows = current("/shows-past")
+    shows = current("/shows-just-announced")
     assert len(shows) == 1 and 'aria-current="true"' in shows[0] and ">Shows<" in shows[0]
     assert 'aria-current="page"' in current("/shows")[0]
     mix = Release.objects.create(title="Set", kind=Release.Kind.PERFORMANCE, status=Status.PUBLISHED)

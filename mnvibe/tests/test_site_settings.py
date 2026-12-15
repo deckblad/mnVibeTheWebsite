@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
-from mnvibe.core.models import SiteSettings, Status, site_settings
+from mnvibe.core.models import Genre, SiteSettings, Status, site_settings
 from mnvibe.directory.models import Artist
 from mnvibe.events.models import Event
 
@@ -36,12 +36,13 @@ def test_site_follows_the_settings(client, mailoutbox):
     change_settings(site_description="Twin Cities dance music.", per_page=2, home_shows=1, az_per_page=1,
            email_sender="Vibe Bot <bot@example.com>")
     assert '<meta name="description" content="Twin Cities dance music.">' in client.get("/").content.decode()
+    techno = Genre.objects.create(name="Techno")
     for days in (1, 2, 3):
         starts = timezone.now() + timedelta(days=days)
         Event.objects.create(title=f"Party {days}", starts_at=starts, ends_at=starts + timedelta(hours=2),
-                             status=Status.PUBLISHED)
+                             status=Status.PUBLISHED).genres.add(techno)
     assert client.get("/").content.decode().count('href="/show/party-') == 1
-    assert 'aria-label="Page 1 of 2"' in client.get("/shows_upcoming").content.decode()
+    assert 'aria-label="Page 1 of 2"' in client.get("/genre/techno").content.decode()
     Artist.objects.create(title="Alpha", status=Status.PUBLISHED)
     Artist.objects.create(title="Alto", status=Status.PUBLISHED)
     assert 'aria-label="Page 1 of 2"' in client.get("/artists/a").content.decode()

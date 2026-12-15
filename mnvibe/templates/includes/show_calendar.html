@@ -1,0 +1,19 @@
+{% comment %}The calendar above the shows list (events/weeks.py): a week, or the month open around it. Its links keep the page where it is (data-stay, pages.js). The week's days are hidden from screen readers: the list below says the same.{% endcomment %}{% load mnvibe %}
+<nav class="cal{% if cal.month %} cal-month{% endif %}" aria-label="Calendar">
+  <ul class="pager">
+    {% if cal.month %}<li>{% include "includes/calendar_step.html" with step=cal.previous_year way="prev" arrow="«" id="cal-prev-year" %}</li>{% endif %}
+    <li>{% include "includes/calendar_step.html" with step=cal.previous way="prev" arrow="‹" id="cal-prev" %}</li>
+    <li class="pager-pages"><a href="{{ cal.toggle_url }}" id="cal-toggle" class="cal-toggle" aria-expanded="{{ cal.month|yesno:'true,false' }}" data-stay><span class="cal-title">{% if cal.month %}<span class="cal-long">{{ cal.month|date:"F" }}</span><span class="cal-short">{{ cal.month|date:"M" }}</span> {{ cal.month|date:"Y" }}{% else %}{{ cal.title }}{% endif %}</span>{% if not cal.month %} <span class="cal-distance">{{ cal.distance }}</span>{% endif %}<span class="visually-hidden">, {% if cal.month %}show one week{% else %}show the month{% endif %}</span></a></li>
+    <li>{% include "includes/calendar_step.html" with step=cal.following way="next" arrow="›" id="cal-next" %}</li>
+    {% if cal.month %}<li>{% include "includes/calendar_step.html" with step=cal.following_year way="next" arrow="»" id="cal-next-year" %}</li>{% endif %}
+  </ul>
+  {% if cal.month %}
+  <div class="cal-names" aria-hidden="true">{% for d in cal.rows.0.days %}<span>{{ d.date|date:"D" }}</span>{% endfor %}</div>
+  <ul class="cal-weeks">
+    {% for row in cal.rows %}<li><a href="{{ row.url }}" id="cal-week-{{ forloop.counter }}" class="cal-week"{% if row.current %} aria-current="true"{% endif %} aria-label="{{ row.title }}, {{ row.count }} show{{ row.count|pluralize }}" data-stay>{% include "includes/calendar_days.html" with days=row.days %}</a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="cal-week" aria-hidden="true">{% include "includes/calendar_days.html" with days=cal.rows.0.days names=True %}</div>
+  {% endif %}
+</nav>
