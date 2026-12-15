@@ -670,8 +670,12 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
    goes to that last row, below the text, instead of being shared out under each line. */
 .row { grid-template-rows: repeat(7, auto) 1fr; }
 .row > .row-thumb { grid-column: 1; grid-row: 1 / span 8; align-self: start; margin-bottom: 0; }
-/* Stuff: the teaser is in the text column too, its paragraphs line after line like the rest. */
-.article-row > .teaser p { margin: 0; }
+/* Stuff: the picture beside the title and byline only (its spare height below them); the teaser runs the card's
+   full width below the picture, indented a third of the small picture's width, with ordinary paragraph spacing. */
+.article-row { grid-template-rows: auto auto 1fr auto; }
+.article-row > .row-thumb { grid-row: 1 / span 3; }
+.article-row > .teaser { grid-column: 1 / -1; grid-row: 4; margin-top: 1.25rem; padding-left: calc(5.5rem / 3); line-height: inherit; }
+.article-row > .teaser > :last-child { margin-bottom: 0; }
 /* Old teasers end paragraphs with blank lines or leave empty ones; they add no space. */
 .article-row > .teaser p:empty, .article-row > .teaser p > br:last-child { display: none; }
 .row > :is(h2, h3, h4) { font-size: 1.4rem; }
