@@ -1,7 +1,7 @@
 """Public pages: they load, show only published content, keep legacy URL
 shapes, and list things in the right order."""
 
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -12,7 +12,7 @@ from django.utils import timezone
 from mnvibe.articles.models import Article
 from mnvibe.core.models import Genre, Status
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
-from mnvibe.events.models import Event, LineupSlot, Presenter
+from mnvibe.events.models import Event, EventSeries, LineupSlot, Presenter
 from mnvibe.releases.models import Release, ReleaseCredit
 
 pytestmark = pytest.mark.django_db
@@ -53,8 +53,31 @@ def site():
     return locals()
 
 
+def shows_on(day):
+    """The shows page from a day on."""
+    return f"/shows?year={day.year}&month={day.month}&day={day.day}"
+
+
+def week_of(show):
+    """The shows page from the day a show starts."""
+    return shows_on(timezone.localtime(show.starts_at).date())
+
+
+def calendar_show(title, starts, hours=4, **more):
+    """A published show starting at a local time given as "2026-12-19 22:00"."""
+    start = timezone.make_aware(datetime.fromisoformat(starts))
+    return Event.objects.create(title=title, status=PUBLISHED, starts_at=start, ends_at=start + timedelta(hours=hours), **more)
+
+
+@pytest.fixture
+def tuesday(monkeypatch):
+    """Now is noon on Tuesday, December 15th, 2026."""
+    now = timezone.make_aware(datetime(2026, 12, 15, 12))
+    monkeypatch.setattr(timezone, "now", lambda: now)
+
+
 @pytest.mark.parametrize("url", [  # the other lists load in test_lists_sit_in_a_content_card
-    "/", "/shows_upcoming", "/shows-just-announced", "/artists/d", "/artists/%23",
+    "/", "/shows?year=2026&month=12&calendar=month", "/artists/d", "/artists/%23",
     "/venues", "/promoters", "/labels", "/search",
 ])
 def test_lists_load(client, site, url):
@@ -73,7 +96,7 @@ def test_detail_pages_load(client, site):
 
 
 @pytest.mark.parametrize("url", [
-    "/shows", "/shows-past", "/performances", "/releases", "/articles", "/network", "/artists", "/search?keys=party",
+    "/shows", "/performances", "/releases", "/articles", "/network", "/artists", "/search?keys=party",
 ])
 def test_lists_sit_in_a_content_card(client, site, url):
     html = client.get(url).content.decode()
@@ -126,20 +149,17 @@ def test_detail_pages_sit_in_content_cards(client, site):
 
 def test_unpublished_is_404(client, site):
     assert client.get(site["draft"].get_absolute_url()).status_code == 404
-    assert b"Secret Draft" not in client.get("/shows").content
+    assert b"Secret Draft" not in client.get(week_of(site["draft"])).content
     assert b"Secret Draft" not in client.get("/search?keys=secret").content
 
 
 def test_upcoming_includes_shows_still_on_and_excludes_past(client, site):
-    html = client.get("/shows_upcoming").content.decode()
-    assert "On Now" in html and "Next Party" in html and "Last Party" not in html
-    assert html.index("On Now") < html.index("Next Party")  # soonest first
-    assert "Last Party" in client.get("/shows-past").content.decode()
+    assert [show.title for show in Event.objects.upcoming()] == ["On Now", "Next Party"]  # soonest first
 
 
 def test_genre_filter(client, site):
-    html = client.get("/shows_upcoming?genre=techno").content.decode()
-    assert "Next Party" in html and "On Now" not in html
+    assert "Next Party" in client.get(week_of(site["upcoming"]) + "&genre=techno").content.decode()
+    assert "On Now" not in client.get(week_of(site["tonight"]) + "&genre=techno").content.decode()
 
 
 def test_show_detail_order(client, site):
@@ -242,10 +262,10 @@ def test_entry_pages_list_performances_and_releases_apart(client, site):
 
 
 def test_paging_counts_from_one(client, site):
-    assert client.get("/shows-past?page=1").status_code == 200
-    assert client.get("/shows-past?page=2").status_code == 404  # only one page of past shows
+    assert client.get("/shows?page=1").status_code == 200
+    assert client.get("/shows?page=2").status_code == 404  # only one page
     for bad in ("0", "-1", "x"):
-        assert client.get(f"/shows-past?page={bad}").status_code == 404
+        assert client.get(f"/shows?page={bad}").status_code == 404
 
 
 def test_legacy_search_redirect(client):
@@ -276,10 +296,10 @@ def test_az_digits_file_under_hash(client, site):
 
 
 def test_home_has_shows_performances_and_releases(client, site):
-    """Upcoming Shows sits above the Performances and Releases row; no Stuff list. The sections are h2: the page's
+    """Just Announced sits above the Performances and Releases row; no Stuff list. The sections are h2: the page's
     only h1 is the screen-reader title."""
     html = client.get("/").content.decode()
-    order = ["<h2>Upcoming Shows</h2>", "<h2>Performances</h2>", "<h2>Releases</h2>"]
+    order = ["<h2>Just Announced</h2>", "<h2>Performances</h2>", "<h2>Releases</h2>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
     assert "<h2>Stuff</h2>" not in html
@@ -288,7 +308,7 @@ def test_home_has_shows_performances_and_releases(client, site):
 
 
 def test_home_leads_with_the_featured_article(client, site):
-    """The featured article's summary and "[read more]" sit above Upcoming Shows; none featured, no section.
+    """The featured article's summary and "[read more]" sit above Just Announced; none featured, no section.
     Each section is its own content card, with room between them (home-section)."""
     html = client.get("/").content.decode()
     assert "featured" not in html and html.count('class="content-card home-section"') == 3
@@ -299,7 +319,7 @@ def test_home_leads_with_the_featured_article(client, site):
     assert html.count('class="content-card home-section"') == 3
     assert ".content-card.home-section:not(:last-child) { margin-bottom: 2.5rem; }" in (
         Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
-    assert html.index("Read all about it.") < html.index("[read more]") < html.index("<h2>Upcoming Shows</h2>")
+    assert html.index("Read all about it.") < html.index("[read more]") < html.index("<h2>Just Announced</h2>")
     assert 'href="/article/big-news" aria-label="Read more: Big News">[read more]</a>' in html
 
 
@@ -332,7 +352,7 @@ def test_buttons_and_filter_bars_have_round_ends_not_notches():
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text(encoding="utf-8")
     assert "--search-h: 38px; --control-h: 38px; --control-r: 19px;" in css
     assert "polygon(8px 0" not in css and "calc(100% - 9px) 0" not in css  # the buttons' and Search's old cut corners
-    bars = css[css.index(".list-filter, .queue-controls { border: 0;"):]
+    bars = css[css.index(".list-filter, .cal, .queue-controls { border: 0;"):]
     assert "border-radius: var(--control-r); clip-path: none;" in bars[:bars.index("}")]
     assert "min-height: var(--control-h); padding: 0 calc(1rem + 2px); box-shadow: var(--bevel); }" in css
     assert "background: var(--sunk-edges); border-radius: 5px; }" in css
@@ -354,15 +374,14 @@ def test_featuring_an_article_unfeatures_the_others(site):
 
 
 def test_shows_are_grouped_by_the_day_they_start(client, site):
-    """Home and Shows: a heading per day with shows (Sat Dec 5th), then that day's shows."""
+    """Shows: a heading per day with shows (Sat Dec 5th), then that day's shows."""
     from mnvibe.core import formatting
 
-    for url in ("/", "/shows", "/shows_upcoming"):
-        html = client.get(url).content.decode()
-        heading = formatting.day_heading(site["upcoming"].starts_at)
-        assert f">{heading}</time><span class=\"day-rule\"" in html, url
-        assert html.index(heading) < html.index("Next Party")
-    assert 'class="day-heading"' not in client.get("/shows-just-announced").content.decode()
+    html = client.get(week_of(site["upcoming"])).content.decode()
+    heading = formatting.day_heading(site["upcoming"].starts_at)
+    assert f">{heading}</time><span class=\"day-rule\"" in html
+    assert html.index(f">{heading}<") < html.index(">Next Party<")
+    assert 'class="day-heading"' not in client.get("/").content.decode()  # Just Announced
 
 
 def test_show_lists_give_start_time_and_length(client, site):
@@ -372,9 +391,9 @@ def test_show_lists_give_start_time_and_length(client, site):
     start = site["upcoming"].starts_at
     timed = f"{formatting.short_time(start)}, 5 hours"
     dated = f"{formatting.short_datetime(start)}, 5 hours"
-    assert f"<p>{timed}" in client.get("/shows").content.decode()
-    assert dated not in client.get("/shows").content.decode()
-    assert dated in client.get("/shows-just-announced").content.decode()
+    week = client.get(week_of(site["upcoming"])).content.decode()
+    assert f"<p>{timed}" in week and dated not in week
+    assert dated in client.get("/").content.decode()
 
 
 def test_start_and_length_wording():
@@ -416,34 +435,183 @@ def test_empty_space_is_trimmed_from_descriptions_and_summaries(client):
     assert article.summary == "<p>Hi</p>"
 
 
-def test_shows_has_upcoming_just_announced_and_past_tabs(client, site):
-    for url, current, title in (("/shows", "Upcoming", "Shows"), ("/shows_upcoming", "Upcoming", "Upcoming Shows"),
-                                ("/shows-just-announced", "Just Announced", "Just Announced"),
-                                ("/shows-past", "Past", "Past Shows")):
-        html = client.get(url).content.decode()
-        tabs = html.split('<nav class="tabs" aria-label="Shows">')[1].split("</nav>")[0]
-        assert tabs.index(">Upcoming<") < tabs.index(">Just Announced<") < tabs.index(">Past<")
-        assert f'aria-current="page">{current}</a>' in tabs and tabs.count("aria-current") == 1
-        assert html.index('<div class="content-card">\n<h1>Shows</h1>') < html.index('<nav class="tabs" aria-label="Shows">') < html.index(f'<h2 class="visually-hidden">{current}')
-        assert f"<title>{title} | mnVibe</title>" in html
-    assert 'href="/shows"' in client.get("/shows-past").content.decode().split('<nav class="tabs" aria-label="Shows">')[1]
-    assert "Last Party" in client.get("/shows-past").content.decode()
-    assert "Last Party" not in client.get("/shows").content.decode()
+def test_the_old_lists_addresses_lead_to_shows(client):
+    for url in ("/shows_upcoming", "/shows-past", "/shows-just-announced"):
+        response = client.get(url + "?genre=techno")
+        assert response.status_code == 301 and response["Location"] == "/shows?genre=techno"
 
 
-def test_the_filter_panel_narrows_shows_by_dates_and_genres(client, site):
-    from django.utils import timezone
+def test_weeks_start_on_monday():
+    from mnvibe.events.weeks import week_start
 
-    day = timezone.localtime(site["upcoming"].starts_at).date()
+    assert week_start(date(2026, 12, 14)) == week_start(date(2026, 12, 20)) == date(2026, 12, 14)
+
+
+def test_a_show_is_on_each_day_it_covers_but_a_night_only_on_the_day_it_starts(tuesday):
+    from mnvibe.events.weeks import days_of
+
+    night = calendar_show("Night", "2026-12-19 20:00", 10)
+    assert days_of(night) == [date(2026, 12, 19)]
+    assert days_of(calendar_show("Camp", "2026-12-30 00:00", 96)) == [date(2026, 12, 30), date(2026, 12, 31), date(2027, 1, 1), date(2027, 1, 2)]
+
+
+def listed(client, url):
+    """The titles on a shows page, in order."""
+    return [show.title for show in client.get(url).context["page"]]
+
+
+def chosen(client, url):
+    cal = client.get(url).context["cal"]
+    return cal.day, cal.open
+
+
+def test_shows_lists_today_and_everything_after_a_page_at_a_time(client, tuesday):
+    from mnvibe.core.models import site_settings
+
+    assert "No shows." in client.get("/shows").content.decode()
+    calendar_show("Over", "2026-12-14 20:00")
+    calendar_show("Matinee", "2026-12-15 08:00", 2)  # today, though it's over
+    calendar_show("Still Going", "2026-12-14 22:00", 16)  # last night's, until 2pm
+    calendar_show("Camp", "2026-12-12 12:00", 96)
+    for n in range(site_settings().per_page):
+        calendar_show(f"Later {n}", f"2027-01-{n + 1:02d} 20:00")
+    first = listed(client, "/shows")
+    assert first[:4] == ["Camp", "Still Going", "Matinee", "Later 0"] and len(first) == site_settings().per_page
+    assert listed(client, "/shows?page=2") == ["Later 7", "Later 8", "Later 9"]
     html = client.get("/shows").content.decode()
-    assert "<summary>Filter</summary>" in html and 'name="from"' in html and 'name="to"' in html
-    assert "<details class=\"list-filter\">" in html  # closed until a filter is used
-    narrowed = client.get(f"/shows?from={day}&to={day}").content.decode()
-    assert "Next Party" in narrowed and "On Now" not in narrowed
-    assert '<details class="list-filter" open>' in narrowed and f'value="{day}"' in narrowed
-    assert "Next Party" not in client.get(f"/shows?to={day - timezone.timedelta(days=1)}").content.decode()
-    assert "Last Party" in client.get("/shows-past?from=2000-01-01").content.decode()  # every tab has it
-    assert client.get("/shows?from=not-a-date").status_code == 200  # ignored
+    assert '<a href="?page=2"' in html and 'class="date-pick pager-pages"' in html
+
+
+def test_the_list_runs_on_from_the_chosen_day(client, tuesday):
+    for title, starts in (("Friday Night", "2026-03-06 22:00"), ("Sunday", "2026-03-08 20:00"), ("Coming", "2026-12-19 20:00")):
+        calendar_show(title, starts, 8)
+    assert listed(client, shows_on(date(2026, 3, 6))) == ["Friday Night", "Sunday", "Coming"]
+    assert listed(client, shows_on(date(2026, 3, 7))) == ["Sunday", "Coming"]  # into Saturday morning, but it's Friday's
+    assert "<title>Shows from Sat, Mar 7th 2026 | mnVibe</title>" in client.get(shows_on(date(2026, 3, 7))).content.decode()
+
+
+def test_a_day_the_month_does_not_have_is_its_first(client, tuesday):
+    """March 31st with only the month changed to February: the whole of February, not its last day."""
+    assert chosen(client, "/shows?year=2026&month=2&day=31") == (date(2026, 2, 1), False)
+    assert chosen(client, "/shows?year=2026&month=2") == (date(2026, 2, 1), False)
+    script = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/show-date.js").read_text(encoding="utf-8")
+    assert "day.value = 1;" in script  # the same in the Day list, before Go
+
+
+def test_the_date_bar_holds_the_chosen_day_and_the_shows_of_each(client, tuesday):
+    calendar_show("Old", "2024-05-03 20:00")
+    calendar_show("One", "2026-12-19 20:00")
+    calendar_show("Two", "2026-12-19 22:00")
+    calendar_show("New Year", "2027-01-01 20:00")
+    html = client.get("/shows").content.decode()
+    assert [y for y in range(2023, 2029) if f'<option value="{y}"' in html] == [2024, 2025, 2026, 2027]
+    assert '<option value="2026" selected>' in html and '<option value="12" selected>Dec</option>' in html
+    assert '<option value="15" selected>15&nbsp;Tue</option>' in html and '<option value="19">19&nbsp;Sat (2 shows)</option>' in html
+    assert '<button type="submit" id="date-go" class="transport" aria-label="Go" title="Go">' in html
+
+
+def test_the_arrows_move_by_week_or_with_the_month_open_by_month(client, tuesday):
+    calendar_show("First", "2026-11-11 20:00")
+    calendar_show("Last", "2027-01-20 20:00")
+
+    def arrows(url):
+        shown, = (a for a in client.get(url).context["cal"].arrows if a["shown"])
+        return shown["unit"], shown["previous"], shown["following"]
+
+    assert arrows("/shows") == ("Week", shows_on(date(2026, 12, 7)), shows_on(date(2026, 12, 21)))
+    assert arrows("/shows?calendar=month") == (
+        "Month", shows_on(date(2026, 11, 1)) + "&calendar=month", shows_on(date(2027, 1, 1)) + "&calendar=month")
+    # No further than the first and last months with shows.
+    assert arrows(shows_on(date(2026, 11, 1)) + "&calendar=month")[1] is None
+    assert arrows(shows_on(date(2027, 1, 9)) + "&calendar=month")[2] is None
+    assert arrows(shows_on(date(2027, 1, 31)))[2] is None
+    html = client.get("/shows").content.decode()
+    for label in ("Previous week", "Next week", "Previous month", "Next month"):  # both, for opening it in place
+        assert f'aria-label="{label}"' in html
+    assert html.count('data-unit="month" hidden>') == 3 and html.count('data-unit="week">') == 3
+
+
+def test_the_calendar_is_the_week_or_the_month_with_past_today_and_the_chosen_day_marked(client, tuesday):
+    calendar_show("Late", "2026-12-19 22:00")
+    calendar_show("Sooner", "2026-12-19 20:00")
+    html = client.get("/shows").content.decode()
+    cal = html[html.index('<section class="cal"'):html.index("</section>", html.index('<section class="cal"'))]
+    assert cal.count('<div class="cal-week">') == 1 and cal.count('<div class="cal-week cal-more">') == 4  # the rest wait to open
+    week = cal.split('<div class="cal-week">')[1].split("</div>")[0]
+    assert week.count('class="cal-day') == 7 and week.count('class="cal-day past"') == 1  # Monday
+    assert 'aria-label="Today, Tue, Dec 15th 2026, selected" data-stay class="cal-day today chosen"' in cal
+    assert 'aria-label="Sat, Dec 19th 2026, 2 shows"' in cal and week.count('<span class="no-picture">') == 2
+    assert 'href="/shows?calendar=month" id="cal-toggle"' in cal and 'aria-expanded="false"' in cal
+    html = client.get(shows_on(date(2026, 12, 21)) + "&calendar=month").content.decode()
+    assert '<section class="cal open"' in html
+    assert html.count('class="cal-day') == 35 and html.count(', selected"') == 1
+    assert 'aria-expanded="true"' in html and html.count(' outside"') == 4  # November 30th, January 1st to 3rd
+    assert 'href="/shows?year=2026&amp;month=12&amp;day=21" id="cal-toggle"' in html  # shut again, on the same day
+
+
+def test_the_calendar_opens_in_place(client, tuesday):
+    """show-date.js grows the rest of the month in with the Filter's motion, with no page load."""
+    assert "js/show-date.js" in client.get("/shows").content.decode()
+    static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    script = (static / "js/show-date.js").read_text(encoding="utf-8")
+    assert '"cubic-bezier(0.76, 0, 0.24, 1)"' in script and "duration: 1000" in script and "prefers-reduced-motion" in script
+    assert "history.replaceState(history.state" in script
+    assert ".cal:not(.open) .cal-more { display: none; }" in (static / "css/site.css").read_text(encoding="utf-8")
+
+
+def test_addresses_out_of_range_or_wrong_still_open(client, tuesday):
+    calendar_show("Saturday", "2026-12-19 20:00")
+    for query in ("year=x", "year=2026&month=13", "year=2026&month=x&day=1", "year=1&month=1&day=1", "year=99999&month=12&day=31",
+                  "year=2026&month=12&day=31&calendar=x", "month=3", "year=-5&month=2&day=-1"):
+        for extra in ("", "&calendar=month"):
+            assert client.get(f"/shows?{query}{extra}").status_code == 200, query + extra
+
+
+def test_the_calendar_follows_the_genre_filter_and_keeps_it(client, tuesday):
+    techno = Genre.objects.create(name="Techno")
+    calendar_show("Plain", "2026-12-19 20:00")
+    calendar_show("Loud", "2026-12-26 20:00").genres.add(techno)
+    assert listed(client, "/shows?genre=techno") == ["Loud"]
+    html = client.get("/shows?genre=techno").content.decode()
+    assert 'href="/shows?genre=techno&amp;year=2026&amp;month=12&amp;day=21"' in html and ">26&nbsp;Sat (1 show)<" in html and ">19&nbsp;Sat</option>" in html
+    assert html.count('<input type="hidden" name="genre" value="techno">') == 1  # Go keeps it
+    html = client.get("/shows?genre=techno&year=2026&month=12&day=21&calendar=month").content.decode()
+    for name, value in (("year", 2026), ("month", 12), ("day", 21)):
+        assert f'<input type="hidden" name="{name}" value="{value}">' in html
+    assert '<a href="/shows?year=2026&amp;month=12&amp;day=21&amp;calendar=month">Clear</a>' in html
+
+
+def test_the_filter_narrows_shows_by_age_limit_and_free(client, tuesday):
+    from mnvibe.events.models import EventPrice
+
+    for title, age, amounts in (("Family", "all", [0]), ("Club", "21", [15]), ("Early Bird", "21", [0, 10]), ("Unknown", "", [])):
+        show = calendar_show(title, "2026-12-19 20:00", age_limit=age)
+        for amount in amounts:
+            EventPrice.objects.create(event=show, amount=amount)
+    assert listed(client, "/shows?age=21") == ["Club", "Early Bird"]
+    assert listed(client, "/shows?age=21&age=all") == ["Family", "Club", "Early Bird"]
+    assert listed(client, "/shows?free=1") == ["Family", "Early Bird"]
+    assert listed(client, "/shows?age=21&free=1") == ["Early Bird"]
+    assert len(listed(client, "/shows?age=nonsense")) == 4
+    html = client.get("/shows?age=21&free=1").content.decode()
+    assert '<details class="list-filter" open>' in html and 'name="age" value="21" checked>' in html
+    assert '<input type="hidden" name="age" value="21"><input type="hidden" name="free" value="1">' in html  # Go keeps them
+    assert 'name="age"' not in client.get("/releases").content.decode()
+
+
+def test_the_calendars_links_and_go_keep_the_page_where_it_is(client, tuesday):
+    html = client.get("/shows").content.decode()
+    assert 'aria-expanded="false" data-stay' in html and '<form method="get" action="/shows" data-stay>' in html
+    pages = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/pages.js").read_text(encoding="utf-8")
+    assert 'link.hasAttribute("data-stay")' in pages and 'form.hasAttribute("data-stay")' in pages
+
+
+def test_the_filter_panel_narrows_shows_by_genre(client, site):
+    html = client.get("/shows").content.decode()
+    assert "<summary>Filter</summary>" in html and 'name="genre"' in html and 'name="from"' not in html
+    assert '<details class="list-filter">' in html  # closed until a filter is used
+    narrowed = client.get("/shows?genre=techno").content.decode()
+    assert ">Next Party<" in narrowed and ">On Now<" not in narrowed and '<details class="list-filter" open>' in narrowed
 
 
 def test_the_filter_panel_is_as_it_was_left_on_back_and_forward(client, site):
@@ -474,19 +642,6 @@ def test_pager_links_to_nearby_and_end_pages(client, site):
     assert wide(6, 131) == [1, None, 4, 5, 6, 7, 8, None, 131] and phone(6, 131) == [1, None, 5, 6, 7, None, 131]
     assert wide(4, 131) == [1, 2, 3, 4, 5, 6, None, 131] and phone(4, 131) == [1, None, 3, 4, 5, None, 131]
     assert wide(131, 131) == [1, None, 129, 130, 131] and phone(131, 131) == [1, None, 130, 131]
-
-
-def test_a_hint_points_to_the_other_tab_when_the_dates_belong_there(client, site):
-    from django.utils import timezone
-
-    today = timezone.localdate()
-    earlier, later = today - timezone.timedelta(days=30), today + timezone.timedelta(days=30)
-    html = client.get(f"/shows?from={earlier}&genre=techno").content.decode()
-    assert 'class="hint"' in html and f'href="/shows-past?from={earlier}&amp;genre=techno">Past shows</a>' in html
-    html = client.get(f"/shows-past?to={later}").content.decode()
-    assert 'class="hint"' in html and f'href="/shows?to={later}">Upcoming shows</a>' in html
-    for url in (f"/shows?from={today}", f"/shows-past?to={today}", "/shows", f"/shows-just-announced?from={earlier}"):
-        assert 'class="hint"' not in client.get(url).content.decode(), url
 
 
 def test_genres_are_labelled_genre_or_genres(client, site):
@@ -573,13 +728,15 @@ def test_show_page_genres_lineup_and_description_follow_the_facts(client, site):
 
 def test_home_lists_repeat_title_and_more_after_the_last_card(client, site):
     html = client.get("/").content.decode()
-    for title, url in (("Upcoming Shows", "/shows"), ("Performances", "/performances"), ("Releases", "/releases")):
+    for title, url in (("Performances", "/performances"), ("Releases", "/releases")):
         assert f'<span>{title}</span><span class="more-dots" aria-hidden="true">...</span><a class="more" href="{url}"' in html, title
+    announced = html[html.index("<h2>Just Announced</h2>"):html.index("<h2>Performances</h2>")]
+    assert "section-foot" not in announced and 'class="more"' not in announced
 
 
 def test_show_rows_have_no_labels(client, site):
     """Show rows: title, date, venue and genres with no "Presented by", "When", "Where" or "Genres" labels."""
-    html = client.get("/shows").content.decode()
+    html = client.get(week_of(site["upcoming"])).content.decode()
     row = html[html.index(">Next Party<"):]
     row = row[:row.index("</article>")]
     assert "5 hours" in row
@@ -634,7 +791,7 @@ def test_cancelled_shows_are_marked_in_lists_and_on_their_page(client, site):
     event = site["upcoming"]
     event.cancelled = True
     event.save()
-    row = client.get("/shows").content.decode()
+    row = client.get(week_of(site["upcoming"])).content.decode()
     row = row[row.rindex('<article', 0, row.index(">Next Party<")):]
     row = row[:row.index("</article>")]
     assert 'class="row cancelled"' in row and "<p><s>" in row
@@ -662,7 +819,7 @@ def test_day_headings_lead_with_a_glyph_for_the_weekday(client, site):
 
 
 def test_rows_show_the_database_id_and_a_placeholder_without_a_picture(client, site):
-    html = client.get("/shows").content.decode()
+    html = client.get(week_of(site["upcoming"])).content.decode()
     row = html[html.rindex("<article", 0, html.index(">Next Party<")):]
     row = row[:row.index("</article>")]
     show_type = ContentType.objects.get_for_model(site["upcoming"]).pk  # unique across content types
@@ -670,9 +827,10 @@ def test_rows_show_the_database_id_and_a_placeholder_without_a_picture(client, s
     assert '<span class="row-thumb no-picture" aria-hidden="true"></span>' in row
 
 
-def test_shows_tab_names_its_list_without_a_visible_heading_or_count(client, site):
+def test_shows_names_its_list_without_a_visible_heading_or_count(client, tuesday):
     html = client.get("/shows").content.decode()
-    assert '<h2 class="visually-hidden">Upcoming</h2>' in html and 'class="count"' not in html
+    assert '<h2 class="visually-hidden">Shows from Tue, Dec 15th 2026</h2>' in html and 'class="count"' not in html
+    assert 'class="tabs"' not in html and "<title>Shows | mnVibe</title>" in html
 
 
 def test_header_shows_the_running_version(client, site, settings):
@@ -772,21 +930,9 @@ def test_entry_show_lists_are_grouped_by_day_with_a_now_line(client, site):
     assert venue_shows.count("+ NOW +") == 1
 
 
-def test_all_shows_tab_lists_every_show_latest_first(client, site):
-    html = client.get("/shows-all").content.decode()
-    tabs = html[html.index('<nav class="tabs"'):html.index("</nav>", html.index('<nav class="tabs"'))]
-    assert tabs.index(">Past<") < tabs.index('<a href="/shows-all" aria-current="page">All<')
-    assert '<div class="show-cells">' in html
-    assert html.index("Next Party") < html.index("Last Party")  # upcoming above past, by date
-
-
-def test_show_tabs_lay_their_shows_out_two_across(client, site):
+def test_shows_lays_its_shows_out_two_across(client, site):
     assert '<div class="show-cells">' in client.get("/shows").content.decode()
-    assert '<div class="show-cells">' in client.get("/shows-past").content.decode()
-    announced = client.get("/shows-just-announced").content.decode()
-    assert announced.index('<div class="row-grid">') < announced.index("Next Party")
-    assert "END OF LIST" not in announced
-    assert '<div class="show-cells">' in client.get("/").content.decode()  # a day's heading in its first show's cell
+    assert '<div class="show-cells">' not in client.get("/").content.decode()  # Just Announced: not by day
 
 
 def test_each_days_first_show_is_marked(client, site):
@@ -796,22 +942,33 @@ def test_each_days_first_show_is_marked(client, site):
     first = site["upcoming"]
     Event.objects.create(title="Same Night", status=PUBLISHED, venue=site["venue"],
                          starts_at=first.starts_at, ends_at=first.ends_at)
-    html = client.get("/shows").content.decode()
+    html = client.get(week_of(site["upcoming"])).content.decode()
     assert '<div class="show-cell day-start">' in html and '<div class="show-cell">' in html
 
 
-def test_just_announced_lists_every_show_by_when_it_was_published(client, site):
-    from mnvibe.core.models import site_settings
+def test_home_lists_shows_by_when_they_were_announced(client, site):
     now = timezone.now()
-    Event.objects.filter(pk=site["past"].pk).update(published_at=now)
+    Event.objects.filter(pk=site["past"].pk).update(published_at=now)  # over: not news
+    Event.objects.filter(title="On Now").update(published_at=now - timedelta(days=2))
     Event.objects.filter(pk=site["upcoming"].pk).update(published_at=now - timedelta(days=1))
-    html = client.get("/shows-just-announced").content.decode()
-    assert html.index("Last Party") < html.index("Next Party")  # past shows too, newest announcement first
-    settings_row = site_settings()
-    settings_row.just_announced_per_page = 1
-    settings_row.save()
-    page = client.get("/shows-just-announced").content.decode()
-    assert "Last Party" in page and "Next Party" not in page and 'rel="next"' in page
+    html = client.get("/").content.decode()
+    assert html.index(">Next Party<") < html.index(">On Now<")  # though On Now is sooner
+    assert "Last Party" not in html and "Secret Draft" not in html
+
+
+def test_just_announced_lists_a_repeating_show_once_from_when_it_was_first_announced(client, site):
+    now = timezone.now()
+    run = EventSeries.objects.create(rrule="FREQ=WEEKLY;INTERVAL=1;BYDAY=SA", first_start=now - timedelta(days=13),
+                                     duration=timedelta(hours=4), until=(now + timedelta(days=90)).date())
+    for n, announced in enumerate((20, 20, 20, 0)):  # the last one added by itself just now
+        starts = now - timedelta(days=13) + timedelta(weeks=n)
+        show = Event.objects.create(title="Weekly", status=PUBLISHED, series=run, starts_at=starts, ends_at=starts + timedelta(hours=4))
+        Event.objects.filter(pk=show.pk).update(published_at=now - timedelta(days=announced))
+    Event.objects.filter(title__in=["Next Party", "On Now"]).update(published_at=now - timedelta(days=5))
+    announced = list(Event.objects.just_announced())
+    assert [e.title for e in announced].count("Weekly") == 1 and announced[-1].title == "Weekly"
+    assert announced[-1].starts_at == now + timedelta(days=1)  # its next date
+    assert client.get("/").content.decode().count(">Weekly<") == 1
 
 
 def test_the_filter_panel_opens_and_shuts_with_motion(client, site):

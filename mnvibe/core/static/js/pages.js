@@ -94,10 +94,25 @@
     step();
   };
 
-  const swap = (doc, url, scroll) => {
+  const calm = () => root.classList.contains("no-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // The crossfade when only part of the page changes (data-stay): the old content lies over the new and fades out. Not
+  // a view transition, which redraws the whole window: a phone can draw the header shifted during one.
+  const fadeOut = (old, main) => {
+    old.querySelector(":scope > main.leaving")?.remove(); // from a click just before
+    old.removeAttribute("id");
+    old.className = "leaving";
+    old.inert = true;
+    old.setAttribute("aria-hidden", "true");
+    main.append(old);
+    const fade = old.animate({ opacity: [1, 0] }, { duration: 250, easing: "cubic-bezier(0, 0.55, 0.45, 1)", fill: "forwards" });
+    fade.onfinish = () => old.remove();
+  };
+
+  const swap = (doc, url, scroll, stay) => {
     if (scroll != null) keepFilters(doc); // Back and Forward
     const main = document.importNode(doc.querySelector("main#main"), true);
-    document.querySelector("main#main").replaceWith(main);
+    const old = document.querySelector("main#main");
+    old.replaceWith(main);
     const footer = doc.querySelector("body > footer");
     if (footer) document.querySelector("body > footer")?.replaceWith(document.importNode(footer, true));
     document.title = doc.title;
@@ -126,18 +141,19 @@
     const spot = url.hash && document.getElementById(decodeURIComponent(url.hash.slice(1)));
     if (scroll != null) settle(scroll);
     else if (spot) spot.scrollIntoView();
-    else scrollTo(0, 0);
+    else scrollTo(0, stay ? stay.y : 0);
     // Focus goes to the new content (as it would on a new page), and its title is read out.
     main.tabIndex = -1;
-    main.focus({ preventScroll: true });
+    ((stay?.id && document.getElementById(stay.id)) || main).focus({ preventScroll: true });
     status.textContent = doc.title;
     // bloom.js lights the main menu's new current item for Back and Forward too (a click lights it itself).
     const now = document.querySelector(".main-menu a[aria-current]")?.href || "";
-    document.dispatchEvent(new CustomEvent("mnv:page", { detail: { history: scroll != null, menu: { was, now } } }));
+    document.dispatchEvent(new CustomEvent("mnv:page", { detail: { history: scroll != null, stay: Boolean(stay), menu: { was, now } } }));
+    if (stay && !calm()) fadeOut(old, main);
   };
 
   // Fetch a page and swap it in, or load it in full when it needs that.
-  const go = async (url, { method = "GET", body = null, push = true, scroll = null } = {}) => {
+  const go = async (url, { method = "GET", body = null, push = true, scroll = null, stay = null } = {}) => {
     loading?.abort();
     const controller = (loading = new AbortController());
     root.setAttribute("aria-busy", "true");
@@ -156,14 +172,13 @@
         return;
       }
       if (url.hash && !final.hash) final.hash = url.hash;
-      if (push) {
+      if (push && !stay) { // moving around the calendar (data-stay) takes the page's place: Back leaves it
         key = newKey();
         history.pushState({ mnv: true, key }, "", final);
       } else if (final.href !== location.href) history.replaceState({ ...history.state, mnv: true, key }, "", final);
       shown = final.pathname + final.search;
-      const calm = root.classList.contains("no-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (document.startViewTransition && !calm) document.startViewTransition(() => swap(doc, final, scroll));
-      else swap(doc, final, scroll);
+      if (document.startViewTransition && !calm() && !stay) document.startViewTransition(() => swap(doc, final, scroll, stay));
+      else swap(doc, final, scroll, stay);
     } catch (error) {
       if (error.name !== "AbortError") full(url);
     } finally {
@@ -180,7 +195,8 @@
     if (!ours(url)) return;
     if (url.pathname === location.pathname && url.search === location.search && url.hash) return; // a spot on this page
     event.preventDefault();
-    go(url);
+    // A link marked data-stay (the shows calendar) changes part of the page: no jump to the top, and it keeps the focus.
+    go(url, { stay: link.hasAttribute("data-stay") ? { y: scrollY, id: link.id } : null });
   });
 
   document.addEventListener("submit", (event) => {
@@ -188,13 +204,15 @@
     if (event.defaultPrevented || form.hasAttribute("data-full") || (form.target && form.target !== "_self")) return;
     const submitter = event.submitter;
     const action = new URL(submitter?.getAttribute("formaction") || form.getAttribute("action") || location.href, location.href);
+    // Like a link marked data-stay: the page stays put and the button keeps the focus.
+    const stay = form.hasAttribute("data-stay") ? { y: scrollY, id: submitter?.id } : null;
     const method = (submitter?.getAttribute("formmethod") || form.method || "get").toUpperCase();
     if (!ours(action) || (method !== "GET" && method !== "POST")) return;
     event.preventDefault();
     const data = new FormData(form, submitter);
     if (method === "GET") {
       action.search = new URLSearchParams([...data].filter(([, value]) => typeof value === "string")).toString();
-      go(action);
+      go(action, { stay });
     } else {
       go(action, { method, body: data });
     }

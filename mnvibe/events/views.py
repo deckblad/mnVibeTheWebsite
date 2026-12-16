@@ -1,43 +1,18 @@
-"""Public show pages: /show/<slug>, and /shows with its tabs (Upcoming,
-Just Announced, Past, All)."""
+"""Public show pages: /show/<slug>, and /shows, with its calendar."""
 
-from datetime import date
-
+from django.db.models import Exists, OuterRef, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils import timezone
 
+from mnvibe.core import formatting
 from mnvibe.core.models import Genre, Status, site_settings
-from mnvibe.core.pagination import other_params, paginate
+from mnvibe.core.pagination import paginate
 from mnvibe.core.permissions import can_edit
 
 from . import calendar
-from .models import Event, EventSeries
-
-
-def _day(text):
-    try:
-        return date.fromisoformat(text)
-    except (TypeError, ValueError):
-        return None
-
-
-def show_filter(request, events):
-    """The Filter panel: ?from= and ?to= (dates a show starts on, either may
-    be left out) and the ?genre=<slug> boxes. Returns the narrowed shows and
-    the panel's context; the genres offered are those of the shows in range."""
-    start, end = _day(request.GET.get("from")), _day(request.GET.get("to"))
-    if start:
-        events = events.filter(starts_at__date__gte=start)
-    if end:
-        events = events.filter(starts_at__date__lte=end)
-    choices = Genre.objects.filter(events__in=events.values("pk")).distinct()
-    selected = request.GET.getlist("genre")
-    if selected:
-        events = events.filter(genres__slug__in=selected).distinct()
-    return events, {"genre_choices": choices, "genres_selected": selected, "date_filter": True,
-                    "date_from": start, "date_to": end, "filtering": bool(start or end or selected)}
+from .models import AgeLimit, Event, EventPrice, EventSeries
+from .weeks import OWN_PARAMS, ShowCalendar, shows_from
 
 
 def show_detail(request, slug):
@@ -92,68 +67,31 @@ def series_detail(request, series, visible):
     })
 
 
-#: The tabs on /shows: key -> (label, page title, URL name). /shows itself is Upcoming.
-TABS = {
-    "upcoming": ("Upcoming", "Upcoming Shows", "shows"),
-    "just_announced": ("Just Announced", "Just Announced", "shows-just-announced"),
-    "past": ("Past", "Past Shows", "shows-past"),
-    "all": ("All", "All Shows", "shows-all"),
-}
-
-
-def _tab(request, tab, title=None):
-    """One tab of /shows: its full list, a page at a time, with the Filter
-    panel (dates and genres). All but Just Announced are grouped by day; All runs latest first."""
-    if tab == "upcoming":
-        events = Event.objects.upcoming()
-    elif tab == "just_announced":
-        events = Event.objects.just_announced()
-    elif tab == "all":
-        events = Event.objects.newest_first()
-    else:
-        events = Event.objects.past()
-    events, filters = show_filter(request, events)
-    per_page = site_settings().just_announced_per_page if tab == "just_announced" else site_settings().per_page
-    page = paginate(request, events.for_list(), per_page)
-    return render(request, "events/shows.html", {
-        "tab": tab, "tabs": TABS, "label": TABS[tab][0], "title": title or TABS[tab][1],
-        "page": page, "by_day": tab != "just_announced", "hint": _wrong_tab(request, tab, filters), **filters,
-    })
-
-
-def _wrong_tab(request, tab, filters):
-    """A pointer to the other tab when the chosen dates fall on its side of
-    today: earlier dates on Upcoming, later dates on Past. The link keeps the
-    filter."""
-    today = timezone.localdate()
-    chosen = [d for d in (filters["date_from"], filters["date_to"]) if d]
-    params = other_params(request)
-    query = f"?{params.urlencode()}" if params else ""
-    if tab == "upcoming" and any(d < today for d in chosen):
-        return {"text": "Upcoming lists shows from today on. For earlier dates, see", "link": "Past shows",
-                "url": reverse("shows-past") + query}
-    if tab == "past" and any(d > today for d in chosen):
-        return {"text": "Past lists shows up to today. For later dates, see", "link": "Upcoming shows",
-                "url": reverse("shows") + query}
-    return None
-
-
 def shows(request):
-    return _tab(request, "upcoming", title="Shows")
-
-
-def shows_upcoming(request):
-    """The old site's address for the upcoming list; the same as /shows."""
-    return _tab(request, "upcoming")
-
-
-def shows_just_announced(request):
-    return _tab(request, "just_announced")
-
-
-def shows_past(request):
-    return _tab(request, "past")
-
-
-def shows_all(request):
-    return _tab(request, "all")
+    """Every show on the chosen day (today, unless the address has one) or later, a page at a time, under the
+    calendar, with the Filter panel (genres, age limits, and free shows)."""
+    dated = events = Event.objects.dated()
+    selected = request.GET.getlist("genre")
+    if selected:
+        events = events.filter(Exists(Genre.objects.filter(events=OuterRef("pk"), slug__in=selected)))
+    ages = [age for age in request.GET.getlist("age") if age in AgeLimit.values]
+    if ages:
+        events = events.filter(age_limit__in=ages)
+    free = "free" in request.GET
+    if free:  # a $0 price, whatever its other prices
+        events = events.filter(Exists(EventPrice.objects.filter(event=OuterRef("pk"), amount=0)))
+    cal = ShowCalendar(request, events)
+    page = paginate(request, shows_from(events, cal.day).for_list(), site_settings().per_page)
+    # The genres of the shows from that day on, whichever are ticked.
+    choices = Genre.objects.filter(
+        Q(events__in=shows_from(dated, cal.day).order_by().values("pk")) | Q(slug__in=selected)).distinct()
+    return render(request, "events/shows.html", {
+        "label": f"Shows from {formatting.short_date(cal.day)}", "cal": cal, "page": page,
+        "title": f"Shows from {formatting.short_date(cal.day)}" if cal.chosen else "Shows",
+        "genre_choices": choices, "genres_selected": selected, "filtering": bool(selected or ages or free),
+        "age_choices": AgeLimit.choices, "ages_selected": ages, "free_choice": True, "free_selected": free,
+        # What the calendar's Go button keeps of the filter.
+        "filter_chosen": [*(("genre", g) for g in selected), *(("age", a) for a in ages), *([("free", "1")] if free else [])],
+        # Filtering and Clear keep the day, and the calendar as it is.
+        "filter_keeps": [(name, request.GET[name]) for name in OWN_PARAMS if name in request.GET],
+    })

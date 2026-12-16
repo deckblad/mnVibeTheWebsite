@@ -71,15 +71,23 @@ Content pages share one shape: title, the status box (publication status, notes 
 - **Article:** byline and date (separated by an orange diamond); picture; the text in a panel.
 - **Directory entry:** picture with **Bio.** (artists) or **Desc.** and **Links**; (venues) **Address** with the map; **Shows**, upcoming then past with a NOW line between, and a "More" link to the full list; **Releases**.
 - **Network** (`/network`): links to other sites of the scene, each a picture and a name (both linking to the site) with an optional description under the name, alphabetically, three across on wide screens. Entries have no page of their own: each goes straight to its site. Only Admins add, edit and delete them ("Add a link" on the page, and a small grey Edit link on each). The picture and address are required. Every Admin sees every link under Account → Content (as Owner if they added it, otherwise as Admin).
-- **Home:** the featured article (picture, title, summary and "[read more]"; only one article is featured at a time), then Upcoming Shows, Performances, Releases and Stuff, each with a "More" link.
+- **Home:** the featured article (picture, title, summary and "[read more]"; only one article is featured at a time), then Just Announced (shows that haven't ended, the most recently published first; a repeating show once, as its next date, counted from when it was first published), Performances and Releases, those two each with a "More" link.
 
 The shared pieces live in `templates/includes/` (hero picture, description, links, row thumbnail, genre tags, byline, the NOW line), so each appears the same everywhere. Tab menus use `nav.tabs`.
 
-Lists fold their filters into a "Filter" panel, open when a filter is in use: genres, and on the Shows tabs a date range too.
+Lists fold their filters into a "Filter" panel, open when a filter is in use: genres, and on Shows the age limit and free shows (any $0 price) too.
 
-**Shows** (`/shows`) has three tabs, each a full list a page at a time: **Upcoming** (`/shows`, also at the old `/shows_upcoming`, with the genre filter), **Just Announced** (`/shows-just-announced`) and **Past** (`/shows-past`).
+**Shows** (`/shows`) lists the shows on a chosen day (today at first) or later, a page at a time, under a calendar (`mnvibe/events/weeks.py`, `includes/show_calendar.html`). The old `/shows_upcoming`, `/shows-past` and `/shows-just-announced` redirect to it: Just Announced is only on the home page.
 
-Upcoming and past shows (home and the Shows tabs) are grouped under a heading per day they start ("Sat Dec 5th", with the year when it isn't this year); days without shows aren't listed. Each day heading starts with that weekday's small glyph (the same mark every week, `day_glyph`) and ends in a short dashed rule. Just Announced isn't grouped: it's in the order shows were added. Each tab's heading counts its shows. Day numbers carry their suffix everywhere dates are shown ("Dec 5th").
+- The bar in the calendar's box, under the days, has arrows, Year, Month and Day lists with a Go button, and Today. The address is `?year=2027&month=2&day=1`. The Day list says how many shows each day has.
+- The calendar, in a blue box, shows the chosen day's week (Monday to Sunday) with each show's flyer on its days; its green arrow opens the whole month (`&calendar=month`) in place, with the Filter's motion (`show-date.js`; the page holds the whole month). Clicking a day chooses it. A show shorter than a day is only on the day it starts.
+- The arrows move by week, or by month while the month is open, and stop at the first and last months that have shows.
+- Moving by week, month or year lands on its first day, so none of its shows are skipped. A day the month doesn't have (February 31st) is its 1st too; `show-date.js` does the same in the Day list as the year or month changes.
+- The list includes longer shows (a day or more) still on that day and, from today, last night's while they last.
+- Past days are a darker blue, the chosen day has Reaper's play position: a light blue line down its left edge with an arrow at the top, and today an orange one. The genre filter narrows the flyers and counts too.
+- It's links and a plain form, so it works without JavaScript. `data-stay` on them has `pages.js` keep the scroll position and the focus, and put the new address in place of the last one in the browser's history, so Back leaves the calendar instead of stepping through its dates.
+
+Shows are grouped under a heading per day they start ("Sat Dec 5th", with the year when it isn't this year); days without shows aren't listed. Each day heading starts with that weekday's small glyph (the same mark every week, `day_glyph`) and ends in a short dashed rule. Just Announced, on the home page, isn't grouped: it's latest announced first. Day numbers carry their suffix everywhere dates are shown ("Dec 5th").
 
 Member pages with tabs (Account, Moderation) share one shape: the page heading ("Account", "Moderation"), the tabs, then the tab's own heading (e.g. "Content", "My Rejected Content"). Dates in tables use the site's short form ("Sat, Dec 12 2026, 10pm").
 
@@ -227,7 +235,7 @@ One back-office page, **Site settings** (`SiteSettings` in `mnvibe/core/models.p
 
 - **General:** the site description (search results and link previews for pages without their own text).
 - **Email:** the sender of every email, account emails included. It starts as `.env`'s `DEFAULT_FROM_EMAIL`; left blank, that's used.
-- **Home page:** how many upcoming shows (6 by default), performances and releases.
+- **Home page:** how many Just Announced shows (6 by default), performances and releases.
 - **Lists:** items per page (show, release, article, genre and directory lists), A-Z items per page, search results per page, items per feed.
 - **Shows:** how many upcoming dates a repeating show keeps created.
 - **Members:** days a rejection stays on the Rejected tab.

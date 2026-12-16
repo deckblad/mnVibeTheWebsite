@@ -75,7 +75,8 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 | `/event/<slug>` (18 events from before ~2022) | 301 → `/show/<slug>` by prefix rule (the owner's choice: shows live under /show/). The one clash, `/event/decadance`, was re-slugged `decadance-11` and has its own 301 |
 | `/audio/<slug>` (all Performances and Releases) | 301 → `/media/<slug>` by prefix rule, same slug (the owner's choice: they can be video too) |
 | `/artist/…`, `/venue/…`, `/promoter/…`, `/label/…`, `/article/…` | Same path |
-| `/shows`, `/shows_upcoming`, `/shows-just-announced`, `/shows-past` | Same paths |
+| `/shows` | Same path |
+| `/shows_upcoming`, `/shows-past`, `/shows-just-announced` | 301 → `/shows`: one list of every show from a chosen day on, in place of the separate lists |
 | `/performances`, `/releases`, `/articles` | Same paths. The old `/mixes` → 301 `/performances` (the owner's choice: the list is named for its content type), keeping `?genre=` and `?page=` |
 | `/artists`, `/artists/<letter>` (also labels, promoters, venues) | Same paths. Entries starting with a digit, or with no letter, are under `/artists/%23`; the old digit pages (`/venues/1`) and `/artists/~` redirect there |
 | `/artist/<slug>/releases`, `/artist/<slug>/artist-shows`, `/venue/<slug>/venue-shows`, `/promoter/<slug>/promoter-shows` | Same paths |

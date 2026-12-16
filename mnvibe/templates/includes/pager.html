@@ -1,11 +1,11 @@
 {% load mnvibe %}{% if page.has_other_pages %}{% page_numbers page as numbers %}
 <nav aria-label="Pagination">
   <ul class="pager">
-    {% if page.has_previous %}<li><a href="{% page_url page.previous_page_number %}" rel="prev" class="pager-step" aria-label="Previous page"><span class="pager-arrow" aria-hidden="true">&lsaquo;</span><span class="pager-word">Prev</span></a></li>{% else %}<li aria-hidden="true"><span class="pager-step cap-prev"><span class="pager-arrow">&lsaquo;</span><span class="pager-word">Prev</span></span></li>{% endif %}
+    {% if page.has_previous %}<li><a href="{% page_url page.previous_page_number %}" rel="prev" class="pager-step" aria-label="Previous page" title="Previous page">{% include "includes/icon_prev.html" %}</a></li>{% else %}<li aria-hidden="true"><span class="pager-step cap-prev">{% include "includes/icon_prev.html" %}</span></li>{% endif %}
     <li class="pager-pages"><ul>
     {% for n, only in numbers %}{% if n is None %}<li aria-hidden="true"{% if only %} class="{{ only }}-only"{% endif %}>…</li>{% elif n == page.number %}<li><a href="{% page_url n %}" aria-current="page" aria-label="Page {{ n }} of {{ page.paginator.num_pages }}">{{ n }}</a></li>{% else %}<li{% if only %} class="{{ only }}-only"{% endif %}><a href="{% page_url n %}" aria-label="Page {{ n }}">{{ n }}</a></li>{% endif %}{% endfor %}
     </ul></li>
-    {% if page.has_next %}<li><a href="{% page_url page.next_page_number %}" rel="next" class="pager-step"><span class="pager-word">Next</span><span class="pager-arrow" aria-hidden="true">&rsaquo;</span></a></li>{% else %}<li aria-hidden="true"><span class="pager-step cap-next"><span class="pager-word">Next</span><span class="pager-arrow">&rsaquo;</span></span></li>{% endif %}
+    {% if page.has_next %}<li><a href="{% page_url page.next_page_number %}" rel="next" class="pager-step" aria-label="Next page" title="Next page">{% include "includes/icon_next.html" %}</a></li>{% else %}<li aria-hidden="true"><span class="pager-step cap-next">{% include "includes/icon_next.html" %}</span></li>{% endif %}
   </ul>
 </nav>
 {% endif %}
