@@ -252,8 +252,7 @@ def applies_to_post(user):
 
 #: Main menu sections, and the pages that belong to each: url name -> section.
 SECTIONS = {
-    "shows": "shows", "shows-just-announced": "shows",
-    "show": "shows", "performances": "performances", "releases": "releases", "articles": "articles", "article": "articles", "network": "network",
+    "shows": "shows", "show": "shows", "performances": "performances", "releases": "releases", "articles": "articles", "article": "articles", "network": "network",
 }
 
 

@@ -88,7 +88,7 @@ class EventQuerySet(PublishedQuerySet):
 
     def just_announced(self):
         """Shows that haven't ended, most recently announced first. A repeating show is listed once, as its next
-        date (of those in this queryset, so filter by date or genre first), and counts from when its first date was published: the dates it adds by itself
+        date, and counts from when its first date was published: the dates it adds by itself
         later aren't news."""
         upcoming = self.upcoming()
         sooner = upcoming.filter(series=OuterRef("series")).filter(

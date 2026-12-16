@@ -71,22 +71,23 @@ Content pages share one shape: title, the status box (publication status, notes 
 - **Article:** byline and date (separated by an orange diamond); picture; the text in a panel.
 - **Directory entry:** picture with **Bio.** (artists) or **Desc.** and **Links**; (venues) **Address** with the map; **Shows**, upcoming then past with a NOW line between, and a "More" link to the full list; **Releases**.
 - **Network** (`/network`): links to other sites of the scene, each a picture and a name (both linking to the site) with an optional description under the name, alphabetically, three across on wide screens. Entries have no page of their own: each goes straight to its site. Only Admins add, edit and delete them ("Add a link" on the page, and a small grey Edit link on each). The picture and address are required. Every Admin sees every link under Account → Content (as Owner if they added it, otherwise as Admin).
-- **Home:** the featured article (picture, title, summary and "[read more]"; only one article is featured at a time), then Just Announced (shows that haven't ended, the most recently published first; a repeating show once, as its next date, counted from when it was first published), Performances, Releases and Stuff, each with a "More" link.
+- **Home:** the featured article (picture, title, summary and "[read more]"; only one article is featured at a time), then Just Announced (shows that haven't ended, the most recently published first; a repeating show once, as its next date, counted from when it was first published), Performances and Releases, those two each with a "More" link.
 
 The shared pieces live in `templates/includes/` (hero picture, description, links, row thumbnail, genre tags, byline, the NOW line), so each appears the same everywhere. Tab menus use `nav.tabs`.
 
-Lists fold their filters into a "Filter" panel, open when a filter is in use: genres, and on Just Announced a date range too.
+Lists fold their filters into a "Filter" panel, open when a filter is in use: genres, and on Shows the age limit and free shows (any $0 price) too.
 
-**Shows** (`/shows`) has two tabs. **All** (`/shows`) is a calendar over the shows of one week, past or to come (`mnvibe/events/weeks.py`, `includes/show_calendar.html`). **Just Announced** (`/shows-just-announced`) lists shows that haven't ended, as on the home page, a page at a time. The old `/shows_upcoming` and `/shows-past` redirect to `/shows`.
+**Shows** (`/shows`) lists the shows on a chosen day (today at first) or later, a page at a time, under a calendar (`mnvibe/events/weeks.py`, `includes/show_calendar.html`). The old `/shows_upcoming`, `/shows-past` and `/shows-just-announced` redirect to it: Just Announced is only on the home page.
 
-- The calendar is one line of seven days, Monday to Sunday, with each show's flyer on its days; a show shorter than a day is only on the day it starts. Its arrows move a week at a time, and the bar says how far off the week is ("Next week", "In 3 weeks").
-- `/shows` opens on the week of the next show: this week while it still has some to come.
-- The green arrow opens the month (`?month=2026-12`), whose arrows move by month and by year. Picking a week lists it (`&week=2026-12-14`). A month opens on this week, or in other months on its first week with a show.
-- The arrows stop at the first and last months that have shows. The genre filter narrows the flyers too.
-- Past days are a darker blue, today has a light blue outline, and in the month the listed week has an orange one.
-- It's all links, so it works without JavaScript. `data-stay` on them has `pages.js` keep the scroll position and the focus.
+- The bar in the calendar's box, under the days, has arrows, Year, Month and Day lists with a Go button, and Today. The address is `?year=2027&month=2&day=1`. The Day list says how many shows each day has.
+- The calendar, in a blue box, shows the chosen day's week (Monday to Sunday) with each show's flyer on its days; its green arrow opens the whole month (`&calendar=month`) in place, with the Filter's motion (`show-date.js`; the page holds the whole month). Clicking a day chooses it. A show shorter than a day is only on the day it starts.
+- The arrows move by week, or by month while the month is open, and stop at the first and last months that have shows.
+- Moving by week, month or year lands on its first day, so none of its shows are skipped. A day the month doesn't have (February 31st) is its 1st too; `show-date.js` does the same in the Day list as the year or month changes.
+- The list includes longer shows (a day or more) still on that day and, from today, last night's while they last.
+- Past days are a darker blue, the chosen day has Reaper's play position: a light blue line down its left edge with an arrow at the top, and today an orange one. The genre filter narrows the flyers and counts too.
+- It's links and a plain form, so it works without JavaScript. `data-stay` on them has `pages.js` keep the scroll position and the focus, and put the new address in place of the last one in the browser's history, so Back leaves the calendar instead of stepping through its dates.
 
-On All, shows are grouped under a heading per day they start ("Sat Dec 5th", with the year when it isn't this year); days without shows aren't listed. Each day heading starts with that weekday's small glyph (the same mark every week, `day_glyph`) and ends in a short dashed rule. Just Announced isn't grouped: it's latest announced first. Day numbers carry their suffix everywhere dates are shown ("Dec 5th").
+Shows are grouped under a heading per day they start ("Sat Dec 5th", with the year when it isn't this year); days without shows aren't listed. Each day heading starts with that weekday's small glyph (the same mark every week, `day_glyph`) and ends in a short dashed rule. Just Announced, on the home page, isn't grouped: it's latest announced first. Day numbers carry their suffix everywhere dates are shown ("Dec 5th").
 
 Member pages with tabs (Account, Moderation) share one shape: the page heading ("Account", "Moderation"), the tabs, then the tab's own heading (e.g. "Content", "My Rejected Content"). Dates in tables use the site's short form ("Sat, Dec 12 2026, 10pm").
 

@@ -1,22 +1,28 @@
-"""The calendar on /shows: one week of days, or the month open around it, and the shows of the chosen week.
+"""The calendar on /shows. It picks a day; the list below starts there and runs on, a page at a time.
 
-    /shows                              the week of the next show
-    /shows?week=2026-12-14              that week (any of its days will do; weeks start on Monday)
-    /shows?month=2026-12                December opened, on its own choice of week
-    /shows?month=2026-12&week=...       December opened, on that week
+    /shows                                      from today
+    /shows?year=2027&month=2&day=1              from that day (a day the month doesn't have is its 1st)
+    /shows?...&calendar=month                   with the whole month open, in place of the day's week
+
+Moving by week, month or year lands on the first day of it, so none of its shows are skipped.
 """
 
-from datetime import date, timedelta
+from calendar import monthrange
+from datetime import date, datetime, time, timedelta
 
-from django.db.models import Max, Min
+from django.db.models import F, Max, Min, Q
 from django.utils import timezone
 
+from .models import Event
+
 DAY, WEEK = timedelta(days=1), timedelta(weeks=1)
-#: Query parameters the calendar's links set or drop; the others (genres) are kept.
-OWN_PARAMS = ("week", "month", "page", "from", "to")
+#: Query parameters that say which day is chosen and how the calendar is. The others (genres) are kept by its links.
+OWN_PARAMS = ("year", "month", "day", "calendar")
+DROPPED = (*OWN_PARAMS, "page")
 
 
-def monday(day):
+def week_start(day):
+    """The Monday on or before ``day``: the weekend, when most shows are, stays together."""
     return day - timedelta(days=day.weekday())
 
 
@@ -29,129 +35,111 @@ def days_of(event):
     return [first + timedelta(days=n) for n in range((last - first).days + 1)]
 
 
-def week_title(week, today):
-    """Dec 14 – 20, Dec 28 – Jan 3; with the year when it ends in another one than this."""
-    end = week + timedelta(days=6)
-    text = f"{week:%b} {week.day} – {end.day}" if week.month == end.month else f"{week:%b} {week.day} – {end:%b} {end.day}"
-    return text if end.year == today.year else f"{text}, {end.year}"
-
-
-def week_distance(week, today):
-    """This week, Next week, In 3 weeks, Last week, 3 weeks ago."""
-    away = (week - monday(today)).days // 7
-    near = {-1: "Last week", 0: "This week", 1: "Next week"}
-    return near.get(away) or (f"In {away} weeks" if away > 0 else f"{-away} weeks ago")
-
-
 def _add_months(first, months):
     years, month = divmod(first.month - 1 + months, 12)
     return date(first.year + years, month + 1, 1)
 
 
-def _clamp(value, low, high):
-    return max(low, min(value, high))
-
-
-def _date(text):
+def _number(text):
     try:
-        return date.fromisoformat(text)
+        return int(text)
     except (TypeError, ValueError):
         return None
 
 
+def date_params(day):
+    """The address's parameters for a day."""
+    return {"year": day.year, "month": day.month, "day": day.day}
+
+
+def start_of(day):
+    return timezone.make_aware(datetime.combine(day, time.min))
+
+
+def shows_from(events, day):
+    """Shows on ``day`` or later, soonest first: those that start then, longer ones (a day or more) still on, and, from
+    today, last night's while they last."""
+    start = start_of(day)
+    on = Q(starts_at__gte=start) | Q(finishes_at__gt=start, finishes_at__gte=F("starts_at") + DAY)
+    if day == timezone.localdate():
+        on |= Q(finishes_at__gte=timezone.now())
+    return events.filter(on).order_by("starts_at", "pk")
+
+
 class ShowCalendar:
-    """``events`` (dated shows, already narrowed by genre) as the address asks for them. The template draws
-    ``rows`` (weeks of days with their shows); ``shows`` are the chosen week's, soonest first."""
+    """The day the address asks for (``day``), and what the calendar draws around it. ``events`` are dated
+    shows, already narrowed by genre."""
 
     def __init__(self, request, events):
         self.request, self.events, self.today = request, events, timezone.localdate()
-        # No further than the months that have shows, or this one: the arrows stop there.
-        span = events.aggregate(first=Min("starts_at"), last=Max("starts_at"))
+        # The arrows stop at the first and last months that have shows (or this one); the Year list holds their years.
+        span = Event.objects.dated().aggregate(first=Min("starts_at"), last=Max("starts_at"))
         ends = [self.today, *(timezone.localtime(at).date() for at in span.values() if at)]
         self.first_month, self.last_month = min(ends).replace(day=1), max(ends).replace(day=1)
-        self.first_week, self.last_week = monday(self.first_month), monday(_add_months(self.last_month, 1) - DAY)
+        self.years = range(self.first_month.year, self.last_month.year + 1)
 
-        asked_week, month = _date(request.GET.get("week")), _date(f"{request.GET.get('month', '')}-01")
-        self.chosen = bool(asked_week or month)  # or the week it opens on by itself
-        self.month = _clamp(month, self.first_month, self.last_month) if month else None
-        if self.month:
-            weeks = []
-            week = monday(self.month)
-            while week < _add_months(self.month, 1):
-                weeks.append(week)
-                week += WEEK
-        else:
-            weeks = [_clamp(monday(asked_week), self.first_week, self.last_week) if asked_week else self._next_week()]
+        asked = self._asked()
+        self.chosen = asked is not None  # or today, by itself
+        self.day = asked or self.today
+        self.open = request.GET.get("calendar") == "month"
+        self.month = self.day.replace(day=1)
+        month_end = _add_months(self.month, 1) - DAY
+        first, last = week_start(self.month), week_start(month_end) + timedelta(days=6)
+        by_day = self._by_day(first, last)
+        self.days = [{"date": self.month + timedelta(days=n), "count": len(by_day.get(self.month + timedelta(days=n), []))}
+                     for n in range(month_end.day)]
+        self.months = [date(2000, month, 1) for month in range(1, 13)]
+        self.week = week_start(self.day)
+        # Every week of the month, so it opens without another page load; shut, only the chosen day's shows.
+        weeks = [first + n * WEEK for n in range((last - first).days // 7 + 1)]
+        self.rows = [{"chosen": week == self.week, "days": [self._cell(week + timedelta(days=n), by_day) for n in range(7)]}
+                     for week in weeks]
+        self.toggle_url = self._url(self.day if self.chosen else None, open=not self.open)
+        self.arrows = self._arrows()
 
-        by_day = self._by_day(weeks[0], weeks[-1] + timedelta(days=6))
-        self.week = weeks[0]
-        if self.month:
-            self.week = monday(asked_week) if asked_week and monday(asked_week) in weeks else self._week_of_month(by_day)
-        self.rows = [self._row(week, by_day) for week in weeks]
-        listed = {show.pk: show for n in range(7) for show in by_day.get(self.week + timedelta(days=n), [])}
-        self.shows = sorted(listed.values(), key=lambda show: (show.starts_at, show.pk))
-
-        self.week_title, self.distance = week_title(self.week, self.today), week_distance(self.week, self.today)
-        self.title = f"{self.month:%B %Y}" if self.month else self.week_title
-        self._links()
-
-    def _next_week(self):
-        """The week of the next show: this one while it still has some to come."""
-        following = self.events.filter(finishes_at__gte=timezone.now()).order_by("starts_at").first()
-        return monday(max(self.today, timezone.localtime(following.starts_at).date()) if following else self.today)
-
-    def _week_of_month(self, by_day):
-        """This week in this month; in another, the first with a show."""
-        if self.month == self.today.replace(day=1):
-            return monday(self.today)
-        return monday(min((day for day in by_day if day.replace(day=1) == self.month), default=self.month))
+    def _asked(self):
+        year, month, day = (_number(self.request.GET.get(name)) for name in ("year", "month", "day"))
+        if year is None or month is None or not 1 <= month <= 12:
+            return None
+        year = max(self.years[0], min(year, self.years[-1]))
+        return date(year, month, day if day and 1 <= day <= monthrange(year, month)[1] else 1)
 
     def _by_day(self, first, last):
         by_day = {}
-        for show in self.events.filter(starts_at__date__lte=last, finishes_at__date__gte=first).order_by(
-                "starts_at", "pk").for_list():
+        for show in self.events.filter(starts_at__lt=start_of(last + DAY), finishes_at__gte=start_of(first)).order_by(
+                "starts_at", "pk"):
             for day in days_of(show):
                 if first <= day <= last:
                     by_day.setdefault(day, []).append(show)
         return by_day
 
-    def _row(self, week, by_day):
-        days = [{"date": day, "past": day < self.today, "today": day == self.today, "shows": by_day.get(day, []),
-                 "outside": bool(self.month) and day.replace(day=1) != self.month}
-                for day in (week + timedelta(days=n) for n in range(7))]
-        return {"url": self._url(week=week, month=self.month), "current": week == self.week, "days": days,
-                "title": week_title(week, self.today),
-                "count": len({show.pk for day in days for show in day["shows"]})}
+    def _cell(self, day, by_day):
+        return {"date": day, "past": day < self.today, "today": day == self.today, "chosen": day == self.day,
+                "outside": day.month != self.month.month, "shows": by_day.get(day, []),
+                "url": self._url(day) if day.year in self.years else None}
 
-    def _url(self, *, week=None, month=None):
+    def _url(self, day=None, *, open=None):
         params = self.request.GET.copy()
-        for name in OWN_PARAMS:
+        for name in DROPPED:
             params.pop(name, None)
-        if month:
-            params["month"] = f"{month:%Y-%m}"
-        if week:
-            params["week"] = week.isoformat()
+        if day:
+            for name, value in date_params(day).items():
+                params[name] = value
+        if self.open if open is None else open:
+            params["calendar"] = "month"
         return f"{self.request.path}?{params.urlencode()}" if params else self.request.path
 
-    def _links(self):
-        """The arrows as {"url", "text", "label"}, or None where there is nothing further."""
-        self.previous = self.following = self.previous_year = self.following_year = None
-        if not self.month:
-            if self.week > self.first_week:
-                self.previous = {"url": self._url(week=self.week - WEEK), "label": "Previous week"}
-            if self.week < self.last_week:
-                self.following = {"url": self._url(week=self.week + WEEK), "label": "Next week"}
-            middle = self.week + timedelta(days=3)  # the month most of the week is in; today's for this week
-            around = self.today if self.week == monday(self.today) else middle
-            around = _clamp(around.replace(day=1), self.first_month, self.last_month)
-            self.toggle_url = self._url(week=self.week, month=around)
-            return
-        self.toggle_url = self._url(week=self.week)
+    def _arrows(self):
+        """Two sets, the week's and the month's, both on the page: the one for how the calendar is shows, and opening it
+        changes them over. Each has previous and next (None where there is nothing further) and today."""
+        def arrows(unit, back, more_back, on, more_on):
+            month = unit == "Month"
+            return {"unit": unit, "shown": month == self.open, "today": self._url(open=month),
+                    "previous": self._url(back, open=month) if more_back and back.year in self.years else None,
+                    "following": self._url(on, open=month) if more_on and on.year in self.years else None}
 
-        def to(months, text, label):
-            month = _clamp(_add_months(self.month, months), self.first_month, self.last_month)
-            moved = month.year != self.month.year if abs(months) == 12 else month != self.month
-            return {"url": self._url(month=month), "text": f"{month:{text}}", "label": label} if moved else None
-
-        self.previous, self.following = to(-1, "%b", "Previous month"), to(1, "%b", "Next month")
-        self.previous_year, self.following_year = to(-12, "%Y", "Previous year"), to(12, "%Y", "Next year")
+        next_week, next_month = self.week + WEEK, _add_months(self.month, 1)
+        return [arrows("Week", self.week - WEEK, self.week > week_start(self.first_month),
+                       next_week, next_week < _add_months(self.last_month, 1)),
+                arrows("Month", _add_months(self.month, -1), self.month > self.first_month,
+                       next_month, self.month < self.last_month)]

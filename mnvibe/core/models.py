@@ -260,8 +260,6 @@ class SiteSettings(models.Model):
                                                        validators=[MinValueValidator(3), multiple_of_three])
     feed_size = models.PositiveSmallIntegerField("Items per feed", default=30, validators=[MinValueValidator(1)])
     # --- Shows ---
-    just_announced_per_page = models.PositiveSmallIntegerField("Just Announced: shows per page", default=10,
-                                                               validators=[MinValueValidator(1)])
     series_ahead = models.PositiveSmallIntegerField("Repeating shows: upcoming dates", default=4,
                                                     validators=[MinValueValidator(1), MaxValueValidator(52)])
     # --- Problems: the back office's list of what goes wrong for visitors (mnvibe/core/problems.py) ---

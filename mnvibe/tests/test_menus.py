@@ -2,6 +2,7 @@
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 pytestmark = pytest.mark.django_db
 
@@ -415,13 +416,14 @@ def test_search_box_is_in_the_header(client):
 
 def test_the_main_menu_marks_the_current_section(client):
     from mnvibe.core.models import Status
+    from mnvibe.events.models import Event
     from mnvibe.releases.models import Release
 
     def current(url):
         return [a for a in menu(client.get(url).content.decode(), "Main menu").split("<li>") if "aria-current" in a]
 
     assert current("/") == []
-    shows = current("/shows-just-announced")
+    shows = current(Event.objects.create(title="Party", status=Status.PUBLISHED, starts_at=timezone.now()).get_absolute_url())
     assert len(shows) == 1 and 'aria-current="true"' in shows[0] and ">Shows<" in shows[0]
     assert 'aria-current="page"' in current("/shows")[0]
     mix = Release.objects.create(title="Set", kind=Release.Kind.PERFORMANCE, status=Status.PUBLISHED)
@@ -482,7 +484,7 @@ def test_pages_swap_below_the_header_so_it_never_reloads(client, staff):
     pages = (static / "core/static/js/pages.js").read_text()
     assert r"const SKIP = /^\/(accounts|admin|tinymce|files)\/|\.[a-z0-9]{2,5}$/i;" in pages
     assert 'doc.querySelector(\'meta[name="mnv-full-load"]\')' in pages and "shell(doc) !== here" in pages
-    assert 'new CustomEvent("mnv:page", { detail: { history: scroll != null, menu: { was, now } } })' in pages
+    assert 'new CustomEvent("mnv:page", { detail: { history: scroll != null, stay: Boolean(stay), menu: { was, now } } })' in pages
     # Back and Forward light the main menu's new current item, as a click does
     bloom = (static / "core/static/js/bloom.js").read_text()
     assert 'clicked = { group: "menu", href: moved.now, was: moved.was };' in bloom

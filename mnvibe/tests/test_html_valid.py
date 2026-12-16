@@ -61,7 +61,7 @@ def test_public_pages_are_valid_html(client, site):  # noqa: F811
                                     audio_file="audio/basement-tape.mp3")
     check(client, [
         upload.get_absolute_url(),
-        "/", "/shows", "/shows?month=2026-12", "/shows-just-announced",
+        "/", "/shows", "/shows?year=2026&month=12&calendar=month",
         "/performances", "/releases", "/articles", "/network", "/search?keys=party",
         "/artists", "/artists/d", "/venues", "/promoters", "/labels", f"/genre/{s['techno'].slug}",
         *(obj.get_absolute_url() for obj in (s["upcoming"], s["past"], s["mix"], s["record"], s["article"],

@@ -59,7 +59,7 @@ class SiteSettingsAdmin(admin.ModelAdmin):
         ("Email", {"fields": ["email_sender", "contact_email"]}),
         ("Home page", {"fields": ["home_shows", "home_performances", "home_releases"]}),
         ("Lists", {"fields": ["per_page", "az_per_page", "search_per_page", "feed_size"]}),
-        ("Shows", {"fields": ["just_announced_per_page", "series_ahead"]}),
+        ("Shows", {"fields": ["series_ahead"]}),
         ("Problems", {"fields": ["slow_page_ms"]}),
         ("Members", {"fields": ["rejected_days"]}),
         ("Moderation", {"fields": ["trusted_threshold", "summary_hour", "queue_rows"]}),

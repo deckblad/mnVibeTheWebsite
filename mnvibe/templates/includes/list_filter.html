@@ -1,23 +1,24 @@
-{% if genre_choices or date_filter %}
+{% if genre_choices or age_choices %}
 <details class="list-filter"{% if filtering %} open{% endif %}>
   <summary>Filter</summary>
   <form method="get">
     {% for name, value in filter_keeps %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-    {% if date_filter %}
-    <fieldset class="date-range">
-      <legend>Dates</legend>
-      <div class="field"><label for="filter-from">From</label> <input type="date" name="from" id="filter-from" value="{{ date_from|date:'Y-m-d' }}"></div>
-      <div class="field"><label for="filter-to">To</label> <input type="date" name="to" id="filter-to" value="{{ date_to|date:'Y-m-d' }}"></div>
-    </fieldset>
-    {% endif %}
-    {% if genre_choices %}
-    <fieldset class="genres">
+    {% if genre_choices %}<fieldset class="genres">
       <legend>Genre</legend>
       {% for g in genre_choices %}
       <label><input type="checkbox" name="genre" value="{{ g.slug }}"{% if g.slug in genres_selected %} checked{% endif %}> {{ g }}</label>
       {% endfor %}
-    </fieldset>
-    {% endif %}
+    </fieldset>{% endif %}
+    {% if age_choices %}<fieldset>
+      <legend>Age limit</legend>
+      {% for value, name in age_choices %}
+      <label><input type="checkbox" name="age" value="{{ value }}"{% if value in ages_selected %} checked{% endif %}> {{ name }}</label>
+      {% endfor %}
+    </fieldset>{% endif %}
+    {% if free_choice %}<fieldset>
+      <legend>Price</legend>
+      <label><input type="checkbox" name="free" value="1"{% if free_selected %} checked{% endif %}> Free</label>
+    </fieldset>{% endif %}
     <button type="submit">Filter</button>{% if filtering %} <a href="{{ request.path }}{% for name, value in filter_keeps %}{% if forloop.first %}?{% else %}&amp;{% endif %}{{ name }}={{ value|urlencode }}{% endfor %}">Clear</a>{% endif %}
   </form>
 </details>

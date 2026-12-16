@@ -1,44 +1,18 @@
-"""Public show pages: /show/<slug>, and /shows with its tabs (All, with the calendar, and Just Announced)."""
-
-from datetime import date
+"""Public show pages: /show/<slug>, and /shows, with its calendar."""
 
 from django.db.models import Exists, OuterRef, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils import timezone
 
+from mnvibe.core import formatting
 from mnvibe.core.models import Genre, Status, site_settings
-from mnvibe.core.pagination import other_params, paginate
+from mnvibe.core.pagination import paginate
 from mnvibe.core.permissions import can_edit
 
 from . import calendar
-from .models import Event, EventSeries
-from .weeks import ShowCalendar
-
-
-def _day(text):
-    try:
-        return date.fromisoformat(text)
-    except (TypeError, ValueError):
-        return None
-
-
-def show_filter(request, events):
-    """The Filter panel: ?from= and ?to= (dates a show starts on, either may
-    be left out) and the ?genre=<slug> boxes. Returns the narrowed shows and
-    the panel's context; the genres offered are those of the shows in range."""
-    start, end = _day(request.GET.get("from")), _day(request.GET.get("to"))
-    if start:
-        events = events.filter(starts_at__date__gte=start)
-    if end:
-        events = events.filter(starts_at__date__lte=end)
-    choices = Genre.objects.filter(events__in=events.values("pk")).distinct()
-    selected = request.GET.getlist("genre")
-    if selected:
-        events = events.filter(genres__slug__in=selected).distinct()
-    return events, {"genre_choices": choices, "genres_selected": selected, "date_filter": True,
-                    "date_from": start, "date_to": end, "filtering": bool(start or end or selected)}
+from .models import AgeLimit, Event, EventPrice, EventSeries
+from .weeks import OWN_PARAMS, ShowCalendar, shows_from
 
 
 def show_detail(request, slug):
@@ -93,48 +67,31 @@ def series_detail(request, series, visible):
     })
 
 
-#: The tabs on /shows: key -> (label, URL name). /shows itself is All, with the calendar.
-TABS = {"all": ("All", "shows"), "just_announced": ("Just Announced", "shows-just-announced")}
-
-
 def shows(request):
-    """Every show, past and to come, a week at a time under the calendar, with the Filter panel (genres)."""
-    events = Event.objects.dated()
+    """Every show on the chosen day (today, unless the address has one) or later, a page at a time, under the
+    calendar, with the Filter panel (genres, age limits, and free shows)."""
+    dated = events = Event.objects.dated()
     selected = request.GET.getlist("genre")
     if selected:
         events = events.filter(Exists(Genre.objects.filter(events=OuterRef("pk"), slug__in=selected)))
+    ages = [age for age in request.GET.getlist("age") if age in AgeLimit.values]
+    if ages:
+        events = events.filter(age_limit__in=ages)
+    free = "free" in request.GET
+    if free:  # a $0 price, whatever its other prices
+        events = events.filter(Exists(EventPrice.objects.filter(event=OuterRef("pk"), amount=0)))
     cal = ShowCalendar(request, events)
-    # The genres of what's coming and what's on the calendar, so there's always something to choose.
-    on_calendar = {show.pk for row in cal.rows for day in row["days"] for show in day["shows"]}
-    choices = Genre.objects.filter(Q(events__in=Event.objects.upcoming().values("pk")) | Q(events__in=on_calendar)
-                                   | Q(slug__in=selected)).distinct()
+    page = paginate(request, shows_from(events, cal.day).for_list(), site_settings().per_page)
+    # The genres of the shows from that day on, whichever are ticked.
+    choices = Genre.objects.filter(
+        Q(events__in=shows_from(dated, cal.day).order_by().values("pk")) | Q(slug__in=selected)).distinct()
     return render(request, "events/shows.html", {
-        "tab": "all", "tabs": TABS, "label": cal.week_title, "cal": cal,
-        "title": f"Shows: {cal.title}" if cal.chosen else "Shows",
-        "genre_choices": choices, "genres_selected": selected, "filtering": bool(selected),
-        # Filtering and Clear stay on the week or month that was opened.
-        "filter_keeps": [(name, request.GET[name]) for name in ("month", "week") if cal.chosen and name in request.GET],
+        "label": f"Shows from {formatting.short_date(cal.day)}", "cal": cal, "page": page,
+        "title": f"Shows from {formatting.short_date(cal.day)}" if cal.chosen else "Shows",
+        "genre_choices": choices, "genres_selected": selected, "filtering": bool(selected or ages or free),
+        "age_choices": AgeLimit.choices, "ages_selected": ages, "free_choice": True, "free_selected": free,
+        # What the calendar's Go button keeps of the filter.
+        "filter_chosen": [*(("genre", g) for g in selected), *(("age", a) for a in ages), *([("free", "1")] if free else [])],
+        # Filtering and Clear keep the day, and the calendar as it is.
+        "filter_keeps": [(name, request.GET[name]) for name in OWN_PARAMS if name in request.GET],
     })
-
-
-def shows_just_announced(request):
-    """Shows that haven't ended, latest announced first, a page at a time, with the Filter panel (dates and genres)."""
-    events, filters = show_filter(request, Event.objects.upcoming())
-    page = paginate(request, events.just_announced().for_list(), site_settings().just_announced_per_page)
-    return render(request, "events/shows.html", {
-        "tab": "just_announced", "tabs": TABS, "label": "Just Announced", "title": "Just Announced",
-        "page": page, "hint": _earlier_dates(request, filters), **filters,
-    })
-
-
-def _earlier_dates(request, filters):
-    """A pointer to All when the dates chosen on Just Announced are over, at their week and with the genres kept."""
-    earlier = min((d for d in (filters["date_from"], filters["date_to"]) if d), default=None)
-    if earlier is None or earlier >= timezone.localdate():
-        return None
-    params = other_params(request)
-    params.pop("from", None)
-    params.pop("to", None)
-    params["week"] = earlier.isoformat()
-    return {"text": "Just Announced lists shows from today on. For earlier dates, see", "link": "All shows",
-            "url": f"{reverse('shows')}?{params.urlencode()}"}

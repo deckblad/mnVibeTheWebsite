@@ -114,7 +114,7 @@ document.addEventListener("mnv:page", calendarMenus);
   const pageY = () => Math.max(0, scrollY); // never below 0: a phone's bounce past the top
   // way: 1 down, -1 up; from: where the page was when it took that way, and the drawer then (at); edge: how far
   // it has gone that way, and the drawer there (edgeAt).
-  let offset = 0, way = 1, from = pageY(), at = 0, edge = from, edgeAt = 0, held = 0, keys = false;
+  let offset = 0, way = 1, from = pageY(), at = 0, edge = from, edgeAt = 0, held = 0, still = 0, keys = false;
   const set = (px, slide) => {
     if (px === offset && !slide) return;
     offset = px;
@@ -128,10 +128,13 @@ document.addEventListener("mnv:page", calendarMenus);
   };
   const restart = () => { from = edge = pageY(); at = edgeAt = offset; };
   const show = (ms) => { held = Date.now() + ms; if (offset) set(0, true); restart(); };
+  // Left where it is, but never further away than the page is scrolled: that would leave a gap above the page.
+  const stay = () => { set(Math.min(offset, pageY())); restart(); };
   const kept = () => Date.now() < held || top.querySelector('[aria-expanded="true"]')
     || (keys && top.contains(document.activeElement));
   addEventListener("scroll", () => {
     if (root.classList.contains("fx-no-drawer")) return; // switched off in the debug panel (debug-fx.js): it stays put
+    if (Date.now() < still) { stay(); return; }
     if (kept()) { show(0); return; }
     const y = pageY();
     if ((way > 0 && y > edge) || (way < 0 && y < edge)) { edge = y; edgeAt = offset; }
@@ -150,7 +153,11 @@ document.addEventListener("mnv:page", calendarMenus);
   });
   addEventListener("hashchange", () => show(800));
   addEventListener("pageshow", () => show(600));
-  document.addEventListener("mnv:page", () => show(600)); // a new page (pages.js)
+  document.addEventListener("mnv:page", (e) => { // a new page (pages.js)
+    if (!e.detail?.stay) { show(600); return; }
+    still = Date.now() + 400; // only part of it changed (data-stay, the shows calendar): the drawer doesn't move
+    stay();
+  });
 })();
 
 // A form sent twice at once (a password manager submits it as the button is pressed) sends only the first copy.

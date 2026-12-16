@@ -13,9 +13,8 @@
 </section>
 {% endif %}
 <section class="content-card home-section">
-  {% url 'shows-just-announced' as url %}{% include "includes/section_head.html" with title="Just Announced" more="just announced shows" %}
+  {% include "includes/section_head.html" with title="Just Announced" %}
   {% if shows %}<div class="row-grid">{% for event in shows %}{% include "includes/show_row.html" with row_level=3 %}{% endfor %}</div>{% else %}<p>No shows.</p>{% endif %}
-  {% include "includes/section_foot.html" with title="Just Announced" more="just announced shows" %}
 </section>
 
 <section class="content-card home-section">

@@ -1,19 +1,26 @@
-{% comment %}The calendar above the shows list (events/weeks.py): a week, or the month open around it. Its links keep the page where it is (data-stay, pages.js). The week's days are hidden from screen readers: the list below says the same.{% endcomment %}{% load mnvibe %}
-<nav class="cal{% if cal.month %} cal-month{% endif %}" aria-label="Calendar">
-  <ul class="pager">
-    {% if cal.month %}<li>{% include "includes/calendar_step.html" with step=cal.previous_year way="prev" arrow="«" id="cal-prev-year" %}</li>{% endif %}
-    <li>{% include "includes/calendar_step.html" with step=cal.previous way="prev" arrow="‹" id="cal-prev" %}</li>
-    <li class="pager-pages"><a href="{{ cal.toggle_url }}" id="cal-toggle" class="cal-toggle" aria-expanded="{{ cal.month|yesno:'true,false' }}" data-stay><span class="cal-title">{% if cal.month %}<span class="cal-long">{{ cal.month|date:"F" }}</span><span class="cal-short">{{ cal.month|date:"M" }}</span> {{ cal.month|date:"Y" }}{% else %}{{ cal.title }}{% endif %}</span>{% if not cal.month %} <span class="cal-distance">{{ cal.distance }}</span>{% endif %}<span class="visually-hidden">, {% if cal.month %}show one week{% else %}show the month{% endif %}</span></a></li>
-    <li>{% include "includes/calendar_step.html" with step=cal.following way="next" arrow="›" id="cal-next" %}</li>
-    {% if cal.month %}<li>{% include "includes/calendar_step.html" with step=cal.following_year way="next" arrow="»" id="cal-next-year" %}</li>{% endif %}
-  </ul>
-  {% if cal.month %}
+{% comment %}Above the shows list (events/weeks.py): the calendar, with the chosen day's week or its whole month, and under them the bar that moves it: arrows, the date lists, Go and Today, like the transport of an audio program. Links and the Go button keep the page where it is (data-stay, pages.js); show-date.js opens and shuts the month in place, and fills the Day list as the year or month changes.{% endcomment %}{% load mnvibe %}
+<section class="cal{% if cal.open %} open{% endif %}" aria-label="Calendar">
+  <a href="{{ cal.toggle_url }}" id="cal-toggle" class="cal-toggle" role="button" aria-expanded="{{ cal.open|yesno:'true,false' }}" data-stay>{{ cal.day|date:"F Y" }}</a>
   <div class="cal-names" aria-hidden="true">{% for d in cal.rows.0.days %}<span>{{ d.date|date:"D" }}</span>{% endfor %}</div>
-  <ul class="cal-weeks">
-    {% for row in cal.rows %}<li><a href="{{ row.url }}" id="cal-week-{{ forloop.counter }}" class="cal-week"{% if row.current %} aria-current="true"{% endif %} aria-label="{{ row.title }}, {{ row.count }} show{{ row.count|pluralize }}" data-stay>{% include "includes/calendar_days.html" with days=row.days %}</a></li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <div class="cal-week" aria-hidden="true">{% include "includes/calendar_days.html" with days=cal.rows.0.days names=True %}</div>
-  {% endif %}
-</nav>
+  {% for row in cal.rows %}<div class="cal-week{% if not row.chosen %} cal-more{% endif %}">{% for d in row.days %}<{% if d.url %}a href="{{ d.url }}" id="cal-{{ d.date|date:'Y-m-d' }}" rel="nofollow" aria-label="{% if d.today %}Today, {% endif %}{{ d.date|short_date }}{% if d.shows %}, {{ d.shows|length }} show{{ d.shows|pluralize }}{% endif %}{% if d.chosen %}, selected{% endif %}" data-stay{% else %}span{% endif %} class="cal-day{% if d.past %} past{% endif %}{% if d.today %} today{% endif %}{% if d.chosen %} chosen{% endif %}{% if d.outside %} outside{% endif %}"><span class="cal-date">{{ d.date.day }}</span>{% if d.shows %}<span class="cal-flyers">{% for show in d.shows %}{% if show.flyer %}<img src="{{ show.flyer|thumb:'small' }}" alt="" loading="lazy"{% if show.cancelled %} class="cancelled"{% endif %}>{% else %}<span class="no-picture"></span>{% endif %}{% endfor %}</span>{% endif %}</{% if d.url %}a{% else %}span{% endif %}>{% endfor %}</div>
+  {% endfor %}
+  <nav class="date-bar" aria-label="Dates">
+    <ul class="pager">
+      {% for arrows in cal.arrows %}<li data-unit="{{ arrows.unit|lower }}"{% if not arrows.shown %} hidden{% endif %}>{% if arrows.previous %}<a href="{{ arrows.previous }}" id="prev-{{ arrows.unit|lower }}" rel="prev" class="pager-step" aria-label="Previous {{ arrows.unit|lower }}" title="Previous {{ arrows.unit|lower }}" data-stay>{% else %}<span class="pager-step cap-prev" aria-hidden="true">{% endif %}{% include "includes/icon_prev.html" %}{% if arrows.previous %}</a>{% else %}</span>{% endif %}</li>{% endfor %}
+      <li class="date-pick pager-pages">
+        <form method="get" action="{{ request.path }}" data-stay>
+          {% for name, value in filter_chosen %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+          {% if cal.open %}<input type="hidden" name="calendar" value="month">{% endif %}
+          <select name="year" aria-label="Year">{% for y in cal.years %}<option value="{{ y }}"{% if y == cal.day.year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+          <span aria-hidden="true">:</span>
+          <select name="month" aria-label="Month">{% for m in cal.months %}<option value="{{ m.month }}"{% if m.month == cal.day.month %} selected{% endif %}>{{ m|date:"M" }}</option>{% endfor %}</select>
+          <span aria-hidden="true">:</span>
+          <select name="day" aria-label="Day">{% for d in cal.days %}<option value="{{ d.date.day }}"{% if d.date == cal.day %} selected{% endif %}>{{ d.date.day }}&nbsp;{% if d.date.day < 10 %}&nbsp;{% endif %}{{ d.date|date:"D" }}{% if d.count %} ({{ d.count }} show{{ d.count|pluralize }}){% endif %}</option>{% endfor %}</select>
+          <button type="submit" id="date-go" class="transport" aria-label="Go" title="Go"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1.5 0.5v11l10-5.5z" fill="currentColor"/></svg></button>
+          {% for arrows in cal.arrows %}<a href="{{ arrows.today }}" id="today-{{ arrows.unit|lower }}" class="button transport" aria-label="Today" title="Today" data-stay data-unit="{{ arrows.unit|lower }}"{% if not arrows.shown %} hidden{% endif %}><svg viewBox="0 0 14 12" width="14" height="12" aria-hidden="true"><path d="M0 0.5v11l10-5.5zM11.5 0.5h2v11h-2z" fill="currentColor"/></svg></a>{% endfor %}
+        </form>
+      </li>
+      {% for arrows in cal.arrows %}<li data-unit="{{ arrows.unit|lower }}"{% if not arrows.shown %} hidden{% endif %}>{% if arrows.following %}<a href="{{ arrows.following }}" id="next-{{ arrows.unit|lower }}" rel="next" class="pager-step" aria-label="Next {{ arrows.unit|lower }}" title="Next {{ arrows.unit|lower }}" data-stay>{% else %}<span class="pager-step cap-next" aria-hidden="true">{% endif %}{% include "includes/icon_next.html" %}{% if arrows.following %}</a>{% else %}</span>{% endif %}</li>{% endfor %}
+    </ul>
+  </nav>
+</section>

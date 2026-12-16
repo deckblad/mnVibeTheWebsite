@@ -27,7 +27,7 @@
   --gap: 1rem; --page: 72rem; --search-h: 38px; --control-h: 38px; --control-r: 19px;
   --bg: #2d3038; --text: #e6e8ee; --title: #7cc6f2; --focus: #7cc6f2; --text-muted: #a7adbb; --muted: #383c46; --line: #4f5563;
   --link: #9fd880; --link-hover: #c9ecb3; /* links: the accent green, lighter on hover (7:1 on the Ocean cards) */
-  --orange: #ef9762; --orange-hover: #f6b791; /* main buttons and the Previous/Next page buttons */
+  --orange: #ef9762; --orange-hover: #f6b791; /* main buttons */
   --accent: #9fd880; --error: #ff8a80;
   --field: #24272e; /* inside text boxes and menus */
   --on-orange: #1c1e24; /* dark text on orange buttons and the current menu item */
@@ -174,7 +174,7 @@ input[type=checkbox], input[type=radio] { width: 1.05rem; height: 1.05rem; verti
    (the top strip covers the top-left corner, the bottom strip the bottom-right). A cut corner
    gets its own layer: light where it faces up and right, half-way where it faces sideways.
    Rounded things draw the same edge as inset shadows (--bevel), which follow the curves. */
-button, a.cancel, a.button, .menu-toggle, .site-search button, .row, .notice, .panel, .content-card, fieldset::before, .list-filter, .queue-controls, .hero,
+button, a.cancel, a.button, .menu-toggle, .site-search button, .row, .notice, .panel, .content-card, fieldset::before, .list-filter, .cal, .queue-controls, .hero,
 .pager-pages, .pager-step, .tox .tox-dialog__footer .tox-button {
   --edge-mid: color-mix(in srgb, var(--edge-light), var(--edge-dark));
   --edges: linear-gradient(var(--edge-light) 0 0) top / 100% 2px no-repeat border-box,
@@ -591,15 +591,15 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
   position: relative; padding: 0.8rem; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
 /* Notched panels with a bevelled edge: the same two-layer trick as the buttons, notch top right.
    The notch's diagonal edge is a little lighter than the top and right edges; the left edge darker than the card, the bottom edge darker still. */
-.row, .notice, .panel, .content-card, fieldset::before, .list-filter, .queue-controls { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--shade);
+.row, .notice, .panel, .content-card, fieldset::before, .list-filter, .cal, .queue-controls { --fill: var(--panel); --edge-light: var(--line); --edge-dark: var(--shade);
   border: 2px solid transparent;
   background: linear-gradient(225deg, transparent 0 14.73px, var(--fill) 0) padding-box,
     linear-gradient(225deg, color-mix(in srgb, var(--edge-light), #fff 20%) 0 18px, transparent 0) border-box,
     linear-gradient(color-mix(in srgb, var(--edge-dark), #000 15%) 0 0) bottom / 100% 2px no-repeat border-box, var(--edges);
   clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }
 /* Ocean panels (the tabbed card around them stays grey). Cards get white text; dim text turns paler on Ocean. */
-.row, .notice, .panel, fieldset::before, .list-filter, .queue-controls { --fill: var(--card); --edge-light: var(--card-edge-light); --edge-dark: var(--card-edge-dark); }
-.row, .notice, .panel, .list-filter, .queue-controls, fieldset:not(.field fieldset) { --text-muted: var(--card-muted); }
+.row, .notice, .panel, fieldset::before, .list-filter, .cal, .queue-controls { --fill: var(--card); --edge-light: var(--card-edge-light); --edge-dark: var(--card-edge-dark); }
+.row, .notice, .panel, .list-filter, .cal, .queue-controls, fieldset:not(.field fieldset) { --text-muted: var(--card-muted); }
 .row { color: #fff; }
 /* The content card: a page's content in one rounded card, a shade darker than the cards and filter inside
    it. On tabbed pages (Shows, Account, Moderation) the tabs sit at its top in a bar like the main menu's:
@@ -694,6 +694,7 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
   .show-cell { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
   .show-cell + .show-cell { margin-top: 0; }
   .show-cell > .day-heading { grid-row: 1; margin-top: 0; }
+  .show-cell:nth-child(2) > .day-heading { margin-top: 0; } /* level with the first */
   .show-cell > .row { grid-row: 2; }
   /* Both shows in a row on the same day (the right one doesn't start a day): the left one's dashed line runs on
      across the right column, ending as far short of the card's edge as it ends short of the column's. */
@@ -895,23 +896,18 @@ ul.pager a { display: flex; align-items: center; justify-content: center; min-wi
   mask: linear-gradient(to right, transparent, #000 0.4rem, #000 calc(100% - 0.4rem), transparent) center / 100% calc(100% + 3rem) no-repeat;
   mask-clip: no-clip; }
 ul.pager [aria-current="page"] { color: var(--text); text-decoration: none; } /* underlined in lit green, like the main menu's */
-/* Previous and Next look like the orange buttons, with the page numbers between them: round on their outer
+/* Previous and Next are grey buttons with white icons, with the page numbers between them: round on their outer
    ends only, so the three read as one. */
 ul.pager .pager-step { display: flex; align-items: center; min-height: var(--control-h);
-  --fill: var(--orange); --edge-light: #f6b791; --edge-dark: #a85a33; color: var(--on-orange);
+  --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--shade); color: var(--text);
   font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em;
   font-size: 0.75rem; line-height: 1.2; padding: 0 calc(1rem + 2px); text-decoration: none;
   background: var(--fill); box-shadow: var(--bevel); }
 ul.pager .pager-step:is([rel=next], .cap-next) { border-radius: 0 var(--control-r) var(--control-r) 0; box-shadow: var(--bevel-joined-left); }
 ul.pager .pager-step:is([rel=prev], .cap-prev) { border-radius: var(--control-r) 0 0 var(--control-r); box-shadow: var(--bevel-joined-right); }
-/* Where there is no Previous or Next, the same shape in grey holds its place. */
-ul.pager .pager-step:is(.cap-prev, .cap-next) { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--shade); color: var(--text-muted); }
-/* On phones Previous and Next shrink to arrows; the words stay for screen readers. */
-.pager-arrow { display: none; }
+/* Where there is no Previous or Next, the same shape with a grey icon holds its place. */
+ul.pager .pager-step:is(.cap-prev, .cap-next) { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--shade); color: #858c9b; }
 @media (max-width: 30rem) {
-  /* The arrow glyph sits low in its font: lift it level with the page numbers. */
-  .pager-arrow { display: inline; font-size: 1.1rem; position: relative; top: -0.15em; }
-  .pager-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   ul.pager .pager-step { padding: 0.4rem 0.7rem; }
   .pager-pages > ul { padding: 0 0.25rem; } /* no room above and below: it never wraps (page_numbers), so it stays button height */
   /* Fewer page numbers, set closer, so the pager stays on one line (page_numbers marks which). */
@@ -924,69 +920,121 @@ ul.pager .pager-step:is(.cap-prev, .cap-next) { --fill: var(--line); --edge-ligh
   .pager-pages > ul { gap: 0 0.1rem; }
   ul.pager .pager-pages a { min-width: 1.5rem; padding-inline: 0.1rem; }
 }
-ul.pager a:is([rel=prev], [rel=next]):hover { --fill: var(--orange-hover); color: var(--on-orange); text-decoration: none; }
+ul.pager a:is([rel=prev], [rel=next]):hover { --fill: #5f6675; color: #fff; text-decoration: none; }
 ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; position: relative; z-index: 1;
   --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
 
-/* The calendar on Shows (includes/show_calendar.html): a line of seven days, or the month's weeks, under a bar with the
-   arrows. Past days are a darker blue than today's and later ones; today is outlined in light blue, and in the month
-   the week listed below in orange. */
-.cal { --past: #18242d; --day-h: 46px; margin-bottom: var(--gap); }
-.cal ul.pager { margin: 0 0 0.4rem; padding: 0; }
-.cal ul.pager > .pager-pages { flex: 1 1 0; }
-.cal ul.pager .pager-step { gap: 0.5em; }
-.cal-arrow { font-size: 1.1rem; position: relative; top: -0.1em; }
-.cal-month ul.pager > li:is(:nth-child(2), :nth-child(4)) > .pager-step { border-radius: 0; } /* only the outer ends are round */
-.cal-month ul.pager > li:is(:first-child, :nth-child(4)) { margin-right: 2px; }
-.cal-month ul.pager > li:nth-child(4) { margin-left: 0; }
-.cal ul.pager .cal-toggle { flex: 1; flex-wrap: wrap; gap: 0 0.75rem; padding: 0 0.5rem; line-height: 1.25; }
-.cal-title { font-family: "Turret Road", sans-serif; font-weight: 700; font-size: 1.15rem; color: var(--orange); white-space: nowrap; }
-.cal-title::before { content: ""; display: inline-block; margin-right: 0.6em; border-left: 0.5em solid var(--accent);
-  border-block: 0.33em solid transparent; vertical-align: 0.06em; }
-.cal-month .cal-title::before { rotate: 90deg; }
-.cal-distance { color: var(--text-muted); }
-.cal-short { display: none; }
-.cal-toggle:hover { text-decoration: none; }
-.cal-toggle:hover .cal-title { color: var(--orange-hover); }
+/* The calendar, in a blue box like the Filter's: the chosen day's week, or its month. */
+.cal { --past: #18242d; --day: #2f4a5b; --day-h: 69px; margin-bottom: var(--gap); padding: 0 calc(var(--gap) + 2px) 0.9rem; }
+.cal-toggle { display: block; line-height: var(--control-h); color: var(--text); text-decoration: none; }
+.cal-toggle:hover { text-decoration: none; color: var(--link-hover); }
+.cal-toggle::before { content: ""; display: inline-block; margin-right: 0.6em; border-left: 0.45em solid currentColor; color: var(--accent);
+  border-block: 0.3em solid transparent; vertical-align: 0.05em; transition: rotate 1s cubic-bezier(0.76, 0, 0.24, 1); }
+.cal-toggle[aria-expanded="true"]::before { rotate: 90deg; }
+/* Clicked, its arrow turns and flashes like the Filter's (show-date.js marks the calendar .struck). */
+@media (prefers-reduced-motion: reduce) { .cal-toggle::before { transition: none; } }
+html.no-motion .cal-toggle::before { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.no-motion) .cal.struck .cal-toggle[aria-expanded="true"]::before { animation: arrow-strike 0.67s linear; }
+  html:not(.no-motion) .cal.struck .cal-toggle[aria-expanded="false"]::before { animation: arrow-strike-back 0.67s linear; }
+}
+/* Shut, only the chosen day's week shows; the rest of its month is there to open. */
+.cal:not(.open) .cal-more { display: none; }
 .cal-names, .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
-.cal-names { padding: 0 4px; text-align: center; font-size: 0.85rem; color: var(--text-muted); }
-.cal .cal-weeks { display: block; }
-.cal .cal-weeks li { display: block; margin: 0; }
-.cal-weeks .cal-week { padding: 2px; border: 2px solid transparent; text-decoration: none; }
-.cal-weeks .cal-week:hover { border-color: var(--line); }
-.cal-weeks .cal-week[aria-current] { border-color: var(--orange); }
+.cal-names { text-indent: 7px; font-size: 0.85rem; color: var(--text-muted); }
+.cal-week + .cal-week { margin-top: 2px; }
 .cal-day { position: relative; display: flex; align-items: center; gap: 3px; height: var(--day-h); padding: 3px 3px 3px 8px;
-  overflow: hidden; background: var(--card); color: var(--text); }
+  overflow: hidden; background: var(--day); color: var(--text); text-decoration: none; }
+a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0 0 0 2px var(--line); }
 .cal-day.past { background: var(--past); color: var(--text-muted); }
-.cal-day.today { outline: 2px solid var(--title); outline-offset: -2px; box-shadow: inset 0 0 8px rgb(124 198 242 / 0.5); }
-.cal-date { flex: none; margin-right: auto; white-space: nowrap; line-height: 1; }
-.cal-flyers { display: flex; justify-content: flex-end; gap: 3px; min-width: 0; height: 100%; }
-.cal-flyers > * { flex: 0 1 40px; width: 40px; min-width: 0; height: 100%; object-fit: cover; }
+/* Open, the days of the months either side are dimmed. */
+.cal:has([aria-expanded="true"]) .cal-day.outside { color: var(--text-muted); }
+.cal:has([aria-expanded="true"]) .cal-day.outside .cal-flyers { opacity: 0.45; }
+/* The chosen day and today: the play position in Reaper (the audio program), light blue and orange. A line down the day's
+   left edge, in the gap between the days, hanging from an arrow that points down, its flat back level with the top of the
+   square. When they're the same day, today's has light blue down both sides, past a thin dark line. */
+.cal-day:is(.today, .chosen) { --mark: var(--orange); overflow: visible; z-index: 1; }
+.cal-day.chosen:not(.today) { --mark: var(--title); }
+.cal-day:is(.today, .chosen)::after { content: ""; position: absolute; inset: 0 auto 0 -10px; width: 18px; pointer-events: none;
+  background: var(--mark); clip-path: polygon(0 0, 100% 0, 10px 8px, 10px 100%, 8px 100%, 8px 8px); }
+.cal-day.today.chosen::before { --gap-line: rgb(0 0 0 / 0.65); content: ""; position: absolute; inset: 0 auto 0 -14px; width: 26px; pointer-events: none;
+  background: linear-gradient(90deg, var(--title) 11px, var(--gap-line) 0 15px, var(--title) 0) bottom / 100% calc(100% - 9px),
+    linear-gradient(45deg, var(--title) calc(50% + 2px), var(--gap-line) 0) left top / 13px 13px,
+    linear-gradient(-45deg, var(--title) calc(50% + 2px), var(--gap-line) 0) right top / 13px 13px;
+  background-repeat: no-repeat; clip-path: polygon(0 0, 100% 0, 17px 9px, 17px 100%, 9px 100%, 9px 9px); }
+.cal-date { flex: none; align-self: flex-start; margin: 3px auto 0 0; white-space: nowrap; line-height: 1; text-shadow: 1.5px 0 #000, -1.5px 0 #000, 0 1.5px #000, 0 -1.5px #000, 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000; }
+/* One or two flyers side by side; three or more in rows. */
+.cal-flyers { --cols: 1; --flyer: 40px; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, var(--flyer)));
+  grid-auto-rows: minmax(0, 1fr); justify-content: end; gap: 3px; min-width: 0; height: 100%; }
+.cal-flyers:has(> :nth-child(2)) { --cols: 2; }
+.cal-flyers:has(> :nth-child(3)) { --flyer: 30px; }
+.cal-flyers:has(> :nth-child(5)) { --cols: 3; }
+.cal-flyers:has(> :nth-child(7)) { --cols: 4; }
+.cal-flyers > * { width: 100%; min-width: 0; height: 100%; min-height: 0; object-fit: cover; }
 .cal-flyers > .cancelled { opacity: 0.4; }
 @media (max-width: 40rem) { /* phones: the flyers fill the day, its number on top */
-  .cal { --day-h: 44px; }
-  .cal-word, .cal-long { display: none; }
-  .cal-short { display: inline; }
-  .cal ul.pager .pager-step { padding: 0 0.7rem; }
-  .cal-month ul.pager .pager-step { padding: 0 0.55rem; }
-  .cal-title { font-size: 1.05rem; }
-  .cal:not(.cal-month) ul.pager .cal-toggle { flex-direction: column; padding-block: 0.25rem; }
-  .cal-distance { font-size: 0.8rem; }
+  .cal { --day-h: 66px; padding-inline: 0.6rem; }
+  .cal-toggle { padding-left: calc(var(--gap) + 2px - 0.6rem); }
   .cal-day { padding: 0; }
-  .cal-date { position: absolute; z-index: 1; top: 4px; left: 4px; font-size: 0.8rem; }
-  .cal-name { display: inline-block; width: 1ch; overflow: hidden; vertical-align: bottom; } /* M, T, W... */
-  .cal-flyers { flex: 1; gap: 1px; }
-  .cal-flyers > * { flex: 1 1 0; width: 0; }
-  .cal-day:has(.cal-flyers) .cal-date { color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
-  .cal-day.today .cal-flyers { padding: 2px; }
+  .cal-date { position: absolute; z-index: 1; top: 5px; left: 7px; margin: 0; font-size: 0.8rem; }
+  .cal-flyers, .cal-flyers:has(> :nth-child(3)) { --flyer: 1fr; flex: 1; gap: 1px; }
+  .cal-flyers:has(> :nth-child(2)) { --cols: 1; } /* two: one above the other */
+  .cal-flyers:has(> :nth-child(3)) { --cols: 2; }
+  .cal-flyers:has(> :nth-child(7)) { --cols: 3; }
+  .cal-day:has(.cal-flyers) .cal-date { color: #fff; text-shadow: 1.5px 0 #000, -1.5px 0 #000, 0 1.5px #000, 0 -1.5px #000, 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000, 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
 }
 
-/* A pointer to the other Shows tab when the dates chosen belong there. */
-.hint { border-left: 3px solid var(--line); padding: 0.25rem 0 0.25rem 0.75rem; }
+/* The bar in the calendar's box, under its days, always on one line: the arrows at the ends; the Year, Month and Day lists, Go
+   and Today in the middle, like the transport of an audio program. The arrows and Today come in a set for the week and one for the month, one of them hidden. */
+.date-bar ul.pager { margin: 0.75rem 0 0; padding: 0; }
+.date-bar ul.pager > li[hidden] { display: none; }
+.date-bar .pager-pages { align-items: center; }
+.date-bar ul.pager > .date-pick { flex: none; } /* only as wide as what's in it, the bar centered */
+.date-pick form { display: flex; align-items: center; --gap-in: 0.4rem; gap: var(--gap-in); margin: 0; padding: 0 0 0 0.25rem; font-size: 1.15rem; }
+/* Flat: text on the bar, with the browser's arrow. Each always as wide, so nothing moves as the date changes. */
+.date-pick select { flex: none; height: var(--control-h); margin-block: -2px; padding: 0; background: transparent; border-color: transparent; cursor: pointer; }
+.date-pick select:hover { color: var(--link-hover); }
+.date-pick option { background: var(--field); color: var(--text); }
+.date-pick select[name=year] { width: 4rem; }
+.date-pick select[name=month] { width: 3.4rem; }
+.date-pick select[name=day] { width: 2.8rem; } /* just the number: its weekday and shows, after it, are for the open list */
+/* Today and Go: grey and square-cornered. */
+.date-bar ul.pager .transport { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--shade); color: var(--text);
+  flex: none; width: 2.6rem; min-width: 0; min-height: var(--control-h); margin-block: -2px; padding: 0; border-radius: 2px; } /* over the bar's edges: as tall as the arrows */
+.date-bar ul.pager .transport ~ .transport { margin-left: calc(-1 * var(--gap-in)); } /* Go, Today and next touch */
+/* Their icons in the colors of the markers they move to: Go's the chosen day's blue, Today's the orange. */
+.date-bar ul.pager button.transport { color: var(--title); }
+.date-bar ul.pager a.transport { color: var(--orange); }
+.date-bar ul.pager .transport:hover { --fill: #5f6675; }
+.date-bar ul.pager .transport[hidden] { display: none; }
+.date-bar svg { display: block; }
+@media (max-width: 30rem) { /* phones: smaller, to stay on one line */
+  .date-pick form { --gap-in: 0.15rem; padding: 0; font-size: 0.95rem; }
+  .date-bar ul.pager .pager-step { padding: 0 0.5rem; }
+  .date-bar ul.pager .transport { width: 2.2rem; }
+  .date-pick select[name=year] { width: 3.35rem; }
+  .date-pick select[name=month] { width: 2.85rem; }
+  .date-pick select[name=day] { width: 2.45rem; }
+}
+@media (max-width: 26rem) { /* most phones: the lists without the browser's arrows, just wide enough for their text */
+  .date-pick form { --gap-in: 0.25rem; padding-left: 0.25rem; }
+  .date-pick select { appearance: none; }
+  .date-pick select[name=year] { width: calc(4ch + 6px); }
+  .date-pick select[name=month] { width: calc(3ch + 6px); }
+  .date-pick select[name=day] { width: calc(2ch + 5px); margin-right: 0.25rem; }
+}
+@media (max-width: 23rem) {
+  .date-pick form { --gap-in: 0.1rem; font-size: 0.9rem; }
+  .date-bar ul.pager .pager-step { padding: 0 0.4rem; }
+}
+@media (max-width: 21rem) { /* the very narrowest */
+  .date-pick form { --gap-in: 0px; padding-left: 0; font-size: 0.8rem; }
+  .date-bar ul.pager .transport { width: 1.8rem; }
+}
 
 /* Filter panel (dates, genres). */
 /* In the cards' Ocean and bevel, but not notched: round ends, as tall as the buttons when closed. */
-.list-filter, .queue-controls { border: 0; border-radius: var(--control-r); clip-path: none; background: var(--fill);
+.list-filter, .cal, .queue-controls { border: 0; border-radius: var(--control-r); clip-path: none; background: var(--fill);
   box-shadow: var(--glow), inset 0 2px 0 var(--edge-light), inset 0 -2px 0 color-mix(in srgb, var(--edge-dark), #000 15%), inset -2px 0 0 var(--edge-light), inset 2px 0 0 var(--edge-dark); }
 .list-filter { padding: 0 calc(var(--gap) + 2px); margin-bottom: var(--gap); }
 .list-filter[open] { padding-bottom: 0.75rem; }
@@ -1028,6 +1076,7 @@ html.no-motion .list-filter > summary::before { transition: none; }
 }
 .list-filter form { margin: 0.5rem 0 0.75rem; }
 .list-filter fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 0.25rem 1.25rem; }
+.list-filter fieldset { margin: 0 0 var(--gap); }
 .list-filter fieldset .field { margin: 0; }
 /* Its sections (Dates, Genre): Ocean a little darker and greyer, so they stand apart from the Ocean around them.
    Round where the notch was (top right), not notched. */
@@ -1090,6 +1139,9 @@ nav li { display: inline; margin-right: 1em; }
 form.inline { display: inline; }
 /* Long words and web addresses in text wrap instead of pushing the page sideways on phones. */
 main { overflow-wrap: break-word; }
+/* The old content, fading out over the new as the calendar moves (pages.js, data-stay). No taller than the new. */
+main:has(> main.leaving) { position: relative; }
+main.leaving { position: absolute; z-index: 2; inset: 0 0 auto; max-height: 100%; overflow-y: clip; pointer-events: none; }
 input[type=file] { max-width: 100%; }
 /* Every boxed group gets room below it, so what follows never touches its border. */
 /* Form sections are cards like the list items: the blue title just above, the notched panel below it
