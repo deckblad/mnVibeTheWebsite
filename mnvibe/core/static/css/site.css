@@ -926,6 +926,8 @@ ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; position: r
 
 /* The calendar, in a blue box like the Filter's: the chosen day's week, or its month. */
 .cal { --past: #18242d; --day: #2f4a5b; --day-h: 69px; margin-bottom: var(--gap); padding: 0 calc(var(--gap) + 2px) 0.9rem; }
+/* The page stays where it is as the calendar opens and shuts: browsers would scroll it to hold the list below still. */
+html:has(.cal) { overflow-anchor: none; }
 .cal-toggle { display: block; line-height: var(--control-h); color: var(--text); text-decoration: none; }
 .cal-toggle:hover { text-decoration: none; color: var(--link-hover); }
 .cal-toggle::before { content: ""; display: inline-block; margin-right: 0.6em; border-left: 0.45em solid currentColor; color: var(--accent);
