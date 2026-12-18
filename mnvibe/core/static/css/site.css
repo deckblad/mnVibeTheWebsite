@@ -696,13 +696,22 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
   .show-cell > .day-heading { grid-row: 1; margin-top: 0; }
   .show-cell:nth-child(2) > .day-heading { margin-top: 0; } /* level with the first */
   .show-cell > .row { grid-row: 2; }
-  /* Both shows in a row on the same day (the right one doesn't start a day): the left one's dashed line runs on
-     across the right column, ending as far short of the card's edge as it ends short of the column's. */
-  .show-cell.day-start:nth-child(odd):has(+ .show-cell:not(.day-start)) > .day-heading {
+  /* A day with more than one show starts a new row, and its dashed line runs on across the right column (over
+     its next show), ending as far short of the card's edge as it ends short of the column's. */
+  .show-cell.day-many { grid-column-start: 1; }
+  .show-cell.day-many > .day-heading {
     margin-right: calc(-100% - var(--gap)); } /* the heading spans both columns and the gap */
-  .show-cell.day-start:nth-child(odd):has(+ .show-cell:not(.day-start)) > .day-heading .day-rule {
+  .show-cell.day-many > .day-heading .day-rule {
     flex-basis: calc(70% + 0.3 * var(--gap)); } /* a column's 40%, plus a column and the gap */
+  /* Shows' calendar (lead-cell) takes the first cell, and the first show beside it stretches to its height; the
+     rest run two across below. */
+  .show-cells > .lead-cell { grid-row: span 2; }
+  /* The show beside it: its date line and card at the top, as tall as they are; the calendar's extra height stays empty below. */
+  .lead-cell + .show-cell:not(.day-many) { display: block; }
 }
+.lead-cell > .cal { margin-bottom: 0; }
+@media (max-width: 47.99rem) { .lead-cell { margin-bottom: var(--gap); } }
+.lead-cell + .show-cell > .day-heading { margin-top: 0; }
 /* The dashed rule fades out to the right. */
 .day-rule { flex: 0 0 40%; border-top: 1px dashed currentColor; /* the date's color */ mask: linear-gradient(90deg, #000, transparent); }
 /* Every glyph gets the widest one's slot, left-aligned, so the dates line up. */
@@ -924,24 +933,10 @@ ul.pager a:is([rel=prev], [rel=next]):hover { --fill: #5f6675; color: #fff; text
 ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; position: relative; z-index: 1;
   --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
 
-/* The calendar, in a blue box like the Filter's: the chosen day's week, or its month. */
-.cal { --past: #18242d; --day: #2f4a5b; --day-h: 69px; margin-bottom: var(--gap); padding: 0 calc(var(--gap) + 2px) 0.9rem; }
-/* The page stays where it is as the calendar opens and shuts: browsers would scroll it to hold the list below still. */
-html:has(.cal) { overflow-anchor: none; }
-.cal-toggle { display: block; line-height: var(--control-h); color: var(--text); text-decoration: none; }
-.cal-toggle:hover { text-decoration: none; color: var(--link-hover); }
-.cal-toggle::before { content: ""; display: inline-block; margin-right: 0.6em; border-left: 0.45em solid currentColor; color: var(--accent);
-  border-block: 0.3em solid transparent; vertical-align: 0.05em; transition: rotate 1s cubic-bezier(0.76, 0, 0.24, 1); }
-.cal-toggle[aria-expanded="true"]::before { rotate: 90deg; }
-/* Clicked, its arrow turns and flashes like the Filter's (show-date.js marks the calendar .struck). */
-@media (prefers-reduced-motion: reduce) { .cal-toggle::before { transition: none; } }
-html.no-motion .cal-toggle::before { transition: none; }
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.no-motion) .cal.struck .cal-toggle[aria-expanded="true"]::before { animation: arrow-strike 0.67s linear; }
-  html:not(.no-motion) .cal.struck .cal-toggle[aria-expanded="false"]::before { animation: arrow-strike-back 0.67s linear; }
-}
-/* Shut, only the chosen day's week shows; the rest of its month is there to open. */
-.cal:not(.open) .cal-more { display: none; }
+/* The calendar, in a blue box like the Filter's: the chosen day's month. */
+.cal { --past: #18242d; --day: #2f4a5b; --day-h: 52px; margin-bottom: var(--gap); padding: 0 calc(var(--gap) + 2px) 0.9rem; }
+/* The calendar's month and year, and the Genres box's title (Shows): plain titles, level with the Filter's. */
+.box-title { margin: 0; line-height: var(--control-h); }
 .cal-names, .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .cal-names { text-indent: 7px; font-size: 0.85rem; color: var(--text-muted); }
 .cal-week + .cal-week { margin-top: 2px; }
@@ -950,8 +945,8 @@ html.no-motion .cal-toggle::before { transition: none; }
 a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0 0 0 2px var(--line); }
 .cal-day.past { background: var(--past); color: var(--text-muted); }
 /* Open, the days of the months either side are dimmed. */
-.cal:has([aria-expanded="true"]) .cal-day.outside { color: var(--text-muted); }
-.cal:has([aria-expanded="true"]) .cal-day.outside .cal-flyers { opacity: 0.45; }
+.cal-day.outside { color: var(--text-muted); }
+.cal-day.outside .cal-flyers { opacity: 0.45; }
 /* The chosen day and today: the play position in Reaper (the audio program), light blue and orange. A line down the day's
    left edge, in the gap between the days, hanging from an arrow that points down, its flat back level with the top of the
    square. When they're the same day, today's has light blue down both sides, past a thin dark line. */
@@ -975,8 +970,8 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
 .cal-flyers > * { width: 100%; min-width: 0; height: 100%; min-height: 0; object-fit: cover; }
 .cal-flyers > .cancelled { opacity: 0.4; }
 @media (max-width: 40rem) { /* phones: the flyers fill the day, its number on top */
-  .cal { --day-h: 66px; padding-inline: 0.6rem; }
-  .cal-toggle { padding-left: calc(var(--gap) + 2px - 0.6rem); }
+  .cal { --day-h: 50px; padding-inline: 0.6rem; }
+  .cal > .box-title { padding-left: calc(var(--gap) + 2px - 0.6rem); }
   .cal-day { padding: 0; }
   .cal-date { position: absolute; z-index: 1; top: 5px; left: 7px; margin: 0; font-size: 0.8rem; }
   .cal-flyers, .cal-flyers:has(> :nth-child(3)) { --flyer: 1fr; flex: 1; gap: 1px; }
@@ -987,9 +982,8 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
 }
 
 /* The bar in the calendar's box, under its days, always on one line: the arrows at the ends; the Year, Month and Day lists, Go
-   and Today in the middle, like the transport of an audio program. The arrows and Today come in a set for the week and one for the month, one of them hidden. */
+   and Today in the middle, like the transport of an audio program. */
 .date-bar ul.pager { margin: 0.75rem 0 0; padding: 0; }
-.date-bar ul.pager > li[hidden] { display: none; }
 .date-bar .pager-pages { align-items: center; }
 .date-bar ul.pager > .date-pick { flex: none; } /* only as wide as what's in it, the bar centered */
 .date-pick form { display: flex; align-items: center; --gap-in: 0.4rem; gap: var(--gap-in); margin: 0; padding: 0 0 0 0.25rem; font-size: 1.15rem; }
@@ -1008,7 +1002,6 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
 .date-bar ul.pager button.transport { color: var(--title); }
 .date-bar ul.pager a.transport { color: var(--orange); }
 .date-bar ul.pager .transport:hover { --fill: #5f6675; }
-.date-bar ul.pager .transport[hidden] { display: none; }
 .date-bar svg { display: block; }
 @media (max-width: 30rem) { /* phones: smaller, to stay on one line */
   .date-pick form { --gap-in: 0.15rem; padding: 0; font-size: 0.95rem; }
@@ -1039,7 +1032,8 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
 .list-filter, .cal, .queue-controls { border: 0; border-radius: var(--control-r); clip-path: none; background: var(--fill);
   box-shadow: var(--glow), inset 0 2px 0 var(--edge-light), inset 0 -2px 0 color-mix(in srgb, var(--edge-dark), #000 15%), inset -2px 0 0 var(--edge-light), inset 2px 0 0 var(--edge-dark); }
 .list-filter { padding: 0 calc(var(--gap) + 2px); margin-bottom: var(--gap); }
-.list-filter[open] { padding-bottom: 0.75rem; }
+.list-filter:is([open], .fixed) { padding-bottom: 0.75rem; }
+
 .list-filter > summary { cursor: pointer; line-height: var(--control-h); list-style: none; }
 /* Its arrow points right while shut and turns to point down when open (filter.js opens and shuts it, the page
    below moving down and back up with it, in 1s quart in-out; it shuts with the arrow already turning back). */

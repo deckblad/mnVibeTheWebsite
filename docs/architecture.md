@@ -75,14 +75,16 @@ Content pages share one shape: title, the status box (publication status, notes 
 
 The shared pieces live in `templates/includes/` (hero picture, description, links, row thumbnail, genre tags, byline, the NOW line), so each appears the same everywhere. Tab menus use `nav.tabs`.
 
-Lists fold their filters into a "Filter" panel, open when a filter is in use: genres, and on Shows the age limit and free shows (any $0 price) too.
+Lists fold their filters into a "Filter" panel, open when a filter is in use: genres. On Shows the genres are always open, in a box titled "Genres".
 
 **Shows** (`/shows`) lists the shows on a chosen day (today at first) or later, a page at a time, under a calendar (`mnvibe/events/weeks.py`, `includes/show_calendar.html`). The old `/shows_upcoming`, `/shows-past` and `/shows-just-announced` redirect to it: Just Announced is only on the home page.
 
+- The Genres box comes first, the full width, as it decides what the calendar shows. The calendar is the first item in the shows' grid: on wider screens it takes the first cell, with the first day's show beside it, at the top, if that day has only one; the rest run two across below. In every show grid, a day with more than one show starts a new row, its date line running across.
 - The bar in the calendar's box, under the days, has arrows, Year, Month and Day lists with a Go button, and Today. The address is `?year=2027&month=2&day=1`. The Day list says how many shows each day has.
-- The calendar, in a blue box, shows the chosen day's week (Monday to Sunday) with each show's flyer on its days; its green arrow opens the whole month (`&calendar=month`) in place, with the Filter's motion (`show-date.js`; the page holds the whole month). Clicking a day chooses it. A show shorter than a day is only on the day it starts.
-- The arrows move by week, or by month while the month is open, and stop at the first and last months that have shows.
-- Moving by week, month or year lands on its first day, so none of its shows are skipped. A day the month doesn't have (February 31st) is its 1st too; `show-date.js` does the same in the Day list as the year or month changes.
+- The calendar, in a blue box, shows the chosen day's whole month, in weeks from Monday to Sunday, with each show's flyer on its days. Clicking a day chooses it. A show shorter than a day is only on the day it starts.
+- The arrows move by month and stop at the first and last months that have shows.
+- Moving by month or year lands on its first day, so none of its shows are skipped. A day the month doesn't have (February 31st) is its 1st too; `show-date.js` does the same in the Day list as the year or month changes.
+- In a month before this one, the list stops at the end of that month, and so do the genres offered; this month and later run on.
 - The list includes longer shows (a day or more) still on that day and, from today, last night's while they last.
 - Past days are a darker blue, the chosen day has Reaper's play position: a light blue line down its left edge with an arrow at the top, and today an orange one. The genre filter narrows the flyers and counts too.
 - It's links and a plain form, so it works without JavaScript. `data-stay` on them has `pages.js` keep the scroll position and the focus, and put the new address in place of the last one in the browser's history, so Back leaves the calendar instead of stepping through its dates.

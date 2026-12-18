@@ -1,26 +1,17 @@
-{% if genre_choices or age_choices %}
-<details class="list-filter"{% if filtering %} open{% endif %}>
-  <summary>Filter</summary>
+{% comment %}A list's filter: a panel that folds open ("Filter"), or, given filter_title (Shows: "Genres"), always open under that title.{% endcomment %}{% if genre_choices %}
+{% if filter_title %}<section class="list-filter fixed" aria-label="{{ filter_title }}">
+  <p class="box-title">{{ filter_title }}</p>{% else %}<details class="list-filter"{% if filtering %} open{% endif %}>
+  <summary>Filter</summary>{% endif %}
   <form method="get">
     {% for name, value in filter_keeps %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-    {% if genre_choices %}<fieldset class="genres">
-      <legend>Genre</legend>
+    <fieldset class="genres">
+      <legend{% if filter_title %} class="visually-hidden"{% endif %}>Genre</legend>
       {% for g in genre_choices %}
       <label><input type="checkbox" name="genre" value="{{ g.slug }}"{% if g.slug in genres_selected %} checked{% endif %}> {{ g }}</label>
       {% endfor %}
-    </fieldset>{% endif %}
-    {% if age_choices %}<fieldset>
-      <legend>Age limit</legend>
-      {% for value, name in age_choices %}
-      <label><input type="checkbox" name="age" value="{{ value }}"{% if value in ages_selected %} checked{% endif %}> {{ name }}</label>
-      {% endfor %}
-    </fieldset>{% endif %}
-    {% if free_choice %}<fieldset>
-      <legend>Price</legend>
-      <label><input type="checkbox" name="free" value="1"{% if free_selected %} checked{% endif %}> Free</label>
-    </fieldset>{% endif %}
+    </fieldset>
     <button type="submit">Filter</button>{% if filtering %} <a href="{{ request.path }}{% for name, value in filter_keeps %}{% if forloop.first %}?{% else %}&amp;{% endif %}{{ name }}={{ value|urlencode }}{% endfor %}">Clear</a>{% endif %}
   </form>
-</details>
-{% include "includes/filter_kept.html" %}
+{% if filter_title %}</section>{% else %}</details>
+{% include "includes/filter_kept.html" %}{% endif %}
 {% endif %}

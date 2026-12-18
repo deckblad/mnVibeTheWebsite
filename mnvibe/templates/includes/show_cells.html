@@ -1,7 +1,7 @@
-{% comment %}Shows grouped by day in one compact grid (the Shows tabs, and artist, venue, promoter and label pages): each day's heading sits above its first show, in the same cell, so a new day doesn't start a new row.{% endcomment %}{% load mnvibe %}{% by_day events as days %}{% if days %}
-<div class="show-cells">{% for d in days %}{% for event in d.events %}
-  <div class="show-cell{% if forloop.first %} day-start{% endif %}">{% if forloop.first %}{% include "includes/day_heading.html" %}{% endif %}
+{% comment %}Shows grouped by day in one compact grid (the Shows tabs, and artist, venue, promoter and label pages): each day's heading sits above its first show, in the same cell. A day with one show doesn't start a new row; a day with more does (day-many), its heading running across. Given lead (a template: Shows' calendar), it takes the first cell: beside it, at the top, the first day's show if that day has only one; a day with more starts below it.{% endcomment %}{% load mnvibe %}{% by_day events as days %}{% if days or lead %}
+<div class="show-cells{% if lead %} with-lead{% endif %}">{% if lead %}<div class="lead-cell">{% include lead %}</div>{% endif %}{% for d in days %}{% for event in d.events %}
+  <div class="show-cell{% if forloop.first %} day-start{% if forloop.revcounter > 1 %} day-many{% endif %}{% endif %}">{% if forloop.first %}{% include "includes/day_heading.html" %}{% endif %}
     {% include "includes/show_row.html" with row_level=row_level grouped=True %}
   </div>{% endfor %}{% endfor %}
-</div>
+</div>{% if not days %}<p>No shows.</p>{% endif %}
 {% else %}<p>No shows.</p>{% endif %}
