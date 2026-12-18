@@ -271,7 +271,8 @@ body > a[href="#main"] { position: absolute; left: -999px; }
 body > a[href="#main"]:focus { left: var(--gap); top: var(--gap); z-index: 100; background: var(--bg); padding: 0.5em; }
 
 /* --- Page frame --------------------------------------------------------- */
-header, .main-menu, main, footer { width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 8px; }
+header, .main-menu, main, footer { width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
+main { padding-inline: 8px; } /* the content card closer to the window's edges, for room inside it */
 header { display: grid; gap: 0.75rem var(--gap); padding-top: var(--gap); padding-bottom: calc(0.75rem + 6px);
   position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   grid-template-areas: "logo sys" "tools tools"; }
@@ -979,11 +980,19 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
    transport of an audio program. */
 .date-bar ul.pager { margin: 0.75rem calc(-1 * var(--cal-pad)) 0; padding: 0; }
 .date-bar ul.pager > .date-pick { flex: 1 1 auto; align-items: center; justify-content: flex-end; border: 0;
-  border-radius: 0 0 var(--control-r) var(--control-r); padding-block: 2px; background: color-mix(in srgb, var(--line), #000 25%);
+  border-radius: 0 0 var(--control-r) var(--control-r); padding-block: 2px;
+  background: #3b404a;
   /* darker than the buttons' grey; their bevel, but flat on top: a line a little darker than the blue, as wide as the other edges,
      its ends under them (listed last, so drawn first) */
-  box-shadow: inset 0 -2px 0 var(--shade), inset -2px 0 0 #6b7180, inset 2px 0 0 var(--shade),
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--shade), #000 25%), inset -2px 0 0 #6b7180, inset 2px 0 0 color-mix(in srgb, var(--shade), #000 25%),
     inset 0 2px 0 color-mix(in srgb, var(--card), #000 25%); }
+/* The empty stretch left of the date lists is studded with little capped pyramids, four rows to the bar's height
+   between its edges, the grid's top right corner at the date lists: each a flat top in the bar's grey, its four sloping
+   sides mitred at 45 degrees and lit like the bevels (top lightest, right lit, bottom darkest, left shaded). */
+.date-bar .date-pick form { flex: 1 1 auto; padding-left: 0; }
+.date-bar .date-pick form::before { content: ""; flex: 1 1 auto; align-self: stretch; margin: 0 calc(-1 * var(--gap-in)) 0 2px;
+  border-bottom-left-radius: calc(var(--control-r) - 2px);
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='10' height='10'><path d='M0 0H10L7 3H3z' fill='%23565b63'/><path d='M10 0V10L7 7V3z' fill='%23474b55'/><path d='M10 10H0L3 7H7z' fill='%23292d34'/><path d='M0 10V0L3 3V7z' fill='%2332363f'/><path d='M3 3H7V7H3z' fill='%233b404a'/></svg>") right top / calc(var(--control-h) / 4) calc(var(--control-h) / 4); }
 /* The date lists keep the darker grey of a pager's page numbers, sunken into the bar (the bar's raised edges turned
    around): dark top and right edges, light bottom and left
    (the right one is Go's). */
