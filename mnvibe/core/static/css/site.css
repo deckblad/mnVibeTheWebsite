@@ -703,15 +703,7 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
     margin-right: calc(-100% - var(--gap)); } /* the heading spans both columns and the gap */
   .show-cell.day-many > .day-heading .day-rule {
     flex-basis: calc(70% + 0.3 * var(--gap)); } /* a column's 40%, plus a column and the gap */
-  /* Shows' calendar (lead-cell) takes the first cell, and the first show beside it stretches to its height; the
-     rest run two across below. */
-  .show-cells > .lead-cell { grid-row: span 2; }
-  /* The show beside it: its date line and card at the top, as tall as they are; the calendar's extra height stays empty below. */
-  .lead-cell + .show-cell:not(.day-many) { display: block; }
 }
-.lead-cell > .cal { margin-bottom: 0; }
-@media (max-width: 47.99rem) { .lead-cell { margin-bottom: var(--gap); } }
-.lead-cell + .show-cell > .day-heading { margin-top: 0; }
 /* The dashed rule fades out to the right. */
 .day-rule { flex: 0 0 40%; border-top: 1px dashed currentColor; /* the date's color */ mask: linear-gradient(90deg, #000, transparent); }
 /* Every glyph gets the widest one's slot, left-aligned, so the dates line up. */
@@ -936,7 +928,6 @@ ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; position: r
 /* The calendar, in a blue box like the Filter's: the chosen day's month. */
 .cal { --past: #18242d; --day: #2f4a5b; --day-h: 52px; margin-bottom: var(--gap); padding: 0 calc(var(--gap) + 2px) 0.9rem; }
 /* The calendar's month and year, and the Genres box's title (Shows): plain titles, level with the Filter's. */
-.box-title { margin: 0; line-height: var(--control-h); }
 .cal-names, .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .cal-names { text-indent: 7px; font-size: 0.85rem; color: var(--text-muted); }
 .cal-week + .cal-week { margin-top: 2px; }
@@ -970,8 +961,9 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
 .cal-flyers > * { width: 100%; min-width: 0; height: 100%; min-height: 0; object-fit: cover; }
 .cal-flyers > .cancelled { opacity: 0.4; }
 @media (max-width: 40rem) { /* phones: the flyers fill the day, its number on top */
-  .cal { --day-h: 50px; padding-inline: 0.6rem; }
-  .cal > .box-title { padding-left: calc(var(--gap) + 2px - 0.6rem); }
+  .cal { --day-h: 50px; }
+  .cal.list-filter { padding-inline: 0.6rem; }
+  .cal > summary { padding-left: calc(var(--gap) + 2px - 0.6rem); }
   .cal-day { padding: 0; }
   .cal-date { position: absolute; z-index: 1; top: 5px; left: 7px; margin: 0; font-size: 0.8rem; }
   .cal-flyers, .cal-flyers:has(> :nth-child(3)) { --flyer: 1fr; flex: 1; gap: 1px; }
@@ -1032,11 +1024,12 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
 .list-filter, .cal, .queue-controls { border: 0; border-radius: var(--control-r); clip-path: none; background: var(--fill);
   box-shadow: var(--glow), inset 0 2px 0 var(--edge-light), inset 0 -2px 0 color-mix(in srgb, var(--edge-dark), #000 15%), inset -2px 0 0 var(--edge-light), inset 2px 0 0 var(--edge-dark); }
 .list-filter { padding: 0 calc(var(--gap) + 2px); margin-bottom: var(--gap); }
-.list-filter:is([open], .fixed) { padding-bottom: 0.75rem; }
+.list-filter[open] { padding-bottom: 0.75rem; }
+.cal.list-filter[open] { padding-bottom: 0.9rem; }
 
 .list-filter > summary { cursor: pointer; line-height: var(--control-h); list-style: none; }
 /* Its arrow points right while shut and turns to point down when open (filter.js opens and shuts it, the page
-   below moving down and back up with it, in 1s quart in-out; it shuts with the arrow already turning back). */
+   below moving down and back up with it, in 0.5s quart in-out; it shuts with the arrow already turning back). */
 .list-filter > summary::-webkit-details-marker { display: none; }
 /* Focused from the keyboard, the whole Filter box glows (shut or open), round its rounded corners, not the line. */
 .list-filter > summary:focus-visible { outline: none; }
@@ -1046,7 +1039,7 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
   html:not(.no-motion) .list-filter:has(> summary:focus-visible) { animation: button-strike 0.67s linear both; } }
 .list-filter > summary::before { content: ""; display: inline-block; width: 0; height: 0; margin-right: 0.6em;
   border-left: 0.45em solid currentColor; border-block: 0.3em solid transparent; vertical-align: 0.05em;
-  transition: rotate 1s cubic-bezier(0.76, 0, 0.24, 1); }
+  transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); }
 .list-filter[open]:not(.shutting) > summary::before { rotate: 90deg; }
 @media (prefers-reduced-motion: reduce) { .list-filter > summary::before { transition: none; } }
 html.no-motion .list-filter > summary::before { transition: none; }
@@ -1070,7 +1063,7 @@ html.no-motion .list-filter > summary::before { transition: none; }
     animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
   100% { color: var(--accent); filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); }
 }
-.list-filter form { margin: 0.5rem 0 0.75rem; }
+.list-filter > form { margin: 0.5rem 0 0.75rem; }
 .list-filter fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 0.25rem 1.25rem; }
 .list-filter fieldset { margin: 0 0 var(--gap); }
 .list-filter fieldset .field { margin: 0; }

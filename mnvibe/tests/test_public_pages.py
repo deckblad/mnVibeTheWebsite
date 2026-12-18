@@ -548,8 +548,8 @@ def test_the_calendar_is_the_month_with_past_today_and_the_chosen_day_marked(cli
     calendar_show("Late", "2026-12-19 22:00")
     calendar_show("Sooner", "2026-12-19 20:00")
     html = client.get("/shows").content.decode()
-    cal = html[html.index('<section class="cal"'):html.index("</section>", html.index('<section class="cal"'))]
-    assert '<p class="box-title">December 2026</p>' in cal and "aria-expanded" not in cal
+    cal = html[html.index('<details class="cal list-filter">'):html.index("</details>", html.index('<details class="cal list-filter">'))]
+    assert '<summary>Calendar</summary>' in cal
     assert cal.count('<div class="cal-week">') == 5 and cal.count('class="cal-day') == 35 and cal.count(', selected"') == 1
     assert cal.count(' outside"') == 4  # November 30th, January 1st to 3rd
     assert cal.count('class="cal-day past') == 15  # Monday, November 30th, to Monday, December 14th
@@ -586,11 +586,13 @@ def test_the_calendar_follows_the_genre_filter_and_keeps_it(client, tuesday):
     assert '<a href="/shows?year=2026&amp;month=12&amp;day=21">Clear</a>' in html
 
 
-def test_the_shows_filter_is_genres_only_and_always_open(client, tuesday):
+def test_the_shows_filter_is_genres_only_and_both_panels_arrive_shut(client, tuesday):
     calendar_show("Club", "2026-12-19 20:00", age_limit="21").genres.add(Genre.objects.create(name="Techno"))
-    html = client.get("/shows").content.decode()
-    assert '<section class="list-filter fixed" aria-label="Genres">' in html and '<p class="box-title">Genres</p>' in html
-    assert "<summary>" not in html and 'name="genre"' in html and 'name="age"' not in html and 'name="free"' not in html
+    for address in ("/shows", "/shows?genre=techno"):
+        html = client.get(address).content.decode()
+        assert '<details class="list-filter">\n  <summary>Genres</summary>' in html and '<details class="cal list-filter">' in html
+        assert " open>" not in html and html.count('document.currentScript.previousElementSibling') == 2
+    assert 'name="genre"' in html and 'name="age"' not in html and 'name="free"' not in html
     assert listed(client, "/shows?age=all&free=1") == ["Club"]  # old addresses: ignored
 
 
@@ -615,7 +617,7 @@ def test_the_filter_panel_is_as_it_was_left_on_back_and_forward(client, site):
     after = html[html.index('<details class="list-filter"'):].split("</details>", 1)[1]
     assert after.lstrip().startswith("<script>") and 'sessionStorage.getItem("mnvibe-filters")' in after.split("</script>")[0]
     pages = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/pages.js").read_text(encoding="utf-8")
-    assert 'const FILTERS = "mnvibe-filters"' in pages and "if (scroll != null) keepFilters(doc);" in pages
+    assert 'const FILTERS = "mnvibe-filters"' in pages and "if (scroll != null || stay) keepFilters(doc);" in pages
 
 
 def test_pager_links_to_nearby_and_end_pages(client, site):
@@ -927,13 +929,13 @@ def test_entry_show_lists_are_grouped_by_day_with_a_now_line(client, site):
 
 def test_shows_lays_its_shows_out_two_across(client, site):
     html = client.get("/shows").content.decode()
-    assert '<div class="show-cells with-lead"><div class="lead-cell">\n<section class="cal"' in html  # the calendar first
+    assert html.index('<details class="cal list-filter">') < html.index('<div class="show-cells">')  # the calendar above, full width
     assert "show-cells" not in client.get("/").content.decode()  # Just Announced: not by day
 
 
 def test_the_calendar_stays_with_no_shows(client, tuesday):
     html = client.get("/shows").content.decode()
-    assert '<section class="cal"' in html and "<p>No shows.</p>" in html
+    assert '<details class="cal list-filter">' in html and "<p>No shows.</p>" in html
 
 
 def test_each_days_first_show_is_marked(client, site):
@@ -976,7 +978,7 @@ def test_the_filter_panel_opens_and_shuts_with_motion(client, site):
     assert "js/filter.js" in client.get("/shows").content.decode()
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
     script = (static / "js/filter.js").read_text(encoding="utf-8")
-    assert '"cubic-bezier(0.76, 0, 0.24, 1)"' in script and "duration: 1000" in script
+    assert '"cubic-bezier(0.76, 0, 0.24, 1)"' in script and "duration: 500" in script
     assert "prefers-reduced-motion: reduce" in script and "no-motion" in script  # at once for visitors who ask
     css = (static / "css/site.css").read_text(encoding="utf-8")
     assert ".list-filter[open]:not(.shutting) > summary::before { rotate: 90deg; }" in css

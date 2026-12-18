@@ -1,7 +1,6 @@
-{% comment %}A list's filter: a panel that folds open ("Filter"), or, given filter_title (Shows: "Genres"), always open under that title.{% endcomment %}{% if genre_choices %}
-{% if filter_title %}<section class="list-filter fixed" aria-label="{{ filter_title }}">
-  <p class="box-title">{{ filter_title }}</p>{% else %}<details class="list-filter"{% if filtering %} open{% endif %}>
-  <summary>Filter</summary>{% endif %}
+{% comment %}A list's filter: a panel that folds open ("Filter"), or, given filter_title (Shows: "Genres"), one under that title that arrives shut.{% endcomment %}{% if genre_choices %}
+<details class="list-filter"{% if filtering and not filter_title %} open{% endif %}>
+  <summary>{% if filter_title %}{{ filter_title }}{% else %}Filter{% endif %}</summary>
   <form method="get">
     {% for name, value in filter_keeps %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
     <fieldset class="genres">
@@ -12,6 +11,6 @@
     </fieldset>
     <button type="submit">Filter</button>{% if filtering %} <a href="{{ request.path }}{% for name, value in filter_keeps %}{% if forloop.first %}?{% else %}&amp;{% endif %}{{ name }}={{ value|urlencode }}{% endfor %}">Clear</a>{% endif %}
   </form>
-{% if filter_title %}</section>{% else %}</details>
-{% include "includes/filter_kept.html" %}{% endif %}
+</details>
+{% include "includes/filter_kept.html" %}
 {% endif %}

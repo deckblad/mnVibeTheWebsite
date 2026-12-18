@@ -7,7 +7,8 @@
 <h1>Shows</h1>
 <h2 class="visually-hidden">{{ label }}</h2>
 {% include "includes/list_filter.html" %}
-{% include "includes/show_cells.html" with events=page level=3 row_level=4 lead="includes/show_calendar.html" %}
+{% include "includes/show_calendar.html" %}
+{% include "includes/show_cells.html" with events=page level=3 row_level=4 %}
 {% include "includes/pager.html" %}
 </div>
 {% endblock %}

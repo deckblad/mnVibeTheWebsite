@@ -1,6 +1,7 @@
-{% comment %}Above the shows list (events/weeks.py): the chosen day's month, and under it the bar that moves it: arrows, the date lists, Go and Today, like the transport of an audio program. Links and the Go button keep the page where it is (data-stay, pages.js); show-date.js fills the Day list as the year or month changes.{% endcomment %}{% load mnvibe %}
-<section class="cal" aria-label="Calendar">
-  <p class="box-title">{{ cal.day|date:"F Y" }}</p>
+{% comment %}Above the shows list (events/weeks.py): a panel that arrives shut (kept as left while moving around it, pages.js), titled Calendar, holding that month, and under it the bar that moves it: arrows, the date lists, Go and Today, like the transport of an audio program. Links and the Go button keep the page where it is (data-stay, pages.js); show-date.js fills the Day list as the year or month changes.{% endcomment %}{% load mnvibe %}
+<details class="cal list-filter">
+  <summary>Calendar</summary>
+  <div class="cal-body">
   <div class="cal-names" aria-hidden="true">{% for d in cal.rows.0 %}<span>{{ d.date|date:"D" }}</span>{% endfor %}</div>
   {% for row in cal.rows %}<div class="cal-week">{% for d in row %}<{% if d.url %}a href="{{ d.url }}" id="cal-{{ d.date|date:'Y-m-d' }}" rel="nofollow" aria-label="{% if d.today %}Today, {% endif %}{{ d.date|short_date }}{% if d.shows %}, {{ d.shows|length }} show{{ d.shows|pluralize }}{% endif %}{% if d.chosen %}, selected{% endif %}" data-stay{% else %}span{% endif %} class="cal-day{% if d.past %} past{% endif %}{% if d.today %} today{% endif %}{% if d.chosen %} chosen{% endif %}{% if d.outside %} outside{% endif %}"><span class="cal-date">{{ d.date.day }}</span>{% if d.shows %}<span class="cal-flyers">{% for show in d.shows %}{% if show.flyer %}<img src="{{ show.flyer|thumb:'small' }}" alt="" loading="lazy"{% if show.cancelled %} class="cancelled"{% endif %}>{% else %}<span class="no-picture"></span>{% endif %}{% endfor %}</span>{% endif %}</{% if d.url %}a{% else %}span{% endif %}>{% endfor %}</div>
   {% endfor %}
@@ -22,4 +23,6 @@
       <li>{% if cal.arrows.following %}<a href="{{ cal.arrows.following }}" id="next-month" rel="next" class="pager-step" aria-label="Next month" title="Next month" data-stay>{% else %}<span class="pager-step cap-next" aria-hidden="true">{% endif %}{% include "includes/icon_next.html" %}{% if cal.arrows.following %}</a>{% else %}</span>{% endif %}</li>
     </ul>
   </nav>
-</section>
+  </div>
+</details>
+{% include "includes/filter_kept.html" %}

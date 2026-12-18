@@ -79,7 +79,7 @@ Lists fold their filters into a "Filter" panel, open when a filter is in use: ge
 
 **Shows** (`/shows`) lists the shows on a chosen day (today at first) or later, a page at a time, under a calendar (`mnvibe/events/weeks.py`, `includes/show_calendar.html`). The old `/shows_upcoming`, `/shows-past` and `/shows-just-announced` redirect to it: Just Announced is only on the home page.
 
-- The Genres box comes first, the full width, as it decides what the calendar shows. The calendar is the first item in the shows' grid: on wider screens it takes the first cell, with the first day's show beside it, at the top, if that day has only one; the rest run two across below. In every show grid, a day with more than one show starts a new row, its date line running across.
+- The Genres box comes first, as it decides what the calendar shows, then the calendar, both the full width and both arriving shut; their green arrows open them (`filter.js`), and moving around the calendar keeps them as they were left. In every show grid, a day with more than one show starts a new row, its date line running across.
 - The bar in the calendar's box, under the days, has arrows, Year, Month and Day lists with a Go button, and Today. The address is `?year=2027&month=2&day=1`. The Day list says how many shows each day has.
 - The calendar, in a blue box, shows the chosen day's whole month, in weeks from Monday to Sunday, with each show's flyer on its days. Clicking a day chooses it. A show shorter than a day is only on the day it starts.
 - The arrows move by month and stop at the first and last months that have shows.
