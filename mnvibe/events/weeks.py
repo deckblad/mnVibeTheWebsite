@@ -1,11 +1,12 @@
-"""The calendar on /shows. It picks a day; the list below starts there and runs on, a page at a time.
+"""The calendar on /shows. It picks a day; the row of shows below it holds every show the calendar's grid does
+(the chosen day's month, from the Monday of its first week to the Sunday of its last), and opens scrolled to that day
+(show-row.js, which moves the calendar along with the row, and brings in the next month at its end).
 
-    /shows                                      from today
-    /shows?year=2027&month=2&day=1              from that day (a day the month doesn't have is its 1st)
+    /shows                                      today
+    /shows?year=2027&month=2&day=1              that day (a day the month doesn't have is its 1st)
 
-The list runs on from the chosen day; in a month before this one, only to the end of that month.
-The calendar is the chosen day's whole month (shut, just its week). Moving by month or year lands on the first day of it, so none of its
-shows are skipped.
+The calendar is the chosen day's whole month (shut, just its week). Moving by month or year lands on the first day of
+it.
 """
 
 from calendar import monthrange
@@ -91,9 +92,9 @@ class ShowCalendar:
         self.days = [{"date": self.month + timedelta(days=n), "count": len(by_day.get(self.month + timedelta(days=n), []))}
                      for n in range(month_end.day)]
         self.months = [date(2000, month, 1) for month in range(1, 13)]
-        # A month gone by lists only its own shows (from the chosen day); this month and later run on.
-        self.until = _add_months(self.month, 1) if self.month < self.today.replace(day=1) else None
-        self.last_day = self.until - DAY if self.until else None
+        # The row lists the grid's shows: what the calendar shows, open, is what's listed.
+        self.first_day, self.last_day = first, last
+        self.until = last + DAY
         weeks = [first + n * WEEK for n in range((last - first).days // 7 + 1)]
         self.rows = [[self._cell(week + timedelta(days=n), by_day) for n in range(7)] for week in weeks]
         self.chosen_week = (week_start(self.day) - first).days // 7  # the row left showing while the calendar is shut

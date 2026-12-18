@@ -6,8 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from mnvibe.core import formatting
-from mnvibe.core.models import Genre, Status, site_settings
-from mnvibe.core.pagination import paginate
+from mnvibe.core.models import Genre, Status
 from mnvibe.core.permissions import can_edit
 
 from . import calendar
@@ -68,22 +67,20 @@ def series_detail(request, series, visible):
 
 
 def shows(request):
-    """Every show on the chosen day (today, unless the address has one) or later, a page at a time, under the
-    calendar, with the genre filter. In a month before this one, only that month's."""
+    """Every show in the calendar's grid around the chosen day (today, unless the address has one), in one row under
+    the calendar, with the genre filter."""
     dated = events = Event.objects.dated()
     selected = request.GET.getlist("genre")
     if selected:
         events = events.filter(Exists(Genre.objects.filter(events=OuterRef("pk"), slug__in=selected)))
     cal = ShowCalendar(request, events)
-    page = paginate(request, shows_from(events, cal.day, cal.until).for_list(), site_settings().per_page)
+    listed = shows_from(events, cal.first_day, cal.until).for_list()
     # The genres of the shows listed, whichever are ticked.
     choices = Genre.objects.filter(
-        Q(events__in=shows_from(dated, cal.day, cal.until).order_by().values("pk")) | Q(slug__in=selected)).distinct()
-    label = f"Shows from {formatting.short_date(cal.day)}"
-    if cal.until:
-        label += f" to {formatting.short_date(cal.last_day)}"
+        Q(events__in=shows_from(dated, cal.first_day, cal.until).order_by().values("pk")) | Q(slug__in=selected)).distinct()
+    label = f"Shows from {formatting.short_date(cal.first_day)} to {formatting.short_date(cal.last_day)}"
     return render(request, "events/shows.html", {
-        "label": label, "cal": cal, "page": page, "title": label if cal.chosen else "Shows",
+        "label": label, "cal": cal, "shows": listed, "title": label if cal.chosen else "Shows",
         "genre_choices": choices, "genres_selected": selected, "filtering": bool(selected),
         "filter_title": "Genres",
         # What the calendar's Go button keeps of the filter.

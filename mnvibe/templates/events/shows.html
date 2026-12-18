@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load static %}
 {% block feeds %}<link rel="alternate" type="application/rss+xml" title="mnVibe: Upcoming Shows" href="{% url 'feed-shows' %}">{% endblock %}
-{% block head %}<script src="{% static 'js/show-date.js' %}" defer></script>{% endblock %}
+{% block head %}<script src="{% static 'js/show-date.js' %}" defer></script><script src="{% static 'js/show-row.js' %}" defer></script>{% endblock %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <div class="content-card">
@@ -8,7 +8,6 @@
 <h2 class="visually-hidden">{{ label }}</h2>
 {% include "includes/list_filter.html" %}
 {% include "includes/show_calendar.html" %}
-{% include "includes/show_cells.html" with events=page level=3 row_level=4 %}
-{% include "includes/pager.html" %}
+{% include "includes/show_cells.html" with events=shows level=3 row_level=4 row=label %}
 </div>
 {% endblock %}

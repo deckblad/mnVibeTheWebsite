@@ -16,7 +16,7 @@
   {% endif %}
   {% if mine or filtering %}
   <details class="list-filter"{% if filtering %} open{% endif %}>
-    <summary>Filter</summary>
+    <summary title="{% if filtering %}Collapse{% else %}Expand{% endif %}">Filter</summary>
     <form method="get">
       <fieldset>
         <legend class="visually-hidden">Filter content</legend>

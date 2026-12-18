@@ -1,6 +1,6 @@
-{% comment %}Shows grouped by day in one compact grid (the Shows tabs, and artist, venue, promoter and label pages): each day's heading sits above its first show, in the same cell. A day with one show doesn't start a new row; a day with more does (day-many), its heading running across.{% endcomment %}{% load mnvibe %}{% by_day events as days %}{% if days %}
-<div class="show-cells">{% for d in days %}{% for event in d.events %}
-  <div class="show-cell{% if forloop.first %} day-start{% if forloop.revcounter > 1 %} day-many{% endif %}{% endif %}">{% if forloop.first %}{% include "includes/day_heading.html" %}{% endif %}
+{% comment %}Shows grouped by day in one compact grid (the Shows tabs, and artist, venue, promoter and label pages): each day's heading sits above its first show, in the same cell. A day with one show doesn't start a new row; a day with more does (day-many), its heading running across. With row (Shows), one row that scrolls sideways instead (show-row.js): each cell says its day, and a day's heading runs over all its shows (--span).{% endcomment %}{% load mnvibe %}{% by_day events as days %}{% if days %}
+<div class="show-cells{% if row %} show-row" id="show-row" role="region" aria-label="{{ row }}" tabindex="0{% endif %}">{% for d in days %}{% for event in d.events %}
+  <div class="show-cell{% if forloop.first %} day-start{% if forloop.revcounter > 1 %} day-many{% endif %}{% endif %}"{% if row %} data-date="{{ d.day|date:'Y-m-d' }}"{% if forloop.first %} style="--span: {{ forloop.revcounter }}"{% endif %}{% endif %}>{% if forloop.first %}{% include "includes/day_heading.html" %}{% endif %}
     {% include "includes/show_row.html" with row_level=row_level grouped=True %}
   </div>{% endfor %}{% endfor %}
 </div>
