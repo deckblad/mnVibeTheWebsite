@@ -582,7 +582,7 @@ def test_eject_opens_the_week_to_the_month_and_the_visit_keeps_it(client, tuesda
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text(encoding="utf-8")
     assert ".cal:not(.open) .cal-more { display: none; }" in css
     # The month arrows sit together, between Today and Eject, on a flat strip.
-    assert html.index('id="today"') < html.index('id="prev-month"') < html.index('id="next-month"') < html.index('id="cal-eject"')
+    assert html.index('id="today"') < html.index('data-unit="week"') < html.index('data-unit="month"') < html.index('id="cal-eject"')
     assert "inset 0 2px 0 color-mix(in srgb, var(--card), #000 25%); }" in css
     script = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/show-date.js").read_text(encoding="utf-8")
     assert 'closest?.("#cal-eject")' in script and "duration: 500" in script and 'sessionStorage.setItem(KEY, open ? "open" : "shut")' in script
