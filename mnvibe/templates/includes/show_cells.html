@@ -1,6 +1,6 @@
-{% comment %}Shows grouped by day in one compact grid (the Shows tabs, and artist, venue, promoter and label pages): each day's heading sits above its first show, in the same cell, so a new day doesn't start a new row.{% endcomment %}{% load mnvibe %}{% by_day events as days %}{% if days %}
+{% comment %}Shows grouped by day in one compact grid (the Shows tabs, and artist, venue, promoter and label pages): each day's heading sits above its first show, in the same cell. A day with one show doesn't start a new row; a day with more does (day-many), its heading running across.{% endcomment %}{% load mnvibe %}{% by_day events as days %}{% if days %}
 <div class="show-cells">{% for d in days %}{% for event in d.events %}
-  <div class="show-cell{% if forloop.first %} day-start{% endif %}">{% if forloop.first %}{% include "includes/day_heading.html" %}{% endif %}
+  <div class="show-cell{% if forloop.first %} day-start{% if forloop.revcounter > 1 %} day-many{% endif %}{% endif %}">{% if forloop.first %}{% include "includes/day_heading.html" %}{% endif %}
     {% include "includes/show_row.html" with row_level=row_level grouped=True %}
   </div>{% endfor %}{% endfor %}
 </div>

@@ -109,7 +109,7 @@
   };
 
   const swap = (doc, url, scroll, stay) => {
-    if (scroll != null) keepFilters(doc); // Back and Forward
+    if (scroll != null || stay) keepFilters(doc); // Back and Forward, and moving around the calendar
     const main = document.importNode(doc.querySelector("main#main"), true);
     const old = document.querySelector("main#main");
     old.replaceWith(main);

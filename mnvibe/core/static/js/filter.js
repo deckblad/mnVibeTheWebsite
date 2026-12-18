@@ -1,5 +1,5 @@
 // Filter panels (details.list-filter): clicked, a panel opens by growing into place, pushing the page below it down,
-// and shuts by shrinking back, in 1s quart in-out; its arrow turns with it (site.css). What's in it squashes flat
+// and shuts by shrinking back, in 0.5s quart in-out; its arrow turns with it (site.css). What's in it squashes flat
 // toward the top and fades out as it shuts, and the other way as it opens. Only a click does this: a
 // panel that arrives open (Back and Forward, pages.js) is simply open. Clicked again while moving, it turns back
 // from where it is. No motion for visitors who ask for less, or with motion graphics off.
@@ -32,7 +32,7 @@
     if (!opening) panel.classList.add("shutting");
     panel.style.overflow = "hidden";
     panel.style.boxSizing = "border-box"; // the heights measured include its padding
-    const timing = { duration: 1000, easing: EASE };
+    const timing = { duration: 500, easing: EASE };
     const motion = panel.animate({ height: [`${from}px`, `${opening ? open : shut}px`] }, timing);
     const squash = body.map((child, i) => {
       const start = moving.has(panel) ? now[i] : { scale: opening ? 0 : 1, opacity: opening ? 0 : 1 };
