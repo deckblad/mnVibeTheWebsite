@@ -79,9 +79,9 @@ Lists fold their filters into a "Filter" panel, open when a filter is in use: ge
 
 **Shows** (`/shows`) lists the shows on a chosen day (today at first) or later, a page at a time, under a calendar (`mnvibe/events/weeks.py`, `includes/show_calendar.html`). The old `/shows_upcoming`, `/shows-past` and `/shows-just-announced` redirect to it: Just Announced is only on the home page.
 
-- The Genres box comes first, as it decides what the calendar shows, then the calendar, both the full width and both arriving shut; their green arrows open them (`filter.js`), and moving around the calendar keeps them as they were left. In every show grid, a day with more than one show starts a new row, its date line running across.
-- The bar in the calendar's box, under the days, has arrows, Year, Month and Day lists with a Go button, and Today. The address is `?year=2027&month=2&day=1`. The Day list says how many shows each day has.
-- The calendar, in a blue box, shows the chosen day's whole month, in weeks from Monday to Sunday, with each show's flyer on its days. Clicking a day chooses it. A show shorter than a day is only on the day it starts.
+- The Genres box comes first, as it decides what the calendar shows, then the calendar, both the full width. Genres arrives shut, its green arrow opening it (`filter.js`), and moving around the calendar keeps it as it was left. In every show grid, a day with more than one show starts a new row, its date line running across.
+- The bar is the bottom of the calendar's box, under the days, always showing, the full width: Year, Month and Day lists, a Go button, Today, the arrows (7 days at a time while the calendar is shut, a month at a time open, to the month's 1st) and Eject. The address is `?year=2027&month=2&day=1`. The Day list says how many shows each day has.
+- The calendar, in a blue box, shows the chosen day's week, or opened with Eject, its whole month (`show-date.js`; it stays open for the visit, in session storage), in weeks from Monday to Sunday, with each show's flyer on its days. Clicking a day chooses it. A show shorter than a day is only on the day it starts.
 - The arrows move by month and stop at the first and last months that have shows.
 - Moving by month or year lands on its first day, so none of its shows are skipped. A day the month doesn't have (February 31st) is its 1st too; `show-date.js` does the same in the Day list as the year or month changes.
 - In a month before this one, the list stops at the end of that month, and so do the genres offered; this month and later run on.

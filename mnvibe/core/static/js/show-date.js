@@ -1,3 +1,48 @@
+// Eject on Shows' calendar (includes/show_calendar.html) opens it from the chosen day's week to its whole month, and
+// shuts it, in place: the other weeks grow in above and below it in 0.5s quart in-out, squashed flat at first, as the
+// Filter panel opens (filter.js). Clicked again while moving, it turns back from where it is. Opened, it stays open
+// for the visit (session storage, read by the template as the calendar arrives): moving around it, and coming back to
+// Shows. No motion for visitors who ask for less, or with motion graphics off.
+(() => {
+  const KEY = "mnvibe-calendar";
+  const calm = () => document.documentElement.classList.contains("no-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const moving = new WeakMap();
+
+  const turn = (cal, eject) => {
+    const open = eject.getAttribute("aria-expanded") !== "true";
+    eject.setAttribute("aria-expanded", open);
+    try { sessionStorage.setItem(KEY, open ? "open" : "shut"); } catch { /* not kept */ }
+    if (calm()) {
+      for (const motion of moving.get(cal) || []) motion.cancel();
+      moving.delete(cal);
+      cal.classList.toggle("open", open);
+      return;
+    }
+    if (moving.has(cal)) return moving.get(cal).forEach((motion) => motion.reverse());
+    cal.classList.add("open");
+    const timing = { duration: 500, easing: "cubic-bezier(0.76, 0, 0.24, 1)", fill: "both", direction: open ? "normal" : "reverse" };
+    const motions = [...cal.querySelectorAll(".cal-more")].flatMap((row) => {
+      const { height, marginTop } = getComputedStyle(row);
+      return [
+        row.animate({ height: ["0px", height], marginTop: ["0px", marginTop], opacity: [0, 1] }, timing),
+        ...[...row.children].map((day) => day.animate({ transform: ["scaleY(0)", "scaleY(1)"], transformOrigin: ["top", "top"] }, timing)),
+      ];
+    });
+    if (!motions.length) return cal.classList.toggle("open", open);
+    moving.set(cal, motions);
+    motions[0].onfinish = () => {
+      moving.delete(cal);
+      cal.classList.toggle("open", eject.getAttribute("aria-expanded") === "true");
+      motions.forEach((motion) => motion.cancel());
+    };
+  };
+
+  document.addEventListener("click", (event) => {
+    const eject = event.target.closest?.("#cal-eject");
+    if (eject) turn(eject.closest(".cal"), eject);
+  });
+})();
+
 // The date lists on Shows' calendar (includes/show_calendar.html): picking a year or month refills the Day list with that month's
 // days, on the 1st, so the list never offers a day the month doesn't have and none of its shows are skipped. How many
 // shows each day has comes from that month's own page a moment later. Go opens the day.

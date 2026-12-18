@@ -4,7 +4,7 @@
     /shows?year=2027&month=2&day=1              from that day (a day the month doesn't have is its 1st)
 
 The list runs on from the chosen day; in a month before this one, only to the end of that month.
-The calendar is the chosen day's whole month. Moving by month or year lands on the first day of it, so none of its
+The calendar is the chosen day's whole month (shut, just its week). Moving by month or year lands on the first day of it, so none of its
 shows are skipped.
 """
 
@@ -96,6 +96,7 @@ class ShowCalendar:
         self.last_day = self.until - DAY if self.until else None
         weeks = [first + n * WEEK for n in range((last - first).days // 7 + 1)]
         self.rows = [[self._cell(week + timedelta(days=n), by_day) for n in range(7)] for week in weeks]
+        self.chosen_week = (week_start(self.day) - first).days // 7  # the row left showing while the calendar is shut
         self.arrows = self._arrows()
 
     def _asked(self):
@@ -129,8 +130,12 @@ class ShowCalendar:
         return f"{self.request.path}?{params.urlencode()}" if params else self.request.path
 
     def _arrows(self):
-        """The month before and after (None where there is nothing further), and today."""
+        """The month before and after (its 1st), and 7 days either way, for the calendar open and shut (None where
+        there is nothing further), and today. Both sets are on the page; site.css shows the one for how the calendar is."""
         back, on = _add_months(self.month, -1), _add_months(self.month, 1)
+        back_week, on_week = self.day - WEEK, self.day + WEEK
         return {"today": self._url(),
                 "previous": self._url(back) if self.month > self.first_month and back.year in self.years else None,
-                "following": self._url(on) if self.month < self.last_month and on.year in self.years else None}
+                "following": self._url(on) if self.month < self.last_month and on.year in self.years else None,
+                "previous_week": self._url(back_week) if back_week >= self.first_month and back_week.year in self.years else None,
+                "following_week": self._url(on_week) if on_week < _add_months(self.last_month, 1) and on_week.year in self.years else None}

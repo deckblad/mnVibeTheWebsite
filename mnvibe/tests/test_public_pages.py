@@ -527,7 +527,7 @@ def test_the_date_bar_holds_the_chosen_day_and_the_shows_of_each(client, tuesday
     assert '<button type="submit" id="date-go" class="transport" aria-label="Go" title="Go">' in html
 
 
-def test_the_arrows_move_by_month(client, tuesday):
+def test_the_arrows_move_by_month_open_and_by_week_shut(client, tuesday):
     calendar_show("First", "2026-11-11 20:00")
     calendar_show("Last", "2027-01-20 20:00")
 
@@ -541,27 +541,51 @@ def test_the_arrows_move_by_month(client, tuesday):
     assert arrows(shows_on(date(2026, 11, 1)))[0] is None
     assert arrows(shows_on(date(2027, 1, 9)))[1] is None
     html = client.get("/shows").content.decode()
-    assert 'aria-label="Previous month"' in html and 'aria-label="Next month"' in html and "week" not in html.lower().replace("cal-week", "")
+    assert 'aria-label="Previous month"' in html and 'aria-label="Next month"' in html
+    # Shut, by week: 7 days before and after the chosen day, no further than those months either.
+    def weeks(url):
+        cal = client.get(url).context["cal"]
+        return cal.arrows["previous_week"], cal.arrows["following_week"]
+
+    assert weeks("/shows") == (shows_on(date(2026, 12, 8)), shows_on(date(2026, 12, 22)))
+    assert weeks(shows_on(date(2026, 11, 8)))[0] == shows_on(date(2026, 11, 1))
+    assert weeks(shows_on(date(2026, 11, 7)))[0] is None
+    assert weeks(shows_on(date(2027, 1, 24)))[1] == shows_on(date(2027, 1, 31))
+    assert weeks(shows_on(date(2027, 1, 25)))[1] is None
+    assert 'id="prev-week" rel="prev" class="button transport" data-unit="week"' in html and 'id="next-week"' in html
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text(encoding="utf-8")
+    assert ".cal:not(.open) .date-bar [data-unit=month], .cal.open .date-bar [data-unit=week] { display: none; }" in css
 
 
 def test_the_calendar_is_the_month_with_past_today_and_the_chosen_day_marked(client, tuesday):
     calendar_show("Late", "2026-12-19 22:00")
     calendar_show("Sooner", "2026-12-19 20:00")
     html = client.get("/shows").content.decode()
-    cal = html[html.index('<details class="cal list-filter">'):html.index("</details>", html.index('<details class="cal list-filter">'))]
-    assert '<summary>Calendar</summary>' in cal
-    assert cal.count('<div class="cal-week">') == 5 and cal.count('class="cal-day') == 35 and cal.count(', selected"') == 1
+    cal = html[html.index('<section class="cal" id="cal"'):html.index("</section>", html.index('<section class="cal" id="cal"'))]
+    assert "<summary>" not in cal and "Calendar</" not in cal  # no title
+    # Shut, only the chosen day's week shows (site.css hides the rest); Eject, after Today, opens the month.
+    assert cal.count('<div class="cal-week">') == 1 and cal.count('<div class="cal-week cal-more">') == 4
+    week = cal.index('<div class="cal-week">')
+    assert cal.index('aria-label="Sat, Dec 12th 2026"') < week < cal.index('aria-label="Today, Tue')
+    assert cal.index('id="today"') < cal.index('<button type="button" id="cal-eject" class="transport" aria-controls="cal" aria-expanded="false"')
+    assert cal.count('class="cal-day') == 35 and cal.count(', selected"') == 1
     assert cal.count(' outside"') == 4  # November 30th, January 1st to 3rd
     assert cal.count('class="cal-day past') == 15  # Monday, November 30th, to Monday, December 14th
     assert 'aria-label="Today, Tue, Dec 15th 2026, selected" data-stay class="cal-day today chosen"' in cal
     assert 'aria-label="Sat, Dec 19th 2026, 2 shows"' in cal and cal.count('<span class="no-picture">') == 2
 
 
-def test_the_calendar_has_no_week_view_to_open_from(client, tuesday):
-    html = client.get("/shows").content.decode()
-    assert '<nav class="date-bar" aria-label="Dates">' in html and "cal-more" not in html and "cal-toggle" not in html
+def test_eject_opens_the_week_to_the_month_and_the_visit_keeps_it(client, tuesday):
+    html = client.get("/shows?year=2027&month=1&day=20").content.decode()
+    assert '<nav class="date-bar" aria-label="Dates">' in html and "cal-toggle" not in html
+    assert html.count('<div class="cal-week">') == 1 and 'sessionStorage.getItem("mnvibe-calendar") === "open"' in html
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text(encoding="utf-8")
+    assert ".cal:not(.open) .cal-more { display: none; }" in css
+    # The month arrows sit together, between Today and Eject, on a flat strip.
+    assert html.index('id="today"') < html.index('data-unit="week"') < html.index('data-unit="month"') < html.index('id="cal-eject"')
+    assert "inset 0 2px 0 color-mix(in srgb, var(--card), #000 25%); }" in css
     script = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/show-date.js").read_text(encoding="utf-8")
-    assert "cal-toggle" not in script and "animate(" not in script
+    assert 'closest?.("#cal-eject")' in script and "duration: 500" in script and 'sessionStorage.setItem(KEY, open ? "open" : "shut")' in script
 
 
 def test_addresses_out_of_range_or_wrong_still_open(client, tuesday):
@@ -590,8 +614,8 @@ def test_the_shows_filter_is_genres_only_and_both_panels_arrive_shut(client, tue
     calendar_show("Club", "2026-12-19 20:00", age_limit="21").genres.add(Genre.objects.create(name="Techno"))
     for address in ("/shows", "/shows?genre=techno"):
         html = client.get(address).content.decode()
-        assert '<details class="list-filter">\n  <summary>Genres</summary>' in html and '<details class="cal list-filter">' in html
-        assert " open>" not in html and html.count('document.currentScript.previousElementSibling') == 2
+        assert '<details class="list-filter">\n  <summary>Genres</summary>' in html and '<section class="cal" id="cal"' in html
+        assert " open>" not in html and 'class="cal open"' not in html and html.count('document.currentScript.previousElementSibling') == 1
     assert 'name="genre"' in html and 'name="age"' not in html and 'name="free"' not in html
     assert listed(client, "/shows?age=all&free=1") == ["Club"]  # old addresses: ignored
 
@@ -929,13 +953,13 @@ def test_entry_show_lists_are_grouped_by_day_with_a_now_line(client, site):
 
 def test_shows_lays_its_shows_out_two_across(client, site):
     html = client.get("/shows").content.decode()
-    assert html.index('<details class="cal list-filter">') < html.index('<div class="show-cells">')  # the calendar above, full width
+    assert html.index('<section class="cal" id="cal"') < html.index('<div class="show-cells">')  # the calendar above, full width
     assert "show-cells" not in client.get("/").content.decode()  # Just Announced: not by day
 
 
 def test_the_calendar_stays_with_no_shows(client, tuesday):
     html = client.get("/shows").content.decode()
-    assert '<details class="cal list-filter">' in html and "<p>No shows.</p>" in html
+    assert '<section class="cal" id="cal"' in html and "<p>No shows.</p>" in html
 
 
 def test_each_days_first_show_is_marked(client, site):
