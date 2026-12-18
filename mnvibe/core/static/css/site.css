@@ -271,7 +271,7 @@ body > a[href="#main"] { position: absolute; left: -999px; }
 body > a[href="#main"]:focus { left: var(--gap); top: var(--gap); z-index: 100; background: var(--bg); padding: 0.5em; }
 
 /* --- Page frame --------------------------------------------------------- */
-header, .main-menu, main, footer { width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
+header, .main-menu, main, footer { width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 8px; }
 header { display: grid; gap: 0.75rem var(--gap); padding-top: var(--gap); padding-bottom: calc(0.75rem + 6px);
   position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   grid-template-areas: "logo sys" "tools tools"; }
@@ -925,9 +925,11 @@ ul.pager a:is([rel=prev], [rel=next]):hover { --fill: #5f6675; color: #fff; text
 ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; position: relative; z-index: 1;
   --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
 
-/* The calendar, in a blue box like the Filter's: the chosen day's month. */
-.cal { --past: #18242d; --day: #2f4a5b; --day-h: 52px; margin-bottom: var(--gap); padding: 0 calc(var(--gap) + 2px) 0.9rem; }
-/* The calendar's month and year, and the Genres box's title (Shows): plain titles, level with the Filter's. */
+/* The calendar, in a blue box like the Filter's: the chosen day's month, or shut, just its week (Eject opens it). */
+.cal { --past: #18242d; --day: #2f4a5b; --day-h: 52px; --cal-pad: calc(var(--gap) + 2px); margin-bottom: var(--gap); padding: 0.5rem var(--cal-pad) 0; }
+.cal:not(.open) .cal-more { display: none; }
+/* Its arrows go by week while it's shut, by month open. */
+.cal:not(.open) .date-bar [data-unit=month], .cal.open .date-bar [data-unit=week] { display: none; }
 .cal-names, .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .cal-names { text-indent: 7px; font-size: 0.85rem; color: var(--text-muted); }
 .cal-week + .cal-week { margin-top: 2px; }
@@ -961,9 +963,7 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
 .cal-flyers > * { width: 100%; min-width: 0; height: 100%; min-height: 0; object-fit: cover; }
 .cal-flyers > .cancelled { opacity: 0.4; }
 @media (max-width: 40rem) { /* phones: the flyers fill the day, its number on top */
-  .cal { --day-h: 50px; }
-  .cal.list-filter { padding-inline: 0.6rem; }
-  .cal > summary { padding-left: calc(var(--gap) + 2px - 0.6rem); }
+  .cal { --day-h: 50px; --cal-pad: 0.6rem; }
   .cal-day { padding: 0; }
   .cal-date { position: absolute; z-index: 1; top: 5px; left: 7px; margin: 0; font-size: 0.8rem; }
   .cal-flyers, .cal-flyers:has(> :nth-child(3)) { --flyer: 1fr; flex: 1; gap: 1px; }
@@ -973,31 +973,46 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
   .cal-day:has(.cal-flyers) .cal-date { color: #fff; text-shadow: 1.5px 0 #000, -1.5px 0 #000, 0 1.5px #000, 0 -1.5px #000, 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000, 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
 }
 
-/* The bar in the calendar's box, under its days, always on one line: the arrows at the ends; the Year, Month and Day lists, Go
-   and Today in the middle, like the transport of an audio program. */
-.date-bar ul.pager { margin: 0.75rem 0 0; padding: 0; }
-.date-bar .pager-pages { align-items: center; }
-.date-bar ul.pager > .date-pick { flex: none; } /* only as wide as what's in it, the bar centered */
-.date-pick form { display: flex; align-items: center; --gap-in: 0.4rem; gap: var(--gap-in); margin: 0; padding: 0 0 0 0.25rem; font-size: 1.15rem; }
+/* The bar in the calendar's box, under its days, always on one line and always there: the box's bottom, the full width,
+   a raised grey strip with round bottom corners, set off from the blue by a flat edge a little darker than it. In the middle,
+   the Year, Month and Day lists, Go, Today, the arrows and Eject at its right end, Eject in its corner, like the
+   transport of an audio program. */
+.date-bar ul.pager { margin: 0.75rem calc(-1 * var(--cal-pad)) 0; padding: 0; }
+.date-bar ul.pager > .date-pick { flex: 1 1 auto; align-items: center; justify-content: flex-end; border: 0;
+  border-radius: 0 0 var(--control-r) var(--control-r); padding-block: 2px; background: color-mix(in srgb, var(--line), #000 25%);
+  /* darker than the buttons' grey; their bevel, but flat on top: a line a little darker than the blue, as wide as the other edges,
+     its ends under them (listed last, so drawn first) */
+  box-shadow: inset 0 -2px 0 var(--shade), inset -2px 0 0 #6b7180, inset 2px 0 0 var(--shade),
+    inset 0 2px 0 color-mix(in srgb, var(--card), #000 25%); }
+/* The date lists keep the darker grey of a pager's page numbers, sunken into the bar (the bar's raised edges turned
+   around): dark top and right edges, light bottom and left
+   (the right one is Go's). */
+.date-lists { display: flex; align-items: center; gap: 0; align-self: stretch; padding: 0 2px; background: #2c2f37;
+  box-shadow: inset 0 2px 0 #1f2127, inset 0 -2px 0 #5d6474, inset 2px 0 0 #5d6474; } /* no right edge: Go's own dark edge is there */
+.date-pick form { display: flex; align-items: center; height: var(--control-h); --gap-in: 0.4rem; gap: var(--gap-in); margin: 0; padding: 0 0 0 0.25rem; font-size: 1.15rem; }
 /* Flat: text on the bar, with the browser's arrow. Each always as wide, so nothing moves as the date changes. */
-.date-pick select { flex: none; height: var(--control-h); margin-block: -2px; padding: 0; background: transparent; border-color: transparent; cursor: pointer; }
+.date-pick select { flex: none; height: var(--control-h); padding: 0; background: transparent; border-color: transparent; cursor: pointer; color: var(--title); }
+.date-lists { color: var(--title); } /* the lists and the colons between them in Go's blue */
 .date-pick select:hover { color: var(--link-hover); }
 .date-pick option { background: var(--field); color: var(--text); }
 .date-pick select[name=year] { width: 4rem; }
 .date-pick select[name=month] { width: 3.4rem; }
 .date-pick select[name=day] { width: 2.8rem; } /* just the number: its weekday and shows, after it, are for the open list */
-/* Today and Go: grey and square-cornered. */
+/* Go, Today, the arrows and Eject: grey and square-cornered. */
 .date-bar ul.pager .transport { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--shade); color: var(--text);
-  flex: none; width: 2.6rem; min-width: 0; min-height: var(--control-h); margin-block: -2px; padding: 0; border-radius: 2px; } /* over the bar's edges: as tall as the arrows */
-.date-bar ul.pager .transport ~ .transport { margin-left: calc(-1 * var(--gap-in)); } /* Go, Today and next touch */
+  flex: none; display: flex; align-items: center; justify-content: center; width: 2.6rem; min-width: 0; min-height: 0;
+  align-self: stretch; margin-block: -2px; padding: 0; border-radius: 2px; } /* over the bar's top and bottom edges: as tall as the bar */
+.date-bar ul.pager :is(.date-lists, .transport) ~ .transport { margin-left: calc(-1 * var(--gap-in)); } /* the date lists, Go, Today, the arrows and Eject touch */
 /* Their icons in the colors of the markers they move to: Go's the chosen day's blue, Today's the orange. */
 .date-bar ul.pager button.transport { color: var(--title); }
 .date-bar ul.pager a.transport { color: var(--orange); }
-.date-bar ul.pager .transport:hover { --fill: #5f6675; }
+.date-bar ul.pager a.transport:is([rel=prev], [rel=next]) { color: #fff; } /* not orange, like Today */
+.date-bar ul.pager #cal-eject { color: var(--accent); border-radius: 2px 2px var(--control-r) 2px; } /* green, like the Filter's arrow; the bar's bottom right corner */
+.date-bar ul.pager .transport.cap { color: #858c9b; cursor: default; } /* no month that way: the same shape, its icon grey */
+.date-bar ul.pager .transport:not(.cap):hover { --fill: #5f6675; }
 .date-bar svg { display: block; }
 @media (max-width: 30rem) { /* phones: smaller, to stay on one line */
   .date-pick form { --gap-in: 0.15rem; padding: 0; font-size: 0.95rem; }
-  .date-bar ul.pager .pager-step { padding: 0 0.5rem; }
   .date-bar ul.pager .transport { width: 2.2rem; }
   .date-pick select[name=year] { width: 3.35rem; }
   .date-pick select[name=month] { width: 2.85rem; }
@@ -1025,7 +1040,6 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
   box-shadow: var(--glow), inset 0 2px 0 var(--edge-light), inset 0 -2px 0 color-mix(in srgb, var(--edge-dark), #000 15%), inset -2px 0 0 var(--edge-light), inset 2px 0 0 var(--edge-dark); }
 .list-filter { padding: 0 calc(var(--gap) + 2px); margin-bottom: var(--gap); }
 .list-filter[open] { padding-bottom: 0.75rem; }
-.cal.list-filter[open] { padding-bottom: 0.9rem; }
 
 .list-filter > summary { cursor: pointer; line-height: var(--control-h); list-style: none; }
 /* Its arrow points right while shut and turns to point down when open (filter.js opens and shuts it, the page
@@ -1373,3 +1387,12 @@ html:has(body.tox-fullscreen) { scrollbar-gutter: auto; }
 .fx-panel button:focus-visible { outline: 2px solid var(--focus); }
 .fx-panel label { display: flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
 .fx-panel input { accent-color: #9fd880; margin: 0; }
+
+/* Pressed, every button sinks in: its own edges turned around (dark top and right, light bottom and left), its color
+   a fifth darker, and its icon (or, with only words, the button) a pixel lower. Not the ones that can't be pressed (disabled, or holding a place). */
+:is(button:not(.link), a.cancel, a.button, .menu-toggle, ul.pager a.pager-step):not(:disabled, .cap, [aria-disabled=true]):active {
+  background: color-mix(in srgb, var(--fill), #000 20%);
+  box-shadow: inset 0 2px 0 var(--edge-dark), inset -2px 0 0 var(--edge-dark), inset 0 -2px 0 var(--edge-light), inset 2px 0 0 var(--edge-light); }
+:is(button:not(.link), a.cancel, a.button, .menu-toggle, ul.pager a.pager-step):not(:disabled, .cap, [aria-disabled=true]):active > svg { translate: 0 1px; }
+/* Text can't move by itself: a button of words drops a pixel whole, words and all. */
+:is(button:not(.link), a.cancel, a.button, .menu-toggle, ul.pager a.pager-step):not(:disabled, .cap, [aria-disabled=true], :has(svg)):active { translate: 0 1px; }
