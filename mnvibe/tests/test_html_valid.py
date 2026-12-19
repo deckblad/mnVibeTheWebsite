@@ -62,7 +62,7 @@ def test_public_pages_are_valid_html(client, site):  # noqa: F811
     check(client, [
         upload.get_absolute_url(),
         "/", "/shows", "/shows?year=2026&month=12",
-        "/performances", "/releases", "/articles", "/network", "/search?keys=party",
+        "/media", "/articles", "/network", "/search?keys=party",
         "/artists", "/artists/d", "/venues", "/promoters", "/labels", f"/genre/{s['techno'].slug}",
         *(obj.get_absolute_url() for obj in (s["upcoming"], s["past"], s["mix"], s["record"], s["article"],
                                              s["artist"], s["venue"], s["promoter"], s["label"])),

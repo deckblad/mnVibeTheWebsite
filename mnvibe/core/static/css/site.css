@@ -24,7 +24,7 @@
    markers, blue for the current-page underline, the logo glow and focus. The header shares the page grey: an orange logo, light links,
    and an orange stripe along its bottom edge; only the logo and stripe are orange in it. */
 :root {
-  --gap: 1rem; --page: 72rem; --search-h: 38px; --control-h: 38px; --control-r: 19px;
+  --gap: 1rem; --page-gap: 1.77rem; --page: 72rem; --search-h: 38px; --control-h: 38px; --control-r: 19px;
   --bg: #2d3038; --text: #e6e8ee; --title: #7cc6f2; --focus: #7cc6f2; --text-muted: #a7adbb; --muted: #383c46; --line: #4f5563;
   --link: #9fd880; --link-hover: #c9ecb3; /* links: the accent green, lighter on hover (7:1 on the Ocean cards) */
   --orange: #ef9762; --orange-hover: #f6b791; /* main buttons */
@@ -521,8 +521,9 @@ nav li { margin: 0; }
 .main-menu ul { gap: 0.25rem 2rem; }
 .main-menu li { margin-right: 0; }
 @media (min-width: 30rem) { .main-menu a { font-size: 0.95rem; } }
-/* The first card sits 1.77rem under the header on every page (the room the home page's blank title used to hold). */
-main { flex: 1 0 auto; padding-top: 1.77rem; padding-bottom: 6rem; } /* room above the footer to see the truchet floor */
+/* The first card sits --page-gap under the header on every page (the room the home page's blank title used to hold),
+   and the cards of a page are as far apart. */
+main { flex: 1 0 auto; padding-top: var(--page-gap); padding-bottom: 6rem; } /* room above the footer to see the truchet floor */
 /* The band runs the window's width (a shadow moved down by its own spread, so it starts at the footer's top), and a
    soft shadow rises from it over the truchet floor. */
 footer { position: relative; background: var(--deep); box-shadow: 0 100vmax 0 100vmax var(--deep); clip-path: inset(-14px -100vmax 0);
@@ -612,7 +613,7 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
   border: 0; border-radius: var(--control-r); clip-path: none; background: var(--fill);
   box-shadow: inset -2px 2px 0 var(--edge-light), inset 2px -2px 0 color-mix(in srgb, var(--edge-dark), #000 15%), inset 2px 0 0 var(--edge-dark),
     0 0 18px 4px var(--card-shadow); /* a soft shadow, even all round, over the truchet floor */
-  padding: calc(var(--gap) + 2px); margin-bottom: var(--gap); }
+  padding: calc(var(--gap) + 2px); margin-bottom: var(--page-gap); }
 .content-card > nav.tabs { margin: calc(-1 * var(--gap)) calc(-1 * var(--gap)) var(--gap); padding: 0.6rem var(--gap);
   border-radius: calc(var(--control-r) - 2px) calc(var(--control-r) - 2px) 0 0; /* inside the card's 2px bevel */ background: var(--deep); border-bottom: 2px solid var(--deep-edge); }
 .content-card > nav.tabs li { margin-right: 0.6em; }
@@ -707,34 +708,40 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 }
 /* Shows (show-row.js): one row of tall cards, flyer on top, that scrolls sideways a card at a time, with room after the
    last so any day can reach the left edge. A day's heading runs over all its shows (--span, its number of shows). */
-.show-row { --card-w: 250px; --card-gap: 12px; display: flex; gap: var(--card-gap); overflow-x: auto; overscroll-behavior-x: contain;
+:is(.show-row, .card-row) { --card-w: 250px; --card-gap: 12px; display: flex; gap: var(--card-gap); overflow-x: auto; overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory; padding: 0 calc(100% - var(--card-w)) 12px 0; scrollbar-width: thin; scrollbar-color: #5f6675 #23262d; }
 /* The cards are one width on every screen, the flyer filling it: the row scrolls, so narrow screens need no wider ones. */
-.show-row:focus-visible { outline: 2px solid var(--title); outline-offset: 2px; }
-/* With a mouse it can be dragged (show-row.js): a hand, closed while dragging, with no snapping or selecting then. */
-@media (pointer: fine) { .show-row { cursor: grab; } }
-.show-row.dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+:is(.show-row, .card-row):focus-visible { outline: 2px solid var(--title); outline-offset: 2px; }
+/* With a mouse it can be dragged (show-row.js, card-row.js): a hand, closed while dragging, with no snapping or selecting then. */
+@media (pointer: fine) { :is(.show-row, .card-row) { cursor: grab; } }
+:is(.show-row, .card-row).dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
 .show-row.gliding { scroll-snap-type: none; } /* show-row.js moving it, in step with the play position */
-.show-row.dragging a { cursor: grabbing; }
-@media (min-width: 48rem) { .show-row { display: flex; } }
-.show-row > .show-cell { flex: 0 0 var(--card-w); position: relative; display: block; margin: 0; padding-top: 2.4rem; scroll-snap-align: start; }
+:is(.show-row, .card-row).dragging a { cursor: grabbing; }
+@media (min-width: 48rem) { :is(.show-row, .card-row) { display: flex; } }
+:is(.show-row, .card-row) > .show-cell { flex: 0 0 var(--card-w); position: relative; display: block; margin: 0; padding-top: 2.4rem; scroll-snap-align: start; }
 /* The time now (show-row.js): today's orange marker on the calendar, a little larger, in its own space between the
    shows before and after it, as tall as the show cards (under the day headings). */
 .show-row > .show-now { flex: 0 0 var(--card-gap); position: relative; z-index: 2; pointer-events: none; }
 .show-row > .show-now::before { content: ""; position: absolute; top: 2.4rem; bottom: 0; left: calc(50% - 9px); width: 18px;
   background: var(--orange); clip-path: polygon(0 0, 100% 0, 10.5px 9px, 10.5px 100%, 7.5px 100%, 7.5px 9px); }
-/* Blank cards: at the row's end (scrolled to, the next month comes in) and for a month with no shows (show-row.js). */
-.show-row > .show-blank { display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
-.show-row > .show-blank > p { margin: 0; }
+/* Blank cards: at the row's end (scrolled to, the next month comes in) and for a month with no shows (show-row.js); on
+   /media, the link at each end of a row to its newer and older items (card-row.js brings the older in). */
+:is(.show-row, .card-row) > .show-blank { display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+:is(.show-row, .card-row) > .show-blank > p { margin: 0; }
 .show-row > .show-gap { flex-basis: 4rem; scroll-snap-align: none; } /* the time with no shows: narrow, never stopped on */
 .show-row > .show-cell > .day-heading { position: absolute; top: 0; left: 0; z-index: 1; margin: 0;
   width: calc(var(--span, 1) * var(--card-w) + (var(--span, 1) - 1) * var(--card-gap) + var(--past-now, 0) * 2 * var(--card-gap));
   white-space: nowrap; overflow: hidden; } /* --past-now: the orange marker of the time now among its shows (show-row.js) */
 .show-row > .show-cell > .day-heading .day-rule { flex: 1 1 auto; }
-.show-row > .show-cell > .row { display: flex; flex-direction: column; gap: 0.35rem; height: 100%; padding: 1rem 1rem 1.6rem; } /* the flyer as far from the top as from the sides */
-.show-row > .show-cell > .row > * { margin: 0; }
-.show-row > .show-cell > .row > .row-thumb img, .show-row > .show-cell > .row > .row-thumb.no-picture { width: 100%; max-width: none; aspect-ratio: 1 / 1; object-fit: cover; }
-.show-row > .show-cell > .row > h4 { font-size: 1.1rem; line-height: 1.25; }
+:is(.show-row, .card-row) > .show-cell > .row { display: flex; flex-direction: column; gap: 0.35rem; height: 100%; padding: 1rem 1rem 1.6rem; } /* the flyer as far from the top as from the sides */
+:is(.show-row, .card-row) > .show-cell > .row > * { margin: 0; }
+:is(.show-row, .card-row) > .show-cell > .row > .row-thumb img, :is(.show-row, .card-row) > .show-cell > .row > .row-thumb.no-picture { width: 100%; max-width: none; aspect-ratio: 1 / 1; object-fit: cover; }
+:is(.show-row, .card-row) > .show-cell > .row > :is(h3, h4) { font-size: 1.1rem; line-height: 1.25; }
+/* The home page's lists (card-row.js): the same cards with no day headings over them, and no room after the last. */
+.card-row { padding-right: 0; margin-bottom: var(--gap); }
+.card-row > .show-cell { padding-top: 0; }
+.media-row > h2 { margin-top: 0; } /* /media's rows: Releases, then Performances */
+.media-row + .media-row { margin-top: 1.5rem; }
 /* On the calendar, the days the row shows now, lit like a time selection in Reaper. */
 .cal-day.in-view, .cal-day.past.in-view { background-color: #3b6079; } /* between the month's days and the play position's blue */
 /* The dashed rule fades out to the right. */
@@ -790,7 +797,7 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 /* The same "Title ... [more]" again after a section's last card. */
 .section-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 0.5rem;
   margin: var(--gap) calc(0.75rem - var(--gap)) calc(0.5rem - var(--gap)) 0; /* into the card's padding, by its bottom right corner */ font-size: 0.95rem; color: var(--text-muted); }
-:is(.row-grid, .show-cells) + .section-foot { margin-top: 0; } /* the grid's own margin is the space above */
+:is(.row-grid, .show-cells, .card-row) + .section-foot { margin-top: 0; } /* the grid's own margin is the space above */
 .section-foot .more { color: var(--link); }
 .section-foot .more:hover, .section-foot .more:focus-visible { color: var(--link-hover); }
 
@@ -806,7 +813,6 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 /* The home page's sections (featured, Shows, Performances, Releases): room between them, so each reads as its own
    block going down the page, most of all on a phone, where they stack. Only between: the last keeps the usual space
    above the closing line, and side by side (below) Performances and Releases both end the page. */
-.content-card.home-section:not(:last-child) { margin-bottom: 2.5rem; }
 .featured > h2 { margin: 0 0 0.5rem; font-size: 2rem; }
 .featured > h2 a { color: inherit; }
 /* The home page's section titles are h2 (the page's h1 is for screen readers only), the size of a page title. */

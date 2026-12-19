@@ -59,3 +59,4 @@ def test_the_old_mixes_address_goes_to_performances(client):
     old = client.get("/mixes?genre=techno&page=2")
     assert old.status_code == 301 and old["Location"] == "/performances?genre=techno&page=2"
     assert _by_design("/mixes", "/performances") == "mixes → performances"
+    assert _by_design("/releases", "/media#releases") == "lists → media"

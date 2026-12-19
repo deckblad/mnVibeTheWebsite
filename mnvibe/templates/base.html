@@ -66,7 +66,7 @@
 <script src="{% static 'js/filter.js' %}" defer></script>
 <script src="{% static 'js/bg-floor.js' %}" data-tile="{% static 'img/bg-arcs.svg' %}" defer></script>
 <script src="{% static 'js/toast.js' %}" defer></script>
-<script src="{% static 'js/picture-zoom.js' %}" defer></script>
+<script src="{% static 'js/picture-zoom.js' %}" defer></script><script src="{% static 'js/card-row.js' %}" defer></script>
 <script src="{% static 'js/map-dialog.js' %}" defer></script>
 <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
@@ -122,8 +122,7 @@
 <nav class="main-menu" aria-label="Main menu">
   <ul>
     {% main_menu_current "shows" as current %}<li><a href="{% url 'shows' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Shows</a></li>
-    {% main_menu_current "performances" as current %}<li><a href="{% url 'performances' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Performances</a></li>
-    {% main_menu_current "releases" as current %}<li><a href="{% url 'releases' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Releases</a></li>
+    {% main_menu_current "media" as current %}<li><a href="{% url 'media' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Media</a></li>
     {% main_menu_current "articles" as current %}<li><a href="{% url 'articles' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Stuff</a></li>
     {% main_menu_current "network" as current %}<li><a href="{% url 'network' %}"{% if current %} aria-current="{{ current }}"{% endif %}>Network</a></li>
   </ul>

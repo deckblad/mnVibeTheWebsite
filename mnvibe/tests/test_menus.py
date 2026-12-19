@@ -40,7 +40,7 @@ def test_the_glass_glows_green_on_the_home_page_only(client):
 def test_main_menu_has_the_sections_and_the_logo_is_home(client):
     page = client.get(reverse("home")).content.decode()
     main = menu(page, "Main menu")
-    assert main.index(">Shows<") < main.index(">Performances<") < main.index(">Releases<") < main.index(">Stuff<")
+    assert main.index(">Shows<") < main.index(">Media<") < main.index(">Stuff<") and ">Performances<" not in main
     assert ">Home<" not in page
     header = page.split("<header>")[1].split("</header>")[0]
     wrappers = '<span class="fl-x"><span class="fl-y"><span class="fl-z"><span class="fl-yaw"><span class="fl-roll">'
@@ -420,7 +420,8 @@ def test_the_main_menu_marks_the_current_section(client):
     assert 'aria-current="page"' in current("/shows")[0]
     mix = Release.objects.create(title="Set", kind=Release.Kind.PERFORMANCE, status=Status.PUBLISHED)
     on_mix = current(mix.get_absolute_url())
-    assert len(on_mix) == 1 and ">Performances<" in on_mix[0] and 'aria-current="true"' in on_mix[0]
+    assert len(on_mix) == 1 and ">Media<" in on_mix[0] and 'aria-current="true"' in on_mix[0]
+    assert 'aria-current="page"' in current("/media")[0]
     assert ">Stuff<" in current("/articles")[0]
 
 
