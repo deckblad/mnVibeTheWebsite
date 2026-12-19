@@ -710,6 +710,9 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
    last so any day can reach the left edge. A day's heading runs over all its shows (--span, its number of shows). */
 :is(.show-row, .card-row) { --card-w: 250px; --card-gap: 12px; display: flex; gap: var(--card-gap); overflow-x: auto; overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory; padding: 0 calc(100% - var(--card-w)) 12px 0; scrollbar-width: thin; scrollbar-color: #5f6675 #23262d; }
+/* The Shows row has no scrollbar: it's dragged, swiped, wheeled or moved by the calendar. */
+.show-row { scrollbar-width: none; }
+.show-row::-webkit-scrollbar { display: none; }
 /* The cards are one width on every screen, the flyer filling it: the row scrolls, so narrow screens need no wider ones. */
 :is(.show-row, .card-row):focus-visible { outline: 2px solid var(--title); outline-offset: 2px; }
 /* With a mouse it can be dragged (show-row.js, card-row.js): a hand, closed while dragging, with no snapping or selecting then. */

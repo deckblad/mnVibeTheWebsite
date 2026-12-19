@@ -13,6 +13,8 @@
 //   dated its first day), however long, never stopped on: the row settles on the show before or after it, and the
 //   calendar's arrows into it go on to the next show (back: the one before), the calendar going to its day. Past the last show (of the genres ticked: data-shows-to) the end card says "No future
 //   shows", and before the first (data-shows-from) a card at the start says "No past shows".
+// - Shows far to the right of the view (past twice the row's width beyond it, where it brings them in at one width) go
+//   again, a month's grid at a time, so the row doesn't grow without end as it goes back; on again, they come back in.
 // - The time now: an orange marker in the row, like today's on the calendar, in the gap before the first show that
 //   hasn't ended (data-ends), so those on now are always right of it; while the row holds today, moving each minute.
 // - The Genres panel offers the genres of the days the calendar shows (open, its six weeks; shut, its week), of all
@@ -477,6 +479,7 @@
     // the next, while it's still that near).
     const end = endCard();
     if (end?.classList.contains("more") && end.getBoundingClientRect().left < box.right + row.clientWidth) more(); // a row ahead
+    unload(); // two rows ahead and more: gone
     if (end && end.getBoundingClientRect().left <= box.left + 30) first ??= at.last; // scrolled right to it
     if (at.hold) first = at.hold;
     if (!first) return;
@@ -633,6 +636,32 @@
     } })());
   };
 
+  // Far to the right of the view, the shows go again: those after the last day of the latest month's grid (from the
+  // calendar's month on) whose later shows are all more than two of the row's widths beyond it, twice as far as more()
+  // looks, so the two never take turns. The row is then as if it had brought in no further: more() brings them back.
+  // Not while the row glides or holds a day (it may be heading there), nor while a month is coming in.
+  const unload = () => {
+    const now = cal()?.dataset.month;
+    if (!now || at.loading || at.hold || gliding) return;
+    const keep = row.getBoundingClientRect().right + 2 * row.clientWidth;
+    const all = cells();
+    let cut = null;
+    for (const month of [...new Set([now, ...at.months.keys()])].filter((m) => m >= now).sort().reverse()) {
+      const section = month === now ? cal() : at.months.get(month);
+      const gone = all.filter((cell) => cell.dataset.date > section.dataset.last);
+      if (!gone.length) continue;
+      if (!gone.every((cell) => cell.getBoundingClientRect().left > keep)) break; // nearer ones too: no earlier month will do
+      cut = section;
+    }
+    if (!cut) return;
+    for (const cell of all) if (cell.dataset.date > cut.dataset.last) cell.remove();
+    for (const month of [...at.months.keys()]) if (month > cut.dataset.month) at.months.delete(month);
+    at.last = cut.dataset.last;
+    at.next = cut.querySelector("a#next-month")?.href || null;
+    ensureEnds();
+    placeNow();
+  };
+
   // A calendar link (a day, an arrow, Today) to a day the row holds: scroll there, instead of loading the page.
   document.addEventListener("click", async (event) => {
     if (!row?.isConnected || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -684,7 +713,7 @@
     scrollTo(date, true, date < at.chosen);
   }, true);
 
-  // With a mouse, the row can be dragged sideways (touch swipes it already; its scrollbar is the browser's own). It
+  // With a mouse, the row can be dragged sideways (touch swipes it already; it has no scrollbar, site.css). It
   // counts as a drag once it has moved a few pixels, so a click on a card still opens it; the click that ends a drag is
   // dropped. Let go, it settles on the nearest card, or, flicked, the next one the way it was going: never further.
   const drag = (strip) => {

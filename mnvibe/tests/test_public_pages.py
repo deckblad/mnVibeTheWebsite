@@ -498,6 +498,10 @@ def test_every_month_lists_its_grid_whichever_day_is_chosen(client, tuesday):
     assert "if (swapped) reel(swapped, section, month < swapped.dataset.month);" in script and "await (month > cal().dataset.month ? more() : less(true));" in script
     assert 'blank("show-end", "No future shows")' in script and 'blank("show-start", "No past shows")' in script and "coming.unshift(gapCard(gap));" in script and "earlier.push(gapCard(gap));" in script and 'if (end?.classList.contains("more") && end.getBoundingClientRect().left < box.right + row.clientWidth) more();' in script  # the next month: scrolled to the blank card at the end
     assert ".cal-reel { overflow-x: visible; overflow-y: clip; }" in css
+    # Far to the right (two rows ahead, past where the next month comes in), the shows go again, a month's grid at a time.
+    assert "const keep = row.getBoundingClientRect().right + 2 * row.clientWidth;" in script and "at.last = cut.dataset.last;" in script
+    assert 'at.next = cut.querySelector("a#next-month")?.href || null;' in script and "unload(); // two rows ahead and more: gone" in script
+    assert ".show-row { scrollbar-width: none; }" in css and ".show-row::-webkit-scrollbar { display: none; }" in css  # no scrollbar
     assert "reel(section, section, startOf(chosen.closest(\".cal-week\")) < startOf(shown), startOf(shown), lag);" in script  # shut, from week to week: it rolls too
     assert "if (rolls && reeling) {" in script and "{ translate: `0 ${lag - from.offsetTop}px` }" in script  # every time, a roll cut short included
     assert "if (old === week && (back ? target <= carry.x : target >= carry.x)) {" in script and "rows.slice(b + 1, a < 0 ? rows.length : a).reverse() : rows.slice(a + 1, b);" in script  # into another month: every week on the way
