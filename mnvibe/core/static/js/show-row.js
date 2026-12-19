@@ -1071,7 +1071,15 @@
       loading: null, loadingBack: null, settle: 0,
       showsFrom: row.dataset.showsFrom || "", showsTo: row.dataset.showsTo || "", genres: { days: {}, names: {}, links: {} }, offered: null };
     mergeGenres(document);
-    row.addEventListener("scroll", () => { requestAnimationFrame(sync); retab(); }, { passive: true });
+    // The calendar waits until the row has stopped (0.05s with no scrolling), so a swipe's momentum and snap aren't
+    // fought by the calendar moving (or earlier shows coming in) on the way. Later shows still come in as it goes.
+    row.addEventListener("scroll", () => {
+      clearTimeout(at.rowStill);
+      at.rowStill = setTimeout(() => requestAnimationFrame(sync), 50);
+      const end = endCard();
+      if (end?.classList.contains("more") && end.getBoundingClientRect().left < row.getBoundingClientRect().right + row.clientWidth) more();
+      retab();
+    }, { passive: true });
     new MutationObserver(retab).observe(row, { childList: true });
     row.addEventListener("click", (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
