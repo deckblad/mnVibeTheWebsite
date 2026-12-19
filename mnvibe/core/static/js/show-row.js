@@ -600,6 +600,7 @@
   const holdRow = (ms) => {
     if (!row?.isConnected) return;
     cancelAnimationFrame(at.holding);
+    document.dispatchEvent(new CustomEvent("mnv:hold-drawer", { detail: ms + 100 })); // the header stays where it is (menu.js)
     const top = row.getBoundingClientRect().top, end = performance.now() + ms;
     const step = () => {
       const moved = row.getBoundingClientRect().top - top;

@@ -158,6 +158,12 @@ document.addEventListener("mnv:page", calendarMenus);
     still = Date.now() + 400; // only part of it changed (data-stay, the shows calendar): the drawer doesn't move
     stay();
   });
+  // The page scrolled by a script to keep something in place on the screen (show-row.js, as the Shows genres change
+  // height): the drawer doesn't move for that long (detail: ms).
+  document.addEventListener("mnv:hold-drawer", (e) => {
+    still = Math.max(still, Date.now() + (e.detail || 0));
+    stay();
+  });
 })();
 
 // A form sent twice at once (a password manager submits it as the button is pressed) sends only the first copy.
