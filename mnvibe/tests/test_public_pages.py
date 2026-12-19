@@ -510,6 +510,7 @@ def test_every_month_lists_its_grid_whichever_day_is_chosen(client, tuesday):
     assert "if (swapped) reel(swapped, section, month < swapped.dataset.month);" in script and "await (month > cal().dataset.month ? more() : less(true));" in script
     assert 'blank("show-end", "No future shows")' in script and 'blank("show-start", "No past shows")' in script and "coming.unshift(gapCard(gap));" in script and "earlier.push(gapCard(gap));" in script and 'if (end?.classList.contains("more") && end.getBoundingClientRect().left < box.right) more();' in script  # the next month: scrolled to the blank card at the end
     assert ".cal-reel { overflow-x: visible; overflow-y: clip; }" in css
+    assert "reel(section, section, startOf(chosen.closest(\".cal-week\")) < startOf(shown), startOf(shown));" in script  # shut, from week to week: it rolls too
     assert "if (old === week && (back ? target <= carry.x : target >= carry.x)) {" in script and "rows.slice(b + 1, a < 0 ? rows.length : a).reverse() : rows.slice(a + 1, b);" in script  # into another month: every week on the way
 
 
@@ -650,7 +651,7 @@ def test_the_filter_panel_narrows_shows_by_genre(client, site):
     narrowed = client.get("/shows?genre=techno").content.decode()
     assert ">Next Party<" in narrowed and ">On Now<" not in narrowed
     html = client.get("/releases").content.decode()  # elsewhere, a panel that folds open
-    assert '<summary title="Expand">Filter</summary>' in html and '<details class="list-filter">' in html  # closed until a filter is used
+    assert '<summary title="Expand"><svg class="fold-mark"' in html and '</svg>Filter</summary>' in html and '<details class="list-filter">' in html  # closed until a filter is used
     assert '<details class="list-filter" open data-stay-open>' in client.get("/releases?genre=house").content.decode()
 
 
@@ -1044,4 +1045,4 @@ def test_the_filter_panel_opens_and_shuts_with_motion(client, site):
     assert '"cubic-bezier(0.76, 0, 0.24, 1)"' in script and "duration: 500" in script
     assert "prefers-reduced-motion: reduce" in script and "no-motion" in script  # at once for visitors who ask
     css = (static / "css/site.css").read_text(encoding="utf-8")
-    assert ".list-filter[open]:not(.shutting) > summary::before { rotate: 90deg; }" in css
+    assert ".list-filter[open]:not(.shutting) > summary > .fold-mark { rotate: 90deg; }" in css

@@ -182,7 +182,8 @@
     return [document.getElementById("cal-vblur-amount"), document.getElementById("cal-hblur-amount")];
   };
   const monthsApart = (a, b) => Math.abs((+a.slice(0, 4) * 12 + +a.slice(5, 7)) - (+b.slice(0, 4) * 12 + +b.slice(5, 7)));
-  const reel = (old, section, back) => {
+  // With fromWeek (shut, moving to another week of the same month: old is the month itself), from that week to the new one.
+  const reel = (old, section, back, fromWeek = null) => {
     if (calm()) return;
     const weeks = weeksOf(section), olds = weeksOf(old);
     if (!weeks.length || !olds.length) return;
@@ -232,7 +233,7 @@
     frame.append(strip);
     const all = back ? [...weeks, ...copies] : [...copies, ...weeks];
     strip.append(...all);
-    const oldTop = open ? startOf(olds[0]) : startOf(olds.find((w) => !w.classList.contains("cal-more")) || olds[0]);
+    const oldTop = fromWeek || (open ? startOf(olds[0]) : startOf(olds.find((w) => !w.classList.contains("cal-more")) || olds[0]));
     const from = all.find((w) => startOf(w) === oldTop) || all[back ? all.length - 1 : 0];
     const to = shown[0];
     const [i, j] = [all.indexOf(from), all.indexOf(to)];
@@ -262,7 +263,8 @@
     reeling = { frame, strip, motion, blur: 0 };
     {
       // Always a little; past a month or more, twice that.
-      const most = monthsApart(old.dataset.month, section.dataset.month) >= 2 ? BLUR : BLUR / 2;
+      // Shut, one week high, less again.
+      const most = (monthsApart(old.dataset.month, section.dataset.month) >= 2 ? BLUR : BLUR / 2) * (open ? 1 : 0.4);
       const [down, across] = blurFilter(), start = performance.now(), run = reeling;
       strip.classList.add("blurring"); // the days up and down, the play position sideways (site.css)
       const step = (now) => {
@@ -485,8 +487,14 @@
     }
     // Shut, the calendar shows the leftmost day's week.
     const chosen = section.querySelector(`#cal-${first}`);
+    const shown = !swapped && weeksOf(section).find((w) => !w.classList.contains("cal-more"));
     if (chosen) {
       for (const week of weeksOf(section)) week.classList.toggle("cal-more", !week.contains(chosen));
+    }
+    // Shut, into another week of the month: it rolls there like a month (up to later weeks, down to earlier).
+    const fold = section.querySelector("#cal-fold")?.getAttribute("aria-expanded") === "true";
+    if (shown && chosen && !fold && !reeling && !shown.contains(chosen)) {
+      reel(section, section, startOf(chosen.closest(".cal-week")) < startOf(shown), startOf(shown));
     }
     // The genres on offer: the days it shows.
     const week = chosen?.closest(".cal-week");

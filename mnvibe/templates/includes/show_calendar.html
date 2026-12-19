@@ -1,11 +1,11 @@
-{% comment %}Above the shows list (events/weeks.py): along the top of the box, the bar that moves it, like the transport of an audio program: the fold arrow (green, pointing right, turning down as it opens; its tooltip says Expand or Collapse), the date lists, Go, Today and the arrows (by week while it's shut, by month open); under it the chosen day's month, shut to just its week until the fold arrow opens it (show-date.js; it stays open as the calendar moves, and on coming back, for the visit). Links and the Go button keep the page where it is (data-stay, pages.js); show-date.js fills the Day list as the year or month changes.{% endcomment %}{% load mnvibe %}
+{% comment %}Above the shows list (events/weeks.py): along the top of the box, the bar that moves it, like the transport of an audio program: the fold arrow (green, a dot with a line pointing right, turning down as it opens; its tooltip says Expand or Collapse), the date lists, Go, Today and the arrows (by week while it's shut, by month open); under it the chosen day's month, shut to just its week until the fold arrow opens it (show-date.js; it stays open as the calendar moves, and on coming back, for the visit). Links and the Go button keep the page where it is (data-stay, pages.js); show-date.js fills the Day list as the year or month changes.{% endcomment %}{% load mnvibe %}
 <section class="cal" id="cal" aria-label="Calendar" data-month="{{ cal.month|date:'Y-m' }}" data-first="{{ cal.first_day|date:'Y-m-d' }}" data-last="{{ cal.last_day|date:'Y-m-d' }}">
   <nav class="date-bar" aria-label="Dates">
     <ul class="pager">
       <li class="date-pick pager-pages">
         <form method="get" action="{{ request.path }}" data-stay>
           {% for name, value in filter_chosen %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-          <button type="button" id="cal-fold" class="transport" aria-controls="cal" aria-expanded="false" aria-label="Expand" title="Expand"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M10 6l-8-5v10z" fill="currentColor"/></svg></button>
+          <button type="button" id="cal-fold" class="transport" aria-controls="cal" aria-expanded="false" aria-label="Expand" title="Expand"><svg viewBox="0 0 12 12" width="16" height="16" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="currentColor"/><rect x="9" y="5" width="6" height="2" fill="currentColor"/></svg></button>
           <span class="date-lists">
             <select name="year" aria-label="Year">{% for y in cal.years %}<option value="{{ y }}"{% if y == cal.day.year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select>
             <span aria-hidden="true">:</span>
