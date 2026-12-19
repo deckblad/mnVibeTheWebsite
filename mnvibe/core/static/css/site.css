@@ -1080,7 +1080,7 @@ html.no-motion .cal-playhead { transition: none; }
 .date-bar ul.pager a.transport:is([rel=prev], [rel=next]) { color: #fff; } /* not orange, like Today */
 .date-bar ul.pager #cal-fold { color: var(--accent); border-radius: var(--control-r) 2px 2px 2px; } /* green, like the Filter's arrow; the bar's top left corner */
 /* Its arrow points right while shut and turns to point down as the month opens, the Filter's turn. */
-#cal-fold svg { transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); }
+#cal-fold svg { overflow: visible; transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); } /* the dot in the middle, the line running out past it: turning about the dot */
 #cal-fold[aria-expanded=true] svg { rotate: 90deg; }
 @media (prefers-reduced-motion: reduce) { #cal-fold svg { transition: none; } }
 html.no-motion #cal-fold svg { transition: none; }
@@ -1127,19 +1127,18 @@ html.no-motion #cal-fold svg { transition: none; }
   --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
 @media (prefers-reduced-motion: no-preference) {
   html:not(.no-motion) .list-filter:has(> summary:focus-visible) { animation: button-strike 0.67s linear both; } }
-.list-filter > summary::before { content: ""; display: inline-block; width: 0; height: 0; margin-right: 0.6em;
-  border-left: 0.45em solid currentColor; border-block: 0.3em solid transparent; vertical-align: 0.05em;
-  transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); }
-.list-filter[open]:not(.shutting) > summary::before { rotate: 90deg; }
-@media (prefers-reduced-motion: reduce) { .list-filter > summary::before { transition: none; } }
-html.no-motion .list-filter > summary::before { transition: none; }
+.list-filter > summary > .fold-mark { display: inline-block; margin-right: 0.6em; vertical-align: -0.2em; overflow: visible;
+  transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); } /* the fold mark: a dot with a line pointing right (down, open), turning about the dot */
+.list-filter[open]:not(.shutting) > summary > .fold-mark { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { .list-filter > summary > .fold-mark { transition: none; } }
+html.no-motion .list-filter > summary > .fold-mark { transition: none; }
 /* The arrow is green. Clicked, it strikes like the main menu's underline as it turns (filter.js marks the panel
    .struck): a flash nearly white that fades back to its plain green. Arriving open (Back, Forward), it is just green.
    Shutting plays the same flash under another name, so it starts again. */
-.list-filter > summary::before { color: var(--accent); }
+.list-filter > summary > .fold-mark { color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.no-motion) .list-filter.struck:not(.shutting) > summary::before { animation: arrow-strike 0.67s linear; }
-  html:not(.no-motion) .list-filter.struck.shutting > summary::before { animation: arrow-strike-back 0.67s linear; }
+  html:not(.no-motion) .list-filter.struck:not(.shutting) > summary > .fold-mark { animation: arrow-strike 0.67s linear; }
+  html:not(.no-motion) .list-filter.struck.shutting > summary > .fold-mark { animation: arrow-strike-back 0.67s linear; }
 }
 @keyframes arrow-strike {
   0% { color: var(--accent); filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); }
@@ -1167,7 +1166,6 @@ html.no-motion .list-filter > summary::before { transition: none; }
 .list-filter.bar[open]:not(.shutting) > summary {
   box-shadow: inset 0 2px 0 #6b7180, inset -2px 0 0 #6b7180, inset 2px 0 0 color-mix(in srgb, var(--shade), #000 25%),
     inset 0 -2px 0 color-mix(in srgb, var(--card), #000 25%); }
-.list-filter.bar > summary::before { display: none; } /* its arrow is on the fold button */
 .list-filter.bar .fold { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--shade); flex: none; display: flex; align-items: center;
   justify-content: center; width: 2.6rem; margin-block: -2px; border-radius: var(--control-r) 2px 2px 2px;
   background: var(--fill); color: var(--accent);
@@ -1176,7 +1174,7 @@ html.no-motion .list-filter > summary::before { transition: none; }
 .list-filter.bar > summary:active .fold { background: color-mix(in srgb, var(--fill), #000 20%);
   box-shadow: inset 0 2px 0 var(--edge-dark), inset -2px 0 0 var(--edge-dark), inset 0 -2px 0 var(--edge-light), inset 2px 0 0 var(--edge-light); }
 .list-filter.bar > summary:active .fold svg { translate: 0 1px; }
-.list-filter.bar .fold svg { display: block; transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); }
+.list-filter.bar .fold svg { display: block; overflow: visible; transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); }
 .list-filter.bar[open]:not(.shutting) .fold svg { rotate: 90deg; }
 @media (prefers-reduced-motion: reduce) { .list-filter.bar .fold svg { transition: none; } }
 html.no-motion .list-filter.bar .fold svg { transition: none; }
