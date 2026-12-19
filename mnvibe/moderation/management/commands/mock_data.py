@@ -1,10 +1,10 @@
 """Mock members and their submissions, for trying out moderation on dev or staging.
 
-``manage.py mock_data`` adds three Contributors
+``manage.py mock_data`` adds six mock members
 (usernames starting ``mock-``, ``@example.invalid`` addresses, no password,
-so nobody can sign in as them) and has them send in work through the real
-add forms, so everything waits in the Moderation queue as a real member's
-would:
+so nobody can sign in as them). The first three are Contributors who send in
+work through the real add forms, so it waits in the Moderation queue as a
+real member's would:
 
 * Mock Ana: a new venue, promoter and artist, then a show using all three.
 * Mock Ben: a show at an existing venue with an existing artist.

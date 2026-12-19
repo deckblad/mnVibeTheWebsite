@@ -342,6 +342,8 @@ def test_featuring_an_article_in_the_edit_form_unfeatures_the_last_one(client, s
     old.refresh_from_db()
     new.refresh_from_db()
     assert new.featured and not old.featured
+    new.save()  # saved again, it stays the featured one
+    assert list(Article.objects.filter(featured=True)) == [new]
 
 
 # --- Every add and edit page opens ------------------------------------------

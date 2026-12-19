@@ -38,13 +38,6 @@ def site():
     return ann
 
 
-def test_tab_is_called_content(client, site):
-    client.force_login(site)
-    page = client.get("/account/").content.decode()
-    assert "<title>Account: Content | mnVibe</title>" in page and '<h2 class="visually-hidden">Content</h2>' in page
-    assert '<a href="/account/" aria-current="page">Content</a>' in page and ">Submissions<" not in page
-
-
 def test_who_sees_what(client, site):
     client.force_login(site)
     assert names(client) == ["Night Shift"]  # only what they're on the team of

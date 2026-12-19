@@ -81,10 +81,6 @@ def test_no_badge_when_nothing_is_waiting(client, staff):
     assert "data-waiting" not in client.get(reverse("home")).content.decode()
 
 
-def test_pages_load_the_menu_script(client):
-    assert "js/menu.js" in client.get(reverse("home")).content.decode()
-
-
 def test_header_dots_move_only_when_motion_is_welcome():
     """header-fx.js draws the moving dots behind the fade, and leaves the still dots for reduced motion."""
     from pathlib import Path
@@ -336,9 +332,12 @@ def test_the_tagline_sits_after_the_color_squares(client):
     assert '<div class="swatch-line"><p>Bass in the cold</p></div>' in page
 
 
-def test_pages_load_the_header_effect(client):
+def test_pages_load_the_header_scripts(client):
+    """The menu, the header effect and bloom.js, which picks what glows: only the menu, tab or page link the
+    visitor clicked."""
     page = client.get(reverse("home")).content.decode()
     assert "js/header-fx.js" in page and 'data-tile="/static/img/hot-dog.svg' in page
+    assert "js/menu.js" in page and "js/bloom.js" in page
 
 
 def test_header_hot_dogs_are_static_files():
@@ -346,15 +345,6 @@ def test_header_hot_dogs_are_static_files():
     from django.contrib.staticfiles import finders
 
     assert finders.find("img/hot-dog.svg") and finders.find("img/header-hot-dogs.svg")
-
-
-def test_pages_have_the_truchet_floor(client):
-    """Every page has the arcs floor (its mask a static file) and the script that slides it, not the old scanlines."""
-    from django.contrib.staticfiles import finders
-
-    page = client.get(reverse("home")).content.decode()
-    assert '<div class="bg-arcs" aria-hidden="true"></div>' in page and "js/bg-floor.js" in page
-    assert "bg-scanlines" not in page and finders.find("img/bg-arcs.svg")
 
 
 def test_the_floor_holds_still_without_motion():
@@ -370,14 +360,16 @@ def test_the_floor_holds_still_without_motion():
 
 
 def test_the_floor_is_drawn_with_webgl_and_falls_back_to_css(client):
-    """bg-floor.js draws the floor on one canvas with a shader (no masks to redo as it moves); without WebGL the
-    masked CSS floor stays, still."""
+    """Every page has the arcs floor (its mask a static file), not the old scanlines. bg-floor.js draws it on one
+    canvas with a shader (no masks to redo as it moves); without WebGL the masked CSS floor stays, still."""
     from pathlib import Path
 
     from django.conf import settings
+    from django.contrib.staticfiles import finders
 
     page = client.get(reverse("home")).content.decode()
-    assert "js/bg-floor.js" in page and 'data-tile="/static/img/bg-arcs.svg' in page
+    assert '<div class="bg-arcs" aria-hidden="true"></div>' in page and "bg-scanlines" not in page
+    assert "js/bg-floor.js" in page and 'data-tile="/static/img/bg-arcs.svg' in page and finders.find("img/bg-arcs.svg")
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
     js = (static / "js/bg-floor.js").read_text()
     assert 'getContext("webgl"' in js and "if (!gl) return; // site.css's floor, still" in js
@@ -430,12 +422,6 @@ def test_the_main_menu_marks_the_current_section(client):
     on_mix = current(mix.get_absolute_url())
     assert len(on_mix) == 1 and ">Performances<" in on_mix[0] and 'aria-current="true"' in on_mix[0]
     assert ">Stuff<" in current("/articles")[0]
-
-
-
-def test_pages_load_the_bloom_script(client):
-    """bloom.js picks what glows: only the menu, tab or page link the visitor clicked."""
-    assert "js/bloom.js" in client.get(reverse("home")).content.decode()
 
 
 def test_only_a_tables_first_row_sits_tight_to_the_top():

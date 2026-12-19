@@ -88,6 +88,7 @@ def test_trusted_members_publish_straight_away(client):
     client.post(f"/artist/{act.slug}/edit", artist_data("Night Shift Crew", slug=act.slug))
     act.refresh_from_db()
     assert act.title == "Night Shift Crew" and act.status == Status.PUBLISHED
+    assert not Submission.objects.filter(state=Submission.State.PENDING).exists()  # not held; nothing waits
     # No web address box for members; owners get only Published or Draft.
     form = client.get(f"/artist/{act.slug}/edit").content.decode()
     assert 'name="slug"' not in form
@@ -175,6 +176,7 @@ def test_content_and_rejected_are_the_first_account_tabs(client):
     for url, label, legend in (("/account/", "Content", "Content"), ("/account/rejected", "My Rejected Content (0)", "My Rejected Content")):
         page = client.get(url).content.decode()
         assert page.index('<div class="content-card">') < page.index("<h1>Account</h1>") and "Signed in as" not in page
+        assert f"<title>Account: {legend} | mnVibe</title>" in page and ">Submissions<" not in page
         menu = page.split('<nav class="tabs" aria-label="Account settings">')[1].split("</nav>")[0]
         assert f'<a href="{url}" aria-current="page">{label}</a>' in menu
         assert (menu.index(">Profile<") < menu.index(">Notifications<") < menu.index(">Security<")

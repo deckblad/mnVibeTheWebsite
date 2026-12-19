@@ -522,6 +522,10 @@ Options: `-y` skips the questions, `-n` (`--dry-run`) changes nothing,
 `--no-tests` skips `check` (when you've just run it), `-m "notes"` for
 `release` and `ship`.
 
+The server scripts (`backup.sh`, `deploy.sh`, `import-legacy.sh`,
+`refresh-from-prod.sh`) share their helpers, such as reading a value from
+`.env` without running it, in `scripts/lib.sh`, which is sourced, not run.
+
 Starting a feature branch and committing are plain git (see above). The
 script never deletes branches: `status` marks the feature branches already
 on `main`, which you can delete with `git branch -d` and
