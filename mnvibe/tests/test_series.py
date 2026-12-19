@@ -58,7 +58,7 @@ def test_a_repeating_show_gets_a_series_page_and_four_dates(client, staff, thing
     assert "10pm, 5 hours</time></dd>" in page  # the next date's start and length, under the pattern
     # Dates (upcoming and past): the start and how long, unless a date runs a day or more.
     assert "Sat, Feb 13th 2027, 10pm, 5 hours" in page and "DJ Blue Funk" in page
-    assert 'href="/show/next-party"' in client.get("/shows").content.decode()
+    assert 'href="/show/next-party"' in client.get("/shows?year=2027&month=1&day=9").content.decode()
 
     # The job only tops up: running it again changes nothing.
     call_command("extend_series")

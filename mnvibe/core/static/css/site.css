@@ -705,6 +705,38 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
   .show-cell.day-many > .day-heading .day-rule {
     flex-basis: calc(70% + 0.3 * var(--gap)); } /* a column's 40%, plus a column and the gap */
 }
+/* Shows (show-row.js): one row of tall cards, flyer on top, that scrolls sideways a card at a time, with room after the
+   last so any day can reach the left edge. A day's heading runs over all its shows (--span, its number of shows). */
+.show-row { --card-w: 250px; --card-gap: 12px; display: flex; gap: var(--card-gap); overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; padding: 0 calc(100% - var(--card-w)) 12px 0; scrollbar-width: thin; scrollbar-color: #5f6675 #23262d; }
+/* The cards are one width on every screen, the flyer filling it: the row scrolls, so narrow screens need no wider ones. */
+.show-row:focus-visible { outline: 2px solid var(--title); outline-offset: 2px; }
+/* With a mouse it can be dragged (show-row.js): a hand, closed while dragging, with no snapping or selecting then. */
+@media (pointer: fine) { .show-row { cursor: grab; } }
+.show-row.dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.show-row.gliding { scroll-snap-type: none; } /* show-row.js moving it, in step with the play position */
+.show-row.dragging a { cursor: grabbing; }
+@media (min-width: 48rem) { .show-row { display: flex; } }
+.show-row > .show-cell { flex: 0 0 var(--card-w); position: relative; display: block; margin: 0; padding-top: 2.4rem; scroll-snap-align: start; }
+/* The time now (show-row.js): today's orange marker on the calendar, a little larger, in its own space between the
+   shows before and after it, as tall as the show cards (under the day headings). */
+.show-row > .show-now { flex: 0 0 var(--card-gap); position: relative; z-index: 2; pointer-events: none; }
+.show-row > .show-now::before { content: ""; position: absolute; top: 2.4rem; bottom: 0; left: calc(50% - 9px); width: 18px;
+  background: var(--orange); clip-path: polygon(0 0, 100% 0, 10.5px 9px, 10.5px 100%, 7.5px 100%, 7.5px 9px); }
+/* Blank cards: at the row's end (scrolled to, the next month comes in) and for a month with no shows (show-row.js). */
+.show-row > .show-blank { display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+.show-row > .show-blank > p { margin: 0; }
+.show-row > .show-gap { flex-basis: 4rem; scroll-snap-align: none; } /* the time with no shows: narrow, never stopped on */
+.show-row > .show-cell > .day-heading { position: absolute; top: 0; left: 0; z-index: 1; margin: 0;
+  width: calc(var(--span, 1) * var(--card-w) + (var(--span, 1) - 1) * var(--card-gap) + var(--past-now, 0) * 2 * var(--card-gap));
+  white-space: nowrap; overflow: hidden; } /* --past-now: the orange marker of the time now among its shows (show-row.js) */
+.show-row > .show-cell > .day-heading .day-rule { flex: 1 1 auto; }
+.show-row > .show-cell > .row { display: flex; flex-direction: column; gap: 0.35rem; height: 100%; padding: 1rem 1rem 1.6rem; } /* the flyer as far from the top as from the sides */
+.show-row > .show-cell > .row > * { margin: 0; }
+.show-row > .show-cell > .row > .row-thumb img, .show-row > .show-cell > .row > .row-thumb.no-picture { width: 100%; max-width: none; aspect-ratio: 1 / 1; object-fit: cover; }
+.show-row > .show-cell > .row > h4 { font-size: 1.1rem; line-height: 1.25; }
+/* On the calendar, the days the row shows now, lit like a time selection in Reaper. */
+.cal-day.in-view, .cal-day.past.in-view { background-color: #3b6079; } /* between the month's days and the play position's blue */
 /* The dashed rule fades out to the right. */
 .day-rule { flex: 0 0 40%; border-top: 1px dashed currentColor; /* the date's color */ mask: linear-gradient(90deg, #000, transparent); }
 /* Every glyph gets the widest one's slot, left-aligned, so the dates line up. */
@@ -864,6 +896,7 @@ article iframe:not(.map) { width: 100%; max-width: 48rem; display: block; margin
 /* Short lists on one line (genres). */
 ul.tags { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; }
 .genres { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin: 0 0 var(--gap); }
+.genres label[hidden] { display: none; } /* Shows: genres not on the days in view (show-row.js) */
 .genres > ul { margin: 0; }
 .row > .genres ul.tags { row-gap: 0; }
 
@@ -926,8 +959,8 @@ ul.pager a:is([rel=prev], [rel=next]):hover { --fill: #5f6675; color: #fff; text
 ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; position: relative; z-index: 1;
   --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
 
-/* The calendar, in a blue box like the Filter's: the chosen day's month, or shut, just its week (Eject opens it). */
-.cal { --past: #18242d; --day: #2f4a5b; --day-h: 52px; --cal-pad: calc(var(--gap) + 2px); margin-bottom: var(--gap); padding: 0.5rem var(--cal-pad) 0; }
+/* The calendar, in a blue box like the Filter's: the chosen day's month, or shut, just its week (the fold arrow opens it). */
+.cal { --past: #283f4e; --day: #365569; --day-h: 52px; --cal-pad: calc(var(--gap) + 2px); margin-bottom: var(--gap); padding: 0 var(--cal-pad) var(--cal-pad); }
 .cal:not(.open) .cal-more { display: none; }
 /* Its arrows go by week while it's shut, by month open. */
 .cal:not(.open) .date-bar [data-unit=month], .cal.open .date-bar [data-unit=week] { display: none; }
@@ -938,21 +971,50 @@ ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; position: r
   overflow: hidden; background: var(--day); color: var(--text); text-decoration: none; }
 a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0 0 0 2px var(--line); }
 .cal-day.past { background: var(--past); color: var(--text-muted); }
+.cal-day.past:not(.outside, .in-view) { background: #2b4453; } /* past days: brighter than the box (#253b49), darker than the days to come; the month's own a little brighter than the months either side */
 /* Open, the days of the months either side are dimmed. */
 .cal-day.outside { color: var(--text-muted); }
 .cal-day.outside .cal-flyers { opacity: 0.45; }
 /* The chosen day and today: the play position in Reaper (the audio program), light blue and orange. A line down the day's
    left edge, in the gap between the days, hanging from an arrow that points down, its flat back level with the top of the
-   square. When they're the same day, today's has light blue down both sides, past a thin dark line. */
+   square. Today's stands at the time of day in Central time (--now, the part of the day gone: the server's, then
+   show-date.js's each minute): at the day's left edge at midnight, its middle at noon, the next day's edge at the end.
+   When they're the same day, today's has light blue down both sides, past a thin dark line. */
 .cal-day:is(.today, .chosen) { --mark: var(--orange); overflow: visible; z-index: 1; }
 .cal-day.chosen:not(.today) { --mark: var(--title); }
 .cal-day:is(.today, .chosen)::after { content: ""; position: absolute; inset: 0 auto 0 -10px; width: 18px; pointer-events: none;
   background: var(--mark); clip-path: polygon(0 0, 100% 0, 10px 8px, 10px 100%, 8px 100%, 8px 8px); }
-.cal-day.today.chosen::before { --gap-line: rgb(0 0 0 / 0.65); content: ""; position: absolute; inset: 0 auto 0 -14px; width: 26px; pointer-events: none;
-  background: linear-gradient(90deg, var(--title) 11px, var(--gap-line) 0 15px, var(--title) 0) bottom / 100% calc(100% - 9px),
-    linear-gradient(45deg, var(--title) calc(50% + 2px), var(--gap-line) 0) left top / 13px 13px,
-    linear-gradient(-45deg, var(--title) calc(50% + 2px), var(--gap-line) 0) right top / 13px 13px;
-  background-repeat: no-repeat; clip-path: polygon(0 0, 100% 0, 17px 9px, 17px 100%, 9px 100%, 9px 9px); }
+.cal-day.today::after { left: calc(-10px + var(--now, 0) * (100% + 2px)); } /* across the day and the gap after it */
+:root { --gap-line: rgb(0 0 0 / 0.65);
+  --round-today: linear-gradient(90deg, var(--title) 11px, var(--gap-line) 0 15px, var(--title) 0) bottom / 100% calc(100% - 9px) no-repeat,
+    linear-gradient(45deg, var(--title) calc(50% + 2px), var(--gap-line) 0) left top / 13px 13px no-repeat,
+    linear-gradient(-45deg, var(--title) calc(50% + 2px), var(--gap-line) 0) right top / 13px 13px no-repeat;
+  --round-clip: polygon(0 0, 100% 0, 17px 9px, 17px 100%, 9px 100%, 9px 9px); } /* the chosen day's blue round today's orange */
+.cal-day.today.chosen::before { content: ""; position: absolute; inset: 0 auto 0 calc(-14px + var(--now, 0) * (100% + 2px)); width: 26px;
+  pointer-events: none; background: var(--round-today); clip-path: var(--round-clip); }
+/* With show-row.js, the chosen day's marker is one piece of its own in the chosen day's week (.cal-playhead, the
+   calendar marked .playing), so it can glide from day to day along the week, and out of one week and into another;
+   into another month it jumps there.
+   Drawn as the mark above: 26px wide from 14px left of the day, the mark 4px in. */
+.cal-week { position: relative; overflow: clip; overflow-clip-margin: 14px; } /* the marker goes out of sight past its ends */
+/* Into another month the weeks roll by in a clipped frame (show-row.js); shut, the weeks it passes show on the way. */
+.cal-reel { overflow-x: visible; overflow-y: clip; }
+.cal-reel-strip { position: relative; }
+.cal:not(.open) .cal-reel .cal-week.reel-show { display: grid; }
+/* As they roll, the days blur up and down and the play position sideways (show-row.js sets how much). */
+.cal-reel-strip.blurring .cal-day { filter: url(#cal-vblur); }
+.cal-reel-strip.blurring .cal-playhead { filter: url(#cal-hblur); }
+.cal.playing .cal-day.chosen:not(.today)::after, .cal.playing .cal-day.today.chosen::before { display: none; }
+.cal-playhead { position: absolute; z-index: 3; top: 0; bottom: 0; left: 0; width: 26px; pointer-events: none;
+  transition: translate 0.75s cubic-bezier(0.45, 0, 0.55, 1); } /* quad in-out */
+.cal-playhead.snap { transition: none; }
+@media (prefers-reduced-motion: reduce) { .cal-playhead { transition: none; } }
+html.no-motion .cal-playhead { transition: none; }
+.cal-playhead::after { content: ""; position: absolute; inset: 0 auto 0 4px; width: 18px; background: var(--title);
+  clip-path: polygon(0 0, 100% 0, 10px 8px, 10px 100%, 8px 100%, 8px 8px); }
+/* Come to rest on today (on its orange one, at the time of day): round it, as above, the orange on top. */
+.cal-playhead.on-today::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 26px; background: var(--round-today); clip-path: var(--round-clip); }
+.cal-playhead.on-today::after { background: var(--orange); }
 .cal-date { flex: none; align-self: flex-start; margin: 3px auto 0 0; white-space: nowrap; line-height: 1; text-shadow: 1.5px 0 #000, -1.5px 0 #000, 0 1.5px #000, 0 -1.5px #000, 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000; }
 /* One or two flyers side by side; three or more in rows. */
 .cal-flyers { --cols: 1; --flyer: 40px; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, var(--flyer)));
@@ -974,30 +1036,30 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
   .cal-day:has(.cal-flyers) .cal-date { color: #fff; text-shadow: 1.5px 0 #000, -1.5px 0 #000, 0 1.5px #000, 0 -1.5px #000, 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000, 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
 }
 
-/* The bar in the calendar's box, under its days, always on one line and always there: the box's bottom, the full width,
-   a raised grey strip with round bottom corners, set off from the blue by a flat edge a little darker than it. In the middle,
-   the Year, Month and Day lists, Go, Today, the arrows and Eject at its right end, Eject in its corner, like the
-   transport of an audio program. */
-.date-bar ul.pager { margin: 0.75rem calc(-1 * var(--cal-pad)) 0; padding: 0; }
-.date-bar ul.pager > .date-pick { flex: 1 1 auto; align-items: center; justify-content: flex-end; border: 0;
-  border-radius: 0 0 var(--control-r) var(--control-r); padding-block: 2px;
+/* The bar in the calendar's box, over its days, always on one line and always there: the box's top, the full width,
+   so it stays put however many weeks the month has; a raised grey strip with round top corners, set off from the blue by
+   a flat edge a little darker than it. From the left, the fold arrow in its corner, the Year, Month and Day lists, Go, Today and
+   the arrows, like the transport of an audio program. */
+.date-bar ul.pager { margin: 0 calc(-1 * var(--cal-pad)) 0.5rem; padding: 0; }
+.date-bar ul.pager > .date-pick { flex: 1 1 auto; align-items: center; justify-content: flex-start; border: 0;
+  border-radius: var(--control-r) var(--control-r) 0 0; padding-block: 2px;
   background: #3b404a;
-  /* darker than the buttons' grey; their bevel, but flat on top: a line a little darker than the blue, as wide as the other edges,
-     its ends under them (listed last, so drawn first) */
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--shade), #000 25%), inset -2px 0 0 #6b7180, inset 2px 0 0 color-mix(in srgb, var(--shade), #000 25%),
-    inset 0 2px 0 color-mix(in srgb, var(--card), #000 25%); }
-/* The empty stretch left of the date lists is studded with little capped pyramids, four rows to the bar's height
-   between its edges, the grid's top right corner at the date lists: each a flat top in the bar's grey, its four sloping
+  /* darker than the buttons' grey; their bevel, but flat underneath: a line a little darker than the blue, as wide as the other
+     edges, its ends under them (listed last, so drawn first) */
+  box-shadow: inset 0 2px 0 #6b7180, inset -2px 0 0 #6b7180, inset 2px 0 0 color-mix(in srgb, var(--shade), #000 25%),
+    inset 0 -2px 0 color-mix(in srgb, var(--card), #000 25%); }
+:root { --pyramids: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='10' height='10'><path d='M0 0H10L7 3H3z' fill='%23565b63'/><path d='M10 0V10L7 7V3z' fill='%23474b55'/><path d='M10 10H0L3 7H7z' fill='%23292d34'/><path d='M0 10V0L3 3V7z' fill='%2332363f'/><path d='M3 3H7V7H3z' fill='%233b404a'/></svg>"); } /* the bar's studs, one 10px tile, on the calendar's bar */
+/* The empty stretch right of the arrows is studded with little capped pyramids, four rows to the bar's height
+   between its edges, the grid's top left corner at the arrows: each a flat top in the bar's grey, its four sloping
    sides mitred at 45 degrees and lit like the bevels (top lightest, right lit, bottom darkest, left shaded). */
-.date-bar .date-pick form { flex: 1 1 auto; padding-left: 0; }
-.date-bar .date-pick form::before { content: ""; flex: 1 1 auto; align-self: stretch; margin: 0 calc(-1 * var(--gap-in)) 0 2px;
-  border-bottom-left-radius: calc(var(--control-r) - 2px);
-  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='10' height='10'><path d='M0 0H10L7 3H3z' fill='%23565b63'/><path d='M10 0V10L7 7V3z' fill='%23474b55'/><path d='M10 10H0L3 7H7z' fill='%23292d34'/><path d='M0 10V0L3 3V7z' fill='%2332363f'/><path d='M3 3H7V7H3z' fill='%233b404a'/></svg>") right top / calc(var(--control-h) / 4) calc(var(--control-h) / 4); }
+.date-bar .date-pick form { flex: 1 1 auto; padding: 0; }
+.date-bar .date-pick form::after { content: ""; flex: 1 1 auto; align-self: stretch; margin: 0 2px 0 calc(-1 * var(--gap-in));
+  border-top-right-radius: calc(var(--control-r) - 2px);
+  background: var(--pyramids) left top / calc(var(--control-h) / 4) calc(var(--control-h) / 4); }
 /* The date lists keep the darker grey of a pager's page numbers, sunken into the bar (the bar's raised edges turned
-   around): dark top and right edges, light bottom and left
-   (the right one is Go's). */
+   around): dark top and right edges, light bottom and left (the left one is the fold arrow's, the right one Go's). */
 .date-lists { display: flex; align-items: center; gap: 0; align-self: stretch; padding: 0 2px; background: #2c2f37;
-  box-shadow: inset 0 2px 0 #1f2127, inset 0 -2px 0 #5d6474, inset 2px 0 0 #5d6474; } /* no right edge: Go's own dark edge is there */
+  box-shadow: inset 0 2px 0 #1f2127, inset 0 -2px 0 #5d6474; }
 .date-pick form { display: flex; align-items: center; height: var(--control-h); --gap-in: 0.4rem; gap: var(--gap-in); margin: 0; padding: 0 0 0 0.25rem; font-size: 1.15rem; }
 /* Flat: text on the bar, with the browser's arrow. Each always as wide, so nothing moves as the date changes. */
 .date-pick select { flex: none; height: var(--control-h); padding: 0; background: transparent; border-color: transparent; cursor: pointer; color: var(--title); }
@@ -1007,16 +1069,21 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
 .date-pick select[name=year] { width: 4rem; }
 .date-pick select[name=month] { width: 3.4rem; }
 .date-pick select[name=day] { width: 2.8rem; } /* just the number: its weekday and shows, after it, are for the open list */
-/* Go, Today, the arrows and Eject: grey and square-cornered. */
+/* The fold arrow, Go, Today and the arrows: grey and square-cornered. */
 .date-bar ul.pager .transport { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--shade); color: var(--text);
   flex: none; display: flex; align-items: center; justify-content: center; width: 2.6rem; min-width: 0; min-height: 0;
   align-self: stretch; margin-block: -2px; padding: 0; border-radius: 2px; } /* over the bar's top and bottom edges: as tall as the bar */
-.date-bar ul.pager :is(.date-lists, .transport) ~ .transport { margin-left: calc(-1 * var(--gap-in)); } /* the date lists, Go, Today, the arrows and Eject touch */
+.date-bar ul.pager :is(.date-lists, .transport) ~ :is(.date-lists, .transport) { margin-left: calc(-1 * var(--gap-in)); } /* the fold arrow, the date lists, Go, Today and the arrows touch */
 /* Their icons in the colors of the markers they move to: Go's the chosen day's blue, Today's the orange. */
 .date-bar ul.pager button.transport { color: var(--title); }
 .date-bar ul.pager a.transport { color: var(--orange); }
 .date-bar ul.pager a.transport:is([rel=prev], [rel=next]) { color: #fff; } /* not orange, like Today */
-.date-bar ul.pager #cal-eject { color: var(--accent); border-radius: 2px 2px var(--control-r) 2px; } /* green, like the Filter's arrow; the bar's bottom right corner */
+.date-bar ul.pager #cal-fold { color: var(--accent); border-radius: var(--control-r) 2px 2px 2px; } /* green, like the Filter's arrow; the bar's top left corner */
+/* Its arrow points right while shut and turns to point down as the month opens, the Filter's turn. */
+#cal-fold svg { transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); }
+#cal-fold[aria-expanded=true] svg { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { #cal-fold svg { transition: none; } }
+html.no-motion #cal-fold svg { transition: none; }
 .date-bar ul.pager .transport.cap { color: #858c9b; cursor: default; } /* no month that way: the same shape, its icon grey */
 .date-bar ul.pager .transport:not(.cap):hover { --fill: #5f6675; }
 .date-bar svg { display: block; }
@@ -1087,6 +1154,40 @@ html.no-motion .list-filter > summary::before { transition: none; }
   100% { color: var(--accent); filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); }
 }
 .list-filter > form { margin: 0.5rem 0 0.75rem; }
+/* Genres (a panel with a title, .bar): its title line is the calendar's grey bar, the top of the box, plain right of
+   the title; at its left end, in the corner, a fold button like the calendar's, its
+   green arrow turning down as the panel opens. Its bottom corners are square, shut too, so the blue box seems to slide
+   out from under it; shut it's bevelled, open its bottom is flat, a line a little darker than the blue. While it moves
+   (filter.js clips the box), the clip reaches past the box's round corners, so the bar's square ones still show. */
+.list-filter.bar { overflow-clip-margin: var(--control-r); }
+.list-filter.bar > summary { display: flex; align-items: stretch; gap: 0.6rem; box-sizing: border-box; min-height: calc(var(--control-h) + 4px); margin: 0 calc(-1 * (var(--gap) + 2px)); padding: 2px 2px 2px 0;
+  border-radius: var(--control-r) var(--control-r) 0 0; background: #3b404a; color: var(--text);
+  box-shadow: inset 0 2px 0 #6b7180, inset -2px 0 0 #6b7180, inset 2px 0 0 color-mix(in srgb, var(--shade), #000 25%),
+    inset 0 -2px 0 color-mix(in srgb, var(--shade), #000 25%); }
+.list-filter.bar[open]:not(.shutting) > summary {
+  box-shadow: inset 0 2px 0 #6b7180, inset -2px 0 0 #6b7180, inset 2px 0 0 color-mix(in srgb, var(--shade), #000 25%),
+    inset 0 -2px 0 color-mix(in srgb, var(--card), #000 25%); }
+.list-filter.bar > summary::before { display: none; } /* its arrow is on the fold button */
+.list-filter.bar .fold { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--shade); flex: none; display: flex; align-items: center;
+  justify-content: center; width: 2.6rem; margin-block: -2px; border-radius: var(--control-r) 2px 2px 2px;
+  background: var(--fill); color: var(--accent);
+  box-shadow: inset 0 2px 0 var(--edge-light), inset 0 -2px 0 var(--edge-dark), inset -2px 0 0 var(--edge-light), inset 2px 0 0 var(--edge-dark); }
+.list-filter.bar > summary:hover .fold { --fill: #5f6675; }
+.list-filter.bar > summary:active .fold { background: color-mix(in srgb, var(--fill), #000 20%);
+  box-shadow: inset 0 2px 0 var(--edge-dark), inset -2px 0 0 var(--edge-dark), inset 0 -2px 0 var(--edge-light), inset 2px 0 0 var(--edge-light); }
+.list-filter.bar > summary:active .fold svg { translate: 0 1px; }
+.list-filter.bar .fold svg { display: block; transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); }
+.list-filter.bar[open]:not(.shutting) .fold svg { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { .list-filter.bar .fold svg { transition: none; } }
+html.no-motion .list-filter.bar .fold svg { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.no-motion) .list-filter.bar.struck:not(.shutting) .fold { animation: arrow-strike 0.67s linear; }
+  html:not(.no-motion) .list-filter.bar.struck.shutting .fold { animation: arrow-strike-back 0.67s linear; }
+}
+.list-filter.bar .bar-title { flex: none; align-self: flex-start; padding: 0.45rem 0; line-height: 1.3; } /* level with the genres' first line */
+/* The genres ticked, after the title in a column of their own: they wrap there, not under it. */
+.list-filter.bar .bar-chosen { flex: 1 1 auto; min-width: 0; align-self: center; padding: 0.45rem 0.6rem 0.45rem 0; line-height: 1.3; }
+.list-filter.bar .bar-chosen a { color: var(--title); } /* each a link to its genre's page */
 .list-filter fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 0.25rem 1.25rem; }
 .list-filter fieldset { margin: 0 0 var(--gap); }
 .list-filter fieldset .field { margin: 0; }

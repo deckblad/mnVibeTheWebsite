@@ -2,11 +2,17 @@
 // and shuts by shrinking back, in 0.5s quart in-out; its arrow turns with it (site.css). What's in it squashes flat
 // toward the top and fades out as it shuts, and the other way as it opens. Only a click does this: a
 // panel that arrives open (Back and Forward, pages.js) is simply open. Clicked again while moving, it turns back
-// from where it is. No motion for visitors who ask for less, or with motion graphics off.
+// from where it is. No motion for visitors who ask for less, or with motion graphics off. Its tooltip says what a
+// click does next: Expand, or Collapse, which it says from the moment it starts opening until it starts shutting.
 (() => {
   const EASE = "cubic-bezier(0.76, 0, 0.24, 1)";
   const calm = () => document.documentElement.classList.contains("no-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const moving = new WeakMap();
+  const label = (panel) => {
+    panel.querySelector(":scope > summary").title = panel.open && !panel.classList.contains("shutting") ? "Collapse" : "Expand";
+  };
+  // Opened or shut any way: the browser, or kept open on Back and Forward (pages.js).
+  document.addEventListener("toggle", (event) => { if (event.target.matches?.("details.list-filter")) label(event.target); }, true);
 
   document.addEventListener("click", (event) => {
     const summary = event.target.closest?.("details.list-filter > summary");
@@ -30,8 +36,9 @@
     const open = panel.getBoundingClientRect().height;
     panel.classList.add("struck"); // its arrow flashes as it turns (site.css)
     if (!opening) panel.classList.add("shutting");
-    panel.style.overflow = "hidden";
+    panel.style.overflow = panel.classList.contains("bar") ? "clip" : "hidden"; // a bar's square corners show past the clip (site.css)
     panel.style.boxSizing = "border-box"; // the heights measured include its padding
+    label(panel);
     const timing = { duration: 500, easing: EASE };
     const motion = panel.animate({ height: [`${from}px`, `${opening ? open : shut}px`] }, timing);
     const squash = body.map((child, i) => {

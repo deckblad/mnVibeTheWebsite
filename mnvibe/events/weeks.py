@@ -1,11 +1,13 @@
-"""The calendar on /shows. It picks a day; the list below starts there and runs on, a page at a time.
+"""The calendar on /shows. It picks a day; the row of shows below it holds every show the calendar's grid does
+(the chosen day's month: six weeks from the Monday of its first, the next month's days after it), and opens scrolled to
+that day
+(show-row.js, which moves the calendar along with the row, and brings in the next month at its end).
 
-    /shows                                      from today
-    /shows?year=2027&month=2&day=1              from that day (a day the month doesn't have is its 1st)
+    /shows                                      today
+    /shows?year=2027&month=2&day=1              that day (a day the month doesn't have is its 1st)
 
-The list runs on from the chosen day; in a month before this one, only to the end of that month.
-The calendar is the chosen day's whole month (shut, just its week). Moving by month or year lands on the first day of it, so none of its
-shows are skipped.
+The calendar is the chosen day's whole month (shut, just its week). Moving by month or year lands on the first day of
+it.
 """
 
 from calendar import monthrange
@@ -86,14 +88,16 @@ class ShowCalendar:
         self.day = asked or self.today
         self.month = self.day.replace(day=1)
         month_end = _add_months(self.month, 1) - DAY
-        first, last = week_start(self.month), week_start(month_end) + timedelta(days=6)
+        # Always six weeks, the next month's days filling any the month doesn't need, so the calendar open is one height.
+        first = week_start(self.month)
+        last = first + 6 * WEEK - DAY
         by_day = self._by_day(first, last)
         self.days = [{"date": self.month + timedelta(days=n), "count": len(by_day.get(self.month + timedelta(days=n), []))}
                      for n in range(month_end.day)]
         self.months = [date(2000, month, 1) for month in range(1, 13)]
-        # A month gone by lists only its own shows (from the chosen day); this month and later run on.
-        self.until = _add_months(self.month, 1) if self.month < self.today.replace(day=1) else None
-        self.last_day = self.until - DAY if self.until else None
+        # The row lists the grid's shows: what the calendar shows, open, is what's listed.
+        self.first_day, self.last_day = first, last
+        self.until = last + DAY
         weeks = [first + n * WEEK for n in range((last - first).days // 7 + 1)]
         self.rows = [[self._cell(week + timedelta(days=n), by_day) for n in range(7)] for week in weeks]
         self.chosen_week = (week_start(self.day) - first).days // 7  # the row left showing while the calendar is shut
@@ -117,8 +121,15 @@ class ShowCalendar:
 
     def _cell(self, day, by_day):
         return {"date": day, "past": day < self.today, "today": day == self.today, "chosen": day == self.day,
+                "now": self._now() if day == self.today else None,
                 "outside": day.month != self.month.month, "shows": by_day.get(day, []),
                 "url": self._url(day) if day.year in self.years else None}
+
+    @staticmethod
+    def _now():
+        """How much of today has gone, in Central time (the site's), 0 to 1: where today's mark stands."""
+        now = timezone.localtime()
+        return round((now.hour * 3600 + now.minute * 60 + now.second) / 86400, 4)
 
     def _url(self, day=None):
         params = self.request.GET.copy()

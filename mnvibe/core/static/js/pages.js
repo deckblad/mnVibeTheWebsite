@@ -43,7 +43,8 @@
   let filters = {};
   try { filters = JSON.parse(sessionStorage.getItem(FILTERS)) || {}; } catch { /* none kept */ }
   const keepFilters = (doc) => (filters[key] || []).forEach((open, i) => {
-    doc.querySelectorAll("details.list-filter")[i]?.toggleAttribute("open", open);
+    const panel = doc.querySelectorAll("details.list-filter")[i];
+    if (panel && !panel.hasAttribute("data-stay-open")) panel.toggleAttribute("open", open); // with anything ticked, open
   });
   document.addEventListener("toggle", (event) => {
     if (!event.target.matches?.("details.list-filter")) return;
@@ -109,6 +110,8 @@
   };
 
   const swap = (doc, url, scroll, stay) => {
+    // Staying (moving around the calendar, Clear), the panels stay as they are now, open or shut.
+    if (stay) filters[key] = [...document.querySelectorAll("details.list-filter")].map((panel) => panel.open);
     if (scroll != null || stay) keepFilters(doc); // Back and Forward, and moving around the calendar
     const main = document.importNode(doc.querySelector("main#main"), true);
     const old = document.querySelector("main#main");
@@ -172,7 +175,7 @@
         return;
       }
       if (url.hash && !final.hash) final.hash = url.hash;
-      if (push && !stay) { // moving around the calendar (data-stay) takes the page's place: Back leaves it
+      if (push && (!stay || stay.push)) { // moving around the calendar (data-stay) takes the page's place: Back leaves it
         key = newKey();
         history.pushState({ mnv: true, key }, "", final);
       } else if (final.href !== location.href) history.replaceState({ ...history.state, mnv: true, key }, "", final);
@@ -196,7 +199,8 @@
     if (url.pathname === location.pathname && url.search === location.search && url.hash) return; // a spot on this page
     event.preventDefault();
     // A link marked data-stay (the shows calendar) changes part of the page: no jump to the top, and it keeps the focus.
-    go(url, { stay: link.hasAttribute("data-stay") ? { y: scrollY, id: link.id } : null });
+    // data-stay="push" (a filter's Clear) does the same, but as a new entry in the history, so Back comes back.
+    go(url, { stay: link.hasAttribute("data-stay") ? { y: scrollY, id: link.id, push: link.dataset.stay === "push" } : null });
   });
 
   document.addEventListener("submit", (event) => {

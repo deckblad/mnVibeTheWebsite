@@ -1,13 +1,12 @@
 """Public show pages: /show/<slug>, and /shows, with its calendar."""
 
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, Max, Min, OuterRef, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from mnvibe.core import formatting
-from mnvibe.core.models import Genre, Status, site_settings
-from mnvibe.core.pagination import paginate
+from mnvibe.core.models import Genre, Status
 from mnvibe.core.permissions import can_edit
 
 from . import calendar
@@ -68,24 +67,35 @@ def series_detail(request, series, visible):
 
 
 def shows(request):
-    """Every show on the chosen day (today, unless the address has one) or later, a page at a time, under the
-    calendar, with the genre filter. In a month before this one, only that month's."""
+    """Every show in the calendar's grid around the chosen day (today, unless the address has one), in one row under
+    the calendar, with the genre filter."""
     dated = events = Event.objects.dated()
     selected = request.GET.getlist("genre")
     if selected:
         events = events.filter(Exists(Genre.objects.filter(events=OuterRef("pk"), slug__in=selected)))
     cal = ShowCalendar(request, events)
-    page = paginate(request, shows_from(events, cal.day, cal.until).for_list(), site_settings().per_page)
+    listed = shows_from(events, cal.first_day, cal.until).for_list()
     # The genres of the shows listed, whichever are ticked.
     choices = Genre.objects.filter(
-        Q(events__in=shows_from(dated, cal.day, cal.until).order_by().values("pk")) | Q(slug__in=selected)).distinct()
-    label = f"Shows from {formatting.short_date(cal.day)}"
-    if cal.until:
-        label += f" to {formatting.short_date(cal.last_day)}"
+        Q(events__in=shows_from(dated, cal.first_day, cal.until).order_by().values("pk")) | Q(slug__in=selected)).distinct()
+    # Each day's genres, of all its shows (the genres ticked or not), for show-row.js to offer only those of the days in
+    # view as the row scrolls (and of the months it brings in): by the day a show starts, as the row lists it.
+    days, names = {}, {}
+    for event in shows_from(dated, cal.first_day, cal.until).prefetch_related("genres"):
+        day = timezone.localtime(event.starts_at).date().isoformat()
+        for genre in event.genres.all():
+            days.setdefault(day, set()).add(genre.slug)
+            names[genre.slug] = genre.name
+    genre_days = {"days": {day: sorted(slugs) for day, slugs in days.items()}, "names": names}
+    # The first and last shows (of the genres ticked): show-row.js puts blank cards only for months between them.
+    span = events.aggregate(first=Min("starts_at"), last=Max("starts_at"))
+    shows_span = [timezone.localtime(at).date() if at else None for at in (span["first"], span["last"])]
+    label = f"Shows from {formatting.short_date(cal.first_day)} to {formatting.short_date(cal.last_day)}"
     return render(request, "events/shows.html", {
-        "label": label, "cal": cal, "page": page, "title": label if cal.chosen else "Shows",
+        "label": label, "cal": cal, "shows": listed, "title": label if cal.chosen else "Shows",
         "genre_choices": choices, "genres_selected": selected, "filtering": bool(selected),
-        "filter_title": "Genres",
+        "filter_title": "Genres", "genre_days": genre_days, "shows_span": shows_span,
+        "genres_chosen": [g for g in choices if g.slug in selected],  # named on the Genres bar, linked to their pages
         # What the calendar's Go button keeps of the filter.
         "filter_chosen": [("genre", g) for g in selected],
         # Filtering and Clear keep the day, and the calendar as it is.

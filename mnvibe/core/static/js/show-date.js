@@ -1,4 +1,4 @@
-// Eject on Shows' calendar (includes/show_calendar.html) opens it from the chosen day's week to its whole month, and
+// The fold arrow on Shows' calendar (includes/show_calendar.html) opens it from the chosen day's week to its whole month, and
 // shuts it, in place: the other weeks grow in above and below it in 0.5s quart in-out, squashed flat at first, as the
 // Filter panel opens (filter.js). Clicked again while moving, it turns back from where it is. Opened, it stays open
 // for the visit (session storage, read by the template as the calendar arrives): moving around it, and coming back to
@@ -8,9 +8,11 @@
   const calm = () => document.documentElement.classList.contains("no-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const moving = new WeakMap();
 
-  const turn = (cal, eject) => {
-    const open = eject.getAttribute("aria-expanded") !== "true";
-    eject.setAttribute("aria-expanded", open);
+  const turn = (cal, fold) => {
+    const open = fold.getAttribute("aria-expanded") !== "true";
+    fold.setAttribute("aria-expanded", open);
+    fold.title = open ? "Collapse" : "Expand"; // what a click does next
+    fold.setAttribute("aria-label", fold.title);
     try { sessionStorage.setItem(KEY, open ? "open" : "shut"); } catch { /* not kept */ }
     if (calm()) {
       for (const motion of moving.get(cal) || []) motion.cancel();
@@ -32,14 +34,14 @@
     moving.set(cal, motions);
     motions[0].onfinish = () => {
       moving.delete(cal);
-      cal.classList.toggle("open", eject.getAttribute("aria-expanded") === "true");
+      cal.classList.toggle("open", fold.getAttribute("aria-expanded") === "true");
       motions.forEach((motion) => motion.cancel());
     };
   };
 
   document.addEventListener("click", (event) => {
-    const eject = event.target.closest?.("#cal-eject");
-    if (eject) turn(eject.closest(".cal"), eject);
+    const fold = event.target.closest?.("#cal-fold");
+    if (fold) turn(fold.closest(".cal"), fold);
   });
 })();
 
@@ -69,4 +71,17 @@
       })
       .catch(() => { /* the days without their counts will do */ });
   });
+})();
+
+// Today's mark on Shows' calendar stands at the time of day in Central time (site.css, --now, set by the server as the
+// page is made): moved on each minute.
+(() => {
+  const clock = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" });
+  const tick = () => {
+    const parts = Object.fromEntries(clock.formatToParts(new Date()).map(({ type, value }) => [type, Number(value)]));
+    const gone = ((parts.hour * 60 + parts.minute) * 60 + parts.second) / 86400;
+    for (const day of document.querySelectorAll(".cal-day.today")) day.style.setProperty("--now", gone.toFixed(4));
+  };
+  setInterval(tick, 60000);
+  document.addEventListener("mnv:page", tick);
 })();
