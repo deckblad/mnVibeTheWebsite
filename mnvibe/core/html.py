@@ -15,16 +15,19 @@ ALLOWED_TAGS = {
     "img",  # legacy only: images uploaded to our own server
 }
 ALLOWED_ATTRIBUTES = {
-    "a": {"href", "title"},
+    "a": {"href", "title", "target"},  # target: only _blank (a new window), see _filter
     "img": {"src", "alt"},
     "th": {"colspan", "rowspan", "scope"},
     "td": {"colspan", "rowspan"},
 }
 
 
-def _only_local_images(tag, attribute, value):
-    """Keep images hosted on this site; drop hot-linked external images."""
+def _filter(tag, attribute, value):
+    """Keep images hosted on this site (drop hot-linked external images), and a
+    link's target only when it opens a new window."""
     if tag == "img" and attribute == "src" and not value.startswith("/"):
+        return None
+    if tag == "a" and attribute == "target" and value != "_blank":
         return None
     return value
 
@@ -53,6 +56,8 @@ def clean_html(html: str) -> str:
     '<p>Hi <b>there</b></p>'
     >>> clean_html('<a href="javascript:alert(1)">x</a>')
     '<a rel="noopener noreferrer">x</a>'
+    >>> clean_html('<a href="https://example.com" target="_blank">x</a> <a href="/y" target="_top">y</a>')
+    '<a href="https://example.com" target="_blank" rel="noopener noreferrer">x</a> <a href="/y" rel="noopener noreferrer">y</a>'
     """
     if not html:
         return ""
@@ -60,7 +65,7 @@ def clean_html(html: str) -> str:
         html,
         tags=ALLOWED_TAGS,
         attributes=ALLOWED_ATTRIBUTES,
-        attribute_filter=_only_local_images,
+        attribute_filter=_filter,
         url_schemes={"http", "https", "mailto"},
         link_rel="noopener noreferrer",
         strip_comments=True,
