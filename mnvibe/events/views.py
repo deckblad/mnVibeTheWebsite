@@ -95,6 +95,7 @@ def shows(request):
         "label": label, "cal": cal, "shows": listed, "title": label if cal.chosen else "Shows",
         "genre_choices": choices, "genres_selected": selected, "filtering": bool(selected),
         "filter_title": "Genres", "genre_days": genre_days, "shows_span": shows_span,
+        "genres_chosen": [g for g in choices if g.slug in selected],  # named on the Genres bar, linked to their pages
         # What the calendar's Go button keeps of the filter.
         "filter_chosen": [("genre", g) for g in selected],
         # Filtering and Clear keep the day, and the calendar as it is.

@@ -735,7 +735,7 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 .show-row > .show-cell > .row > .row-thumb img, .show-row > .show-cell > .row > .row-thumb.no-picture { width: 100%; max-width: none; aspect-ratio: 1 / 1; object-fit: cover; }
 .show-row > .show-cell > .row > h4 { font-size: 1.1rem; line-height: 1.25; }
 /* On the calendar, the days the row shows now, lit like a time selection in Reaper. */
-.cal-day.in-view, .cal-day.past.in-view { background-color: #3f6f8c; box-shadow: inset 0 4px 0 var(--title), inset 0 -4px 0 var(--title); }
+.cal-day.in-view, .cal-day.past.in-view { background-color: #33566b; } /* between the month's days and the play position's blue */
 /* The dashed rule fades out to the right. */
 .day-rule { flex: 0 0 40%; border-top: 1px dashed currentColor; /* the date's color */ mask: linear-gradient(90deg, #000, transparent); }
 /* Every glyph gets the widest one's slot, left-aligned, so the dates line up. */
@@ -1000,6 +1000,9 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
 .cal-reel { overflow-x: visible; overflow-y: clip; }
 .cal-reel-strip { position: relative; }
 .cal:not(.open) .cal-reel .cal-week.reel-show { display: grid; }
+/* As they roll, the days blur up and down and the play position sideways (show-row.js sets how much). */
+.cal-reel-strip.blurring .cal-day { filter: url(#cal-vblur); }
+.cal-reel-strip.blurring .cal-playhead { filter: url(#cal-hblur); }
 .cal.playing .cal-day.chosen:not(.today)::after, .cal.playing .cal-day.today.chosen::before { display: none; }
 .cal-playhead { position: absolute; z-index: 3; top: 0; bottom: 0; left: 0; width: 26px; pointer-events: none;
   transition: translate 0.75s cubic-bezier(0.45, 0, 0.55, 1); } /* quad in-out */
@@ -1156,7 +1159,7 @@ html.no-motion .list-filter > summary::before { transition: none; }
    out from under it; shut it's bevelled, open its bottom is flat, a line a little darker than the blue. While it moves
    (filter.js clips the box), the clip reaches past the box's round corners, so the bar's square ones still show. */
 .list-filter.bar { overflow-clip-margin: var(--control-r); }
-.list-filter.bar > summary { display: flex; align-items: stretch; gap: 0.6rem; box-sizing: border-box; height: calc(var(--control-h) + 4px); margin: 0 calc(-1 * (var(--gap) + 2px)); padding: 2px 2px 2px 0;
+.list-filter.bar > summary { display: flex; align-items: stretch; gap: 0.6rem; box-sizing: border-box; min-height: calc(var(--control-h) + 4px); margin: 0 calc(-1 * (var(--gap) + 2px)); padding: 2px 2px 2px 0;
   border-radius: var(--control-r) var(--control-r) 0 0; background: #3b404a; color: var(--text);
   box-shadow: inset 0 2px 0 #6b7180, inset -2px 0 0 #6b7180, inset 2px 0 0 color-mix(in srgb, var(--shade), #000 25%),
     inset 0 -2px 0 color-mix(in srgb, var(--shade), #000 25%); }
@@ -1180,7 +1183,10 @@ html.no-motion .list-filter.bar .fold svg { transition: none; }
   html:not(.no-motion) .list-filter.bar.struck:not(.shutting) .fold { animation: arrow-strike 0.67s linear; }
   html:not(.no-motion) .list-filter.bar.struck.shutting .fold { animation: arrow-strike-back 0.67s linear; }
 }
-.list-filter.bar .bar-title { align-self: center; line-height: 1; }
+.list-filter.bar .bar-title { flex: none; align-self: flex-start; padding: 0.45rem 0; line-height: 1.3; } /* level with the genres' first line */
+/* The genres ticked, after the title in a column of their own: they wrap there, not under it. */
+.list-filter.bar .bar-chosen { flex: 1 1 auto; min-width: 0; align-self: center; padding: 0.45rem 0.6rem 0.45rem 0; line-height: 1.3; }
+.list-filter.bar .bar-chosen a { color: var(--title); } /* each a link to its genre's page */
 .list-filter fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 0.25rem 1.25rem; }
 .list-filter fieldset { margin: 0 0 var(--gap); }
 .list-filter fieldset .field { margin: 0; }

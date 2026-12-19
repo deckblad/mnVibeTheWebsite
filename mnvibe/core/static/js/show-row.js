@@ -164,20 +164,22 @@
     for (const week of strip.querySelectorAll(".reel-show")) week.classList.remove("reel-show");
     frame.replaceWith(...strip.children);
   }
-  // Past a month or more, the weeks blur up and down as they roll (an SVG Gaussian blur along the height only),
+  // The weeks blur up and down as they roll, a little, and past a month or more, twice that (through every week between, none skipped) (an SVG Gaussian blur along the height only),
   // pulsing in and out over the move.
-  const BLUR = 6; // px at the middle of the move
+  const BLUR = 14; // px at the middle of the move
+  // Two: up and down for the days, sideways for the play position (each one's amount, to set as it moves).
   const blurFilter = () => {
     const amount = document.getElementById("cal-vblur-amount");
-    if (amount) return amount;
+    if (amount) return [amount, document.getElementById("cal-hblur-amount")];
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("width", "0");
     svg.setAttribute("height", "0");
     svg.style.position = "absolute";
-    svg.innerHTML = '<filter id="cal-vblur" x="0" y="-10%" width="100%" height="120%"><feGaussianBlur id="cal-vblur-amount" stdDeviation="0 0"/></filter>';
+    svg.innerHTML = '<filter id="cal-vblur" x="0" y="-25%" width="100%" height="150%"><feGaussianBlur id="cal-vblur-amount" stdDeviation="0 0"/></filter>'
+      + '<filter id="cal-hblur" x="-100%" y="0" width="300%" height="100%"><feGaussianBlur id="cal-hblur-amount" stdDeviation="0 0"/></filter>';
     document.body.append(svg);
-    return document.getElementById("cal-vblur-amount");
+    return [document.getElementById("cal-vblur-amount"), document.getElementById("cal-hblur-amount")];
   };
   const monthsApart = (a, b) => Math.abs((+a.slice(0, 4) * 12 + +a.slice(5, 7)) - (+b.slice(0, 4) * 12 + +b.slice(5, 7)));
   const reel = (old, section, back) => {
@@ -186,10 +188,31 @@
     if (!weeks.length || !olds.length) return;
     const open = section.classList.contains("open");
     const ends = [startOf(weeks[0]), startOf(weeks.at(-1))];
-    const have = new Set(weeks.map(startOf));
-    const copies = olds.filter((w) => !have.has(startOf(w)) && (back ? startOf(w) > ends[1] : startOf(w) < ends[0])).map((w) => {
+    // Every week from the old month's to the new one's, none skipped: from the months brought in where it has them,
+    // otherwise drawn from a week of the new month with its dates changed (no flyers).
+    const known = new Map();
+    for (const month of [old, ...at.months.values()]) for (const w of weeksOf(month)) if (!known.has(startOf(w))) known.set(startOf(w), w);
+    const between = [];
+    if (back) for (let d = plus(ends[1], 7); d <= startOf(olds.at(-1)); d = plus(d, 7)) between.push(d);
+    else for (let d = startOf(olds[0]); d < ends[0]; d = plus(d, 7)) between.push(d);
+    const drawn = (monday) => {
+      const w = weeks[0].cloneNode(true);
+      [...w.querySelectorAll(".cal-day")].forEach((day, i) => {
+        const date = plus(monday, i);
+        day.id = `cal-${date}`;
+        day.classList.remove("today", "chosen", "in-view");
+        day.classList.toggle("past", date < at.today);
+        day.style.removeProperty("--now");
+        day.querySelector(".cal-flyers")?.remove();
+        const number = day.querySelector(".cal-date");
+        if (number) number.textContent = String(+date.slice(8));
+      });
+      return w;
+    };
+    const copies = between.map((monday) => {
+      const w = known.get(monday) || drawn(monday);
       const copy = w.cloneNode(true);
-      copy.dataset.start = startOf(w);
+      copy.dataset.start = monday;
       copy.classList.add("reel-clone");
       for (const mark of copy.querySelectorAll(".cal-playhead")) mark.remove();
       for (const e of copy.querySelectorAll("[id]")) {
@@ -237,13 +260,17 @@
     const motion = strip.animate([{ translate: `0 ${-from.offsetTop}px` }, { translate: `0 ${-to.offsetTop}px` }],
       { duration: TIME, easing });
     reeling = { frame, strip, motion, blur: 0 };
-    if (monthsApart(old.dataset.month, section.dataset.month) >= 2) {
-      const amount = blurFilter(), start = performance.now(), run = reeling;
-      strip.style.filter = "url(#cal-vblur)";
+    {
+      // Always a little; past a month or more, twice that.
+      const most = monthsApart(old.dataset.month, section.dataset.month) >= 2 ? BLUR : BLUR / 2;
+      const [down, across] = blurFilter(), start = performance.now(), run = reeling;
+      strip.classList.add("blurring"); // the days up and down, the play position sideways (site.css)
       const step = (now) => {
         if (reeling !== run) return;
         const t = Math.min(1, (now - start) / TIME);
-        amount.setAttribute("stdDeviation", `0 ${(BLUR * Math.sin(Math.PI * t)).toFixed(2)}`);
+        const blur = (most * Math.sin(Math.PI * t)).toFixed(2);
+        down.setAttribute("stdDeviation", `0 ${blur}`);
+        across.setAttribute("stdDeviation", `${blur} 0`);
         if (t < 1) run.blur = requestAnimationFrame(step);
       };
       run.blur = requestAnimationFrame(step);
@@ -417,10 +444,12 @@
 
   const sync = () => {
     if (!row?.isConnected) return;
+    if (row.classList.contains("dragging")) return; // dragged with a mouse: the calendar waits until it's let go
     const box = row.getBoundingClientRect();
     const seen = new Set();
     let first = null;
     for (const cell of cells()) {
+      if (cell.classList.contains("show-gap")) continue; // the time with no shows: the calendar goes on to the next show
       const b = cell.getBoundingClientRect();
       if (b.right > box.left + 30 && b.left < box.right - 30) {
         seen.add(cell.dataset.date);
@@ -668,6 +697,7 @@
       // Snapping stays off until it gets there, so the two don't pull against each other.
       strip.classList.remove("dragging");
       glide(strip, starts[i] ?? now);
+      requestAnimationFrame(sync); // the calendar catches up, now it's let go
       // The click the browser sends right after letting go, if any: dropped, and only that one.
       const drop = (click) => { click.preventDefault(); click.stopPropagation(); };
       strip.addEventListener("click", drop, { capture: true, once: true });

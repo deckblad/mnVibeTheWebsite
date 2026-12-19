@@ -633,8 +633,8 @@ def test_the_shows_filter_is_genres_only_and_arrives_shut_until_one_is_ticked(cl
     html = client.get("/shows").content.decode()
     assert '<details class="list-filter bar">\n  <summary title="Expand"><span class="fold" aria-hidden="true">' in html and '<span class="bar-title">Genres</span></summary>' in html and '<section class="cal" id="cal"' in html
     assert " open>" not in html and 'class="cal open"' not in html and html.count('document.currentScript.previousElementSibling') == 1
-    html = client.get("/shows?genre=techno").content.decode()  # ticked: open, and kept open on Back and Forward
-    assert '<details class="list-filter bar" open data-stay-open>\n  <summary title="Collapse">' in html and 'class="cal open"' not in html
+    html = client.get("/shows?genre=techno").content.decode()  # ticked: shut, naming them (linked) after the title
+    assert '<details class="list-filter bar">\n  <summary title="Expand">' in html and '<span class="bar-title">Genres:</span><span class="bar-chosen"><a href="/genre/techno">Techno</a></span></summary>' in html and 'class="cal open"' not in html
     assert 'name="genre"' in html and 'name="age"' not in html and 'name="free"' not in html
     assert listed(client, "/shows?age=all&free=1") == ["Club"]  # old addresses: ignored
 
@@ -706,7 +706,7 @@ def test_genres_are_labelled_genre_or_genres(client, site):
     show.genres.add(site["house"])
     assert '<span class="visually-hidden">Genres</span>' in client.get(show.get_absolute_url()).content.decode()
     for url in ("/shows", "/performances", "/releases"):  # list rows: the genres with no label
-        rows = client.get(url).content.decode()
+        rows = client.get(url).content.decode().replace('<span class="bar-title">Genres:</span>', "")  # the Genres bar's own title aside
         assert "Genre:" not in rows and "Genres:" not in rows and "Genre(s)" not in rows, url
 
 
