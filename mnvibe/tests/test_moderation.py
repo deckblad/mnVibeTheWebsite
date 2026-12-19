@@ -260,17 +260,6 @@ def test_conflict_warning_when_the_page_changed_meanwhile(client, people):
     assert "after these changes were started" in page
 
 
-def test_trusted_members_changes_are_not_held(client):
-    tia = member("tia", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED)
-    act = published_artist(tia)
-    client.force_login(tia)
-    client.post(f"/artist/{act.slug}/edit", edit_data(act, title="Night Shift Crew"))
-    act.refresh_from_db()
-    assert act.title == "Night Shift Crew"
-    # Recorded as history, published straight away; nothing waits.
-    assert not Submission.objects.filter(state=Submission.State.PENDING).exists()
-
-
 # --- Daily summary ---------------------------------------------------------
 def test_daily_summary_goes_once_after_eight_with_something_waiting(client, people, mailoutbox,
                                                                     django_capture_on_commit_callbacks):

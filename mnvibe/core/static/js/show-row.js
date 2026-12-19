@@ -185,8 +185,9 @@
     return [document.getElementById("cal-vblur-amount"), document.getElementById("cal-hblur-amount")];
   };
   const monthsApart = (a, b) => Math.abs((+a.slice(0, 4) * 12 + +a.slice(5, 7)) - (+b.slice(0, 4) * 12 + +b.slice(5, 7)));
-  // With fromWeek (shut, moving to another week of the same month: old is the month itself), from that week to the new one.
-  const reel = (old, section, back, fromWeek = null) => {
+  // With fromWeek (shut, moving to another week of the same month: old is the month itself), from that week to the new one;
+  // with lag, from that far off it (a roll cut short: above it, or below with less than 0).
+  const reel = (old, section, back, fromWeek = null, lag = 0) => {
     if (calm()) return;
     const weeks = weeksOf(section), olds = weeksOf(old);
     if (!weeks.length || !olds.length) return;
@@ -240,7 +241,9 @@
     const from = all.find((w) => startOf(w) === oldTop) || all[back ? all.length - 1 : 0];
     const to = shown[0];
     const [i, j] = [all.indexOf(from), all.indexOf(to)];
-    if (!open) for (const w of all.slice(Math.min(i, j), Math.max(i, j) + 1)) w.classList.add("reel-show");
+    // Shut, every week the roll passes, and the one next to where it starts that a cut-short roll had partly in view.
+    const [lo, hi] = [Math.min(i, j) - (lag > 0 && i <= j ? 1 : 0), Math.max(i, j) + (lag < 0 && i >= j ? 1 : 0)];
+    if (!open) for (const w of all.slice(Math.max(0, lo), hi + 1)) w.classList.add("reel-show");
     frame.style.height = `${height}px`;
     frame.style.marginTop = "0px";
     frame.style.marginTop = `${top - frame.offsetTop}px`;
@@ -261,7 +264,7 @@
       if (bg !== bg2 || color !== color2) day.animate([{ backgroundColor: bg, color, offset: 0 }], { duration: TIME, easing });
       if (flyers && opacity !== opacity2) flyers.animate([{ opacity, offset: 0 }], { duration: TIME, easing });
     }
-    const motion = strip.animate([{ translate: `0 ${-from.offsetTop}px` }, { translate: `0 ${-to.offsetTop}px` }],
+    const motion = strip.animate([{ translate: `0 ${lag - from.offsetTop}px` }, { translate: `0 ${-to.offsetTop}px` }],
       { duration: TIME, easing });
     reeling = { frame, strip, motion, blur: 0 };
     {
@@ -491,14 +494,22 @@
     // Shut, the calendar shows the leftmost day's week.
     const chosen = section.querySelector(`#cal-${first}`);
     const shown = !swapped && weeksOf(section).find((w) => !w.classList.contains("cal-more"));
+    // Shut, a week asked for while the last roll is still going: the new one carries on from where that has got to
+    // (lag: how far off its week it is, a week at most), instead of the calendar jumping there.
+    const fold = section.querySelector("#cal-fold")?.getAttribute("aria-expanded") === "true";
+    const rolls = shown && chosen && !fold && !shown.contains(chosen);
+    let lag = 0;
+    if (rolls && reeling) {
+      const y = parseFloat(getComputedStyle(reeling.strip).translate.split(" ")[1]) || 0;
+      const week = shown.offsetHeight + 2;
+      lag = Math.max(-week, Math.min(week, y + shown.offsetTop));
+      endReel();
+    }
     if (chosen) {
       for (const week of weeksOf(section)) week.classList.toggle("cal-more", !week.contains(chosen));
     }
     // Shut, into another week of the month: it rolls there like a month (up to later weeks, down to earlier).
-    const fold = section.querySelector("#cal-fold")?.getAttribute("aria-expanded") === "true";
-    if (shown && chosen && !fold && !reeling && !shown.contains(chosen)) {
-      reel(section, section, startOf(chosen.closest(".cal-week")) < startOf(shown), startOf(shown));
-    }
+    if (rolls) reel(section, section, startOf(chosen.closest(".cal-week")) < startOf(shown), startOf(shown), lag);
     // The genres on offer: the days it shows.
     const week = chosen?.closest(".cal-week");
     // Open or shut by the fold arrow, which says so at once: the calendar stays .open until it has finished shutting.

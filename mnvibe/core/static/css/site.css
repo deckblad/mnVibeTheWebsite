@@ -521,8 +521,8 @@ nav li { margin: 0; }
 .main-menu ul { gap: 0.25rem 2rem; }
 .main-menu li { margin-right: 0; }
 @media (min-width: 30rem) { .main-menu a { font-size: 0.95rem; } }
-/* The first card sits 2.64rem under the header on every page (the room the home page's blank title used to hold). */
-main { flex: 1 0 auto; padding-top: 2.64rem; padding-bottom: 6rem; } /* room above the footer to see the truchet floor */
+/* The first card sits 1.77rem under the header on every page (the room the home page's blank title used to hold). */
+main { flex: 1 0 auto; padding-top: 1.77rem; padding-bottom: 6rem; } /* room above the footer to see the truchet floor */
 /* The band runs the window's width (a shadow moved down by its own spread, so it starts at the footer's top), and a
    soft shadow rises from it over the truchet floor. */
 footer { position: relative; background: var(--deep); box-shadow: 0 100vmax 0 100vmax var(--deep); clip-path: inset(-14px -100vmax 0);
@@ -622,7 +622,7 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
    can run the full width and wrap. The home page's sections (a heading with "...[more]") get it too.
    The band covers the card's bevel and draws its own, in dark violets to match it: lit top and right, shaded left. */
 .content-card > :is(h1, .item-title, .section-head):first-child, .content-card.featured > h2:first-child { margin: calc(-1 * var(--gap) - 2px) calc(-1 * var(--gap) - 2px) var(--gap);
-  padding: calc(1.2rem + 2px) calc(var(--gap) + 2px) calc(0.5rem + 2px) calc(1.9rem + 2px); /* left room like the room above the letters */ border-radius: var(--control-r) var(--control-r) 0 0;
+  padding: calc(0.55rem + 2px) calc(var(--gap) + 2px) calc(0.1rem + 2px) calc(1.9rem + 2px); /* the title a little below the middle; left room as before */ border-radius: var(--control-r) var(--control-r) 0 0;
   box-shadow: inset -2px 2px 0 var(--title-edge-light), inset 2px 0 0 var(--title-edge-dark);
   /* its bottom edge is a strip under the side edges (the shadows paint over it), so it stops at them; under that,
      room for a grey line (::after) between the card's side edges, which show through at its ends */
@@ -634,7 +634,7 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 .content-card > :is(.item-title, .section-head):first-child > :is(h1, h2) { margin: 0; }
 /* A faint shadow, even all round, lifts the titles off the dots. */
 .content-card > :is(h1, .item-title, .section-head):first-child :is(h1, h2), .content-card > h1:first-child,
-.content-card.featured > h2:first-child { text-shadow: 0 0 0.25em rgb(0 0 0 / 0.85), 0 0 0.25em rgb(0 0 0 / 0.85), 0 0 0.25em rgb(0 0 0 / 0.85); } /* em: it keeps its size to the title's */
+.content-card.featured > h2:first-child { line-height: 1; text-shadow: 0 0 0.25em rgb(0 0 0 / 0.85), 0 0 0.25em rgb(0 0 0 / 0.85), 0 0 0.25em rgb(0 0 0 / 0.85); } /* em: it keeps its size to the title's */
 /* With the title section above it, the tab bar (or the A-Z letters) runs straight across the card under it. */
 .content-card > :is(h1, .item-title) + nav.tabs { margin-top: 0; border-radius: 0; }
 .content-card > :is(h1, .item-title):first-child:has(+ nav.tabs) { margin-bottom: 0; }

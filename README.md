@@ -41,6 +41,7 @@ Then open http://localhost:8000 (outgoing email is caught at http://localhost:80
 - [Data model](docs/data-model.md): content types and relationships
 - [Migration](docs/migration.md): importing from Drupal, URL map
 - [Audio](docs/audio.md): uploads, waveforms and the player
+- [Security](docs/security.md): what protects the site, and the pre-launch audit
 
 ## License
 

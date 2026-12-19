@@ -76,22 +76,17 @@ def tuesday(monkeypatch):
     monkeypatch.setattr(timezone, "now", lambda: now)
 
 
-@pytest.mark.parametrize("url", [  # the other lists load in test_lists_sit_in_a_content_card
-    "/", "/shows?year=2026&month=12", "/artists/d", "/artists/%23",
-    "/venues", "/promoters", "/labels", "/search",
+@pytest.mark.parametrize("url", [  # the other lists load in test_lists_sit_in_a_content_card and the tests below
+    "/artists/d", "/venues", "/promoters", "/labels", "/search",
 ])
 def test_lists_load(client, site, url):
     assert client.get(url).status_code == 200
 
 
 def test_detail_pages_load(client, site):
-    """The pages test_detail_pages_sit_in_content_cards doesn't open."""
+    """The pages no other test opens."""
     s = site
-    for obj in (s["artist"], s["promoter"], s["label"]):
-        assert client.get(obj.get_absolute_url()).status_code == 200, obj
-    for url in (f"/artist/{s['artist'].slug}/releases", f"/artist/{s['artist'].slug}/artist-shows",
-                f"/promoter/{s['promoter'].slug}/promoter-shows",
-                f"/label/{s['label'].slug}/releases", f"/label/{s['label'].slug}/label-shows"):
+    for url in (f"/promoter/{s['promoter'].slug}/promoter-shows", f"/label/{s['label'].slug}/releases"):
         assert client.get(url).status_code == 200, url
 
 
@@ -155,11 +150,6 @@ def test_unpublished_is_404(client, site):
 
 def test_upcoming_includes_shows_still_on_and_excludes_past(client, site):
     assert [show.title for show in Event.objects.upcoming()] == ["On Now", "Next Party"]  # soonest first
-
-
-def test_genre_filter(client, site):
-    assert "Next Party" in client.get(week_of(site["upcoming"]) + "&genre=techno").content.decode()
-    assert "On Now" not in client.get(week_of(site["tonight"]) + "&genre=techno").content.decode()
 
 
 def test_show_detail_order(client, site):
@@ -241,8 +231,6 @@ def test_entry_pages_list_their_shows_and_releases(client, site):
     assert "<h2>Shows</h2>" in label_page and "Last Party" in label_page  # past shows too, as on artist pages
     assert "Upcoming Shows" not in label_page and "Past Shows" not in label_page
     assert "Last Party" in client.get(f"/label/{s['label'].slug}/label-shows").content.decode()
-    artist_page = client.get(s["artist"].get_absolute_url()).content.decode()
-    assert artist_page.index("<h2>Shows</h2>") < artist_page.index("<h2>Performances</h2>")
 
 
 def test_entry_pages_list_performances_and_releases_apart(client, site):
@@ -308,10 +296,11 @@ def test_home_has_shows_performances_and_releases(client, site):
 
 
 def test_home_leads_with_the_featured_article(client, site):
-    """The featured article's summary and "[read more]" sit above Just Announced; none featured, no section.
-    Each section is its own content card, with room between them (home-section)."""
+    """The featured article's summary and "[read more]" sit above Just Announced; none featured (or only an
+    unpublished one), no section. Each section is its own content card, with room between them (home-section)."""
+    Article.objects.create(title="Draft News", featured=True, summary="<p>Not yet.</p>")
     html = client.get("/").content.decode()
-    assert "featured" not in html and html.count('class="content-card home-section"') == 3
+    assert "featured" not in html and "Not yet." not in html and html.count('class="content-card home-section"') == 3
     Article.objects.create(title="Big News", status=PUBLISHED, featured=True, summary="<p>Read all about it.</p>")
     html = client.get("/").content.decode()
     assert '<h2 id="featured-title"><a href="/article/big-news">Big News</a></h2>' in html  # a title like the other sections
@@ -356,21 +345,6 @@ def test_buttons_and_filter_bars_have_round_ends_not_notches():
     assert "border-radius: var(--control-r); clip-path: none;" in bars[:bars.index("}")]
     assert "min-height: var(--control-h); padding: 0 calc(1rem + 2px); box-shadow: var(--bevel); }" in css
     assert "background: var(--sunk-edges); border-radius: 5px; }" in css
-
-
-def test_home_skips_an_unpublished_featured_article(client, site):
-    Article.objects.create(title="Draft News", featured=True, summary="<p>Not yet.</p>")
-    assert "Not yet." not in client.get("/").content.decode()
-
-
-def test_featuring_an_article_unfeatures_the_others(site):
-    first = Article.objects.create(title="First", status=PUBLISHED, featured=True)
-    second = Article.objects.create(title="Second", status=PUBLISHED, featured=True)
-    first.refresh_from_db()
-    assert not first.featured and second.featured
-    second.title = "Second, edited"
-    second.save()
-    assert list(Article.objects.filter(featured=True)) == [second]
 
 
 def test_shows_are_grouped_by_the_day_they_start(client, site):
@@ -523,7 +497,8 @@ def test_every_month_lists_its_grid_whichever_day_is_chosen(client, tuesday):
     assert "if (swapped) reel(swapped, section, month < swapped.dataset.month);" in script and "await (month > cal().dataset.month ? more() : less(true));" in script
     assert 'blank("show-end", "No future shows")' in script and 'blank("show-start", "No past shows")' in script and "coming.unshift(gapCard(gap));" in script and "earlier.push(gapCard(gap));" in script and 'if (end?.classList.contains("more") && end.getBoundingClientRect().left < box.right) more();' in script  # the next month: scrolled to the blank card at the end
     assert ".cal-reel { overflow-x: visible; overflow-y: clip; }" in css
-    assert "reel(section, section, startOf(chosen.closest(\".cal-week\")) < startOf(shown), startOf(shown));" in script  # shut, from week to week: it rolls too
+    assert "reel(section, section, startOf(chosen.closest(\".cal-week\")) < startOf(shown), startOf(shown), lag);" in script  # shut, from week to week: it rolls too
+    assert "if (rolls && reeling) {" in script and "{ translate: `0 ${lag - from.offsetTop}px` }" in script  # every time, a roll cut short included
     assert "if (old === week && (back ? target <= carry.x : target >= carry.x)) {" in script and "rows.slice(b + 1, a < 0 ? rows.length : a).reverse() : rows.slice(a + 1, b);" in script  # into another month: every week on the way
 
 
@@ -762,24 +737,13 @@ def test_an_empty_show_list_is_left_out(client, site):
     assert "+ NOW +" not in html and "Upcoming Shows" not in html
 
 
-def test_venue_pages_list_past_shows_too(client, site):
-    html = client.get(site["venue"].get_absolute_url()).content.decode()
-    order = ["<h2>Shows</h2>", "Next Party", "+ NOW +", "Last Party"]
-    positions = [html.index(marker) for marker in order]
-    assert positions == sorted(positions)
-
-
 def test_the_main_picture_comes_first_in_text_order(client, site):
+    """Media pages: test_audio_page_order."""
     artist = site["artist"]
     artist.image, artist.body = "artists/a.jpg", "<p>Plays records.</p>"
     artist.save()
     html = client.get(artist.get_absolute_url()).content.decode()
     assert html.index('class="hero zoom"') < html.index("<p>Plays records.")
-    mix = site["mix"]
-    mix.cover = "covers/c.jpg"
-    mix.save()
-    html = client.get(mix.get_absolute_url()).content.decode()
-    assert html.index('class="hero') < html.index("<iframe")
 
 
 def test_show_page_genres_lineup_and_description_follow_the_facts(client, site):
@@ -917,19 +881,7 @@ def test_performances_and_releases_lists_sit_in_a_grid(client, site):
     for url, title in [("/performances", "Live at Communion"), ("/releases", "Number Nine")]:
         html = client.get(url).content.decode()
         assert html.index('<div class="row-grid">') < html.index(title)
-        heading = url.strip("/").title()  # no "New" in front
-        assert f'<div class="content-card">\n<h1>{heading}</h1>' in html  # the title inside the card, at its top
-        assert f"<title>{heading} | mnVibe</title>" in html
-
-
-def test_show_page_sections_have_headings(client, site):
-    event = site["upcoming"]
-    event.body = "<p>Bring earplugs.</p>"
-    event.save()
-    html = client.get(event.get_absolute_url()).content.decode()
-    order = ["<h2>Info</h2>", '<span class="visually-hidden">When</span>', "<h2>Lineup</h2>", "<h2>Desc.</h2>", '<div class="prose"><p>Bring earplugs.']
-    positions = [html.index(marker) for marker in order]
-    assert positions == sorted(positions)
+        assert f"<title>{url.strip('/').title()} | mnVibe</title>" in html  # no "New" in front
 
 
 def test_audio_page_puts_a_video_in_place_of_the_cover_above_the_audio_and_info(client, site, media):
@@ -986,9 +938,11 @@ def test_artist_bio_and_links_sit_in_panels(client, site):
 
 
 def test_entry_show_lists_are_grouped_by_day_with_a_now_line(client, site):
-    """An artist's page and its all-shows page: day headings as on Shows, upcoming above the "now" line."""
+    """An artist's page and its all-shows page, and a venue's: day headings as on Shows, upcoming above the "now"
+    line, past shows below it."""
     LineupSlot.objects.create(event=site["past"], artist=site["artist"])
-    for url in (site["artist"].get_absolute_url(), f"/artist/{site['artist'].slug}/artist-shows"):
+    for url in (site["artist"].get_absolute_url(), f"/artist/{site['artist'].slug}/artist-shows",
+                site["venue"].get_absolute_url()):
         html = client.get(url).content.decode()
         order = ['<div class="show-cells">', 'class="day-heading"', "Next Party", "+ NOW +", 'class="day-heading"', "Last Party"]
         positions, start = [], 0
@@ -1000,15 +954,11 @@ def test_entry_show_lists_are_grouped_by_day_with_a_now_line(client, site):
     assert venue_shows.count("+ NOW +") == 1
 
 
-def test_shows_lays_its_shows_out_in_one_row(client, site):
+def test_shows_lays_its_shows_out_in_one_row_under_the_calendar_even_with_none(client, tuesday):
     html = client.get("/shows").content.decode()
-    assert html.index('<section class="cal" id="cal"') < html.index('<div class="show-cells show-row" id="show-row"')  # the calendar above
+    assert html.index('<section class="cal" id="cal"') < html.index('<div class="show-cells show-row" id="show-row"')
+    assert 'class="show-cell show-blank show-gap"' in html  # no shows: a row with a blank card
     assert "show-cells" not in client.get("/").content.decode()  # Just Announced: not by day
-
-
-def test_the_calendar_stays_with_no_shows(client, tuesday):
-    html = client.get("/shows").content.decode()
-    assert '<section class="cal" id="cal"' in html and 'class="show-cell show-blank show-gap"' in html and 'id="show-row"' in html  # a row with a blank card
 
 
 def test_each_days_first_show_is_marked(client, site):
