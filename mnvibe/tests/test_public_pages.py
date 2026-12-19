@@ -501,7 +501,7 @@ def test_every_month_lists_its_grid_whichever_day_is_chosen(client, tuesday):
     # Far to the right (two rows ahead, past where the next month comes in), the shows go again, a month's grid at a time.
     assert "const keep = row.getBoundingClientRect().right + 2 * row.clientWidth;" in script and "at.last = cut.dataset.last;" in script
     assert 'at.next = cut.querySelector("a#next-month")?.href || null;' in script and "unload(); // two rows ahead and more: gone" in script
-    assert ".show-row { scrollbar-width: none; }" in css and ".show-row::-webkit-scrollbar { display: none; }" in css  # no scrollbar
+    assert ":is(.show-row, .card-row) { scrollbar-width: none; }" in css and ":is(.show-row, .card-row)::-webkit-scrollbar { display: none; }" in css  # no scrollbar on any item row
     assert "reel(section, section, startOf(chosen.closest(\".cal-week\")) < startOf(shown), startOf(shown), lag);" in script  # shut, from week to week: it rolls too
     assert "if (rolls && reeling) {" in script and "{ translate: `0 ${lag - from.offsetTop}px` }" in script  # every time, a roll cut short included
     assert "if (old === week && (back ? target <= carry.x : target >= carry.x)) {" in script and "rows.slice(b + 1, a < 0 ? rows.length : a).reverse() : rows.slice(a + 1, b);" in script  # into another month: every week on the way
