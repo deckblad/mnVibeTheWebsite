@@ -731,7 +731,8 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
    /media, the link at each end of a row to its newer and older items (card-row.js brings the older in). */
 :is(.show-row, .card-row) > .show-blank { display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
 :is(.show-row, .card-row) > .show-blank > p { margin: 0; }
-.show-row > .show-gap { flex-basis: 4rem; scroll-snap-align: none; } /* the time with no shows: narrow, never stopped on */
+.show-row > .show-gap { flex-basis: calc(4rem * 2 / 3); scroll-snap-align: none; } /* the time with no shows: narrow, never stopped on */
+.show-row > .show-gap::after { content: "\2026" / ""; color: #fff; } /* an ellipsis in it, not read out */
 .show-row > .show-cell > .day-heading { position: absolute; top: 0; left: 0; z-index: 1; margin: 0;
   width: calc(var(--span, 1) * var(--card-w) + (var(--span, 1) - 1) * var(--card-gap) + var(--past-now, 0) * 2 * var(--card-gap));
   white-space: nowrap; overflow: hidden; } /* --past-now: the orange marker of the time now among its shows (show-row.js) */
