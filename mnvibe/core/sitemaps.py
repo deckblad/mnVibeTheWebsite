@@ -60,7 +60,7 @@ class Genres(SiteSitemap):
 
 class Pages(SiteSitemap):
     def items(self):
-        return ["home", "shows", "performances", "releases",
+        return ["home", "shows", "media",
                 "articles", "network", *SECTIONS]
 
     def location(self, name):

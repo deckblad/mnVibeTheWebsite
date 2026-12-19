@@ -1,9 +1,9 @@
-"""Media (audio and video): /media/<slug>, /performances and /releases."""
+"""Media (audio and video): /media/<slug>, and /media, which lists Releases and Performances in a row each."""
 
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from mnvibe.core.models import Genre, site_settings
-from mnvibe.core.pagination import paginate
+from mnvibe.core.pagination import page_link, paginate
 
 from .models import Release
 
@@ -20,22 +20,38 @@ def release_detail(request, slug):
     return render(request, "releases/release_detail.html", {"release": release})
 
 
-def _kind_list(request, kind, heading, feed):
-    releases = Release.objects.published().filter(kind=kind)
-    choices = Genre.objects.filter(releases__in=releases.values("pk")).distinct()
+#: The rows on /media, in order: (key, kind, title). Each is paged by its own parameter, ?<key>_page=N.
+ROWS = [("releases", Release.Kind.RELEASE, "Releases"), ("performances", Release.Kind.PERFORMANCE, "Performances")]
+
+
+def media(request):
+    """Releases, then Performances: a row of cards each, newest first, a page at a time (Site settings), the row's end
+    linking to its next page (card-row.js brings it in). One genre filter narrows both."""
+    published = Release.objects.published()
+    choices = Genre.objects.filter(releases__in=published.values("pk")).distinct()
     selected = request.GET.getlist("genre")
-    if selected:
-        releases = releases.filter(genres__slug__in=selected).distinct()
-    page = paginate(request, for_list(releases), site_settings().per_page)
-    return render(request, "releases/release_list.html", {
-        "heading": heading, "page": page, "genre_choices": choices, "genres_selected": selected, "feed": feed,
-        "filtering": bool(selected),
+    per_page = site_settings().per_page
+    rows = []
+    for key, kind, title in ROWS:
+        items = published.filter(kind=kind)
+        if selected:
+            items = items.filter(genres__slug__in=selected).distinct()
+        param = f"{key}_page"
+        page = paginate(request, for_list(items), per_page, param)
+        rows.append({
+            "key": key, "title": title, "page": page,
+            "newer": page_link(request, param, page.previous_page_number()) if page.has_previous() else "",
+            "older": page_link(request, param, page.next_page_number()) if page.has_next() else "",
+        })
+    return render(request, "releases/media_list.html", {
+        "rows": rows, "genre_choices": choices, "genres_selected": selected, "filtering": bool(selected),
     })
 
 
-def performances(request):
-    return _kind_list(request, Release.Kind.PERFORMANCE, "Performances", feed="feed-performances")
-
-
-def releases(request):
-    return _kind_list(request, Release.Kind.RELEASE, "Releases", feed="feed-releases")
+def old_list(request, key):
+    """The old site's /releases and /performances lists: now rows on /media. The genres and page come along."""
+    params = request.GET.copy()
+    if page := params.pop("page", None):
+        params[f"{key}_page"] = page[-1]
+    query = f"?{params.urlencode()}" if params else ""
+    return redirect(f"/media{query}#{key}", permanent=True)

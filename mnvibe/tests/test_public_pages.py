@@ -91,7 +91,7 @@ def test_detail_pages_load(client, site):
 
 
 @pytest.mark.parametrize("url", [
-    "/shows", "/performances", "/releases", "/articles", "/network", "/artists", "/search?keys=party",
+    "/shows", "/media", "/articles", "/network", "/artists", "/search?keys=party",
 ])
 def test_lists_sit_in_a_content_card(client, site, url):
     html = client.get(url).content.decode()
@@ -99,7 +99,7 @@ def test_lists_sit_in_a_content_card(client, site, url):
 
 
 @pytest.mark.parametrize("url, title", [
-    ("/shows", "Shows"), ("/performances", "Performances"), ("/releases", "Releases"),
+    ("/shows", "Shows"), ("/media", "Media"),
     ("/articles", "All the Stuff"), ("/network", "Network"),
 ])
 def test_main_menu_pages_show_their_title(client, site, url, title):
@@ -250,10 +250,10 @@ def test_entry_pages_list_performances_and_releases_apart(client, site):
 
 
 def test_paging_counts_from_one(client, site):
-    assert client.get("/releases?page=1").status_code == 200
-    assert client.get("/releases?page=2").status_code == 404  # only one page
+    assert client.get("/media?releases_page=1").status_code == 200
+    assert client.get("/media?releases_page=2").status_code == 404  # only one page
     for bad in ("0", "-1", "x"):
-        assert client.get(f"/releases?page={bad}").status_code == 404
+        assert client.get(f"/media?performances_page={bad}").status_code == 404
 
 
 def test_legacy_search_redirect(client):
@@ -306,8 +306,9 @@ def test_home_leads_with_the_featured_article(client, site):
     assert '<h2 id="featured-title"><a href="/article/big-news">Big News</a></h2>' in html  # a title like the other sections
     assert html.count('<section class="featured content-card home-section"') == 1
     assert html.count('class="content-card home-section"') == 3
-    assert ".content-card.home-section:not(:last-child) { margin-bottom: 2.5rem; }" in (
-        Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
+    assert "padding-top: var(--page-gap);" in css and "margin-bottom: var(--page-gap); }" in css  # as far apart as main's top
+    assert "home-section:not(:last-child) { margin-bottom" not in css
     assert html.index("Read all about it.") < html.index("[read more]") < html.index("<h2>Just Announced</h2>")
     assert 'href="/article/big-news" aria-label="Read more: Big News">[read more]</a>' in html
 
@@ -495,7 +496,7 @@ def test_every_month_lists_its_grid_whichever_day_is_chosen(client, tuesday):
     assert ".cal-playhead { position: absolute;" in css and "transition: translate 0.75s" in css
     # Into another month the calendar rolls to it (up to later months, down to earlier), its month brought in first.
     assert "if (swapped) reel(swapped, section, month < swapped.dataset.month);" in script and "await (month > cal().dataset.month ? more() : less(true));" in script
-    assert 'blank("show-end", "No future shows")' in script and 'blank("show-start", "No past shows")' in script and "coming.unshift(gapCard(gap));" in script and "earlier.push(gapCard(gap));" in script and 'if (end?.classList.contains("more") && end.getBoundingClientRect().left < box.right) more();' in script  # the next month: scrolled to the blank card at the end
+    assert 'blank("show-end", "No future shows")' in script and 'blank("show-start", "No past shows")' in script and "coming.unshift(gapCard(gap));" in script and "earlier.push(gapCard(gap));" in script and 'if (end?.classList.contains("more") && end.getBoundingClientRect().left < box.right + row.clientWidth) more();' in script  # the next month: scrolled to the blank card at the end
     assert ".cal-reel { overflow-x: visible; overflow-y: clip; }" in css
     assert "reel(section, section, startOf(chosen.closest(\".cal-week\")) < startOf(shown), startOf(shown), lag);" in script  # shut, from week to week: it rolls too
     assert "if (rolls && reeling) {" in script and "{ translate: `0 ${lag - from.offsetTop}px` }" in script  # every time, a roll cut short included
@@ -638,13 +639,13 @@ def test_the_calendars_links_and_go_keep_the_page_where_it_is(client, tuesday):
 def test_the_filter_panel_narrows_shows_by_genre(client, site):
     narrowed = client.get("/shows?genre=techno").content.decode()
     assert ">Next Party<" in narrowed and ">On Now<" not in narrowed
-    html = client.get("/releases").content.decode()  # elsewhere, a panel that folds open
+    html = client.get("/media").content.decode()  # elsewhere, a panel that folds open
     assert '<summary title="Expand"><svg class="fold-mark"' in html and '</svg>Filter</summary>' in html and '<details class="list-filter">' in html  # closed until a filter is used
-    assert '<details class="list-filter" open data-stay-open>' in client.get("/releases?genre=house").content.decode()
+    assert '<details class="list-filter" open data-stay-open>' in client.get("/media?genre=house").content.decode()
 
 
 def test_the_filter_panel_is_as_it_was_left_on_back_and_forward(client, site):
-    html = client.get("/releases").content.decode()
+    html = client.get("/media").content.decode()
     # Right after the panel, before the page is drawn: its kept state (pages.js keeps them by history entry).
     after = html[html.index('<details class="list-filter"'):].split("</details>", 1)[1]
     assert after.lstrip().startswith("<script>") and 'sessionStorage.getItem("mnvibe-filters")' in after.split("</script>")[0]
@@ -694,7 +695,7 @@ def test_genres_are_labelled_genre_or_genres(client, site):
     assert '<span class="visually-hidden">Genre</span>' in client.get(show.get_absolute_url()).content.decode()
     show.genres.add(site["house"])
     assert '<span class="visually-hidden">Genres</span>' in client.get(show.get_absolute_url()).content.decode()
-    for url in ("/shows", "/performances", "/releases"):  # list rows: the genres with no label
+    for url in ("/shows", "/media"):  # list rows: the genres with no label
         rows = client.get(url).content.decode().replace('<span class="bar-title">Genres:</span>', "")  # the Genres bar's own title aside
         assert "Genre:" not in rows and "Genres:" not in rows and "Genre(s)" not in rows, url
 
@@ -760,12 +761,14 @@ def test_show_page_genres_lineup_and_description_follow_the_facts(client, site):
     assert f'<a href="{site["artist"].get_absolute_url()}"><span class="thumb no-picture" aria-hidden="true"></span> <span class="name">DJ Blue Funk</span></a>' in html
 
 
-def test_home_lists_repeat_title_and_more_after_the_last_card(client, site):
+def test_home_lists_end_in_more_on_the_right(client, site):
+    """Each home section's [more] sits under its row, on the right, with no title of its own; the titles have none."""
     html = client.get("/").content.decode()
-    for title, url in (("Performances", "/performances"), ("Releases", "/releases")):
-        assert f'<span>{title}</span><span class="more-dots" aria-hidden="true">...</span><a class="more" href="{url}"' in html, title
-    announced = html[html.index("<h2>Just Announced</h2>"):html.index("<h2>Performances</h2>")]
-    assert "section-foot" not in announced and 'class="more"' not in announced
+    for title, url, more in (("Just Announced", "/shows", "shows"), ("Performances", "/media#performances", "performances"),
+                             ("Releases", "/media#releases", "releases")):
+        section = html.split(f"<h2>{title}</h2>")[1].split("</section>")[0]
+        assert section.lstrip().startswith("</div>") and "more-dots" not in section, title  # nothing beside the title
+        assert f'<p class="section-foot">\n  <a class="more" href="{url}" aria-label="More {more}">[more]</a>\n</p>' in section, title
 
 
 def test_show_rows_have_no_labels(client, site):
@@ -877,11 +880,42 @@ def test_header_shows_the_running_version(client, site, settings):
     assert "SYS.MNV/dev</p>" in client.get("/").content.decode()
 
 
-def test_performances_and_releases_lists_sit_in_a_grid(client, site):
-    for url, title in [("/performances", "Live at Communion"), ("/releases", "Number Nine")]:
-        html = client.get(url).content.decode()
-        assert html.index('<div class="row-grid">') < html.index(title)
-        assert f"<title>{url.strip('/').title()} | mnVibe</title>" in html  # no "New" in front
+def test_media_lists_releases_then_performances_in_rows_that_bring_in_more(client, site):
+    """/media: one filter, then Releases and Performances, a sideways row of cards each, a page at a time; a row's end
+    links to its next page (card-row.js brings it in), the next page's start back to the newer ones."""
+    from mnvibe.core.models import site_settings
+
+    settings_row = site_settings()
+    settings_row.per_page = 2
+    settings_row.save()
+    for n in range(3):
+        Release.objects.create(title=f"Set {n}", status=PUBLISHED, kind=Release.Kind.PERFORMANCE)
+    html = client.get("/media").content.decode()
+    assert "<title>Media | mnVibe</title>" in html and html.count('<details class="list-filter"') == 1
+    assert html.index('<h2 id="releases-title">Releases</h2>') < html.index(">Number Nine<") \
+        < html.index('<h2 id="performances-title">Performances</h2>') < html.index(">Set 2<")
+    assert '<div class="card-row" id="performances-row" data-param="performances_page" role="region" aria-label="Performances" tabindex="0">' in html
+    assert '<div class="show-cell" data-page="1">' in html and '<div class="show-cell" data-page="2">' not in html
+    assert '<a class="show-cell show-blank row-more" href="/media?performances_page=2#performances"><p>Older performances</p></a>' in html
+    assert "row-more" not in html.split('id="releases-row"')[1].split("</section>")[0]  # one page of releases
+    older = client.get("/media?performances_page=2").content.decode()
+    assert '<a class="show-cell show-blank row-newer" href="/media#performances"><p>Newer performances</p></a>' in older
+    assert '<div class="show-cell" data-page="2">' in older
+    assert ">Set 0<" in older and ">Set 2<" not in older and ">Number Nine<" in older  # Releases stays on its first page
+    script = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/card-row.js").read_text(encoding="utf-8")
+    # Either end's link gives way to its page about a row's width ahead; on the left, what's in view stays put.
+    assert 'older.getBoundingClientRect().left < box.right + reach' in script and 'newer.getBoundingClientRect().right > box.left - reach' in script
+    assert "else held(strip, () => link.replaceWith(...cells));" in script
+    # Back on the page: each row opens at the page of its leftmost card, kept for the visit, at that card.
+    assert 'const CACHE = "mnvibe-row-pages", KEPT = "mnvibe-rows";' in script and "kept[history.state?.key]?.[strip.id]" in script
+    assert "strip.replaceChildren(...nodes(h)); place(strip, was);" in script
+
+
+def test_the_old_lists_lead_to_media_with_their_genres_and_page(client):
+    for old, key in (("/releases", "releases"), ("/performances", "performances")):
+        answer = client.get(f"{old}?genre=techno&page=2")
+        assert answer.status_code == 301 and answer["Location"] == f"/media?genre=techno&{key}_page=2#{key}"
+        assert client.get(old)["Location"] == f"/media#{key}"
 
 
 def test_audio_page_puts_a_video_in_place_of_the_cover_above_the_audio_and_info(client, site, media):
@@ -1009,3 +1043,17 @@ def test_the_filter_panel_opens_and_shuts_with_motion(client, site):
     assert "prefers-reduced-motion: reduce" in script and "no-motion" in script  # at once for visitors who ask
     css = (static / "css/site.css").read_text(encoding="utf-8")
     assert ".list-filter[open]:not(.shutting) > summary > .fold-mark { rotate: 90deg; }" in css
+
+
+def test_home_lists_are_rows_of_cards_that_scroll_sideways_with_the_ten_latest(client, site):
+    """Just Announced, Performances and Releases: one row of cards each, like Shows', the newest ten (Site settings)."""
+    for n in range(11):
+        Release.objects.create(title=f"Set {n}", status=PUBLISHED, kind=Release.Kind.PERFORMANCE)
+    html = client.get("/").content.decode()
+    for label in ("Just Announced", "Performances", "Releases"):
+        assert f'<div class="card-row" role="region" aria-label="{label}" tabindex="0"><div class="show-cell">' in html, label
+    row = html.split('aria-label="Performances" tabindex="0">')[1].split("</section>")[0]
+    assert row.count('<div class="show-cell">') == 10 and ">Set 10<" in row and ">Set 0<" not in row
+    assert "js/card-row.js" in html
+    css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text(encoding="utf-8")
+    assert ":is(.show-row, .card-row) { --card-w: 250px;" in css and ".card-row > .show-cell { padding-top: 0; }" in css

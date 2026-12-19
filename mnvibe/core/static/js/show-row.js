@@ -473,9 +473,10 @@
     }
     // Arriving, the chosen day (today, at first) keeps the play position, even with no shows of its own, until the
     // visitor moves the row or the calendar themselves.
-    // The blank card at the end in view: as many shows to come as fit (each load, the next, while it's still in view).
+    // The blank card at the end within a row's width of the view: the next month's shows, before it's reached (each load,
+    // the next, while it's still that near).
     const end = endCard();
-    if (end?.classList.contains("more") && end.getBoundingClientRect().left < box.right) more();
+    if (end?.classList.contains("more") && end.getBoundingClientRect().left < box.right + row.clientWidth) more(); // a row ahead
     if (end && end.getBoundingClientRect().left <= box.left + 30) first ??= at.last; // scrolled right to it
     if (at.hold) first = at.hold;
     if (!first) return;

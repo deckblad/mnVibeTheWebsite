@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% comment %}/media (releases/views.py media): Releases, then Performances, one row of cards each that scrolls sideways, under one genre filter. A row's ends link to its newer and older pages; card-row.js brings them in as either end nears (data-page: each card's page).{% endcomment %}
+{% block feeds %}<link rel="alternate" type="application/rss+xml" title="mnVibe: Releases" href="{% url 'feed-releases' %}"><link rel="alternate" type="application/rss+xml" title="mnVibe: Performances" href="{% url 'feed-performances' %}">{% endblock %}
+{% block title %}Media{% endblock %}
+{% block content %}
+<div class="content-card">
+<h1>Media</h1>
+{% include "includes/list_filter.html" %}
+{% for row in rows %}
+<section class="media-row" id="{{ row.key }}" aria-labelledby="{{ row.key }}-title">
+  <h2 id="{{ row.key }}-title">{{ row.title }}</h2>
+  {% if row.page %}<div class="card-row" id="{{ row.key }}-row" data-param="{{ row.key }}_page" role="region" aria-label="{{ row.title }}" tabindex="0">{% if row.newer %}<a class="show-cell show-blank row-newer" href="{{ row.newer }}#{{ row.key }}"><p>Newer {{ row.key }}</p></a>{% endif %}{% for release in row.page %}<div class="show-cell" data-page="{{ row.page.number }}">{% include "includes/release_row.html" with show_genres=True row_level=3 %}</div>{% endfor %}{% if row.older %}<a class="show-cell show-blank row-more" href="{{ row.older }}#{{ row.key }}"><p>Older {{ row.key }}</p></a>{% endif %}</div>
+  {% else %}<p>No {{ row.key }}.</p>{% endif %}
+</section>
+{% endfor %}
+</div>
+{% endblock %}

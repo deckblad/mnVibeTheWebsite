@@ -77,7 +77,8 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 | `/artist/…`, `/venue/…`, `/promoter/…`, `/label/…`, `/article/…` | Same path |
 | `/shows` | Same path |
 | `/shows_upcoming`, `/shows-past`, `/shows-just-announced` | 301 → `/shows`: one list of every show from a chosen day on, in place of the separate lists |
-| `/performances`, `/releases`, `/articles` | Same paths. The old `/mixes` → 301 `/performances` (the owner's choice: the list is named for its content type), keeping `?genre=` and `?page=` |
+| `/articles` | Same path |
+| `/performances`, `/releases` | 301 → `/media`, one page with a row each (the owner's choice), keeping `?genre=`; `?page=N` becomes `?performances_page=N` or `?releases_page=N`. The old `/mixes` → 301 `/performances` (then on to `/media`), keeping `?genre=` and `?page=` |
 | `/artists`, `/artists/<letter>` (also labels, promoters, venues) | Same paths. Entries starting with a digit, or with no letter, are under `/artists/%23`; the old digit pages (`/venues/1`) and `/artists/~` redirect there |
 | `/artist/<slug>/releases`, `/artist/<slug>/artist-shows`, `/venue/<slug>/venue-shows`, `/promoter/<slug>/promoter-shows` | Same paths |
 | `/taxonomy/term/<tid>` | 301 → `/genre/<slug>` |
@@ -93,7 +94,7 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 
 1. Final Drupal dump → import into prod: `./scripts/import-legacy.sh` (production keeps real emails).
 2. Run the importer's verify step: every migrated Drupal alias returns 200 or 301.
-   Then save the old site's `/sitemap.xml` and run `check_urls` (above): every old address should be "served" (opens at the same address), "event → show", "audio → media" or "mixes → performances" (the old `/event/` and `/audio/` addresses and the `/mixes` list, redirected by design); anything else needs a look, apart from items deliberately not migrated. Content added to the old site after the dump is ignored.
+   Then save the old site's `/sitemap.xml` and run `check_urls` (above): every old address should be "served" (opens at the same address), "event → show", "audio → media", "mixes → performances" or "lists → media" (the old `/event/` and `/audio/` addresses and the `/mixes`, `/releases` and `/performances` lists, redirected by design); anything else needs a look, apart from items deliberately not migrated. Content added to the old site after the dump is ignored.
 3. Copy `sites/default/files` into the media folder (`MEDIA_DIR`, default `./data/media`).
    Then queue the resized copies for the worker: `docker compose exec web python manage.py make_thumbnails`.
 4. Point the public hostname (Cloudflare Tunnel or DNS) at the new production VM.

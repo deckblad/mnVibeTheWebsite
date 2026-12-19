@@ -79,7 +79,7 @@ KINDS = {
     "media": Kind(Release, forms.ReleaseForm, [
         Rows("credits", forms.CreditFormSet, "By", "Credited artists, in order.", "Add another artist"),
         LINKS,
-    ], "releases"),
+    ], "media"),
     "article": Kind(Article, forms.ArticleForm, [], "articles"),
     "genre": Kind(Genre, forms.GenreForm, [], "home"),
     "network": Kind(NetworkLink, forms.NetworkLinkForm, [], "network"),
@@ -390,10 +390,7 @@ def delete(request, kind, slug):
             blockers = sorted(parents, key=str)
         else:
             messages.success(request, f"Deleted {noun(config.model)} “{item}”.")
-            after = config.after_delete
-            if isinstance(item, Release) and item.kind == Release.Kind.PERFORMANCE:
-                after = "performances"
-            return redirect(reverse(after))
+            return redirect(reverse(config.after_delete))
     return render(request, "editing/delete.html", {
         "item": item, "kind": kind, "noun": noun(config.model), "blockers": blockers,
     })

@@ -35,7 +35,7 @@ def test_list_pages_dont_skip_heading_levels(client):
     mix.genres.add(techno)
     Release.objects.create(title="Moon EP", kind=Release.Kind.RELEASE, status=PUBLISHED, published_at=timezone.now())
     Article.objects.create(title="Scene Report", status=PUBLISHED)
-    for url in ("/", "/shows", "/performances", "/releases", "/articles", "/genre/techno",
+    for url in ("/", "/shows", "/media", "/articles", "/genre/techno",
                 "/genre/techno/performances", "/search?keys=night"):
         found = levels(client.get(url).content.decode())
         assert found and found[0] == 1 and no_skips(found), (url, found)
