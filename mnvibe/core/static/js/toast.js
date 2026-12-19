@@ -83,11 +83,26 @@
     [...drawn.querySelectorAll(":scope > .toast")].forEach(show);
     drawn.remove();
   };
-  document.addEventListener("mnv:toast", ({ detail: { text } }) => {
+  // detail: text, and optionally kind ("warning" stays until closed) and actions: buttons that close it, each
+  // { label, secondary, run } (rows.js: OK and Cancel before leaving unsaved changes). The first is focused.
+  document.addEventListener("mnv:toast", ({ detail: { text, kind = "success", actions = [] } }) => {
     const toast = document.createElement("div");
-    toast.className = "toast success";
-    toast.append(Object.assign(document.createElement("div"), { textContent: text }));
+    toast.className = `toast ${kind}`;
+    const body = Object.assign(document.createElement("div"), { textContent: text });
+    toast.append(body);
+    if (actions.length) {
+      const row = Object.assign(document.createElement("p"), { className: "toast-actions" });
+      for (const { label, secondary, run } of actions) {
+        const button = Object.assign(document.createElement("button"), { type: "button", textContent: label });
+        if (secondary) button.className = "secondary";
+        button.setAttribute("data-toast-close", "");
+        if (run) button.addEventListener("click", run);
+        row.append(button, " ");
+      }
+      body.append(row);
+    }
     show(toast);
+    toast.querySelector(".toast-actions button")?.focus({ preventScroll: true });
   });
   document.addEventListener("mnv:page", adopt);
   place(); // there before anything goes in, so screen readers read out what does

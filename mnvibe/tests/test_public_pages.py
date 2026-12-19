@@ -303,7 +303,7 @@ def test_home_leads_with_the_featured_article(client, site):
     assert "featured" not in html and "Not yet." not in html and html.count('class="content-card home-section"') == 3
     Article.objects.create(title="Big News", status=PUBLISHED, featured=True, summary="<p>Read all about it.</p>")
     html = client.get("/").content.decode()
-    assert '<h2 id="featured-title"><a href="/article/big-news">Big News</a></h2>' in html  # a title like the other sections
+    assert '<h2 id="featured-title">Big News</h2>' in html  # plain text: [read more] is the way in
     assert html.count('<section class="featured content-card home-section"') == 1
     assert html.count('class="content-card home-section"') == 3
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
