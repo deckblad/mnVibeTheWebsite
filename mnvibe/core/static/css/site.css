@@ -1145,9 +1145,9 @@ html.no-motion #cal-fold svg { transition: none; }
 @media (prefers-reduced-motion: reduce) { .list-filter > summary > .fold-mark { transition: none; } }
 html.no-motion .list-filter > summary > .fold-mark { transition: none; }
 /* The fold mark is green. Clicked, the folding controls (the panels, the calendar's fold button) only turn, with no
-   flash; from the keyboard they glow like any other button. */
+   flash, and nor does the calendar's Go (blue); from the keyboard they glow like any other button. */
 .list-filter > summary > .fold-mark { color: var(--accent); }
-#cal-fold.strike { animation: none; }
+:is(#cal-fold, #date-go).strike { animation: none; }
 .list-filter > form { margin: 0.5rem 0 0.75rem; }
 /* The filter panels (.bar: the Genres ones on Media and Shows, Account's Content filter): the title line a grey bar like the calendar's, across the top of the box, round on top,
    its bottom flat, a line a little darker than the blue; under it, shut too, a strip of the blue as tall as the round
