@@ -2,11 +2,14 @@
 // - The row opens scrolled to the chosen day (or the next day with shows).
 // - As it scrolls, the calendar follows its leftmost day: that day is the chosen one (the play position), the days in
 //   view are lit, the calendar shut shows that day's week, and the date lists and the address follow (the address
-//   once it stops, without a new history entry). Into another month, the calendar becomes that month's, rolling up to
-//   it (later months) or down (earlier ones) like a reel, while the play position slides along to the day.
-// - A day on the calendar, the arrows and Today scroll the row there when it holds that day (bringing in the month
-//   next to the ones it has first, if that's where the day is), the play position going straight to that day (shows or
-//   not) and staying until the visitor moves the row; otherwise they load the page as before (pages.js).
+//   once it stops, without a new history entry). Into another month, the calendar becomes that month's, sliding in
+//   sideways (later months from the right, earlier ones from the left), while the play position slides along to the day.
+// - The calendar's days can be swiped (touch) or dragged (mouse) sideways, the next week (shut) or month (open) coming
+//   in beside them: let go past a quarter of the way, or flicked, it goes there, as its arrows do; otherwise back.
+// - A day on the calendar, the arrows and Today scroll the row there when it holds that day, the play position going
+//   straight to that day (shows or not) and staying until the visitor moves the row. Up to two months past the ones
+//   brought in, the calendar goes there at once, the month drawn (its days, no flyers) until its page comes in with its
+//   shows, the row then going on to the day; further, they load the page as before (pages.js).
 // - The row brings in more shows only past the calendar's view, and always as far as the next show: going on, once
 //   the blank card at its end is in view, as many as fit (or the calendar goes there: the arrows, a day); going back,
 //   near its start. Months with no shows are passed by, the time between marked by one narrow blank gap (.show-gap,
@@ -142,16 +145,16 @@
     endReel();
     const next = at.months.get(month);
     keepOpen(next);
-    at.months.set(now.dataset.month, now);
+    if (!(now.dataset.sketch && real(now.dataset.month))) at.months.set(now.dataset.month, now); // never a drawing over its page
     now.replaceWith(next);
     return now;
   };
 
-  // Into another month the calendar rolls like a reel: the weeks of the one before scroll up out of sight as the new
-  // month's come up from under them (to later months), or down the other way (to earlier ones), over 0.75s, quad in-out,
-  // in step with the row. Open, from the old month's six weeks to the new one's; shut, from the old week to the new
-  // one, through the weeks between. Copies of the old weeks the new month doesn't have go above (or below) its own,
-  // in a strip moving in a clipped frame, and go once it's there.
+  // Into another month the calendar slides sideways: the one before goes off to the left as the new month comes in from
+  // the right (to later months), or the other way (to earlier ones), over 0.75s, quad in-out, in step with the row.
+  // Open, month by month, each month's six weeks side by side with the next's; shut, from the old week to the new one,
+  // through the weeks between. Copies of what the new month doesn't have go beside its own, in a strip moving in a
+  // clipped frame, and go once it's there.
   const startOf = (week) => {
     if (week.dataset.start) return week.dataset.start;
     const days = [...week.querySelectorAll(".cal-day")];
@@ -165,70 +168,165 @@
     reeling = null;
     motion.cancel();
     cancelAnimationFrame(blur);
-    for (const copy of strip.querySelectorAll(".reel-clone")) copy.remove();
-    for (const week of strip.querySelectorAll(".reel-show")) week.classList.remove("reel-show");
-    frame.replaceWith(...strip.children);
+    const real = [...strip.querySelectorAll(".cal-week:not(.reel-clone)")];
+    for (const week of real) week.classList.remove("reel-show");
+    frame.replaceWith(...real);
   }
-  // The weeks blur up and down as they roll, a little, and past a month or more, twice that (through every week between, none skipped) (an SVG Gaussian blur along the height only),
-  // pulsing in and out over the move.
+  // Copies of weeks for the strip: from the months brought in where it has them, otherwise drawn from a week (like)
+  // with its dates changed (no flyers). Copies have no ids (their days keep their dates as data-date) and no marks.
+  const knownWeeks = (...more) => {
+    const known = new Map();
+    for (const month of [...more, cal(), ...at.months.values()]) if (month) for (const w of weeksOf(month)) if (!known.has(startOf(w))) known.set(startOf(w), w);
+    return known;
+  };
+  const drawn = (like, monday) => {
+    const w = like.cloneNode(true);
+    [...w.querySelectorAll(".cal-day")].forEach((day, i) => {
+      const date = plus(monday, i);
+      day.id = `cal-${date}`;
+      day.classList.remove("today", "chosen", "in-view");
+      day.classList.toggle("past", date < at.today);
+      day.style.removeProperty("--now");
+      day.querySelector(".cal-flyers")?.remove();
+      const number = day.querySelector(".cal-date");
+      if (number) number.textContent = String(+date.slice(8));
+      if (day.tagName === "A") {
+        day.href = address(date).href;
+        day.removeAttribute("aria-label"); // its number says the day until its page comes in
+      }
+    });
+    return w;
+  };
+  const copyWeek = (w, monday) => {
+    const copy = w.cloneNode(true);
+    copy.dataset.start = monday;
+    copy.classList.add("reel-clone");
+    for (const mark of copy.querySelectorAll(".cal-playhead")) mark.remove();
+    for (const e of copy.querySelectorAll("[id]")) {
+      if (e.id.startsWith("cal-")) e.dataset.date = e.id.slice(4);
+      e.removeAttribute("id");
+    }
+    for (const e of copy.querySelectorAll(".chosen, .in-view")) e.classList.remove("chosen", "in-view");
+    return copy;
+  };
+  const weekAt = (monday, known, like) => copyWeek(known.get(monday) || drawn(like, monday), monday);
+  const monthPlus = (month, n) => {
+    const k = +month.slice(0, 4) * 12 + +month.slice(5, 7) - 1 + n;
+    return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}`;
+  };
+  // A month's six weeks, copied: its own calendar's if brought in, otherwise drawn, the other months' days dimmed.
+  const monthWeeks = (month, known, like, ...more) => {
+    const section = [...more, cal(), at.months.get(month)].find((s) => s?.dataset.month === month);
+    if (section) return weeksOf(section).map((w) => copyWeek(w, startOf(w)));
+    const first = `${month}-01`;
+    const monday = plus(first, -((new Date(time(first)).getUTCDay() + 6) % 7));
+    return [0, 1, 2, 3, 4, 5].map((k) => {
+      const w = weekAt(plus(monday, 7 * k), known, like);
+      for (const day of w.querySelectorAll(".cal-day[data-date]")) day.classList.toggle("outside", day.dataset.date.slice(0, 7) !== month);
+      return w;
+    });
+  };
+  // A month's calendar drawn here (its days, no flyers) while its page is still to come: the calendar can go there at
+  // once, its shows following when the page comes in (adopt). Marked data-sketch.
+  const sketch = (month) => {
+    const now = cal();
+    const like = weeksOf(now)[0];
+    const s = now.cloneNode(true);
+    for (const e of s.querySelectorAll(".cal-reel, .cal-week")) e.remove();
+    s.classList.remove("dragging");
+    s.dataset.sketch = "true";
+    s.dataset.month = month;
+    const first = `${month}-01`;
+    const monday = plus(first, -((new Date(time(first)).getUTCDay() + 6) % 7));
+    const weeks = [0, 1, 2, 3, 4, 5].map((k) => {
+      const w = drawn(like, plus(monday, 7 * k));
+      w.classList.remove("reel-clone", "reel-show");
+      w.classList.add("cal-more"); // sync shows the chosen day's
+      delete w.dataset.start;
+      for (const mark of w.querySelectorAll(".cal-playhead")) mark.remove();
+      for (const day of w.querySelectorAll(".cal-day[id]")) {
+        const date = day.id.slice(4);
+        day.classList.toggle("outside", date.slice(0, 7) !== month);
+        day.classList.toggle("today", date === at.today);
+      }
+      return w;
+    });
+    s.querySelector(".cal-names").after(...weeks);
+    s.dataset.first = monday;
+    s.dataset.last = plus(monday, 41);
+    // Its arrows, a month and a week either side (sync sets the weeks' days).
+    const [prevWeek, prevMonth, nextWeek, nextMonth] = s.querySelectorAll(".date-bar a[data-unit]");
+    const arrow = (a, id, rel, label, date) => {
+      if (!a) return;
+      Object.assign(a, { id, rel, title: label, className: "button transport" });
+      a.href = address(date).href;
+      a.setAttribute("aria-label", label);
+      a.removeAttribute("aria-hidden");
+      a.setAttribute("data-stay", "");
+    };
+    arrow(prevWeek, "prev-week", "prev", "Previous week", plus(first, -7));
+    arrow(prevMonth, "prev-month", "prev", "Previous month", `${monthPlus(month, -1)}-01`);
+    arrow(nextWeek, "next-week", "next", "Next week", plus(first, 7));
+    arrow(nextMonth, "next-month", "next", "Next month", `${monthPlus(month, 1)}-01`);
+    return s;
+  };
+  // A month's page come in: its calendar, in place of its drawing if that's showing (once it's done sliding and isn't
+  // being dragged).
+  const adopt = (section) => {
+    const month = section.dataset.month;
+    at.months.set(month, section);
+    const swap = () => {
+      const now = cal();
+      if (!now?.dataset.sketch || now.dataset.month !== month) return;
+      if ((reeling && now.contains(reeling.frame)) || now.classList.contains("dragging")) { setTimeout(swap, 100); return; }
+      keepOpen(section);
+      now.replaceWith(section);
+      requestAnimationFrame(sync);
+    };
+    swap();
+  };
+  // Its page in: not just drawn.
+  const real = (month) => {
+    const s = cal()?.dataset.month === month ? cal() : at.months.get(month);
+    return Boolean(s && !s.dataset.sketch);
+  };
+  const page = (weeks) => {
+    const p = Object.assign(document.createElement("div"), { className: "cal-reel-page" });
+    p.append(...weeks);
+    return p;
+  };
+  // The weeks blur sideways as they slide, a little, and past a month or more, twice that (through every week between,
+  // none skipped) (an SVG Gaussian blur along the width only), pulsing in and out over the move.
   const BLUR = 14; // px at the middle of the move
-  // Two: up and down for the days, sideways for the play position (each one's amount, to set as it moves).
+  // Sideways, for the days and the play position alike (its amount, to set as it moves).
   const blurFilter = () => {
-    const amount = document.getElementById("cal-vblur-amount");
-    if (amount) return [amount, document.getElementById("cal-hblur-amount")];
+    const amount = document.getElementById("cal-hblur-amount");
+    if (amount) return amount;
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("width", "0");
     svg.setAttribute("height", "0");
     svg.style.position = "absolute";
-    svg.innerHTML = '<filter id="cal-vblur" x="0" y="-25%" width="100%" height="150%"><feGaussianBlur id="cal-vblur-amount" stdDeviation="0 0"/></filter>'
-      + '<filter id="cal-hblur" x="-100%" y="0" width="300%" height="100%"><feGaussianBlur id="cal-hblur-amount" stdDeviation="0 0"/></filter>';
+    svg.innerHTML = '<filter id="cal-hblur" x="-100%" y="0" width="300%" height="100%"><feGaussianBlur id="cal-hblur-amount" stdDeviation="0 0"/></filter>';
     document.body.append(svg);
-    return [document.getElementById("cal-vblur-amount"), document.getElementById("cal-hblur-amount")];
+    return document.getElementById("cal-hblur-amount");
+  };
+  // The months from one to another (each "YYYY-MM"), in order; more than a year apart, just the two.
+  const monthsFrom = (a, b) => {
+    const list = [a];
+    while (list.at(-1) < b && list.length < 14) list.push(monthPlus(list.at(-1), 1));
+    return list.at(-1) === b ? list : [a, b];
   };
   const monthsApart = (a, b) => Math.abs((+a.slice(0, 4) * 12 + +a.slice(5, 7)) - (+b.slice(0, 4) * 12 + +b.slice(5, 7)));
   // With fromWeek (shut, moving to another week of the same month: old is the month itself), from that week to the new one;
-  // with lag, from that far off it (a roll cut short: above it, or below with less than 0).
+  // with lag, from that far off it (a slide cut short, or the days let go mid-drag: to the right of it, or to the left
+  // with less than 0).
   const reel = (old, section, back, fromWeek = null, lag = 0) => {
     if (calm()) return;
     const weeks = weeksOf(section), olds = weeksOf(old);
     if (!weeks.length || !olds.length) return;
-    const open = section.classList.contains("open");
-    const ends = [startOf(weeks[0]), startOf(weeks.at(-1))];
-    // Every week from the old month's to the new one's, none skipped: from the months brought in where it has them,
-    // otherwise drawn from a week of the new month with its dates changed (no flyers).
-    const known = new Map();
-    for (const month of [old, ...at.months.values()]) for (const w of weeksOf(month)) if (!known.has(startOf(w))) known.set(startOf(w), w);
-    const between = [];
-    if (back) for (let d = plus(ends[1], 7); d <= startOf(olds.at(-1)); d = plus(d, 7)) between.push(d);
-    else for (let d = startOf(olds[0]); d < ends[0]; d = plus(d, 7)) between.push(d);
-    const drawn = (monday) => {
-      const w = weeks[0].cloneNode(true);
-      [...w.querySelectorAll(".cal-day")].forEach((day, i) => {
-        const date = plus(monday, i);
-        day.id = `cal-${date}`;
-        day.classList.remove("today", "chosen", "in-view");
-        day.classList.toggle("past", date < at.today);
-        day.style.removeProperty("--now");
-        day.querySelector(".cal-flyers")?.remove();
-        const number = day.querySelector(".cal-date");
-        if (number) number.textContent = String(+date.slice(8));
-      });
-      return w;
-    };
-    const copies = between.map((monday) => {
-      const w = known.get(monday) || drawn(monday);
-      const copy = w.cloneNode(true);
-      copy.dataset.start = monday;
-      copy.classList.add("reel-clone");
-      for (const mark of copy.querySelectorAll(".cal-playhead")) mark.remove();
-      for (const e of copy.querySelectorAll("[id]")) {
-        if (e.id.startsWith("cal-")) e.dataset.date = e.id.slice(4);
-        e.removeAttribute("id");
-      }
-      for (const e of copy.querySelectorAll(".chosen, .in-view")) e.classList.remove("chosen", "in-view");
-      return copy;
-    });
+    const open = section.classList.contains("open") && old !== section;
+    const known = knownWeeks(old);
     const shown = weeks.filter((w) => w.getClientRects().length);
     if (!shown.length) return;
     // Where the weeks are once it's done: the frame keeps that place and height.
@@ -237,56 +335,69 @@
     const strip = Object.assign(document.createElement("div"), { className: "cal-reel-strip" });
     weeks[0].before(frame);
     frame.append(strip);
-    const all = back ? [...weeks, ...copies] : [...copies, ...weeks];
-    strip.append(...all);
-    const oldTop = fromWeek || (open ? startOf(olds[0]) : startOf(olds.find((w) => !w.classList.contains("cal-more")) || olds[0]));
-    const from = all.find((w) => startOf(w) === oldTop) || all[back ? all.length - 1 : 0];
-    const to = shown[0];
-    const [i, j] = [all.indexOf(from), all.indexOf(to)];
-    // Shut, every week the roll passes, and the one next to where it starts that a cut-short roll had partly in view.
-    const [lo, hi] = [Math.min(i, j) - (lag > 0 && i <= j ? 1 : 0), Math.max(i, j) + (lag < 0 && i >= j ? 1 : 0)];
-    if (!open) for (const w of all.slice(Math.max(0, lo), hi + 1)) w.classList.add("reel-show");
+    const [was, now] = [old.dataset.month, section.dataset.month];
+    let from, to;
+    if (open) {
+      // A page of six weeks for every month from the old one to the new one, earlier on the left.
+      const months = back ? monthsFrom(now, was) : monthsFrom(was, now);
+      const pages = months.map((m) => page(m === now ? weeks : monthWeeks(m, known, weeks[0], old)));
+      strip.append(...pages);
+      [from, to] = [pages[months.indexOf(was)], pages[months.indexOf(now)]];
+    } else {
+      // Shut, every week from the old one to the new one, none skipped, earlier on the left.
+      const ends = [startOf(weeks[0]), startOf(weeks.at(-1))];
+      const between = [];
+      if (back) for (let d = plus(ends[1], 7); d <= startOf(olds.at(-1)); d = plus(d, 7)) between.push(d);
+      else for (let d = startOf(olds[0]); d < ends[0]; d = plus(d, 7)) between.push(d);
+      const copies = between.map((monday) => weekAt(monday, known, weeks[0]));
+      const all = back ? [...weeks, ...copies] : [...copies, ...weeks];
+      strip.append(...all);
+      const oldTop = fromWeek || startOf(olds.find((w) => !w.classList.contains("cal-more")) || olds[0]);
+      from = all.find((w) => startOf(w) === oldTop) || all[back ? all.length - 1 : 0];
+      to = shown[0];
+      const [i, j] = [all.indexOf(from), all.indexOf(to)];
+      // Every week the slide passes, and the one next to where it starts that a cut-short slide had partly in view.
+      const [lo, hi] = [Math.min(i, j) - (lag > 0 && i <= j ? 1 : 0), Math.max(i, j) + (lag < 0 && i >= j ? 1 : 0)];
+      for (const w of all.slice(Math.max(0, lo), hi + 1)) w.classList.add("reel-show");
+      // The days fade from the old month's look to the new one's as it slides (its own days lighter, the others darker
+      // and dimmed), in step: each starts from how it looked in the old month and eases to how it looks now.
+      for (const day of strip.querySelectorAll(".cal-day")) {
+        const date = day.dataset.date || (day.id.startsWith("cal-") ? day.id.slice(4) : "");
+        if (!date) continue;
+        const out = date.slice(0, 7) !== now;
+        day.classList.toggle("outside", date.slice(0, 7) !== was);
+        const flyers = day.querySelector(".cal-flyers");
+        const look = () => [getComputedStyle(day).backgroundColor, getComputedStyle(day).color, flyers && getComputedStyle(flyers).opacity];
+        const [bg, color, opacity] = look();
+        day.classList.toggle("outside", out);
+        const [bg2, color2, opacity2] = look();
+        if (bg !== bg2 || color !== color2) day.animate([{ backgroundColor: bg, color, offset: 0 }], { duration: TIME, easing: EASING });
+        if (flyers && opacity !== opacity2) flyers.animate([{ opacity, offset: 0 }], { duration: TIME, easing: EASING });
+      }
+    }
     frame.style.height = `${height}px`;
     frame.style.marginTop = "0px";
     frame.style.marginTop = `${top - frame.offsetTop}px`;
-    const easing = "cubic-bezier(0.45, 0, 0.55, 1)";
-    // The days fade from the old month's look to the new one's as it rolls (its own days lighter, the others darker
-    // and dimmed), in step: each starts from how it looked in the old month and eases to how it looks now.
-    const [was, now] = [old.dataset.month, section.dataset.month];
-    for (const day of strip.querySelectorAll(".cal-day")) {
-      const date = day.dataset.date || (day.id.startsWith("cal-") ? day.id.slice(4) : "");
-      if (!date) continue;
-      const out = date.slice(0, 7) !== now;
-      day.classList.toggle("outside", date.slice(0, 7) !== was);
-      const flyers = day.querySelector(".cal-flyers");
-      const look = () => [getComputedStyle(day).backgroundColor, getComputedStyle(day).color, flyers && getComputedStyle(flyers).opacity];
-      const [bg, color, opacity] = look();
-      day.classList.toggle("outside", out);
-      const [bg2, color2, opacity2] = look();
-      if (bg !== bg2 || color !== color2) day.animate([{ backgroundColor: bg, color, offset: 0 }], { duration: TIME, easing });
-      if (flyers && opacity !== opacity2) flyers.animate([{ opacity, offset: 0 }], { duration: TIME, easing });
-    }
-    const motion = strip.animate([{ translate: `0 ${lag - from.offsetTop}px` }, { translate: `0 ${-to.offsetTop}px` }],
-      { duration: TIME, easing });
+    const motion = strip.animate([{ translate: `${lag - from.offsetLeft}px 0` }, { translate: `${-to.offsetLeft}px 0` }],
+      { duration: TIME, easing: EASING });
     reeling = { frame, strip, motion, blur: 0 };
     {
       // Always a little; past a month or more, twice that.
       // Shut, one week high, less again.
-      const most = (monthsApart(old.dataset.month, section.dataset.month) >= 2 ? BLUR : BLUR / 2) * (open ? 1 : 0.4);
-      const [down, across] = blurFilter(), start = performance.now(), run = reeling;
-      strip.classList.add("blurring"); // the days up and down, the play position sideways (site.css)
-      const step = (now) => {
+      const most = (monthsApart(was, now) >= 2 ? BLUR : BLUR / 2) * (open ? 1 : 0.4);
+      const across = blurFilter(), start = performance.now(), run = reeling;
+      strip.classList.add("blurring"); // the days and the play position, sideways (site.css)
+      const step = (t1) => {
         if (reeling !== run) return;
-        const t = Math.min(1, (now - start) / TIME);
-        const blur = (most * Math.sin(Math.PI * t)).toFixed(2);
-        down.setAttribute("stdDeviation", `0 ${blur}`);
-        across.setAttribute("stdDeviation", `${blur} 0`);
+        const t = Math.min(1, (t1 - start) / TIME);
+        across.setAttribute("stdDeviation", `${(most * Math.sin(Math.PI * t)).toFixed(2)} 0`);
         if (t < 1) run.blur = requestAnimationFrame(step);
       };
       run.blur = requestAnimationFrame(step);
     }
     motion.onfinish = () => { if (reeling?.motion === motion) endReel(); };
   };
+  const EASING = "cubic-bezier(0.45, 0, 0.55, 1)";
 
   // The play position: one marker in the chosen day's week, gliding along it (site.css). Into another week it leaves
   // its old one (if that's showing) off the side it's heading away from and comes into the new one from the other:
@@ -329,7 +440,8 @@
       head.classList.add("snap");
       head.dataset.date = date;
       const rows = [...section.querySelectorAll(".cal-week")]; // the month's and, as it rolls, the old one's (reel)
-      const old = rows.find((w) => startOf(w) === carry.week);
+      // Open, a week in two months' pages is the old month's: the first (later months) or the last (earlier ones).
+      const old = back ? rows.findLast((w) => startOf(w) === carry.week) : rows.find((w) => startOf(w) === carry.week);
       if (old === week && (back ? target <= carry.x : target >= carry.x)) {
         head.style.translate = `${carry.x}px 0`;
         void head.offsetWidth; // from there,
@@ -504,10 +616,15 @@
     const rolls = shown && chosen && !fold && !shown.contains(chosen);
     let lag = 0;
     if (rolls && reeling) {
-      const y = parseFloat(getComputedStyle(reeling.strip).translate.split(" ")[1]) || 0;
-      const week = shown.offsetHeight + 2;
-      lag = Math.max(-week, Math.min(week, y + shown.offsetTop));
+      const x = parseFloat(getComputedStyle(reeling.strip).translate) || 0;
+      const week = shown.offsetWidth + (parseFloat(getComputedStyle(reeling.strip).columnGap) || 0);
+      lag = Math.max(-week, Math.min(week, x + shown.offsetLeft));
       endReel();
+    }
+    // Let go mid-drag (calDrag): it slides on from where the days were.
+    if (rolls || swapped) {
+      lag = at.pull || lag;
+      at.pull = 0;
     }
     if (chosen) {
       for (const week of weeksOf(section)) week.classList.toggle("cal-more", !week.contains(chosen));
@@ -530,7 +647,7 @@
       const arrow = section.querySelector(`#${id}`);
       if (arrow) arrow.href = address(plus(first, days)).href;
     }
-    if (swapped) reel(swapped, section, month < swapped.dataset.month);
+    if (swapped) reel(swapped, section, month < swapped.dataset.month, null, lag);
     place(section, first, swapped && !carry, swapped ? carry : null);
     at.chosen = first;
     clearTimeout(at.settle);
@@ -562,7 +679,7 @@
         const coming = [...doc.querySelectorAll("#show-row > .show-cell[data-date]:not(.show-blank)")]
           .filter((cell) => cell.dataset.date > after).map((cell) => document.importNode(cell, true));
         at.last = section.dataset.last;
-        at.months.set(section.dataset.month, document.importNode(section, true));
+        adopt(document.importNode(section, true));
         at.next = section.querySelector("a#next-month")?.href || null;
         if (!coming.length) { // none that month: on to the next, if there are shows to come
           gap ??= plus(after, 1);
@@ -606,7 +723,7 @@
         const earlier = [...doc.querySelectorAll("#show-row > .show-cell[data-date]:not(.show-blank)")]
           .filter((cell) => cell.dataset.date < before).map((cell) => document.importNode(cell, true));
         at.first = section.dataset.first;
-        at.months.set(section.dataset.month, document.importNode(section, true));
+        adopt(document.importNode(section, true));
         at.prev = section.querySelector("a#prev-month")?.href || null;
         if (!earlier.length) { // none that month: on back, if there are shows before
           gap ??= plus(before, -1);
@@ -675,42 +792,52 @@
       date = `${params.get("year")}-${params.get("month").padStart(2, "0")}-${(params.get("day") || "1").padStart(2, "0")}`;
     } else date = at.today; // Today
     if (link.id === "prev-week" || link.id === "next-week") link.href = address(date).href;
-    // Outside the calendars the row has brought in, and past the months next to them: that day's page.
+    // Outside the calendars the row has brought in, and more than two months past them: that day's page.
     const month = date?.slice(0, 7);
-    const near = (m) => m && month <= m.slice(0, 7);
-    const after = (m) => m && month >= m.slice(0, 7);
     const nextMonth = at.next && new URL(at.next).searchParams, prevMonth = at.prev && new URL(at.prev).searchParams;
     const key = (p) => p && `${p.get("year")}-${String(p.get("month")).padStart(2, "0")}`;
+    const near = (m) => m && month <= monthPlus(m, 2);
+    const after = (m) => m && month >= monthPlus(m, -2);
     if (!date || (date < at.first && !after(key(prevMonth))) || (date > at.last && !near(key(nextMonth)))) return; // pages.js loads it
     event.preventDefault();
     event.stopPropagation();
-    // Its month first, if it isn't in yet, so the calendar rolls to it once, not after the row has got there.
-    const mine = at;
-    for (let tries = 0; tries < 3 && mine === at && !at.months.has(month) && month !== cal()?.dataset.month; tries++) {
-      const before = at.months.size;
-      await (month > cal().dataset.month ? more() : less(true));
-      if (at.months.size === before) break;
-    }
-    if (mine !== at) return;
-    if (date < at.first || date > at.last) { // couldn't: the page
-      location.assign(link.href);
-      return;
-    }
-    // The arrows into the time with no shows (a gap): on past it to the next show, or back to the one before.
-    if (/^(prev|next)-(week|month)$/.test(link.id)) {
-      const back = date < at.chosen;
-      const shows = cells().filter((c) => !c.classList.contains("show-gap"));
-      const [before, after] = [shows.findLast((c) => c.dataset.date < date), shows.find((c) => c.dataset.date >= date)];
-      const gap = before && after && after.dataset.date > date
-        && cells().some((c) => c.classList.contains("show-gap") && before.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING
-          && c.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING);
-      if (gap) date = back ? before.dataset.date : after.dataset.date;
+    const mine = at, back = date < at.chosen;
+    // Its page not in yet: the month drawn (sketch), so the calendar goes there now, without waiting; its shows follow.
+    const coming = !real(month);
+    if (coming && !at.months.has(month) && cal()?.dataset.month !== month) at.months.set(month, sketch(month));
+    if (!coming) {
+      if (date < at.first || date > at.last) { // couldn't: the page
+        location.assign(link.href);
+        return;
+      }
+      // The arrows into the time with no shows (a gap): on past it to the next show, or back to the one before.
+      if (/^(prev|next)-(week|month)$/.test(link.id)) {
+        const shows = cells().filter((c) => !c.classList.contains("show-gap"));
+        const [before, after] = [shows.findLast((c) => c.dataset.date < date), shows.find((c) => c.dataset.date >= date)];
+        const gap = before && after && after.dataset.date > date
+          && cells().some((c) => c.classList.contains("show-gap") && before.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING
+            && c.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING);
+        if (gap) date = back ? before.dataset.date : after.dataset.date;
+      }
     }
     // The play position goes to the day asked for, shows or not, in one move, and stays while the row scrolls there.
     at.hold = date;
     const asked = link.id === "today" ? url : address(date);
     if (asked.href !== location.href) history.replaceState(history.state, "", asked);
-    scrollTo(date, true, date < at.chosen);
+    scrollTo(date, true, back);
+    if (!coming) return;
+    // Then its page (and those on the way), the row going on to the day once its shows are in.
+    for (let tries = 0; tries < 4 && mine === at && !real(month); tries++) {
+      const was = [at.first, at.last, at.prev, at.next].join(" ");
+      await (date > at.last ? more() : less(true));
+      if ([at.first, at.last, at.prev, at.next].join(" ") === was) break;
+    }
+    if (mine !== at || at.hold !== date) return; // moved on meanwhile
+    if (!real(month)) { // couldn't: the page
+      location.assign(link.href);
+      return;
+    }
+    scrollTo(date, true, back);
   }, true);
 
   // With a mouse, the row can be dragged sideways (touch swipes it already; it has no scrollbar, site.css). It
@@ -767,6 +894,102 @@
     strip.addEventListener("pointerup", up);
     strip.addEventListener("pointercancel", up);
   };
+
+  // The calendar's days, swiped (touch) or dragged (mouse) sideways: they follow, in a clipped frame, with the week
+  // (shut) or month (open) before and after beside them. Let go past a quarter of the way, or flicked that way, it goes
+  // on there by its arrow (the slide carrying on from where the days were, at.pull); otherwise back. Up and down is the
+  // page's: a touch moving more that way is left to it. A drag ends with no click on a day.
+  const calDrag = () => {
+    let down = null;
+    const begin = (d) => {
+      endReel();
+      const section = d.section, open = section.classList.contains("open");
+      const weeks = weeksOf(section), shown = weeks.filter((w) => w.getClientRects().length);
+      if (!shown.length) return false;
+      const known = knownWeeks(), like = weeks[0];
+      const frame = Object.assign(document.createElement("div"), { className: "cal-reel" });
+      const strip = Object.assign(document.createElement("div"), { className: "cal-reel-strip" });
+      frame.style.marginTop = getComputedStyle(shown[0]).marginTop;
+      shown[0].before(frame);
+      frame.append(strip);
+      let prev = null, next = null, current;
+      if (open) {
+        const month = section.dataset.month;
+        current = page(shown);
+        if (section.querySelector("#prev-month")) prev = page(monthWeeks(monthPlus(month, -1), known, like));
+        if (section.querySelector("#next-month")) next = page(monthWeeks(monthPlus(month, 1), known, like));
+      } else {
+        const monday = startOf(shown[0]);
+        current = shown[0];
+        if (section.querySelector("#prev-week")) prev = weekAt(plus(monday, -7), known, like);
+        if (section.querySelector("#next-week")) next = weekAt(plus(monday, 7), known, like);
+        for (const w of [prev, current, next]) w?.classList.add("reel-show");
+      }
+      strip.append(...[prev, current, next].filter(Boolean));
+      Object.assign(d, { frame, strip, open, real: shown, prev: Boolean(prev), next: Boolean(next), base: -current.offsetLeft, width: current.offsetWidth, x: 0 });
+      section.classList.add("dragging"); // no text selected meanwhile (site.css)
+      return true;
+    };
+    const restore = (d) => {
+      for (const w of d.real) w.classList.remove("reel-show");
+      d.frame.replaceWith(...d.real);
+      d.section.classList.remove("dragging");
+    };
+    document.addEventListener("dragstart", (event) => { if (event.target.closest?.("#cal .cal-week")) event.preventDefault(); });
+    document.addEventListener("pointerdown", (event) => {
+      down = null;
+      if (!row?.isConnected || event.button !== 0 || !event.isPrimary) return;
+      const section = cal(), week = event.target.closest?.(".cal-week");
+      if (!section || !week || !section.contains(week)) return;
+      down = { section, x0: event.clientX, y0: event.clientY, id: event.pointerId, moving: false, moves: [] };
+    });
+    document.addEventListener("pointermove", (event) => {
+      const d = down;
+      if (!d || event.pointerId !== d.id) return;
+      const dx = event.clientX - d.x0, dy = event.clientY - d.y0;
+      if (!d.moving) {
+        if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { down = null; return; } // the page's
+        if (Math.abs(dx) < 8) return;
+        if (!begin(d)) { down = null; return; }
+        d.moving = true;
+        try { d.section.setPointerCapture(d.id); } catch { /* gone */ }
+      }
+      // Past the first or last week (or month) there is, it gives only a little.
+      let x = (dx > 0 && !d.prev) || (dx < 0 && !d.next) ? dx / 3 : dx;
+      x = Math.max(-d.width, Math.min(d.width, x));
+      d.strip.style.translate = `${d.base + x}px 0`;
+      d.x = x;
+      d.moves.push({ x: event.clientX, t: event.timeStamp });
+      if (d.moves.length > 5) d.moves.shift();
+    });
+    const up = (event) => {
+      const d = down;
+      if (!d || event.pointerId !== d.id) return;
+      down = null;
+      if (!d.moving) return;
+      const [a, b] = [d.moves[0], d.moves.at(-1)];
+      const speed = a && b && b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0; // px per ms; less than 0 is leftward
+      const has = d.x < 0 ? d.next : d.prev;
+      const flicked = Math.abs(d.x) > 20 && Math.abs(speed) > 0.3 && Math.sign(speed) === Math.sign(d.x);
+      const go = event.type === "pointerup" && has && (Math.abs(d.x) > d.width / 4 || flicked);
+      restore(d);
+      // The click the browser sends right after letting go, if any: dropped, and only that one.
+      const drop = (click) => { click.preventDefault(); click.stopPropagation(); };
+      document.addEventListener("click", drop, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener("click", drop, { capture: true }), 0);
+      const arrow = go && d.section.querySelector(`#${d.x < 0 ? "next" : "prev"}-${d.open ? "month" : "week"}`);
+      if (arrow) {
+        at.pull = d.x;
+        arrow.click();
+        if (reeling) return;
+        at.pull = 0; // not straight away (a month still to come, or a page to load): back first
+      }
+      if (!calm()) for (const w of d.real) w.animate([{ translate: `${d.x}px 0` }, { translate: "0 0" }], { duration: 300, easing: EASING });
+    };
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointercancel", up);
+  };
+  calDrag();
 
   const start = () => {
     row = document.getElementById("show-row");

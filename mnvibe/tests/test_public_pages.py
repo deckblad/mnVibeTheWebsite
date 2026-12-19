@@ -494,16 +494,24 @@ def test_every_month_lists_its_grid_whichever_day_is_chosen(client, tuesday):
     assert "const between = a < b ? weeks.slice(a + 1, b) : weeks.slice(b + 1, a).reverse();" in script and "place(section, first, swapped && !carry, swapped ? carry : null);" in script  # the play position: out of one week, into the next; slides into a new month
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text(encoding="utf-8")
     assert ".cal-playhead { position: absolute;" in css and "transition: translate 0.75s" in css
-    # Into another month the calendar rolls to it (up to later months, down to earlier), its month brought in first.
-    assert "if (swapped) reel(swapped, section, month < swapped.dataset.month);" in script and "await (month > cal().dataset.month ? more() : less(true));" in script
+    # Into another month the calendar slides to it (later months from the right, earlier from the left).
+    assert "if (swapped) reel(swapped, section, month < swapped.dataset.month, null, lag);" in script and "await (date > at.last ? more() : less(true));" in script
+    # A month whose page isn't in yet: drawn at once, the calendar going there without waiting; its page takes over once in.
+    assert "if (coming && !at.months.has(month) && cal()?.dataset.month !== month) at.months.set(month, sketch(month));" in script
+    assert "adopt(document.importNode(section, true));" in script and "now.replaceWith(section);" in script
     assert 'blank("show-end", "No future shows")' in script and 'blank("show-start", "No past shows")' in script and "coming.unshift(gapCard(gap));" in script and "earlier.push(gapCard(gap));" in script and 'if (end?.classList.contains("more") && end.getBoundingClientRect().left < box.right + row.clientWidth) more();' in script  # the next month: scrolled to the blank card at the end
-    assert ".cal-reel { overflow-x: visible; overflow-y: clip; }" in css
+    assert ".cal-reel { overflow: clip; overflow-clip-margin: var(--cal-pad); }" in css and ".cal-reel-strip { position: relative; display: flex;" in css  # sideways
     # Far to the right (two rows ahead, past where the next month comes in), the shows go again, a month's grid at a time.
     assert "const keep = row.getBoundingClientRect().right + 2 * row.clientWidth;" in script and "at.last = cut.dataset.last;" in script
     assert 'at.next = cut.querySelector("a#next-month")?.href || null;' in script and "unload(); // two rows ahead and more: gone" in script
     assert ":is(.show-row, .card-row) { scrollbar-width: none; }" in css and ":is(.show-row, .card-row)::-webkit-scrollbar { display: none; }" in css  # no scrollbar on any item row
     assert "reel(section, section, startOf(chosen.closest(\".cal-week\")) < startOf(shown), startOf(shown), lag);" in script  # shut, from week to week: it rolls too
-    assert "if (rolls && reeling) {" in script and "{ translate: `0 ${lag - from.offsetTop}px` }" in script  # every time, a roll cut short included
+    assert "if (rolls && reeling) {" in script and "{ translate: `${lag - from.offsetLeft}px 0` }" in script  # every time, sideways, a slide cut short included
+    # Open, a page of six weeks a month, side by side.
+    assert "const pages = months.map((m) => page(m === now ? weeks : monthWeeks(m, known, weeks[0], old)));" in script
+    # Swiped or dragged sideways, the days follow; let go far enough, the arrow takes it on from there.
+    assert "const calDrag = () => {" in script and "at.pull = d.x;" in script and "lag = at.pull || lag;" in script
+    assert "Math.abs(d.x) > d.width / 4 || flicked" in script and ".cal-week, .cal-reel { touch-action: pan-y pinch-zoom; }" in css
     assert "if (old === week && (back ? target <= carry.x : target >= carry.x)) {" in script and "rows.slice(b + 1, a < 0 ? rows.length : a).reverse() : rows.slice(a + 1, b);" in script  # into another month: every week on the way
 
 
