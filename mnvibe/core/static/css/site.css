@@ -905,7 +905,6 @@ article iframe:not(.map) { width: 100%; max-width: 48rem; display: block; margin
 /* Short lists on one line (genres). */
 ul.tags { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; }
 .genres { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin: 0 0 var(--gap); }
-.genres label[hidden] { display: none; } /* Shows: genres not on the days in view (show-row.js) */
 .genres > ul { margin: 0; }
 .row > .genres ul.tags { row-gap: 0; }
 
@@ -1055,14 +1054,12 @@ html.no-motion .cal-playhead { transition: none; }
    so it stays put however many weeks the month has; a raised grey strip with round top corners, set off from the blue by
    a flat edge a little darker than it. From the left, the fold arrow in its corner, the Year, Month and Day lists, Go, Today and
    the arrows, like the transport of an audio program. */
-.date-bar ul.pager { margin: 0 calc(-1 * var(--cal-pad)) 0.5rem; padding: 0; }
+.date-bar ul.pager { margin: 0 calc(-1 * var(--cal-pad)) calc(0.5rem + 2px); padding: 0; } /* 2px of it the line under the bar */
 .date-bar ul.pager > .date-pick { flex: 1 1 auto; align-items: center; justify-content: flex-start; border: 0;
-  border-radius: var(--control-r) var(--control-r) 0 0; padding-block: 2px;
+  border-radius: var(--control-r) var(--control-r) 0 0; padding-block: 2px 0;
   background: #3b404a;
-  /* darker than the buttons' grey; their bevel, but flat underneath: a line a little darker than the blue, as wide as the other
-     edges, its ends under them (listed last, so drawn first) */
-  box-shadow: inset 0 2px 0 #6b7180, inset -2px 0 0 #6b7180, inset 2px 0 0 color-mix(in srgb, var(--shade), #000 25%),
-    inset 0 -2px 0 color-mix(in srgb, var(--card), #000 25%); }
+  /* darker than the buttons' grey; their bevel, but open underneath: the line under it is the blue box's (below) */
+  box-shadow: inset 0 2px 0 #6b7180, inset -2px 0 0 #6b7180, inset 2px 0 0 color-mix(in srgb, var(--shade), #000 25%); }
 :root { --pyramids: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='10' height='10'><path d='M0 0H10L7 3H3z' fill='%23565b63'/><path d='M10 0V10L7 7V3z' fill='%23474b55'/><path d='M10 10H0L3 7H7z' fill='%23292d34'/><path d='M0 10V0L3 3V7z' fill='%2332363f'/><path d='M3 3H7V7H3z' fill='%233b404a'/></svg>"); } /* the bar's studs, one 10px tile, on the calendar's bar */
 /* The empty stretch right of the arrows is studded with little capped pyramids, four rows to the bar's height
    between its edges, the grid's top left corner at the arrows: each a flat top in the bar's grey, its four sloping
@@ -1095,7 +1092,7 @@ html.no-motion .cal-playhead { transition: none; }
 .date-bar ul.pager a.transport:is([rel=prev], [rel=next]) { color: #fff; } /* not orange, like Today */
 .date-bar ul.pager #cal-fold { color: var(--accent); border-radius: var(--control-r) 2px 2px 2px; } /* green, like the Filter's arrow; the bar's top left corner */
 /* Its arrow points right while shut and turns to point down as the month opens, the Filter's turn. */
-#cal-fold svg { overflow: visible; transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); } /* the dot in the middle, the line running out past it: turning about the dot */
+#cal-fold svg { overflow: visible; transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); } /* the dot in the middle, the line through it, out past both sides: turning about the dot */
 #cal-fold[aria-expanded=true] svg { rotate: 90deg; }
 @media (prefers-reduced-motion: reduce) { #cal-fold svg { transition: none; } }
 html.no-motion #cal-fold svg { transition: none; }
@@ -1138,12 +1135,12 @@ html.no-motion #cal-fold svg { transition: none; }
 .list-filter > summary::-webkit-details-marker { display: none; }
 /* Focused from the keyboard, the whole Filter box glows (shut or open), round its rounded corners, not the line. */
 .list-filter > summary:focus-visible { outline: none; }
-.list-filter:not(.bar):has(> summary:focus-visible) { position: relative; z-index: 1;
+.list-filter:has(> summary:focus-visible) { position: relative; z-index: 1;
   --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.no-motion) .list-filter:not(.bar):has(> summary:focus-visible) { animation: button-strike 0.67s linear both; } }
+  html:not(.no-motion) .list-filter:has(> summary:focus-visible) { animation: button-strike 0.67s linear both; } }
 .list-filter > summary > .fold-mark { display: inline-block; margin-right: 0.6em; vertical-align: -0.2em; overflow: visible;
-  transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); } /* the fold mark: a dot with a line pointing right (down, open), turning about the dot */
+  transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); } /* the fold mark: a dot with a line through it (level; upright, open), turning about the dot */
 .list-filter[open]:not(.shutting) > summary > .fold-mark { rotate: 90deg; }
 @media (prefers-reduced-motion: reduce) { .list-filter > summary > .fold-mark { transition: none; } }
 html.no-motion .list-filter > summary > .fold-mark { transition: none; }
@@ -1152,39 +1149,35 @@ html.no-motion .list-filter > summary > .fold-mark { transition: none; }
 .list-filter > summary > .fold-mark { color: var(--accent); }
 #cal-fold.strike { animation: none; }
 .list-filter > form { margin: 0.5rem 0 0.75rem; }
-/* Genres (a panel with a title, .bar): its title line is the calendar's grey bar, the top of the box, plain right of
-   the title; at its left end, in the corner, a fold button like the calendar's, its
-   green arrow turning down as the panel opens. Its bottom corners are square, shut too, so the blue box seems to slide
-   out from under it; shut it's bevelled, open its bottom is flat, a line a little darker than the blue. While it moves
-   (filter.js clips the box), the clip reaches past the box's round corners, so the bar's square ones still show. */
-.list-filter.bar { overflow-clip-margin: var(--control-r); }
-.list-filter.bar > summary { display: flex; align-items: stretch; gap: 0.6rem; box-sizing: border-box; min-height: calc(var(--control-h) + 4px); margin: 0 calc(-1 * (var(--gap) + 2px)); padding: 2px 2px 2px 0;
+/* The filter panels (.bar: the Genres ones on Media and Shows, Account's Content filter): the title line a grey bar like the calendar's, across the top of the box, round on top,
+   its bottom flat, a line a little darker than the blue; under it, shut too, a strip of the blue as tall as the round
+   corners. */
+.list-filter.bar { padding-bottom: var(--control-r); }
+/* Under the grey bars (these and the calendar's), the dividing line is the blue box's: along the top of the blue, a
+   little darker than it, between the box's own edges, so they run straight up to the bar. */
+:is(.list-filter.bar > summary, .date-bar ul.pager > .date-pick) { position: relative; }
+:is(.list-filter.bar > summary, .date-bar ul.pager > .date-pick)::after { content: ""; position: absolute; top: 100%; left: 2px; right: 2px;
+  height: 2px; background: color-mix(in srgb, var(--card), #000 25%); pointer-events: none; }
+/* What's in them sits straight on the blue, no darker box round it (over the untitled fieldset's padding-top too). */
+.list-filter.bar > form > fieldset { padding: 0; }
+.list-filter.bar > form > fieldset::before { content: none; }
+.list-filter.bar > summary { margin: 0 calc(-1 * (var(--gap) + 2px)) 2px; padding: 2px calc(var(--gap) + 2px) 0;
   border-radius: var(--control-r) var(--control-r) 0 0; background: #3b404a; color: var(--text);
-  box-shadow: inset 0 2px 0 #6b7180, inset -2px 0 0 #6b7180, inset 2px 0 0 color-mix(in srgb, var(--shade), #000 25%),
-    inset 0 -2px 0 color-mix(in srgb, var(--shade), #000 25%); }
-.list-filter.bar[open]:not(.shutting) > summary {
-  box-shadow: inset 0 2px 0 #6b7180, inset -2px 0 0 #6b7180, inset 2px 0 0 color-mix(in srgb, var(--shade), #000 25%),
-    inset 0 -2px 0 color-mix(in srgb, var(--card), #000 25%); }
-.list-filter.bar .fold { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--shade); flex: none; display: flex; align-items: center;
-  justify-content: center; width: 2.6rem; margin-block: -2px; border-radius: var(--control-r) 2px 2px 2px;
-  background: var(--fill); color: var(--accent);
-  box-shadow: var(--glow), inset 0 2px 0 var(--edge-light), inset 0 -2px 0 var(--edge-dark), inset -2px 0 0 var(--edge-light), inset 2px 0 0 var(--edge-dark); }
-.list-filter.bar > summary:focus-visible .fold { position: relative; z-index: 1;
-  --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
-.list-filter.bar > summary:hover .fold { --fill: #5f6675; }
-.list-filter.bar > summary:active .fold { background: color-mix(in srgb, var(--fill), #000 20%);
-  box-shadow: inset 0 2px 0 var(--edge-dark), inset -2px 0 0 var(--edge-dark), inset 0 -2px 0 var(--edge-light), inset 2px 0 0 var(--edge-light); }
-.list-filter.bar > summary:active .fold svg { translate: 0 1px; }
-.list-filter.bar .fold svg { display: block; overflow: visible; transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); }
-.list-filter.bar[open]:not(.shutting) .fold svg { rotate: 90deg; }
-@media (prefers-reduced-motion: reduce) { .list-filter.bar .fold svg { transition: none; } }
-html.no-motion .list-filter.bar .fold svg { transition: none; }
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.no-motion) .list-filter.bar > summary:focus-visible .fold { animation: button-strike 0.67s linear both; } }
-.list-filter.bar .bar-title { flex: none; align-self: flex-start; padding: 0.45rem 0; line-height: 1.3; } /* level with the genres' first line */
-/* The genres ticked, after the title in a column of their own: they wrap there, not under it. */
-.list-filter.bar .bar-chosen { flex: 1 1 auto; min-width: 0; align-self: center; padding: 0.45rem 0.6rem 0.45rem 0; line-height: 1.3; }
-.list-filter.bar .bar-chosen a { color: var(--title); } /* each a link to its genre's page */
+  box-shadow: inset 0 2px 0 #6b7180, inset -2px 0 0 #6b7180, inset 2px 0 0 color-mix(in srgb, var(--shade), #000 25%); }
+/* Shows: the calendar and the genre list side by side, half the width each, the genres on the right; on narrower
+   screens, the genres under the calendar. */
+.cal-and-genres { margin-bottom: var(--gap); }
+.cal-and-genres > :is(.cal, .genre-list) { margin-bottom: 0; }
+.cal-and-genres > .cal + .genre-list, .cal-and-genres > .cal + script + .genre-list { margin-top: var(--gap); }
+@media (min-width: 48rem) {
+  .cal-and-genres { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--gap); }
+  .cal-and-genres > .cal + script + .genre-list { margin-top: 0; }
+}
+/* Shows' genre list (genre_list.html): each genre a box to tick it for the filter and its name,
+   a link to its page. */
+.genre-list > form { margin: 0.5rem 0 0; }
+.genre-list .genre { display: inline-flex; align-items: center; gap: 0.4rem; }
+.genre-list .genre[hidden], .genre-list[hidden] { display: none; }
 .list-filter fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 0.25rem 1.25rem; }
 .list-filter fieldset { margin: 0 0 var(--gap); }
 .list-filter fieldset .field { margin: 0; }

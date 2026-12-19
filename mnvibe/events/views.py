@@ -80,13 +80,14 @@ def shows(request):
         Q(events__in=shows_from(dated, cal.first_day, cal.until).order_by().values("pk")) | Q(slug__in=selected)).distinct()
     # Each day's genres, of all its shows (the genres ticked or not), for show-row.js to offer only those of the days in
     # view as the row scrolls (and of the months it brings in): by the day a show starts, as the row lists it.
-    days, names = {}, {}
+    days, names, links = {}, {}, {}
     for event in shows_from(dated, cal.first_day, cal.until).prefetch_related("genres"):
         day = timezone.localtime(event.starts_at).date().isoformat()
         for genre in event.genres.all():
             days.setdefault(day, set()).add(genre.slug)
             names[genre.slug] = genre.name
-    genre_days = {"days": {day: sorted(slugs) for day, slugs in days.items()}, "names": names}
+            links[genre.slug] = genre.get_absolute_url()
+    genre_days = {"days": {day: sorted(slugs) for day, slugs in days.items()}, "names": names, "links": links}
     # The first and last shows (of the genres ticked): show-row.js puts blank cards only for months between them.
     span = events.aggregate(first=Min("starts_at"), last=Max("starts_at"))
     shows_span = [timezone.localtime(at).date() if at else None for at in (span["first"], span["last"])]
@@ -94,12 +95,11 @@ def shows(request):
     return render(request, "events/shows.html", {
         "label": label, "cal": cal, "shows": listed, "title": label if cal.chosen else "Shows",
         "genre_choices": choices, "genres_selected": selected, "filtering": bool(selected),
-        "filter_title": "Genres", "genre_days": genre_days, "shows_span": shows_span,
+        "genre_days": genre_days, "shows_span": shows_span,
         # The row's ends, links to the months before and after while there are shows there (without scripts, the way on;
         # with them, show-row.js brings the shows in instead).
         "row_earlier": cal.arrows.get("previous") if shows_span[0] and shows_span[0] < cal.first_day else None,
         "row_later": cal.arrows.get("following") if shows_span[1] and shows_span[1] > cal.last_day else None,
-        "genres_chosen": [g for g in choices if g.slug in selected],  # named on the Genres bar, linked to their pages
         # What the calendar's Go button keeps of the filter.
         "filter_chosen": [("genre", g) for g in selected],
         # Filtering and Clear keep the day, and the calendar as it is.

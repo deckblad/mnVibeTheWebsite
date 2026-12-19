@@ -510,6 +510,8 @@ def test_every_month_lists_its_grid_whichever_day_is_chosen(client, tuesday):
     # Open, a page of six weeks a month, side by side.
     assert "const pages = months.map((m) => page(m === now ? weeks : monthWeeks(m, known, weeks[0], old)));" in script
     # Swiped or dragged sideways, the days follow; let go far enough, the arrow takes it on from there.
+    # A week with no day to go to (past the last date there is) still has its start: from its place in the grid.
+    assert "return i >= 0 && section.dataset.first ? plus(section.dataset.first, 7 * i) : \"\";" in script
     assert "const calDrag = () => {" in script and "at.pull = d.x;" in script and "lag = at.pull || lag;" in script
     assert "Math.abs(d.x) > d.width / 4 || flicked" in script and ".cal-week, .cal-reel { touch-action: pan-y pinch-zoom; }" in css
     assert "if (old === week && (back ? target <= carry.x : target >= carry.x)) {" in script and "rows.slice(b + 1, a < 0 ? rows.length : a).reverse() : rows.slice(a + 1, b);" in script  # into another month: every week on the way
@@ -603,7 +605,7 @@ def test_the_fold_arrow_opens_the_week_to_the_month_and_the_visit_keeps_it(clien
     assert ".cal:not(.open) .cal-more { display: none; }" in css
     # The fold arrow leads the bar, then the date lists, Today and the arrows together, on a strip flat underneath; its arrow turns down.
     assert html.index('id="cal-fold"') < html.index('id="today"') < html.index('data-unit="week"') < html.index('data-unit="month"')
-    assert "inset 0 -2px 0 color-mix(in srgb, var(--card), #000 25%); }" in css and "#cal-fold[aria-expanded=true] svg { rotate: 90deg; }" in css
+    assert "top: 100%; left: 2px; right: 2px;\n  height: 2px; background: color-mix(in srgb, var(--card), #000 25%);" in css and "#cal-fold[aria-expanded=true] svg { rotate: 90deg; }" in css
     script = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/show-date.js").read_text(encoding="utf-8")
     assert 'closest?.("#cal-fold")' in script and 'fold.title = open ? "Collapse" : "Expand"' in script and "duration: 500" in script and 'sessionStorage.setItem(KEY, open ? "open" : "shut")' in script
 
@@ -630,13 +632,18 @@ def test_the_calendar_follows_the_genre_filter_and_keeps_it(client, tuesday):
     assert '<button type="submit">Filter</button> <a class="button" data-stay="push" href="/shows?year=2026&amp;month=12&amp;day=21">Clear</a>' in html
 
 
-def test_the_shows_filter_is_genres_only_and_arrives_shut_until_one_is_ticked(client, tuesday):
+def test_the_shows_genres_fold_shut_under_a_grey_bar_each_name_a_link_each_box_for_the_filter(client, tuesday):
     calendar_show("Club", "2026-12-19 20:00", age_limit="21").genres.add(Genre.objects.create(name="Techno"))
     html = client.get("/shows").content.decode()
-    assert '<details class="list-filter bar">\n  <summary title="Expand"><span class="fold" aria-hidden="true">' in html and '<span class="bar-title">Genres</span></summary>' in html and '<section class="cal" id="cal"' in html
-    assert " open>" not in html and 'class="cal open"' not in html and html.count('document.currentScript.previousElementSibling') == 1
-    html = client.get("/shows?genre=techno").content.decode()  # ticked: shut, naming them (linked) after the title
-    assert '<details class="list-filter bar">\n  <summary title="Expand">' in html and '<span class="bar-title">Genres:</span><span class="bar-chosen"><a href="/genre/techno">Techno</a></span></summary>' in html and 'class="cal open"' not in html
+    # Under a grey bar, shut until a genre is ticked; the name linked to its page, the box ticking it for the filter.
+    assert '<details class="list-filter bar genre-list">\n  <summary title="Expand"><svg class="fold-mark"' in html and '</svg>Genres</summary>' in html and '<section class="cal" id="cal"' in html
+    assert '<span class="genre"><input type="checkbox" name="genre" value="techno" aria-label="Filter by Techno"> <a href="/genre/techno">Techno</a></span>' in html
+    together = html.split('<div class="cal-and-genres">', 1)[1]  # side by side, the genres on the right
+    assert together.lstrip().startswith('<section class="cal" id="cal"') and together.index('<section class="cal"') < together.index('<details class="list-filter bar genre-list"')
+    assert 'class="list-filter bar"' not in html and 'class="cal open"' not in html
+    html = client.get("/shows?genre=techno").content.decode()  # ticked: open
+    assert '<details class="list-filter bar genre-list" open data-stay-open>\n  <summary title="Collapse">' in html
+    assert 'value="techno" aria-label="Filter by Techno" checked> <a href="/genre/techno">Techno</a>' in html
     assert 'name="genre"' in html and 'name="age"' not in html and 'name="free"' not in html
     assert listed(client, "/shows?age=all&free=1") == ["Club"]  # old addresses: ignored
 
@@ -652,14 +659,14 @@ def test_the_filter_panel_narrows_shows_by_genre(client, site):
     narrowed = client.get("/shows?genre=techno").content.decode()
     assert ">Next Party<" in narrowed and ">On Now<" not in narrowed
     html = client.get("/media").content.decode()  # elsewhere, a panel that folds open
-    assert '<summary title="Expand"><svg class="fold-mark"' in html and '</svg>Filter</summary>' in html and '<details class="list-filter">' in html  # closed until a filter is used
-    assert '<details class="list-filter" open data-stay-open>' in client.get("/media?genre=house").content.decode()
+    assert '<summary title="Expand"><svg class="fold-mark"' in html and '</svg>Genres</summary>' in html and '<details class="list-filter bar">' in html  # closed until a filter is used, under a grey bar
+    assert '<details class="list-filter bar" open data-stay-open>' in client.get("/media?genre=house").content.decode()
 
 
 def test_the_filter_panel_is_as_it_was_left_on_back_and_forward(client, site):
     html = client.get("/media").content.decode()
     # Right after the panel, before the page is drawn: its kept state (pages.js keeps them by history entry).
-    after = html[html.index('<details class="list-filter"'):].split("</details>", 1)[1]
+    after = html[html.index('<details class="list-filter bar"'):].split("</details>", 1)[1]
     assert after.lstrip().startswith("<script>") and 'sessionStorage.getItem("mnvibe-filters")' in after.split("</script>")[0]
     pages = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/pages.js").read_text(encoding="utf-8")
     assert 'const FILTERS = "mnvibe-filters"' in pages and "if (scroll != null || stay) keepFilters(doc);" in pages
@@ -675,10 +682,12 @@ def test_shows_genres_follow_the_days_the_calendar_shows(client, tuesday):
     data = json.loads(html.split('<script id="genre-days" type="application/json">', 1)[1].split("</script>", 1)[0])
     assert data["days"] == {"2026-12-19": ["house", "techno"], "2026-12-26": ["dub"]}
     assert data["names"] == {"techno": "Techno", "house": "House", "dub": "Dub"}
+    assert data["links"] == {"techno": "/genre/techno", "house": "/genre/house", "dub": "/genre/dub"}
     script = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/show-row.js").read_text(encoding="utf-8")
-    assert "offer(section.dataset.first, section.dataset.last);" in script and "offer(startOf(week), plus(startOf(week), 6));" in script and "label.hidden = !want.has(slug);" in script and script.count("mergeGenres(doc);") == 2
+    assert "[section.dataset.first, section.dataset.last] : [startOf(week), plus(startOf(week), 6)];" in script and "at.offering = setTimeout(() => (reeling || gliding ? settled() : offer(from, to, seen)), 50);" in script and "for (const g of shown) g.animate([{ opacity: 1 }, { opacity: 0 }]" in script and "box.animate([{ height: `${before}px` }" in script and 'if (at.driver === "row") holdRow(FADE + 50);' in script and 'else if (event.target.closest?.("#show-row")) at.driver = "row";' in script and 'scrollBy({ top: moved, behavior: "instant" });' in script and "g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE" in script
+    assert "if ((day >= from && day <= to) || seen.has(day))" in script and "list.hidden = !want.size;" in script  # and the row's days in view; none, no list and script.count("mergeGenres(doc);") == 2
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text(encoding="utf-8")
-    assert ".genres label[hidden] { display: none; }" in css
+    assert ".genre-list .genre[hidden], .genre-list[hidden] { display: none; }" in css
 
 
 def test_pager_links_to_nearby_and_end_pages(client, site):
@@ -708,7 +717,7 @@ def test_genres_are_labelled_genre_or_genres(client, site):
     show.genres.add(site["house"])
     assert '<span class="visually-hidden">Genres</span>' in client.get(show.get_absolute_url()).content.decode()
     for url in ("/shows", "/media"):  # list rows: the genres with no label
-        rows = client.get(url).content.decode().replace('<span class="bar-title">Genres:</span>', "")  # the Genres bar's own title aside
+        rows = client.get(url).content.decode()
         assert "Genre:" not in rows and "Genres:" not in rows and "Genre(s)" not in rows, url
 
 
@@ -903,7 +912,7 @@ def test_media_lists_releases_then_performances_in_rows_that_bring_in_more(clien
     for n in range(3):
         Release.objects.create(title=f"Set {n}", status=PUBLISHED, kind=Release.Kind.PERFORMANCE)
     html = client.get("/media").content.decode()
-    assert "<title>Media | mnVibe</title>" in html and html.count('<details class="list-filter"') == 1
+    assert "<title>Media | mnVibe</title>" in html and html.count('<details class="list-filter bar"') == 1
     assert html.index('<h2 id="releases-title">Releases</h2>') < html.index(">Number Nine<") \
         < html.index('<h2 id="performances-title">Performances</h2>') < html.index(">Set 2<")
     assert '<div class="card-row" id="performances-row" data-param="performances_page" role="region" aria-label="Performances" tabindex="0">' in html
