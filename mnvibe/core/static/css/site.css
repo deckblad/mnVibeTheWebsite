@@ -1006,13 +1006,19 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
    into another month it jumps there.
    Drawn as the mark above: 26px wide from 14px left of the day, the mark 4px in. */
 .cal-week { position: relative; overflow: clip; overflow-clip-margin: 14px; } /* the marker goes out of sight past its ends */
-/* Into another month the weeks roll by in a clipped frame (show-row.js); shut, the weeks it passes show on the way. */
-.cal-reel { overflow-x: visible; overflow-y: clip; }
-.cal-reel-strip { position: relative; }
+/* Into another month, or swiped or dragged, the weeks slide sideways in a clipped frame (show-row.js): side by side, shut,
+   the weeks it passes; open, a page of six weeks a month. Out of sight until past the box's edge: the gap between them is
+   twice its padding, the frame showing as far as its edge. */
+.cal-reel { overflow: clip; overflow-clip-margin: var(--cal-pad); }
+.cal-reel-strip { position: relative; display: flex; align-items: flex-start; gap: calc(2 * var(--cal-pad)); }
+.cal-reel-strip > * { flex: none; width: 100%; }
+.cal-reel-strip > .cal-week + .cal-week { margin-top: 0; }
 .cal:not(.open) .cal-reel .cal-week.reel-show { display: grid; }
-/* As they roll, the days blur up and down and the play position sideways (show-row.js sets how much). */
-.cal-reel-strip.blurring .cal-day { filter: url(#cal-vblur); }
-.cal-reel-strip.blurring .cal-playhead { filter: url(#cal-hblur); }
+/* As they slide, the days and the play position blur sideways (show-row.js sets how much). */
+.cal-reel-strip.blurring :is(.cal-day, .cal-playhead) { filter: url(#cal-hblur); }
+/* A sideways swipe is the calendar's (up and down stays the page's); no text is selected while it's dragged. */
+.cal-week, .cal-reel { touch-action: pan-y pinch-zoom; }
+.cal.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .cal.playing .cal-day.chosen:not(.today)::after, .cal.playing .cal-day.today.chosen::before { display: none; }
 .cal-playhead { position: absolute; z-index: 3; top: 0; bottom: 0; left: 0; width: 26px; pointer-events: none;
   transition: translate 0.75s cubic-bezier(0.45, 0, 0.55, 1); } /* quad in-out */
