@@ -812,18 +812,17 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 /* A small card's line under the name (a search result's type and details, a venue's city). */
 .card-about { font-size: 0.85rem; color: var(--text-muted); }
 
-/* Home page: the featured article's title, picture, and summary in a panel, full width, with "[read more]" in the muted grey of "[more]". */
+/* Home page: the featured article's title, picture, and summary in a panel, full width, with "[read more]" in green. */
 .featured { margin-bottom: 1.5rem; }
 /* The home page's sections (featured, Shows, Performances, Releases): room between them, so each reads as its own
    block going down the page, most of all on a phone, where they stack. Only between: the last keeps the usual space
    above the closing line, and side by side (below) Performances and Releases both end the page. */
 .featured > h2 { margin: 0 0 0.5rem; font-size: 2rem; }
-.featured > h2 a { color: inherit; }
 /* The home page's section titles are h2 (the page's h1 is for screen readers only), the size of a page title. */
 .home-section > .section-head > h2 { font-size: 2rem; }
 .featured .hero { margin-bottom: 0.75rem; }
 .featured .panel { margin: 0; }
-.featured .more { display: inline-block; margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+.featured .more { display: inline-block; margin-top: 0.5rem; font-size: 0.8rem; color: var(--accent); }
 .featured .more:hover, .featured .more:focus-visible { color: var(--text); }
 
 
