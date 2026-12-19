@@ -43,7 +43,8 @@
   let filters = {};
   try { filters = JSON.parse(sessionStorage.getItem(FILTERS)) || {}; } catch { /* none kept */ }
   const keepFilters = (doc) => (filters[key] || []).forEach((open, i) => {
-    doc.querySelectorAll("details.list-filter")[i]?.toggleAttribute("open", open);
+    const panel = doc.querySelectorAll("details.list-filter")[i];
+    if (panel && !panel.hasAttribute("data-stay-open")) panel.toggleAttribute("open", open); // with anything ticked, open
   });
   document.addEventListener("toggle", (event) => {
     if (!event.target.matches?.("details.list-filter")) return;
@@ -109,6 +110,8 @@
   };
 
   const swap = (doc, url, scroll, stay) => {
+    // Staying (moving around the calendar, Clear), the panels stay as they are now, open or shut.
+    if (stay) filters[key] = [...document.querySelectorAll("details.list-filter")].map((panel) => panel.open);
     if (scroll != null || stay) keepFilters(doc); // Back and Forward, and moving around the calendar
     const main = document.importNode(doc.querySelector("main#main"), true);
     const old = document.querySelector("main#main");

@@ -1,6 +1,6 @@
 """Public show pages: /show/<slug>, and /shows, with its calendar."""
 
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, Max, Min, OuterRef, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -78,11 +78,23 @@ def shows(request):
     # The genres of the shows listed, whichever are ticked.
     choices = Genre.objects.filter(
         Q(events__in=shows_from(dated, cal.first_day, cal.until).order_by().values("pk")) | Q(slug__in=selected)).distinct()
+    # Each day's genres, of all its shows (the genres ticked or not), for show-row.js to offer only those of the days in
+    # view as the row scrolls (and of the months it brings in): by the day a show starts, as the row lists it.
+    days, names = {}, {}
+    for event in shows_from(dated, cal.first_day, cal.until).prefetch_related("genres"):
+        day = timezone.localtime(event.starts_at).date().isoformat()
+        for genre in event.genres.all():
+            days.setdefault(day, set()).add(genre.slug)
+            names[genre.slug] = genre.name
+    genre_days = {"days": {day: sorted(slugs) for day, slugs in days.items()}, "names": names}
+    # The first and last shows (of the genres ticked): show-row.js puts blank cards only for months between them.
+    span = events.aggregate(first=Min("starts_at"), last=Max("starts_at"))
+    shows_span = [timezone.localtime(at).date() if at else None for at in (span["first"], span["last"])]
     label = f"Shows from {formatting.short_date(cal.first_day)} to {formatting.short_date(cal.last_day)}"
     return render(request, "events/shows.html", {
         "label": label, "cal": cal, "shows": listed, "title": label if cal.chosen else "Shows",
         "genre_choices": choices, "genres_selected": selected, "filtering": bool(selected),
-        "filter_title": "Genres",
+        "filter_title": "Genres", "genre_days": genre_days, "shows_span": shows_span,
         # What the calendar's Go button keeps of the filter.
         "filter_chosen": [("genre", g) for g in selected],
         # Filtering and Clear keep the day, and the calendar as it is.

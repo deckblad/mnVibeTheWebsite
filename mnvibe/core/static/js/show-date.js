@@ -72,3 +72,16 @@
       .catch(() => { /* the days without their counts will do */ });
   });
 })();
+
+// Today's mark on Shows' calendar stands at the time of day in Central time (site.css, --now, set by the server as the
+// page is made): moved on each minute.
+(() => {
+  const clock = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" });
+  const tick = () => {
+    const parts = Object.fromEntries(clock.formatToParts(new Date()).map(({ type, value }) => [type, Number(value)]));
+    const gone = ((parts.hour * 60 + parts.minute) * 60 + parts.second) / 86400;
+    for (const day of document.querySelectorAll(".cal-day.today")) day.style.setProperty("--now", gone.toFixed(4));
+  };
+  setInterval(tick, 60000);
+  document.addEventListener("mnv:page", tick);
+})();

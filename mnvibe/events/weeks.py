@@ -1,5 +1,6 @@
 """The calendar on /shows. It picks a day; the row of shows below it holds every show the calendar's grid does
-(the chosen day's month, from the Monday of its first week to the Sunday of its last), and opens scrolled to that day
+(the chosen day's month: six weeks from the Monday of its first, the next month's days after it), and opens scrolled to
+that day
 (show-row.js, which moves the calendar along with the row, and brings in the next month at its end).
 
     /shows                                      today
@@ -87,7 +88,9 @@ class ShowCalendar:
         self.day = asked or self.today
         self.month = self.day.replace(day=1)
         month_end = _add_months(self.month, 1) - DAY
-        first, last = week_start(self.month), week_start(month_end) + timedelta(days=6)
+        # Always six weeks, the next month's days filling any the month doesn't need, so the calendar open is one height.
+        first = week_start(self.month)
+        last = first + 6 * WEEK - DAY
         by_day = self._by_day(first, last)
         self.days = [{"date": self.month + timedelta(days=n), "count": len(by_day.get(self.month + timedelta(days=n), []))}
                      for n in range(month_end.day)]
@@ -118,8 +121,15 @@ class ShowCalendar:
 
     def _cell(self, day, by_day):
         return {"date": day, "past": day < self.today, "today": day == self.today, "chosen": day == self.day,
+                "now": self._now() if day == self.today else None,
                 "outside": day.month != self.month.month, "shows": by_day.get(day, []),
                 "url": self._url(day) if day.year in self.years else None}
+
+    @staticmethod
+    def _now():
+        """How much of today has gone, in Central time (the site's), 0 to 1: where today's mark stands."""
+        now = timezone.localtime()
+        return round((now.hour * 3600 + now.minute * 60 + now.second) / 86400, 4)
 
     def _url(self, day=None):
         params = self.request.GET.copy()

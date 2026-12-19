@@ -1,6 +1,6 @@
-{% comment %}A list's filter: a panel that folds open ("Filter"), or, given filter_title (Shows: "Genres"), one under that title that arrives shut, its title on a grey bar with a fold button (.bar, like the calendar's).{% endcomment %}{% if genre_choices %}
-<details class="list-filter{% if filter_title %} bar{% endif %}"{% if filtering and not filter_title %} open{% endif %}>
-  <summary title="{% if filtering and not filter_title %}Collapse{% else %}Expand{% endif %}">{% if filter_title %}<span class="fold" aria-hidden="true"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M10 6l-8-5v10z" fill="currentColor"/></svg></span><span class="bar-title">{{ filter_title }}</span>{% else %}Filter{% endif %}</summary>
+{% comment %}A list's filter: a panel that folds open ("Filter"), or, given filter_title (Shows: "Genres"), one under that title, its title on a grey bar with a fold button (.bar, like the calendar's). With anything ticked it arrives open and stays so on Back and Forward (data-stay-open: pages.js, filter_kept.html); Clear, right of Filter, unticks it all and leaves it open (data-stay: the page stays where it is).{% endcomment %}{% if genre_choices %}
+<details class="list-filter{% if filter_title %} bar{% endif %}"{% if filtering %} open data-stay-open{% endif %}>
+  <summary title="{% if filtering %}Collapse{% else %}Expand{% endif %}">{% if filter_title %}<span class="fold" aria-hidden="true"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M10 6l-8-5v10z" fill="currentColor"/></svg></span><span class="bar-title">{{ filter_title }}</span>{% else %}Filter{% endif %}</summary>
   <form method="get">
     {% for name, value in filter_keeps %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
     <fieldset class="genres">
@@ -9,7 +9,7 @@
       <label><input type="checkbox" name="genre" value="{{ g.slug }}"{% if g.slug in genres_selected %} checked{% endif %}> {{ g }}</label>
       {% endfor %}
     </fieldset>
-    <button type="submit">Filter</button>{% if filtering %} <a href="{{ request.path }}{% for name, value in filter_keeps %}{% if forloop.first %}?{% else %}&amp;{% endif %}{{ name }}={{ value|urlencode }}{% endfor %}">Clear</a>{% endif %}
+    <button type="submit">Filter</button> <a class="button" data-stay href="{{ request.path }}{% for name, value in filter_keeps %}{% if forloop.first %}?{% else %}&amp;{% endif %}{{ name }}={{ value|urlencode }}{% endfor %}">Clear</a>
   </form>
 </details>
 {% include "includes/filter_kept.html" %}
