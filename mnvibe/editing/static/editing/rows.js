@@ -675,10 +675,10 @@
 
   /* Leaving without saving. If anything was changed since the page opened
    * (a box, a row, a picture), or the form came back with problems (so what's
-   * in it was never saved), ask first: on Cancel
-   * (links marked data-cancel or data-leave), and when going anywhere else
-   * (Back, another link, closing the tab), where the browser asks in its own
-   * words. Saving never asks. Without JavaScript nothing asks. */
+   * in it was never saved), ask first: a warning toast for any link away
+   * (Cancel included), and the browser's own question for Back, closing the
+   * tab or typing an address (a page can't ask those its own way). Saving
+   * never asks. Without JavaScript nothing asks. */
   function setupLeaving(form) {
     var cancel = form.querySelector("a[data-cancel]");
     function editors() { return (window.tinymce && window.tinymce.get ? window.tinymce.get() : []) || []; }
@@ -701,16 +701,30 @@
       return (cancel && cancel.hasAttribute("data-unsaved")) || snapshot() !== start || uploading > 0 ||
         editors().some(function (ed) { return ed.isDirty(); });
     }
-    form.querySelectorAll("a[data-cancel], a[data-leave]").forEach(function (link) {
-      link.addEventListener("click", function (e) {
-        if (!changed()) return;
-        if (window.confirm("Leave without saving? Your changes will be lost.")) leaving = true;
-        else e.preventDefault();
-      });
-    });
+    // Any link away from the page (Cancel, the menus, the header...), before pages.js would swap the next page in
+    // (where the browser never asks): a warning toast, OK to go on, Cancel to stay. Links to a new tab, downloads
+    // and spots on this page don't ask.
+    document.addEventListener("click", function (e) {
+      if (leaving || !form.isConnected || e.defaultPrevented || e.button !== 0 ||
+          e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var link = e.target.closest && e.target.closest("a[href]");
+      if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+      var url = new URL(link.href, location.href);
+      if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+      if (!changed()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      document.dispatchEvent(new CustomEvent("mnv:toast", { detail: {
+        text: "Leave without saving? Your changes will be lost.", kind: "warning",
+        actions: [
+          { label: "OK", run: function () { leaving = true; link.click(); } },
+          { label: "Cancel", secondary: true }
+        ]
+      } }));
+    }, true);
     form.addEventListener("submit", function () { leaving = true; });
     window.addEventListener("beforeunload", function (e) {
-      if (leaving || !changed()) return;
+      if (leaving || !form.isConnected || !changed()) return;
       e.preventDefault();
       e.returnValue = "";
     });
