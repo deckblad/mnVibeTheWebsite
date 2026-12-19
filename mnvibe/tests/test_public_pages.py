@@ -481,7 +481,7 @@ def test_shows_lists_every_show_in_the_calendars_grid_in_one_row(client, tuesday
     assert '<div class="show-cells show-row" id="show-row" role="region" aria-label="Shows from Mon, Nov 30th 2026 to Sun, Jan 10th 2027" tabindex="0" data-shows-from="2026-11-28" data-shows-to="2027-01-11">' in html
     assert 'data-date="2026-11-30" data-ends="2026-12-01T00:00:00-06:00" style="--span: 1"' in html  # when it ends, for the marker of the time now
     script = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/show-row.js").read_text(encoding="utf-8")
-    assert 'Date.parse(cell.dataset.ends) >= now' in script and 'className: "show-now"' in script
+    assert 'Date.parse(cell.dataset.ends) >= now' in script and 'className: "show-now"' in script and 'first?.style.setProperty("--past-now", "1");' in script
     assert 'data-shows-from="2026-11-28" data-shows-to="2027-01-11"' in html  # blank cards only for months between the first and last shows
     assert "const more = Boolean(at.next) && at.last < at.showsTo;" in script and "const none = !at.prev || !(at.first > at.showsFrom);" in script
 
@@ -625,7 +625,7 @@ def test_the_calendar_follows_the_genre_filter_and_keeps_it(client, tuesday):
     html = client.get("/shows?genre=techno&year=2026&month=12&day=21").content.decode()
     for name, value in (("year", 2026), ("month", 12), ("day", 21)):
         assert f'<input type="hidden" name="{name}" value="{value}">' in html
-    assert '<button type="submit">Filter</button> <a class="button" data-stay href="/shows?year=2026&amp;month=12&amp;day=21">Clear</a>' in html
+    assert '<button type="submit">Filter</button> <a class="button" data-stay="push" href="/shows?year=2026&amp;month=12&amp;day=21">Clear</a>' in html
 
 
 def test_the_shows_filter_is_genres_only_and_arrives_shut_until_one_is_ticked(client, tuesday):

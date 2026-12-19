@@ -728,14 +728,15 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 .show-row > .show-blank > p { margin: 0; }
 .show-row > .show-gap { flex-basis: 4rem; scroll-snap-align: none; } /* the time with no shows: narrow, never stopped on */
 .show-row > .show-cell > .day-heading { position: absolute; top: 0; left: 0; z-index: 1; margin: 0;
-  width: calc(var(--span, 1) * var(--card-w) + (var(--span, 1) - 1) * var(--card-gap)); white-space: nowrap; overflow: hidden; }
+  width: calc(var(--span, 1) * var(--card-w) + (var(--span, 1) - 1) * var(--card-gap) + var(--past-now, 0) * 2 * var(--card-gap));
+  white-space: nowrap; overflow: hidden; } /* --past-now: the orange marker of the time now among its shows (show-row.js) */
 .show-row > .show-cell > .day-heading .day-rule { flex: 1 1 auto; }
 .show-row > .show-cell > .row { display: flex; flex-direction: column; gap: 0.35rem; height: 100%; padding: 1rem 1rem 1.6rem; } /* the flyer as far from the top as from the sides */
 .show-row > .show-cell > .row > * { margin: 0; }
 .show-row > .show-cell > .row > .row-thumb img, .show-row > .show-cell > .row > .row-thumb.no-picture { width: 100%; max-width: none; aspect-ratio: 1 / 1; object-fit: cover; }
 .show-row > .show-cell > .row > h4 { font-size: 1.1rem; line-height: 1.25; }
 /* On the calendar, the days the row shows now, lit like a time selection in Reaper. */
-.cal-day.in-view, .cal-day.past.in-view { background-color: #33566b; } /* between the month's days and the play position's blue */
+.cal-day.in-view, .cal-day.past.in-view { background-color: #3b6079; } /* between the month's days and the play position's blue */
 /* The dashed rule fades out to the right. */
 .day-rule { flex: 0 0 40%; border-top: 1px dashed currentColor; /* the date's color */ mask: linear-gradient(90deg, #000, transparent); }
 /* Every glyph gets the widest one's slot, left-aligned, so the dates line up. */
@@ -959,7 +960,7 @@ ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; position: r
   --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
 
 /* The calendar, in a blue box like the Filter's: the chosen day's month, or shut, just its week (the fold arrow opens it). */
-.cal { --past: #18242d; --day: #2f4a5b; --day-h: 52px; --cal-pad: calc(var(--gap) + 2px); margin-bottom: var(--gap); padding: 0 var(--cal-pad) var(--cal-pad); }
+.cal { --past: #283f4e; --day: #365569; --day-h: 52px; --cal-pad: calc(var(--gap) + 2px); margin-bottom: var(--gap); padding: 0 var(--cal-pad) var(--cal-pad); }
 .cal:not(.open) .cal-more { display: none; }
 /* Its arrows go by week while it's shut, by month open. */
 .cal:not(.open) .date-bar [data-unit=month], .cal.open .date-bar [data-unit=week] { display: none; }
@@ -970,7 +971,7 @@ ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; position: r
   overflow: hidden; background: var(--day); color: var(--text); text-decoration: none; }
 a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0 0 0 2px var(--line); }
 .cal-day.past { background: var(--past); color: var(--text-muted); }
-.cal-day.past:not(.outside, .in-view) { background: #263a48; } /* the month's own past days a little brighter than the months either side */
+.cal-day.past:not(.outside, .in-view) { background: #2b4453; } /* past days: brighter than the box (#253b49), darker than the days to come; the month's own a little brighter than the months either side */
 /* Open, the days of the months either side are dimmed. */
 .cal-day.outside { color: var(--text-muted); }
 .cal-day.outside .cal-flyers { opacity: 0.45; }

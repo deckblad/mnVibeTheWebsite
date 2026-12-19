@@ -439,6 +439,13 @@
     const was = anchor?.getBoundingClientRect().left;
     if (next) next.before(mark);
     else row.append(mark);
+    // Between two shows of one day, that day's heading runs on over the marker's room too (--past-now, site.css).
+    for (const cell of row.querySelectorAll(":scope > .show-cell[style*='--past-now']")) cell.style.removeProperty("--past-now");
+    const before = mark.previousElementSibling;
+    if (before?.dataset.date && before.dataset.date === next?.dataset.date) {
+      const first = cells().find((c) => c.dataset.date === before.dataset.date && c.classList.contains("day-start"));
+      first?.style.setProperty("--past-now", "1");
+    }
     if (anchor) row.scrollLeft += anchor.getBoundingClientRect().left - was; // the shows in view stay put
   };
 
@@ -483,7 +490,9 @@
     }
     // The genres on offer: the days it shows.
     const week = chosen?.closest(".cal-week");
-    if (section.classList.contains("open") || !week) offer(section.dataset.first, section.dataset.last);
+    // Open or shut by the fold arrow, which says so at once: the calendar stays .open until it has finished shutting.
+    const open = section.querySelector("#cal-fold")?.getAttribute("aria-expanded") === "true";
+    if (open || !week) offer(section.dataset.first, section.dataset.last);
     else offer(startOf(week), plus(startOf(week), 6));
     // The date lists, and the week arrows, from that day.
     const [y, m, d] = first.split("-").map(Number);
