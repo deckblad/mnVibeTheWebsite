@@ -564,6 +564,7 @@
     for (const motion of box.getAnimations()) motion.cancel();
     box.style.removeProperty("overflow");
     const swap = () => {
+      if (at.driver === "row") holdRow(FADE + 50); // moving the row: it stays put on the screen as the list changes height
       const before = list.hidden ? 0 : box.offsetHeight;
       for (const [slug, g] of have) g.hidden = !want.has(slug);
       list.hidden = !want.size;
@@ -584,6 +585,29 @@
     }, FADE);
   };
   const FADE = 200;
+  // For a while (ms), the row stays where it is on the screen whatever changes above it: the page scrolls by as much,
+  // so what's above moves up (or down) instead of the row, which may be being swiped. Each frame, before it's drawn.
+  // Which the visitor moved last, the calendar or the row: as the genre list changes height, that one stays put on the
+  // screen. The calendar (or nothing yet): what's below it moves down or up. The row: what's above it, the page
+  // scrolling by as much.
+  for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+    document.addEventListener(type, (event) => {
+      if (!at) return;
+      if (event.target.closest?.("#cal")) at.driver = "cal";
+      else if (event.target.closest?.("#show-row")) at.driver = "row";
+    }, { capture: true, passive: true });
+  }
+  const holdRow = (ms) => {
+    if (!row?.isConnected) return;
+    cancelAnimationFrame(at.holding);
+    const top = row.getBoundingClientRect().top, end = performance.now() + ms;
+    const step = () => {
+      const moved = row.getBoundingClientRect().top - top;
+      if (Math.abs(moved) >= 0.5) scrollBy({ top: moved, behavior: "instant" });
+      if (performance.now() < end) at.holding = requestAnimationFrame(step);
+    };
+    at.holding = requestAnimationFrame(step);
+  };
 
   // The orange marker of the time now, before the first show not over yet.
   const placeNow = () => {
