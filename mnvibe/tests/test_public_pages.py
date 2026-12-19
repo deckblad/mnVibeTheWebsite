@@ -638,7 +638,8 @@ def test_the_shows_genres_fold_shut_under_a_grey_bar_each_name_a_link_each_box_f
     # Under a grey bar, shut until a genre is ticked; the name linked to its page, the box ticking it for the filter.
     assert '<details class="list-filter bar genre-list">\n  <summary title="Expand"><svg class="fold-mark"' in html and '</svg>Genres</summary>' in html and '<section class="cal" id="cal"' in html
     assert '<span class="genre"><input type="checkbox" name="genre" value="techno" aria-label="Filter by Techno"> <a href="/genre/techno">Techno</a></span>' in html
-    assert '<div class="cal-and-genres">\n<section class="cal" id="cal"' in html  # side by side, the genres on the right
+    together = html.split('<div class="cal-and-genres">', 1)[1]  # side by side, the genres on the right
+    assert together.lstrip().startswith('<section class="cal" id="cal"') and together.index('<section class="cal"') < together.index('<details class="list-filter bar genre-list"')
     assert 'class="list-filter bar"' not in html and 'class="cal open"' not in html
     html = client.get("/shows?genre=techno").content.decode()  # ticked: open
     assert '<details class="list-filter bar genre-list" open data-stay-open>\n  <summary title="Collapse">' in html
