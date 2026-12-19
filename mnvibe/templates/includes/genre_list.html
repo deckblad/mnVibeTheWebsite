@@ -1,0 +1,16 @@
+{% comment %}Shows: the genres of the shows in view, in a blue box beside the calendar that folds open and shut under its title, "Genres", on a grey bar like Media's (filter.js); it arrives shut, or open with anything ticked (and stays so on Back and Forward, data-stay-open), otherwise on Back and Forward as it was left (filter_kept.html). Each name links to its genre's page; its box ticks it for the filter, Filter showing only the genres ticked, Clear unticking them all (data-stay="push": the page stays where it is, and Back comes back to what was ticked). show-row.js keeps the list to the genres of the days the calendar and the row show, as they move, and the ticked ones.{% endcomment %}{% if genre_choices %}
+<details class="list-filter bar genre-list"{% if filtering %} open data-stay-open{% endif %}>
+  <summary title="{% if filtering %}Collapse{% else %}Expand{% endif %}"><svg class="fold-mark" viewBox="0 0 12 12" width="16" height="16" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="currentColor"/><rect x="-1" y="5" width="14" height="2" fill="currentColor"/></svg>Genres</summary>
+  <form method="get">
+    {% for name, value in filter_keeps %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <fieldset class="genres">
+      <legend class="visually-hidden">Genres</legend>
+      {% for g in genre_choices %}
+      <span class="genre"><input type="checkbox" name="genre" value="{{ g.slug }}" aria-label="Filter by {{ g }}"{% if g.slug in genres_selected %} checked{% endif %}> <a href="{{ g.get_absolute_url }}">{{ g }}</a></span>
+      {% endfor %}
+    </fieldset>
+    <button type="submit">Filter</button> <a class="button" data-stay="push" href="{{ request.path }}{% for name, value in filter_keeps %}{% if forloop.first %}?{% else %}&amp;{% endif %}{{ name }}={{ value|urlencode }}{% endfor %}">Clear</a>
+  </form>
+</details>
+{% include "includes/filter_kept.html" %}
+{% endif %}

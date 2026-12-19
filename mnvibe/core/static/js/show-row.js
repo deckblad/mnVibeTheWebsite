@@ -20,8 +20,9 @@
 //   again, a month's grid at a time, so the row doesn't grow without end as it goes back; on again, they come back in.
 // - The time now: an orange marker in the row, like today's on the calendar, in the gap before the first show that
 //   hasn't ended (data-ends), so those on now are always right of it; while the row holds today, moving each minute.
-// - The Genres panel offers the genres of the days the calendar shows (open, its six weeks; shut, its week), of all
-//   their shows, ticked or not (#genre-days, from each page brought in), and whichever are ticked, following it.
+// - The genre list (genre_list.html) shows the genres of the days the calendar shows (open, its six weeks; shut, its
+//   week) and of the days the row has in view, of all their shows, ticked or not (#genre-days, from each page brought
+//   in), and whichever are ticked, following them both.
 (() => {
   const KEY = "mnvibe-calendar"; // the calendar open or shut (show-date.js)
   const calm = () => document.documentElement.classList.contains("no-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -158,8 +159,13 @@
   const startOf = (week) => {
     if (week.dataset.start) return week.dataset.start;
     const days = [...week.querySelectorAll(".cal-day")];
-    const day = days.find((d) => d.id);
-    return day ? plus(day.id.slice(4), -days.indexOf(day)) : "";
+    const day = days.find((d) => d.id || d.dataset.date);
+    if (day) return plus(day.id ? day.id.slice(4) : day.dataset.date, -days.indexOf(day));
+    // A week with no day to go to (all past the last date there is): from its place in its month's grid, which starts
+    // on data-first's Monday.
+    const section = week.closest(".cal");
+    const i = section ? weeksOf(section).indexOf(week) : -1;
+    return i >= 0 && section.dataset.first ? plus(section.dataset.first, 7 * i) : "";
   };
   let reeling = null;
   function endReel() {
@@ -513,38 +519,71 @@
     }
   };
 
-  // The Genres panel's boxes: those of the days the calendar shows, from and to, and the ticked ones.
+  // Each day's genres, their names and their pages' links, from each page brought in.
   const mergeGenres = (doc) => {
     const data = doc.getElementById("genre-days");
     if (!data) return;
     try {
-      const { days, names } = JSON.parse(data.textContent);
+      const { days, names, links } = JSON.parse(data.textContent);
       Object.assign(at.genres.days, days);
       Object.assign(at.genres.names, names);
+      Object.assign(at.genres.links, links);
     } catch { /* none */ }
   };
-  const offer = (from, to) => {
-    const box = document.querySelector("details.list-filter fieldset.genres");
+  // The genres of the days the calendar shows (from, to) and of the days the row has in view (seen), and the ticked
+  // ones; any other is hidden. The whole list goes while there are none.
+  const offer = (from, to, seen) => {
+    const list = document.querySelector(".genre-list"), box = list?.querySelector("fieldset.genres");
     if (!box || !from || !to) return;
     const want = new Set();
-    for (const [day, slugs] of Object.entries(at.genres.days)) if (day >= from && day <= to) for (const slug of slugs) want.add(slug);
+    for (const [day, slugs] of Object.entries(at.genres.days)) if ((day >= from && day <= to) || seen.has(day)) for (const slug of slugs) want.add(slug);
     for (const input of box.querySelectorAll("input[name=genre]:checked")) want.add(input.value);
     const key = [...want].sort().join(" ");
     if (key === at.offered) return;
+    const arriving = at.offered === null; // the page just come: straight to it, no fades
     at.offered = key;
-    const have = new Map([...box.querySelectorAll("input[name=genre]")].map((input) => [input.value, input.closest("label")]));
+    const have = new Map([...box.querySelectorAll("input[name=genre]")].map((input) => [input.value, input.closest(".genre")]));
     for (const slug of want) { // one first seen in a month brought in: in its place by name
       const name = at.genres.names[slug];
       if (have.has(slug) || !name) continue;
-      const label = document.createElement("label");
-      label.append(Object.assign(document.createElement("input"), { type: "checkbox", name: "genre", value: slug }), ` ${name}`);
-      const after = [...box.querySelectorAll("label")].find((l) => l.textContent.trim().localeCompare(name, undefined, { sensitivity: "base" }) > 0);
-      if (after) after.before(label);
-      else box.append(label);
-      have.set(slug, label);
+      const genre = Object.assign(document.createElement("span"), { className: "genre", hidden: true }); // fades in below
+      const input = Object.assign(document.createElement("input"), { type: "checkbox", name: "genre", value: slug });
+      input.setAttribute("aria-label", `Filter by ${name}`);
+      const link = Object.assign(document.createElement("a"), { href: at.genres.links[slug] || "#", textContent: name });
+      genre.append(input, " ", link);
+      const after = [...box.querySelectorAll(".genre")].find((g) => g.textContent.trim().localeCompare(name, undefined, { sensitivity: "base" }) > 0);
+      if (after) after.before(genre);
+      else box.append(genre);
+      have.set(slug, genre);
     }
-    for (const [slug, label] of have) label.hidden = !want.has(slug);
+    // Any change: all the genres fade out (0.2s), then the new list fades in (0.2s) as the genres' room eases to its
+    // new height, the Filter and Clear buttons under it moving with it (quad in-out).
+    const shown = [...have.values()].filter((g) => !g.hidden);
+    clearTimeout(at.fading);
+    for (const g of have.values()) for (const motion of g.getAnimations()) motion.cancel();
+    for (const motion of box.getAnimations()) motion.cancel();
+    box.style.removeProperty("overflow");
+    const swap = () => {
+      const before = list.hidden ? 0 : box.offsetHeight;
+      for (const [slug, g] of have) g.hidden = !want.has(slug);
+      list.hidden = !want.size;
+      if (calm() || arriving || list.hidden) return;
+      for (const g of have.values()) if (!g.hidden) g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE, easing: "ease-out" });
+      const after = box.offsetHeight;
+      if (before && before !== after) {
+        box.style.overflow = "clip";
+        const motion = box.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: FADE, easing: "cubic-bezier(0.45, 0, 0.55, 1)" });
+        motion.onfinish = () => box.style.removeProperty("overflow");
+      }
+    };
+    if (calm() || arriving || !shown.length) { swap(); return; }
+    for (const g of shown) g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: "ease-in", fill: "forwards" });
+    at.fading = setTimeout(() => {
+      for (const g of shown) for (const motion of g.getAnimations()) motion.cancel();
+      swap();
+    }, FADE);
   };
+  const FADE = 200;
 
   // The orange marker of the time now, before the first show not over yet.
   const placeNow = () => {
@@ -631,12 +670,17 @@
     }
     // Shut, into another week of the month: it rolls there like a month (up to later weeks, down to earlier).
     if (rolls) reel(section, section, startOf(chosen.closest(".cal-week")) < startOf(shown), startOf(shown), lag);
-    // The genres on offer: the days it shows.
+    // The genres listed: the days it shows, and those the row has in view.
     const week = chosen?.closest(".cal-week");
     // Open or shut by the fold arrow, which says so at once: the calendar stays .open until it has finished shutting.
     const open = section.querySelector("#cal-fold")?.getAttribute("aria-expanded") === "true";
-    if (open || !week) offer(section.dataset.first, section.dataset.last);
-    else offer(startOf(week), plus(startOf(week), 6));
+    // Once the row and the calendar have both stopped (0.05s after), not at every step of a slide, so genres don't come
+    // and go on the way; arriving, at once.
+    const [from, to] = open || !week ? [section.dataset.first, section.dataset.last] : [startOf(week), plus(startOf(week), 6)];
+    clearTimeout(at.offering);
+    const settled = () => { at.offering = setTimeout(() => (reeling || gliding ? settled() : offer(from, to, seen)), 50); };
+    if (at.offered === null) offer(from, to, seen);
+    else settled();
     // The date lists, and the week arrows, from that day.
     const [y, m, d] = first.split("-").map(Number);
     for (const [name, value] of [["year", y], ["month", m], ["day", d]]) {
@@ -1001,7 +1045,7 @@
     at = { months: new Map(), first: section.dataset.first, last: section.dataset.last, today, chosen, hold: chosen,
       next: section.querySelector("a#next-month")?.href || null, prev: section.querySelector("a#prev-month")?.href || null,
       loading: null, loadingBack: null, settle: 0,
-      showsFrom: row.dataset.showsFrom || "", showsTo: row.dataset.showsTo || "", genres: { days: {}, names: {} }, offered: null };
+      showsFrom: row.dataset.showsFrom || "", showsTo: row.dataset.showsTo || "", genres: { days: {}, names: {}, links: {} }, offered: null };
     mergeGenres(document);
     row.addEventListener("scroll", () => { requestAnimationFrame(sync); retab(); }, { passive: true });
     new MutationObserver(retab).observe(row, { childList: true });

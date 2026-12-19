@@ -68,7 +68,7 @@ def test_filters(client, site):
     on_team(User.objects.get(username="boss"), Artist.objects.get(title="Day Shift"))
     assert names(client, role="Owner") == ["Day Shift"]
     page = client.get("/account/").content.decode()
-    form = page[page.index('<details class="list-filter"'):page.index("</details>")]
+    form = page[page.index('<details class="list-filter bar content-filter"'):page.index("</details>")]
     assert (form.index('name="type"') < form.index('name="status"') < form.index('name="name"')
             < form.index('name="role"') < form.index('name="from"') < form.index('name="to"'))
     head = page[page.index("<thead>"):page.index("</thead>")]
@@ -86,10 +86,10 @@ def test_date_range_on_last_changed(client, site):
     assert "Day Shift" not in names(client, **{"from": timezone.localdate().isoformat()})
     assert "Techno" not in names(client, to=timezone.localdate().isoformat())  # genres have no date
     page = client.get("/account/", {"from": day}).content.decode()
-    assert f'name="from" id="filter-from" value="{day}"' in page and "<details class=\"list-filter\" open>" in page
+    assert f'name="from" id="filter-from" value="{day}"' in page and "<details class=\"list-filter bar content-filter\" open>" in page
     assert len(names(client, **{"from": "not a date"})) == 6  # ignored
     page = client.get("/account/", {"type": "artist"}).content.decode()
-    assert '<details class="list-filter" open>' in page and '<option value="artist" selected>Artist</option>' in page
+    assert '<details class="list-filter bar content-filter" open>' in page and '<option value="artist" selected>Artist</option>' in page
     assert "<p>Nothing matches.</p>" in client.get("/account/", {"name": "zzz"}).content.decode()
     assert len(names(client, type="nonsense", status="nonsense", role="nonsense")) == 6  # unknown values are ignored
 

@@ -6,8 +6,10 @@
 <div class="content-card">
 <h1>Shows</h1>
 <h2 class="visually-hidden">{{ label }}</h2>
+<div class="cal-and-genres">
 {% include "includes/show_calendar.html" %}
-{% include "includes/list_filter.html" %}
+{% include "includes/genre_list.html" %}
+</div>
 {% include "includes/show_cells.html" with events=shows level=3 row_level=4 row=label blank=cal.month span=shows_span %}
 {{ genre_days|json_script:"genre-days" }}
 </div>

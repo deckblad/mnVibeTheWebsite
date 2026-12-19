@@ -15,8 +15,8 @@
   <p>Your account can't add or change content. If you think that's a mistake, contact us.</p>
   {% endif %}
   {% if mine or filtering %}
-  <details class="list-filter"{% if filtering %} open{% endif %}>
-    <summary title="{% if filtering %}Collapse{% else %}Expand{% endif %}"><svg class="fold-mark" viewBox="0 0 12 12" width="16" height="16" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="currentColor"/><rect x="9" y="5" width="6" height="2" fill="currentColor"/></svg>Filter</summary>
+  <details class="list-filter bar content-filter"{% if filtering %} open{% endif %}>
+    <summary title="{% if filtering %}Collapse{% else %}Expand{% endif %}"><svg class="fold-mark" viewBox="0 0 12 12" width="16" height="16" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="currentColor"/><rect x="-1" y="5" width="14" height="2" fill="currentColor"/></svg>Filter</summary>
     <form method="get">
       <fieldset>
         <legend class="visually-hidden">Filter content</legend>
