@@ -19,14 +19,14 @@
 </section>
 
 <section class="content-card home-section">
-  {% include "includes/section_head.html" with title="Performances" %}
-  {% if performances %}<div class="card-row" role="region" aria-label="Performances" tabindex="0">{% for release in performances %}<div class="show-cell">{% include "includes/release_row.html" with row_level=3 %}</div>{% endfor %}</div>{% else %}<p>No performances.</p>{% endif %}
-  {% url 'media' as media %}{% with url=media|add:"#performances" %}{% include "includes/section_foot.html" with more="performances" %}{% endwith %}
-</section>
-
-<section class="content-card home-section">
   {% include "includes/section_head.html" with title="Releases" %}
   {% if releases %}<div class="card-row" role="region" aria-label="Releases" tabindex="0">{% for release in releases %}<div class="show-cell">{% include "includes/release_row.html" with row_level=3 %}</div>{% endfor %}</div>{% else %}<p>No releases.</p>{% endif %}
   {% url 'media' as media %}{% with url=media|add:"#releases" %}{% include "includes/section_foot.html" with more="releases" %}{% endwith %}
+</section>
+
+<section class="content-card home-section">
+  {% include "includes/section_head.html" with title="Performances" %}
+  {% if performances %}<div class="card-row" role="region" aria-label="Performances" tabindex="0">{% for release in performances %}<div class="show-cell">{% include "includes/release_row.html" with row_level=3 %}</div>{% endfor %}</div>{% else %}<p>No performances.</p>{% endif %}
+  {% url 'media' as media %}{% with url=media|add:"#performances" %}{% include "includes/section_foot.html" with more="performances" %}{% endwith %}
 </section>
 {% endblock %}

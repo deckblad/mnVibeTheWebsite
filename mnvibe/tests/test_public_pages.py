@@ -283,11 +283,11 @@ def test_az_digits_file_under_hash(client, site):
     assert "747" in page and "~~" in page
 
 
-def test_home_has_shows_performances_and_releases(client, site):
-    """Just Announced sits above the Performances and Releases row; no Stuff list. The sections are h2: the page's
+def test_home_has_shows_releases_and_performances(client, site):
+    """Just Announced, then Releases, then Performances (as on /media); no Stuff list. The sections are h2: the page's
     only h1 is the screen-reader title."""
     html = client.get("/").content.decode()
-    order = ["<h2>Just Announced</h2>", "<h2>Performances</h2>", "<h2>Releases</h2>"]
+    order = ["<h2>Just Announced</h2>", "<h2>Releases</h2>", "<h2>Performances</h2>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
     assert "<h2>Stuff</h2>" not in html
