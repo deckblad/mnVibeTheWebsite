@@ -1123,35 +1123,19 @@ html.no-motion #cal-fold svg { transition: none; }
 .list-filter > summary::-webkit-details-marker { display: none; }
 /* Focused from the keyboard, the whole Filter box glows (shut or open), round its rounded corners, not the line. */
 .list-filter > summary:focus-visible { outline: none; }
-.list-filter:has(> summary:focus-visible) { position: relative; z-index: 1;
+.list-filter:not(.bar):has(> summary:focus-visible) { position: relative; z-index: 1;
   --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.no-motion) .list-filter:has(> summary:focus-visible) { animation: button-strike 0.67s linear both; } }
+  html:not(.no-motion) .list-filter:not(.bar):has(> summary:focus-visible) { animation: button-strike 0.67s linear both; } }
 .list-filter > summary > .fold-mark { display: inline-block; margin-right: 0.6em; vertical-align: -0.2em; overflow: visible;
   transition: rotate 0.5s cubic-bezier(0.76, 0, 0.24, 1); } /* the fold mark: a dot with a line pointing right (down, open), turning about the dot */
 .list-filter[open]:not(.shutting) > summary > .fold-mark { rotate: 90deg; }
 @media (prefers-reduced-motion: reduce) { .list-filter > summary > .fold-mark { transition: none; } }
 html.no-motion .list-filter > summary > .fold-mark { transition: none; }
-/* The arrow is green. Clicked, it strikes like the main menu's underline as it turns (filter.js marks the panel
-   .struck): a flash nearly white that fades back to its plain green. Arriving open (Back, Forward), it is just green.
-   Shutting plays the same flash under another name, so it starts again. */
+/* The fold mark is green. Clicked, the folding controls (the panels, the calendar's fold button) only turn, with no
+   flash; from the keyboard they glow like any other button. */
 .list-filter > summary > .fold-mark { color: var(--accent); }
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.no-motion) .list-filter.struck:not(.shutting) > summary > .fold-mark { animation: arrow-strike 0.67s linear; }
-  html:not(.no-motion) .list-filter.struck.shutting > summary > .fold-mark { animation: arrow-strike-back 0.67s linear; }
-}
-@keyframes arrow-strike {
-  0% { color: var(--accent); filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); }
-  6% { color: rgb(245 255 240); filter: drop-shadow(0 0 3px rgb(240 255 235 / 0.9)) drop-shadow(0 0 8px rgb(from var(--accent) r g b / 0.55));
-    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
-  100% { color: var(--accent); filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); }
-}
-@keyframes arrow-strike-back {
-  0% { color: var(--accent); filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); }
-  6% { color: rgb(245 255 240); filter: drop-shadow(0 0 3px rgb(240 255 235 / 0.9)) drop-shadow(0 0 8px rgb(from var(--accent) r g b / 0.55));
-    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
-  100% { color: var(--accent); filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); }
-}
+#cal-fold.strike { animation: none; }
 .list-filter > form { margin: 0.5rem 0 0.75rem; }
 /* Genres (a panel with a title, .bar): its title line is the calendar's grey bar, the top of the box, plain right of
    the title; at its left end, in the corner, a fold button like the calendar's, its
@@ -1169,7 +1153,9 @@ html.no-motion .list-filter > summary > .fold-mark { transition: none; }
 .list-filter.bar .fold { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--shade); flex: none; display: flex; align-items: center;
   justify-content: center; width: 2.6rem; margin-block: -2px; border-radius: var(--control-r) 2px 2px 2px;
   background: var(--fill); color: var(--accent);
-  box-shadow: inset 0 2px 0 var(--edge-light), inset 0 -2px 0 var(--edge-dark), inset -2px 0 0 var(--edge-light), inset 2px 0 0 var(--edge-dark); }
+  box-shadow: var(--glow), inset 0 2px 0 var(--edge-light), inset 0 -2px 0 var(--edge-dark), inset -2px 0 0 var(--edge-light), inset 2px 0 0 var(--edge-dark); }
+.list-filter.bar > summary:focus-visible .fold { position: relative; z-index: 1;
+  --focus-edge: rgb(190 228 252 / 0.8); --glow-near: rgb(125 195 245 / 0.6); --glow-far: rgb(85 170 240 / 0.18); }
 .list-filter.bar > summary:hover .fold { --fill: #5f6675; }
 .list-filter.bar > summary:active .fold { background: color-mix(in srgb, var(--fill), #000 20%);
   box-shadow: inset 0 2px 0 var(--edge-dark), inset -2px 0 0 var(--edge-dark), inset 0 -2px 0 var(--edge-light), inset 2px 0 0 var(--edge-light); }
@@ -1179,9 +1165,7 @@ html.no-motion .list-filter > summary > .fold-mark { transition: none; }
 @media (prefers-reduced-motion: reduce) { .list-filter.bar .fold svg { transition: none; } }
 html.no-motion .list-filter.bar .fold svg { transition: none; }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.no-motion) .list-filter.bar.struck:not(.shutting) .fold { animation: arrow-strike 0.67s linear; }
-  html:not(.no-motion) .list-filter.bar.struck.shutting .fold { animation: arrow-strike-back 0.67s linear; }
-}
+  html:not(.no-motion) .list-filter.bar > summary:focus-visible .fold { animation: button-strike 0.67s linear both; } }
 .list-filter.bar .bar-title { flex: none; align-self: flex-start; padding: 0.45rem 0; line-height: 1.3; } /* level with the genres' first line */
 /* The genres ticked, after the title in a column of their own: they wrap there, not under it. */
 .list-filter.bar .bar-chosen { flex: 1 1 auto; min-width: 0; align-self: center; padding: 0.45rem 0.6rem 0.45rem 0; line-height: 1.3; }

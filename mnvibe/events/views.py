@@ -95,6 +95,10 @@ def shows(request):
         "label": label, "cal": cal, "shows": listed, "title": label if cal.chosen else "Shows",
         "genre_choices": choices, "genres_selected": selected, "filtering": bool(selected),
         "filter_title": "Genres", "genre_days": genre_days, "shows_span": shows_span,
+        # The row's ends, links to the months before and after while there are shows there (without scripts, the way on;
+        # with them, show-row.js brings the shows in instead).
+        "row_earlier": cal.arrows.get("previous") if shows_span[0] and shows_span[0] < cal.first_day else None,
+        "row_later": cal.arrows.get("following") if shows_span[1] and shows_span[1] > cal.last_day else None,
         "genres_chosen": [g for g in choices if g.slug in selected],  # named on the Genres bar, linked to their pages
         # What the calendar's Go button keeps of the filter.
         "filter_chosen": [("genre", g) for g in selected],

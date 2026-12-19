@@ -464,6 +464,19 @@ def chosen(client, url):
     return client.get(url).context["cal"].day
 
 
+def test_shows_row_ends_link_to_the_months_with_more_shows(client, tuesday):
+    """Without scripts, the row's ends are the way on: links to the months before and after while there are shows
+    there, otherwise they say there are none."""
+    html = client.get("/shows").content.decode()
+    assert '<div class="show-cell show-blank show-start"><p>No past shows</p></div>' in html
+    assert '<div class="show-cell show-blank show-end"><p>No future shows</p></div>' in html
+    calendar_show("Before", "2026-10-03 20:00")
+    calendar_show("After", "2027-02-06 20:00")
+    html = client.get("/shows").content.decode()
+    assert 'class="show-cell show-blank show-start" href="/shows?year=2026&amp;month=11' in html and ">Earlier shows</a>" in html
+    assert 'class="show-cell show-blank show-end more" href="/shows?year=2027&amp;month=1' in html and ">Later shows</a>" in html
+
+
 def test_shows_lists_every_show_in_the_calendars_grid_in_one_row(client, tuesday):
     """December 2026's grid: six weeks, Monday, November 30th, to Sunday, January 10th: past days included, no pages."""
     assert '<div class="show-cell show-blank show-gap" data-date="2026-12-01"></div>' in client.get("/shows").content.decode()
