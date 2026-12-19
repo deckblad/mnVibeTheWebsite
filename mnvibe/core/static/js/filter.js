@@ -34,7 +34,6 @@
     const shut = panel.getBoundingClientRect().height;
     panel.open = true;
     const open = panel.getBoundingClientRect().height;
-    panel.classList.add("struck"); // its arrow flashes as it turns (site.css)
     if (!opening) panel.classList.add("shutting");
     panel.style.overflow = panel.classList.contains("bar") ? "clip" : "hidden"; // a bar's square corners show past the clip (site.css)
     panel.style.boxSizing = "border-box"; // the heights measured include its padding

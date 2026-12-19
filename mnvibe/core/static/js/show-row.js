@@ -37,6 +37,9 @@
     if (text) card.append(Object.assign(document.createElement("p"), { textContent: text }));
     return card;
   };
+  // The end while there are shows to come: a link to the month after (without scripts, the way on; here, clicked or
+  // scrolled to, the shows come in).
+  const laterCard = () => Object.assign(document.createElement("a"), { className: "show-cell show-blank show-end more", href: at.next, textContent: "Later shows" });
   const gapCard = (date) => {
     const card = blank("show-gap");
     card.dataset.date = date;
@@ -48,10 +51,10 @@
     const more = Boolean(at.next) && at.last < at.showsTo;
     const end = endCard();
     if (!end || end.classList.contains("more") !== more) {
-      const card = more ? blank("show-end more") : blank("show-end", "No future shows");
+      const card = more ? laterCard() : blank("show-end", "No future shows");
       if (end) end.replaceWith(card);
       else row.append(card);
-    }
+    } else if (more && end.getAttribute("href") !== at.next) end.href = at.next;
     const none = !at.prev || !(at.first > at.showsFrom);
     if (none && !startCard()) row.prepend(blank("show-start", "No past shows"));
     if (!none) startCard()?.remove();
@@ -736,7 +739,14 @@
       loading: null, loadingBack: null, settle: 0,
       showsFrom: row.dataset.showsFrom || "", showsTo: row.dataset.showsTo || "", genres: { days: {}, names: {} }, offered: null };
     mergeGenres(document);
-    row.addEventListener("scroll", () => requestAnimationFrame(sync), { passive: true });
+    row.addEventListener("scroll", () => { requestAnimationFrame(sync); retab(); }, { passive: true });
+    new MutationObserver(retab).observe(row, { childList: true });
+    row.addEventListener("click", (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!event.target.closest?.(".show-end.more")) return;
+      event.preventDefault();
+      more();
+    });
     drag(row);
     const mine = () => { at.hold = null; stopGlide(); };
     for (const type of ["pointerdown", "wheel", "touchstart", "keydown"]) row.addEventListener(type, mine, { passive: true });
@@ -744,13 +754,31 @@
     ensureEnds();
     placeNow();
     scrollTo(chosen, false);
+    retab();
   };
+
+  // Tab reaches only the cards wholly in view: past the last one it goes on down the page (back, up it), never
+  // scrolling the row on to more shows. The arrow keys scroll the row; the cards they bring in can then be tabbed to.
+  const tabs = () => {
+    if (!row?.isConnected) return;
+    const box = row.getBoundingClientRect();
+    for (const cell of row.querySelectorAll(":scope > .show-cell")) {
+      const b = cell.getBoundingClientRect();
+      const shown = b.left >= box.left - 1 && b.right <= box.right + 1;
+      for (const el of cell.querySelectorAll("a[href], button")) {
+        if (shown) { if (el.hasAttribute("data-untabbed")) { el.removeAttribute("tabindex"); el.removeAttribute("data-untabbed"); } }
+        else if (!el.hasAttribute("data-untabbed") && !el.hasAttribute("tabindex")) { el.tabIndex = -1; el.setAttribute("data-untabbed", ""); }
+      }
+    }
+  };
+  let tabbing = 0;
+  const retab = () => { cancelAnimationFrame(tabbing); tabbing = requestAnimationFrame(tabs); };
 
   // Folded open or shut (show-date.js), the calendar shows more days or fewer: their genres.
   document.addEventListener("click", (event) => {
     if (row?.isConnected && event.target.closest?.("#cal-fold")) setTimeout(sync);
   });
-  addEventListener("resize", () => { if (row?.isConnected) place(cal(), at.chosen, true); });
+  addEventListener("resize", () => { if (row?.isConnected) { place(cal(), at.chosen, true); retab(); } });
   // On today, it keeps up with the orange one as the time moves on (show-date.js moves that each minute).
   setInterval(() => {
     placeNow();
