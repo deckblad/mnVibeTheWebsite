@@ -120,15 +120,15 @@
   logo.addEventListener("animationiteration", () => { beat(); sway(); });
 
   // Hard Mode: the glass logo bounces round the window at a steady speed, like an old DVD player's logo, turning
-  // back off each edge. It's moved from its place in the header (the header stays put at the top of the window), and
+  // back off each edge. It's moved from its place in the header (the header scrolls away with the page), and
   // it carries on from page to page where it was, going the same way.
   const SPEED = 140; // pixels a second
   let kept = null;
   try { kept = JSON.parse(sessionStorage.getItem("hard-dvd")); } catch (e) {}
   let x = 0, y = 0, vx = 0, vy = 0, bouncing = false, then = 0, shownX = null, shownY = null, shownDrawer = 0, began = 0;
-  // How far the header is slid up right now (menu.js), mid-slide included.
-  const drawerNow = () => -parseFloat(getComputedStyle(top).translate.split(" ")[1]) || 0;
-  // Starting from its place in the header while the page has slid the header away, it doesn't pop down into the
+  // How far the page has scrolled the header up out of the window right now.
+  const drawerNow = () => Math.max(0, -top.getBoundingClientRect().top);
+  // Starting from its place in the header while the page has scrolled the header away, it doesn't pop down into the
   // window: it eases down onto it over ARRIVE ms (its place counts less and less of the header's slide).
   const ARRIVE = 1000;
   let arriving = 0;
@@ -147,7 +147,7 @@
     if (a === 1) arriving = 0;
     const drawer = drawerNow() * a * a * (3 - 2 * a);
     if (shownX !== null) {
-      // It bounces round the window, not the header: when the page slides the header away (menu.js), the glass
+      // It bounces round the window, not the header: when the page scrolls the header away, the glass
       // stays where it was in the window (moved back down by as much), so that move isn't counted here either.
       const glass = logo.getBoundingClientRect(), dx = x - shownX, dy = y - shownY + drawer - shownDrawer;
       const width = root.clientWidth, height = root.clientHeight;
@@ -170,7 +170,7 @@
     ({ x = 0, y = 0, vx = SPEED * side(), vy = SPEED * 0.75 * side() } = from || {});
     began = +sessionStorage.getItem("hard-since") || Date.now();
     then = performance.now();
-    arriving = !from && drawerNow() > 0 ? then : 0; // from the header, slid away
+    arriving = !from && drawerNow() > 0 ? then : 0; // from the header, scrolled away
     shownX = null;
     bouncing = true;
     requestAnimationFrame(bounce);
@@ -233,7 +233,7 @@
       const left = 1 - calm();
       for (const el of moving) {
         el.style.setProperty("--dvd-x", `${(fromX * left).toFixed(1)}px`);
-        // Home is its place in the header, wherever the header is now (slid away, or sliding): no jump.
+        // Home is its place in the header, wherever the header is now (scrolled away or not): no jump.
         el.style.setProperty("--dvd-y", `${((fromY + drawerNow()) * left).toFixed(1)}px`);
       }
       const stripe = document.getAnimations().find((a) => a.animationName === "stripe-slide");
@@ -442,7 +442,7 @@ void main(){
     gl.uniform2f(uDrift, dx % 1, dy % 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
-  // Not drawn while the header's drawer has slid it out of the window; 30 frames a second on a phone or tablet,
+  // Not drawn while the page has scrolled it out of the window; 30 frames a second on a phone or tablet,
   // which also halves the work of the glass logo's lens bending it (logo-glass.js).
   let seen = true, shown = 0;
   new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; }).observe(canvas);

@@ -19,6 +19,8 @@ from django.utils import timezone
 from .models import Event
 
 DAY, WEEK = timedelta(days=1), timedelta(weeks=1)
+#: How long a show with no length (its end at its start) counts as on, sharing a day's height with the others then.
+BLIP = timedelta(minutes=1)
 #: Query parameters that say which day is chosen. The others (genres) are kept by the calendar's links.
 OWN_PARAMS = ("year", "month", "day")
 DROPPED = (*OWN_PARAMS, "page", "calendar")  # calendar=month: from when the calendar could be shut to a week
@@ -71,6 +73,50 @@ def shows_from(events, day, until=None):
     return events.filter(on).order_by("starts_at", "pk")
 
 
+def _wall(moment):
+    """A time on the wall clock in Central time, without its zone: a day with a daylight saving change still runs
+    midnight to midnight."""
+    return timezone.localtime(moment).replace(tzinfo=None)
+
+
+def week_bars(monday, shows):
+    """Each show's bar in a calendar week (Monday to Sunday), where it runs: from its start to its end, as parts of the
+    week (``left``, ``width``; a show going on past Sunday carries on in the next week's row, one that started
+    before Monday comes in from its left edge). Shows on at the same time share the day's height (``top``,
+    ``height``, parts of it): each in a lane of its own, as many lanes as are on at once."""
+    begin = datetime.combine(monday, time.min)
+    end = begin + WEEK
+    bars = []
+    for show in shows:
+        starts = _wall(show.starts_at)
+        ends = max(starts, _wall(show.ends_at or show.starts_at))
+        if not (starts < end and (ends > begin or starts >= begin)):
+            continue
+        a, b = max(starts, begin), min(ends, end)
+        bars.append({"show": show, "a": a, "b": b, "until": max(b, a + BLIP)})
+    # Lanes, group by group of shows that overlap one another: each takes the first lane free when it starts.
+    group, lanes, group_end = [], [], None
+    def close():
+        for bar in group:
+            bar["lanes"] = len(lanes)
+    bars.sort(key=lambda bar: bar["a"])
+    for bar in bars:
+        if group and bar["a"] >= group_end:
+            close()
+            group, lanes = [], []
+        lane = next((i for i, free in enumerate(lanes) if free <= bar["a"]), len(lanes))
+        if lane == len(lanes):
+            lanes.append(bar["until"])
+        lanes[lane] = bar["until"]
+        bar["lane"] = lane
+        group.append(bar)
+        group_end = max(group_end or bar["until"], bar["until"])
+    close()
+    return [{"show": bar["show"],
+             "left": f"{(bar['a'] - begin) / WEEK:.5f}", "width": f"{(bar['b'] - bar['a']) / WEEK:.5f}",
+             "top": f"{bar['lane'] / bar['lanes']:.5f}", "height": f"{1 / bar['lanes']:.5f}"} for bar in bars]
+
+
 class ShowCalendar:
     """The day the address asks for (``day``), and what the calendar draws around it. ``events`` are dated
     shows, already narrowed by genre."""
@@ -100,6 +146,7 @@ class ShowCalendar:
         self.until = last + DAY
         weeks = [first + n * WEEK for n in range((last - first).days // 7 + 1)]
         self.rows = [[self._cell(week + timedelta(days=n), by_day) for n in range(7)] for week in weeks]
+        self.weeks = [{"days": row, "bars": week_bars(week, self._shows)} for week, row in zip(weeks, self.rows)]
         self.chosen_week = (week_start(self.day) - first).days // 7  # the row left showing while the calendar is shut
         self.arrows = self._arrows()
 
@@ -112,8 +159,9 @@ class ShowCalendar:
 
     def _by_day(self, first, last):
         by_day = {}
-        for show in self.events.filter(starts_at__lt=start_of(last + DAY), finishes_at__gte=start_of(first)).order_by(
-                "starts_at", "pk"):
+        self._shows = list(self.events.filter(starts_at__lt=start_of(last + DAY), finishes_at__gte=start_of(first))
+                           .order_by("starts_at", "pk"))
+        for show in self._shows:
             for day in days_of(show):
                 if first <= day <= last:
                     by_day.setdefault(day, []).append(show)

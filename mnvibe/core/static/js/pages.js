@@ -28,7 +28,7 @@
 
   // Where each page in the history was scrolled to, by a key kept in its history entry. Kept here (and in session
   // storage for full page loads), not in the history entry itself: changing the history as the page scrolls makes
-  // a phone's browser show its address bar, nudging the page back up and pulling the header's drawer down.
+  // a phone's browser show its address bar, nudging the page back up.
   const SCROLLS = "mnvibe-scrolls";
   let scrolls = {};
   try { scrolls = JSON.parse(sessionStorage.getItem(SCROLLS)) || {}; } catch { /* none kept */ }

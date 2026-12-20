@@ -49,28 +49,21 @@
   color-scheme: dark;
 }
 /* Always keep room for the scrollbar, so short pages (an empty list) line up with long ones instead of shifting right.
-   The header and the main menu stay at the top of the window, sliding away as the page scrolls down (menu.js). Jumps to a
-   spot on the page (the skip link, #anchors) stop below them: --top-h is their height, kept by menu.js. */
-html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--top-h, 0px) + 0.5rem);
+   The header and the main menu sit at the top of the page and scroll away with it. */
+html { scrollbar-gutter: stable; scroll-padding-top: 0.5rem;
   background: var(--page-bg); } /* flat behind the scrollbar's room as well */
-.site-top { position: sticky; top: 0; z-index: 40; overflow-x: clip; } /* the stripe's strip runs well past the window */
+.site-top { position: relative; z-index: 40; overflow-x: clip; } /* the stripe's strip runs well past the window */
 /* Its width is the page's, without the scrollbar: the header's and main menu's full-width bands are sized from it (cqw), as
    zoomed-in Chrome takes a full-size scrollbar off 100vw and the bands came up short at both sides. */
 .site-top { container-type: inline-size; }
-/* menu.js slides them up out of the window as the page scrolls down, and back out as it scrolls up (a drawer);
-   brought out for a jump, the open account menu or keyboard focus, they slide out with this. */
-.site-top.drawer-slide { transition: translate 0.2s ease-out; }
 /* Page transitions (css/page-transitions.css turns them on): the header and main menu stay put, shown live from
    the new page so its menu and hot dogs carry straight on, while the content crossfades. */
 .site-top { view-transition-name: site-top; }
 ::view-transition-group(site-top), ::view-transition-new(site-top) { animation: none; }
 ::view-transition-old(site-top) { display: none; }
 .site-top > header { position: relative; z-index: 1; }
-/* The footer's soft shadow, falling from the main menu over the page. Once the drawer has slid the menu out of the
-   window (menu.js sets --drawer-away: how far it's slid), the shadow stays along the window's top edge. Inherited only
-   by the shadow, so a scroll step restyles nothing else. */
-@property --drawer-away { syntax: "<length>"; inherits: false; initial-value: 0px; }
-.site-top::after { --drawer-away: inherit; content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: max(100%, var(--drawer-away));
+/* The footer's soft shadow, falling from the main menu over the page. */
+.site-top::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 100%;
   height: 14px; background: linear-gradient(var(--floor-shadow), transparent); pointer-events: none; }
 /* Account > Profile "Motion graphics" Off (<html class="no-motion">, base.html): the header stands still and
    page transitions aren't loaded; header-fx.js leaves the hot dogs still and bloom.js adds no glow. Just switched
@@ -486,7 +479,7 @@ nav li { margin: 0; }
 .main-menu::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50cqw); width: 100cqw;
   background: var(--deep); border-bottom: 2px solid var(--deep-edge); }
 .main-menu a { color: var(--link); font-family: "Michroma", system-ui, sans-serif; text-transform: uppercase;
-  letter-spacing: 0.04em; font-size: 0.85rem; text-decoration: none; -webkit-text-stroke: 0.04em currentColor;
+  letter-spacing: 0.04em; font-size: min(0.95rem, calc(var(--menu-room) * 0.0345)); text-decoration: none; -webkit-text-stroke: 0.04em currentColor;
   display: inline-block; --pad-t: 0.2rem; --pad-b: 0.2rem; padding: var(--pad-t) 0 var(--pad-b);
   --cap-room: 0.14em; } /* Michroma leaves 0.14em more above its capitals than below them: the focus pill takes it off its top */
 .main-menu a:hover { color: var(--link-hover); text-decoration: none; }
@@ -518,9 +511,11 @@ nav li { margin: 0; }
 @keyframes tube-strike { 0% { opacity: 0; } 6% { opacity: 1; animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); } 100% { opacity: 0; } }
 @keyframes tube-warm { 0%, 10% { opacity: 0; } 35%, 100% { opacity: 1; } }
 @keyframes tube-off { 0% { opacity: 1; filter: brightness(1.5); } 100% { opacity: 0; filter: brightness(1); } }
-.main-menu ul { gap: 0.25rem 2rem; }
+/* The links and the room between them grow with the menu's width (--menu-room: the page's, without the scrollbar, less
+   its padding) up to their full size, so all four always fit on one line, shrinking together instead of wrapping. */
+.main-menu { --menu-room: calc(100cqw - 2 * var(--gap)); }
+.main-menu ul { gap: 0.25rem min(1.5rem, calc(var(--menu-room) * 0.0545)); }
 .main-menu li { margin-right: 0; }
-@media (min-width: 30rem) { .main-menu a { font-size: 0.95rem; } }
 /* The first card sits --page-gap under the header on every page (the room the home page's blank title used to hold),
    and the cards of a page are as far apart. */
 main { flex: 1 0 auto; padding-top: var(--page-gap); padding-bottom: 6rem; } /* room above the footer to see the truchet floor */
@@ -982,15 +977,14 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
 .cal-day.past:not(.outside, .in-view) { background: #2b4453; } /* past days: brighter than the box (#253b49), darker than the days to come; the month's own a little brighter than the months either side */
 /* Open, the days of the months either side are dimmed. */
 .cal-day.outside { color: var(--text-muted); }
-.cal-day.outside .cal-flyers { opacity: 0.45; }
 /* The chosen day and today: the play position in Reaper (the audio program), light blue and orange. A line down the day's
    left edge, in the gap between the days, hanging from an arrow that points down, its flat back level with the top of the
    square. Today's stands at the time of day in Central time (--now, the part of the day gone: the server's, then
    show-date.js's each minute): at the day's left edge at midnight, its middle at noon, the next day's edge at the end.
    When they're the same day, today's has light blue down both sides, past a thin dark line. */
-.cal-day:is(.today, .chosen) { --mark: var(--orange); overflow: visible; z-index: 1; }
+.cal-day:is(.today, .chosen) { --mark: var(--orange); overflow: visible; }
 .cal-day.chosen:not(.today) { --mark: var(--title); }
-.cal-day:is(.today, .chosen)::after { content: ""; position: absolute; inset: 0 auto 0 -10px; width: 18px; pointer-events: none;
+.cal-day:is(.today, .chosen)::after { content: ""; position: absolute; z-index: 4; inset: 0 auto 0 -10px; width: 18px; pointer-events: none;
   background: var(--mark); clip-path: polygon(0 0, 100% 0, 10px 8px, 10px 100%, 8px 100%, 8px 8px); }
 .cal-day.today::after { left: calc(-10px + var(--now, 0) * (100% + 2px)); } /* across the day and the gap after it */
 :root { --gap-line: rgb(0 0 0 / 0.65);
@@ -998,13 +992,13 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
     linear-gradient(45deg, var(--title) calc(50% + 2px), var(--gap-line) 0) left top / 13px 13px no-repeat,
     linear-gradient(-45deg, var(--title) calc(50% + 2px), var(--gap-line) 0) right top / 13px 13px no-repeat;
   --round-clip: polygon(0 0, 100% 0, 17px 9px, 17px 100%, 9px 100%, 9px 9px); } /* the chosen day's blue round today's orange */
-.cal-day.today.chosen::before { content: ""; position: absolute; inset: 0 auto 0 calc(-14px + var(--now, 0) * (100% + 2px)); width: 26px;
+.cal-day.today.chosen::before { content: ""; position: absolute; z-index: 4; inset: 0 auto 0 calc(-14px + var(--now, 0) * (100% + 2px)); width: 26px;
   pointer-events: none; background: var(--round-today); clip-path: var(--round-clip); }
 /* With show-row.js, the chosen day's marker is one piece of its own in the chosen day's week (.cal-playhead, the
    calendar marked .playing), so it can glide from day to day along the week, and out of one week and into another;
    into another month it jumps there.
    Drawn as the mark above: 26px wide from 14px left of the day, the mark 4px in. */
-.cal-week { position: relative; overflow: clip; overflow-clip-margin: 14px; } /* the marker goes out of sight past its ends */
+.cal-week { position: relative; isolation: isolate; overflow: clip; overflow-clip-margin: 14px; } /* the marker goes out of sight past its ends */
 /* Into another month, or swiped or dragged, the weeks slide sideways in a clipped frame (show-row.js): side by side, shut,
    the weeks it passes; open, a page of six weeks a month. Out of sight until past the box's edge: the gap between them is
    twice its padding, the frame showing as far as its edge. */
@@ -1014,12 +1008,12 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
 .cal-reel-strip > .cal-week + .cal-week { margin-top: 0; }
 .cal:not(.open) .cal-reel .cal-week.reel-show { display: grid; }
 /* As they slide, the days and the play position blur sideways (show-row.js sets how much). */
-.cal-reel-strip.blurring :is(.cal-day, .cal-playhead) { filter: url(#cal-hblur); }
+.cal-reel-strip.blurring :is(.cal-day, .cal-bars, .cal-playhead) { filter: url(#cal-hblur); }
 /* A sideways swipe is the calendar's (up and down stays the page's); no text is selected while it's dragged. */
 .cal-week, .cal-reel { touch-action: pan-y pinch-zoom; }
 .cal.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .cal.playing .cal-day.chosen:not(.today)::after, .cal.playing .cal-day.today.chosen::before { display: none; }
-.cal-playhead { position: absolute; z-index: 3; top: 0; bottom: 0; left: 0; width: 26px; pointer-events: none;
+.cal-playhead { position: absolute; z-index: 5; top: 0; bottom: 0; left: 0; width: 26px; pointer-events: none;
   transition: translate 0.75s cubic-bezier(0.45, 0, 0.55, 1); } /* quad in-out */
 .cal-playhead.snap { transition: none; }
 @media (prefers-reduced-motion: reduce) { .cal-playhead { transition: none; } }
@@ -1029,25 +1023,32 @@ html.no-motion .cal-playhead { transition: none; }
 /* Come to rest on today (on its orange one, at the time of day): round it, as above, the orange on top. */
 .cal-playhead.on-today::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 26px; background: var(--round-today); clip-path: var(--round-clip); }
 .cal-playhead.on-today::after { background: var(--orange); }
-.cal-date { flex: none; align-self: flex-start; margin: 3px auto 0 0; white-space: nowrap; line-height: 1; text-shadow: 1.5px 0 #000, -1.5px 0 #000, 0 1.5px #000, 0 -1.5px #000, 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000; }
-/* One or two flyers side by side; three or more in rows. */
-.cal-flyers { --cols: 1; --flyer: 40px; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, var(--flyer)));
-  grid-auto-rows: minmax(0, 1fr); justify-content: end; gap: 3px; min-width: 0; height: 100%; }
-.cal-flyers:has(> :nth-child(2)) { --cols: 2; }
-.cal-flyers:has(> :nth-child(3)) { --flyer: 30px; }
-.cal-flyers:has(> :nth-child(5)) { --cols: 3; }
-.cal-flyers:has(> :nth-child(7)) { --cols: 4; }
-.cal-flyers > * { width: 100%; min-width: 0; height: 100%; min-height: 0; object-fit: cover; }
-.cal-flyers > .cancelled { opacity: 0.4; }
-@media (max-width: 40rem) { /* phones: the flyers fill the day, its number on top */
+.cal-date { position: relative; z-index: 3; flex: none; align-self: flex-start; margin: 3px auto 0 0; white-space: nowrap; line-height: 1; text-shadow: 1.5px 0 #000, -1.5px 0 #000, 0 1.5px #000, 0 -1.5px #000, 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000; }
+/* Each week's shows as bars over its days, from start to end (events/weeks.py, week_bars: --l and --w, parts of the
+   week, a day and the gap after it each a seventh, as today's mark goes), going on over the next days, and carried on
+   in the next week's row past Sunday. Shows on at the same time share the day's height in lanes (--t, --h). A bar is
+   its flyer blurred and stretched along its run, the flyer itself at its start (and at the start of the next week's row),
+   as tall as the bar (at most half the day's height), in its own shape, its sides cropped to the bar's width.
+   Under the lines between the days (drawn again over them, in the box's color) and the dates and marks. */
+.cal-bars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+/* At most half the day's height, at the bottom of its lane (a show alone: along the bottom of the days). */
+.cal-bar { position: absolute; left: calc(var(--l) * (100% + 2px)); width: max(2px, calc(var(--w) * (100% + 2px)));
+  bottom: calc((1 - var(--t) - var(--h)) * (100% + 1px)); height: min(calc(var(--h) * (100% + 1px) - 1px), 50%); display: flex; }
+.cal-bar.cancelled { opacity: 0.4; }
+.cal-blur { position: absolute; inset: 0; overflow: hidden; }
+.cal-blur > img { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); max-width: none;
+  object-fit: fill; filter: blur(4px); }
+.cal-blur.no-picture { background: var(--line); opacity: 0.6; }
+/* As tall as its bar; a show shorter than its flyer is wide: the sides cropped. */
+.cal-thumb { position: relative; display: block; flex: none; height: 100%; width: auto; max-width: 100%; object-fit: cover; }
+.cal-thumb.no-picture { aspect-ratio: 1; background: var(--line); }
+.cal-week::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc((100% - 12px) / 7), var(--fill) 0 calc((100% - 12px) / 7 + 2px)); }
+@media (max-width: 40rem) { /* phones: the day's number on top of the bars */
   .cal { --day-h: 50px; --cal-pad: 0.6rem; }
   .cal-day { padding: 0; }
-  .cal-date { position: absolute; z-index: 1; top: 5px; left: 7px; margin: 0; font-size: 0.8rem; }
-  .cal-flyers, .cal-flyers:has(> :nth-child(3)) { --flyer: 1fr; flex: 1; gap: 1px; }
-  .cal-flyers:has(> :nth-child(2)) { --cols: 1; } /* two: one above the other */
-  .cal-flyers:has(> :nth-child(3)) { --cols: 2; }
-  .cal-flyers:has(> :nth-child(7)) { --cols: 3; }
-  .cal-day:has(.cal-flyers) .cal-date { color: #fff; text-shadow: 1.5px 0 #000, -1.5px 0 #000, 0 1.5px #000, 0 -1.5px #000, 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000, 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
+  .cal-date { position: absolute; z-index: 3; top: 5px; left: 7px; margin: 0; font-size: 0.8rem; }
+  .cal-date { color: #fff; text-shadow: 1.5px 0 #000, -1.5px 0 #000, 0 1.5px #000, 0 -1.5px #000, 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000, 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
 }
 
 /* The bar in the calendar's box, over its days, always on one line and always there: the box's top, the full width,
@@ -1169,8 +1170,8 @@ html.no-motion .list-filter > summary > .fold-mark { transition: none; }
 .cal-and-genres { margin-bottom: var(--gap); }
 .cal-and-genres > :is(.cal, .genre-list) { margin-bottom: 0; }
 .cal-and-genres > .cal + .genre-list, .cal-and-genres > .cal + script + .genre-list { margin-top: var(--gap); }
-@media (min-width: 48rem) {
-  .cal-and-genres { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--gap); }
+@media (min-width: 56rem) { /* from where half the width holds the calendar's bar (about 25rem) */
+  .cal-and-genres { display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, 1fr); align-items: start; gap: var(--gap); } /* never narrower than its bar */
   .cal-and-genres > .cal + script + .genre-list { margin-top: 0; }
 }
 /* Shows' genre list (genre_list.html): each genre a box to tick it for the filter and its name,

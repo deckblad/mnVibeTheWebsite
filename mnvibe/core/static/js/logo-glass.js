@@ -297,7 +297,7 @@
   let last = "", following = false, seen = true, before = 0;
   const holder = glass.closest("header > p"); // Hard Mode floats it (hard-motion.css), so it carries the turn then
   const turner = glass.closest(".fl-yaw"); // otherwise this wrapper turns it (site.css)
-  // Nothing to draw while the glass is out of the window (the header's drawer slid away). On a phone or tablet,
+  // Nothing to draw while the glass is out of the window (the page scrolled the header away). On a phone or tablet,
   // 30 frames a second: each one reads the styles and repaints the reflection and paint.
   new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; }).observe(glass);
   const touch = matchMedia("(pointer: coarse)");

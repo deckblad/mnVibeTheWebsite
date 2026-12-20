@@ -151,7 +151,11 @@ def test_show_times(client, staff, things):
     assert "This field is required" in missing.content.decode()
     before = client.post("/show/add", show_data(things, title="Backwards", ends_at_0="2027-01-08", ends_at_1="23:00"))
     assert "must end after it starts" in before.content.decode()
-    assert not Event.objects.filter(title__in=["No End", "Backwards"]).exists()
+    same = client.post("/show/add", show_data(things, title="Same Time", ends_at_0="2027-01-09", ends_at_1="22:00"))
+    assert "must end after it starts" in same.content.decode()  # not a 24-hour show
+    missing_start = client.post("/show/add", show_data(things, title="No Start", starts_at_0="", starts_at_1=""))
+    assert "This field is required" in missing_start.content.decode()
+    assert not Event.objects.filter(title__in=["No End", "Backwards", "Same Time", "No Start"]).exists()
 
 
 def test_rich_text_is_sanitized(client, staff, things):

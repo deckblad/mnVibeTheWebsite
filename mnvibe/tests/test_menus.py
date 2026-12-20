@@ -108,7 +108,7 @@ def test_header_motion_carries_on_across_pages():
     assert "stripe-slide 15s linear var(--stripe-at, 0s) infinite" in css
     # it slides as a whole strip (translate, no repaints), clipped at the window's sides by .site-top
     assert "@keyframes stripe-slide { to { translate: 160vw 0; } }" in css and "width: 320vw; height: 26px;" in css
-    assert ".site-top { position: sticky; top: 0; z-index: 40; overflow-x: clip; }" in css
+    assert ".site-top { position: relative; z-index: 40; overflow-x: clip; }" in css
     # the stripe glows: a whiter core, and its own colors fading out 10px above and below
     assert "bottom: -10px;" in css and "rgb(255 255 255 / 0.55) 13px" in css and "#000 10px, #000 16px" in css
     # the menu's and tabs' green underline is lit too, a rounded line glowing all round: softly at rest, the stripe's full glow when clicked
@@ -436,23 +436,18 @@ def test_only_a_tables_first_row_sits_tight_to_the_top():
     assert ".panel table tr:first-child" not in css
 
 
-def test_the_header_is_a_drawer_that_scrolls_away_and_back():
-    """menu.js slides the header and main menu up as the page scrolls down and back out as it scrolls up, staying
-    where the scrolling leaves it; it stays out for jumps, the open account menu and keyboard focus."""
+def test_the_header_sits_at_the_top_of_the_page_and_scrolls_away_with_it():
+    """No drawer: the header and main menu aren't sticky and nothing slides them back on scrolling up. The toasts
+    follow how much of the header the page has scrolled away, set on the toasts only."""
     from pathlib import Path
 
     from django.conf import settings
 
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
+    css = (static / "css/site.css").read_text()
     menu = (static / "js/menu.js").read_text()
-    # where it is comes from how far the page has moved since it turned, so fractional scroll steps can't creep it
-    assert "set(Math.min(Math.max(at + y - from, 0), most(), y));" in menu and "const TURN = 6;" in menu
-    assert "settle" not in menu  # it stays where the scrolling leaves it
-    # only keyboard focus in the header keeps it out, not a tap
-    assert "(keys && top.contains(document.activeElement))" in menu and ":focus-visible" not in menu
-    assert 'addEventListener("hashchange", () => show(800));' in menu
-    assert ".site-top.drawer-slide { transition: translate 0.2s ease-out; }" in (static / "css/site.css").read_text()
-    # its position goes on the toasts only: on the page's root it restyled every element on every scroll step
+    assert ".site-top { position: relative; z-index: 40;" in css and "position: sticky; top: 0; z-index: 40" not in css
+    assert "drawer-slide" not in css + menu and "mnv:hold-drawer" not in (static / "js/show-row.js").read_text()
     assert 'toasts.style.setProperty("--drawer"' in menu and 'root.style.setProperty("--drawer"' not in menu
     assert 'region.style.setProperty("--drawer"' in (static / "js/toast.js").read_text()
 
@@ -582,13 +577,13 @@ def test_the_debug_panel_switches_each_moving_part(client):
     assert "js/debug-fx.js" in page
     static = Path(settings.BASE_DIR) / "mnvibe/core/static"
     panel = (static / "js/debug-fx.js").read_text()
-    assert '["roto", "Rotozoom"]' in panel and '["drawer", "Header drawer"]' in panel and "fps" in panel
+    assert '["roto", "Rotozoom"]' in panel and "drawer" not in panel and "fps" in panel
     assert 'new CustomEvent("mnv:fx")' in panel
     css = (static / "css/site.css").read_text()
     for rule in (".fx-no-lens header .logo", ".fx-no-thump header .logo", ".fx-no-float", ".fx-no-stripe header::after",
                  ".fx-no-arcs .bg-arcs", ".fx-panel {"):
         assert rule in css
-    for script, name in (("header-fx", "roto"), ("logo-glass", "glass"), ("bg-floor", "racers"), ("menu", "drawer")):
+    for script, name in (("header-fx", "roto"), ("logo-glass", "glass"), ("bg-floor", "racers")):
         text = (static / f"js/{script}.js").read_text()
         assert f'contains("fx-no-{name}")' in text and '"mnv:fx"' in text
     assert 'root.classList.contains("fx-no-floor")' in (static / "js/bg-floor.js").read_text()

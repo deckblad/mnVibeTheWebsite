@@ -567,7 +567,7 @@ class EventForm(ContentForm):
     caps = "refuse"
 
     starts_at = forms.SplitDateTimeField(label="Starts", widget=DateAndTime("Start"))
-    #: An end time earlier than the start time on the same day means the next day.
+    #: An end time earlier than the start time on the same day means the next day; the same time is refused.
     ends_at = forms.SplitDateTimeField(label="Ends", widget=DateAndTime("End"))
     apply_to = forms.ChoiceField(
         label="Save changes to", widget=forms.RadioSelect, initial="this", required=False,
@@ -652,6 +652,10 @@ class EventForm(ContentForm):
     def clean(self):
         cleaned = super().clean()
         starts, ends = cleaned.get("starts_at"), cleaned.get("ends_at")
+        if starts and ends and ends == starts:
+            # The same moment is a mistake, not a 24-hour show.
+            self.add_error("ends_at", "The show must end after it starts.")
+            ends = None
         if starts and ends and ends <= starts and ends.date() == starts.date():
             # 10pm to 2am: the next day, on the clock.
             ends = series.moment(series.wall(ends) + timedelta(days=1))
