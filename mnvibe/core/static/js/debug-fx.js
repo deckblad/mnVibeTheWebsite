@@ -5,8 +5,7 @@
 (() => {
   const root = document.documentElement;
   const PARTS = [["roto", "Rotozoom"], ["lens", "Glass lens"], ["glass", "Glass follows the beat"], ["thump", "Logo thump"],
-    ["float", "Logo float"], ["stripe", "Header stripe"], ["floor", "Floor drift"], ["racers", "Racers"], ["arcs", "Floor"],
-    ["drawer", "Header drawer"]];
+    ["float", "Logo float"], ["stripe", "Header stripe"], ["floor", "Floor drift"], ["racers", "Racers"], ["arcs", "Floor"]];
   const changed = () => {
     const off = PARTS.map(([name]) => name).filter((name) => root.classList.contains("fx-no-" + name));
     try { sessionStorage.setItem("mnv-fx", off.join(",")); } catch (e) { /* this page only */ }

@@ -87,8 +87,7 @@ const calendarMenus = () => {
 calendarMenus();
 document.addEventListener("mnv:page", calendarMenus);
 
-// The header and main menu stick to the top of the window (.site-top): keep their height in --top-h, so
-// jumps to a spot on the page stop below them rather than under them.
+// The header and main menu's height (.site-top) in --top-h: the toasts sit below them (site.css, .toasts).
 (() => {
   const top = document.querySelector(".site-top");
   if (!top || !window.ResizeObserver) return;
@@ -97,73 +96,16 @@ document.addEventListener("mnv:page", calendarMenus);
   }).observe(top);
 })();
 
-// The header and main menu are a drawer, like a phone browser's address bar: scrolling down slides them up out of
-// the window as far as the page moves, and scrolling up pulls them back out from wherever the page is; they stay
-// wherever the scrolling leaves them. They stay out while a jump to a spot on the page lands (it stops below them: --top-h), while the account menu is
-// open or something in them has the keyboard's focus, and while a page coming back puts its scroll position back.
-// Where they are comes from how far the page has moved since it last changed direction (a turn needs TURN pixels),
-// not from adding up every scroll step: a phone reports scroll positions to fractions of a pixel that can step back
-// a little, and added up, those steps crept the hidden drawer back down.
+// The toasts sit below the header and main menu while they're in the window, and at the window's top once the page
+// has scrolled them away (site.css, .toasts). On the toasts only: set on the page's root, every element would be
+// restyled on every scroll step.
 (() => {
   const top = document.querySelector(".site-top");
   if (!top) return;
-  const root = document.documentElement;
-  const calm = () => root.classList.contains("no-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const most = () => top.offsetHeight + 12; // and the green underline's glow below them
-  const TURN = 6;
-  const pageY = () => Math.max(0, scrollY); // never below 0: a phone's bounce past the top
-  // way: 1 down, -1 up; from: where the page was when it took that way, and the drawer then (at); edge: how far
-  // it has gone that way, and the drawer there (edgeAt).
-  let offset = 0, way = 1, from = pageY(), at = 0, edge = from, edgeAt = 0, held = 0, still = 0, keys = false;
-  const set = (px, slide) => {
-    if (px === offset && !slide) return;
-    offset = px;
-    top.classList.toggle("drawer-slide", Boolean(slide) && !calm());
-    top.style.translate = px ? `0 ${-px}px` : "";
-    top.style.setProperty("--drawer-away", `${px}px`); // its shadow stays in the window (site.css)
-    // How far it's slid away, for the toasts to sit below what's left (toast.js). On the toasts only: set on the
-    // page's root, every element would be restyled on every scroll step while the drawer slides.
-    const toasts = document.querySelector("body > .toasts");
-    if (toasts) toasts.style.setProperty("--drawer", `${px}px`);
-  };
-  const restart = () => { from = edge = pageY(); at = edgeAt = offset; };
-  const show = (ms) => { held = Date.now() + ms; if (offset) set(0, true); restart(); };
-  // Left where it is, but never further away than the page is scrolled: that would leave a gap above the page.
-  const stay = () => { set(Math.min(offset, pageY())); restart(); };
-  const kept = () => Date.now() < held || top.querySelector('[aria-expanded="true"]')
-    || (keys && top.contains(document.activeElement));
   addEventListener("scroll", () => {
-    if (root.classList.contains("fx-no-drawer")) return; // switched off in the debug panel (debug-fx.js): it stays put
-    if (Date.now() < still) { stay(); return; }
-    if (kept()) { show(0); return; }
-    const y = pageY();
-    if ((way > 0 && y > edge) || (way < 0 && y < edge)) { edge = y; edgeAt = offset; }
-    else if (Math.abs(y - edge) > TURN) { way = -way; from = edge; at = edgeAt; edge = y; } // turned
-    set(Math.min(Math.max(at + y - from, 0), most(), y));
-    if (y === edge) edgeAt = offset;
+    const toasts = document.querySelector("body > .toasts");
+    if (toasts) toasts.style.setProperty("--drawer", `${Math.min(Math.max(0, scrollY), top.offsetHeight)}px`);
   }, { passive: true });
-  document.addEventListener("mnv:fx", () => { if (root.classList.contains("fx-no-drawer")) set(0); restart(); });
-  // Keyboard focus in the header keeps it out; a tap or click there doesn't.
-  addEventListener("keydown", () => { keys = true; }, { capture: true, passive: true });
-  addEventListener("pointerdown", () => { keys = false; }, { capture: true, passive: true });
-  top.addEventListener("focusin", () => { if (keys) show(0); });
-  document.addEventListener("click", (e) => {
-    const link = e.target.closest('a[href*="#"]');
-    if (link && link.pathname === location.pathname) show(800);
-  });
-  addEventListener("hashchange", () => show(800));
-  addEventListener("pageshow", () => show(600));
-  document.addEventListener("mnv:page", (e) => { // a new page (pages.js)
-    if (!e.detail?.stay) { show(600); return; }
-    still = Date.now() + 400; // only part of it changed (data-stay, the shows calendar): the drawer doesn't move
-    stay();
-  });
-  // The page scrolled by a script to keep something in place on the screen (show-row.js, as the Shows genres change
-  // height): the drawer doesn't move for that long (detail: ms).
-  document.addEventListener("mnv:hold-drawer", (e) => {
-    still = Math.max(still, Date.now() + (e.detail || 0));
-    stay();
-  });
 })();
 
 // A form sent twice at once (a password manager submits it as the button is pressed) sends only the first copy.

@@ -49,28 +49,21 @@
   color-scheme: dark;
 }
 /* Always keep room for the scrollbar, so short pages (an empty list) line up with long ones instead of shifting right.
-   The header and the main menu stay at the top of the window, sliding away as the page scrolls down (menu.js). Jumps to a
-   spot on the page (the skip link, #anchors) stop below them: --top-h is their height, kept by menu.js. */
-html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--top-h, 0px) + 0.5rem);
+   The header and the main menu sit at the top of the page and scroll away with it. */
+html { scrollbar-gutter: stable; scroll-padding-top: 0.5rem;
   background: var(--page-bg); } /* flat behind the scrollbar's room as well */
-.site-top { position: sticky; top: 0; z-index: 40; overflow-x: clip; } /* the stripe's strip runs well past the window */
+.site-top { position: relative; z-index: 40; overflow-x: clip; } /* the stripe's strip runs well past the window */
 /* Its width is the page's, without the scrollbar: the header's and main menu's full-width bands are sized from it (cqw), as
    zoomed-in Chrome takes a full-size scrollbar off 100vw and the bands came up short at both sides. */
 .site-top { container-type: inline-size; }
-/* menu.js slides them up out of the window as the page scrolls down, and back out as it scrolls up (a drawer);
-   brought out for a jump, the open account menu or keyboard focus, they slide out with this. */
-.site-top.drawer-slide { transition: translate 0.2s ease-out; }
 /* Page transitions (css/page-transitions.css turns them on): the header and main menu stay put, shown live from
    the new page so its menu and hot dogs carry straight on, while the content crossfades. */
 .site-top { view-transition-name: site-top; }
 ::view-transition-group(site-top), ::view-transition-new(site-top) { animation: none; }
 ::view-transition-old(site-top) { display: none; }
 .site-top > header { position: relative; z-index: 1; }
-/* The footer's soft shadow, falling from the main menu over the page. Once the drawer has slid the menu out of the
-   window (menu.js sets --drawer-away: how far it's slid), the shadow stays along the window's top edge. Inherited only
-   by the shadow, so a scroll step restyles nothing else. */
-@property --drawer-away { syntax: "<length>"; inherits: false; initial-value: 0px; }
-.site-top::after { --drawer-away: inherit; content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: max(100%, var(--drawer-away));
+/* The footer's soft shadow, falling from the main menu over the page. */
+.site-top::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 100%;
   height: 14px; background: linear-gradient(var(--floor-shadow), transparent); pointer-events: none; }
 /* Account > Profile "Motion graphics" Off (<html class="no-motion">, base.html): the header stands still and
    page transitions aren't loaded; header-fx.js leaves the hot dogs still and bloom.js adds no glow. Just switched
