@@ -594,7 +594,7 @@ def test_the_calendar_is_the_month_with_past_today_and_the_chosen_day_marked(cli
     assert cal.count(' outside"') == 11  # November 30th, January 1st to 10th
     assert cal.count('class="cal-day past') == 15  # Monday, November 30th, to Monday, December 14th
     assert 'aria-label="Today, Tue, Dec 15th 2026, selected" data-stay class="cal-day today chosen" style="--now: 0.5000">' in cal  # noon: its middle
-    assert 'aria-label="Sat, Dec 19th 2026, 2 shows"' in cal and cal.count('<span class="no-picture">') == 2
+    assert 'aria-label="Sat, Dec 19th 2026, 2 shows"' in cal and cal.count('<span class="cal-thumb no-picture">') == 2
 
 
 def test_the_fold_arrow_opens_the_week_to_the_month_and_the_visit_keeps_it(client, tuesday):
@@ -643,7 +643,7 @@ def test_today_moves_the_calendar_and_row_together_from_anywhere():
     """show-row.js: dragged far back, the row unloads the months ahead (today's too). Today brings them in first (with
     nothing unloaded meanwhile), then the calendar and the row go there together, each in one move."""
     script = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/show-row.js").read_text(encoding="utf-8")
-    assert "if (!now || at.loading || at.hold || at.going || gliding) return;" in script
+    assert "if (!now || at.loading || at.hold || at.going || at.afterJump || gliding) return;" in script
     assert "const mine = () => { at.hold = at.going = null; stopGlide(); at.afterJump?.(); };" in script
     # Today's month is ready ahead (readyToday): Today goes straight there, the months between skipped, the calendar in
     # one slide from its month to today's; once there, the row is today's month again (afterJump).
