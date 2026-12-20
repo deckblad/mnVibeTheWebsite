@@ -496,9 +496,9 @@ def test_every_month_lists_its_grid_whichever_day_is_chosen(client, tuesday):
     assert ".cal-playhead { position: absolute;" in css and "transition: translate 0.75s" in css
     # Into another month the calendar slides to it (later months from the right, earlier from the left).
     assert "if (swapped) reel(swapped, section, month < swapped.dataset.month, null, lag);" in script and "await (date > at.last ? more() : less(true));" in script
-    # A month whose page isn't in yet: drawn at once, the calendar going there without waiting; its page takes over once in.
-    assert "if (coming && !at.months.has(month) && cal()?.dataset.month !== month) at.months.set(month, sketch(month));" in script
-    assert "adopt(document.importNode(section, true));" in script and "now.replaceWith(section);" in script
+    # A month whose page isn't in yet: brought in first, then the calendar and the row go there together.
+    assert "at.going = date; // nothing let go meanwhile (unload)" in script and "sketch" not in script
+    assert "adopt(document.importNode(section, true));" in script and "now.replaceWith(next);" in script
     assert 'blank("show-end", "No future shows")' in script and 'blank("show-start", "No past shows")' in script and "coming.unshift(gapCard(gap));" in script and "earlier.push(gapCard(gap));" in script and 'if (end?.classList.contains("more") && end.getBoundingClientRect().left < box.right + row.clientWidth) more();' in script  # the next month: scrolled to the blank card at the end
     assert ".cal-reel { overflow: clip; overflow-clip-margin: var(--cal-pad); }" in css and ".cal-reel-strip { position: relative; display: flex;" in css  # sideways
     # Far to the right (two rows ahead, past where the next month comes in), the shows go again, a month's grid at a time.
@@ -616,6 +616,40 @@ def test_addresses_out_of_range_or_wrong_still_open(client, tuesday):
                   "year=2026&month=12&day=31&calendar=x", "month=3", "year=-5&month=2&day=-1"):
         for extra in ("", "&calendar=month"):
             assert client.get(f"/shows?{query}{extra}").status_code == 200, query + extra
+
+
+def test_the_calendar_draws_each_show_as_a_bar_along_its_run_time(client, tuesday):
+    """events/weeks.py, week_bars: from its start to its end, as parts of the week; shows on at once share the day's
+    height in lanes; past Sunday, the rest in the next week's row."""
+    from mnvibe.events.weeks import week_bars
+
+    night = calendar_show("Night", "2026-12-19 20:00")  # Saturday, 8pm to midnight
+    late = calendar_show("Late", "2026-12-19 22:00")  # on with Night: a lane each
+    weekend = calendar_show("Weekend", "2026-12-20 12:00", 24)  # Sunday noon to Monday noon
+    bars = week_bars(date(2026, 12, 14), [night, late, weekend])
+    assert [(b["show"].title, b["left"], b["width"], b["top"], b["height"]) for b in bars] == [
+        ("Night", "0.83333", "0.02381", "0.00000", "0.50000"),
+        ("Late", "0.84524", "0.02381", "0.50000", "0.50000"),
+        ("Weekend", "0.92857", "0.07143", "0.00000", "1.00000"),
+    ]
+    carried = week_bars(date(2026, 12, 21), [night, late, weekend])
+    assert [(b["show"].title, b["left"], b["width"]) for b in carried] == [("Weekend", "0.00000", "0.07143")]
+    html = client.get("/shows").content.decode()
+    assert '<span class="cal-bars" aria-hidden="true">' in html and "cal-flyers" not in html
+    assert '<span class="cal-bar" style="--l: 0.83333; --w: 0.02381; --t: 0.00000; --h: 0.50000">' in html
+
+
+def test_today_moves_the_calendar_and_row_together_from_anywhere():
+    """show-row.js: dragged far back, the row unloads the months ahead (today's too). Today brings them in first (with
+    nothing unloaded meanwhile), then the calendar and the row go there together, each in one move."""
+    script = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/show-row.js").read_text(encoding="utf-8")
+    assert "if (!now || at.loading || at.hold || at.going || gliding) return;" in script
+    assert "const mine = () => { at.hold = at.going = null; stopGlide(); at.afterJump?.(); };" in script
+    # Today's month is ready ahead (readyToday): Today goes straight there, the months between skipped, the calendar in
+    # one slide from its month to today's; once there, the row is today's month again (afterJump).
+    assert 'if (link.id === "today" && (date < at.first || date > at.last) && at.todayPage && !at.afterJump) {' in script
+    assert "at.skip = true; // the calendar: straight there (reel)" in script and "at.skip ? (back ? [now, was] : [was, now])" in script
+    assert "for (const m of [...at.months.keys()]) if (m !== month) at.months.delete(m);" in script
 
 
 def test_the_calendar_follows_the_genre_filter_and_keeps_it(client, tuesday):
