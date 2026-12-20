@@ -108,7 +108,7 @@ def test_header_motion_carries_on_across_pages():
     assert "stripe-slide 15s linear var(--stripe-at, 0s) infinite" in css
     # it slides as a whole strip (translate, no repaints), clipped at the window's sides by .site-top
     assert "@keyframes stripe-slide { to { translate: 160vw 0; } }" in css and "width: 320vw; height: 26px;" in css
-    assert ".site-top { position: sticky; top: 0; z-index: 40; overflow-x: clip; }" in css
+    assert ".site-top { position: relative; z-index: 40; overflow-x: clip; }" in css
     # the stripe glows: a whiter core, and its own colors fading out 10px above and below
     assert "bottom: -10px;" in css and "rgb(255 255 255 / 0.55) 13px" in css and "#000 10px, #000 16px" in css
     # the menu's and tabs' green underline is lit too, a rounded line glowing all round: softly at rest, the stripe's full glow when clicked
