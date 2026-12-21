@@ -67,6 +67,19 @@ def by_day(events):
     return days
 
 
+@register.simple_tag
+def by_announced(items):
+    """{% by_announced items as days %}: My Feed's shows, media and articles grouped by the day they were announced
+    (a repeating show: when its first date was), in the list's own order, as by_day: [{"day", "heading", "events"}]."""
+    days = []
+    for item in items:
+        day = formatting._local(getattr(item, "announced_at", None) or item.published_at).date()
+        if not days or days[-1]["day"] != day:
+            days.append({"day": day, "heading": formatting.day_heading(day), "events": []})
+        days[-1]["events"].append(item)
+    return days
+
+
 @register.filter
 def html_datetime(value):
     """A date and time for a <time datetime="..."> attribute: local time to the second, with its offset. (Django's
@@ -203,9 +216,37 @@ def page_numbers(page, around=2, on_phones=1):
 def item_title(context, item, title):
     """A public page's title, with an Edit link to its right for people who may edit the item; beside the
     title, so the content below starts at the same height whether or not the link is there."""
+    from mnvibe.accounts import following
+    from mnvibe.core.models import Status
     from mnvibe.core.permissions import can_edit
 
-    return {"title": title, "edit_url": item.edit_url if can_edit(context["request"].user, item) else ""}
+    # Only published artists, venues, promoters and labels can be followed; each has its own feed.
+    kind = following.kind_of(item) if getattr(item, "status", "") == Status.PUBLISHED else ""
+    return {"title": title, "edit_url": item.edit_url if can_edit(context["request"].user, item) else "",
+            "request": context["request"], "csrf_token": context.get("csrf_token"), "item": item, "kind": kind,
+            "feed_url": item.get_absolute_url() + "/rss.xml" if kind else ""}
+
+
+@register.filter
+def type_name(item) -> str:
+    """An item's model name, e.g. "Event": My Feed picks each item's card by it."""
+    return type(item).__name__
+
+
+@register.inclusion_tag("includes/title_actions.html", takes_context=True)
+def title_actions(context, feed_url="", kind="", item=None, name="", following=None, next=""):
+    """Beside a title: an RSS button for feed_url, then a Follow button for kind ("artist", "venue", "promoter",
+    "label" or "stuff") and item; name adds the item's name for screen readers where several buttons share a page;
+    following and next (where to go back to) default to the item's state and this page."""
+    from mnvibe.accounts import following as follows
+
+    request = context["request"]
+    if following is None:
+        following = follows.is_following(request.user, kind, item)
+    return {"feed_url": feed_url, "feed_label": f"RSS feed{': ' + name if name else ''}", "kind": kind,
+            "target": item.pk if item is not None else "", "name": name, "following": following,
+            "signed_in": request.user.is_authenticated, "csrf_token": context.get("csrf_token"),
+            "next": next or request.get_full_path()}
 
 
 @register.inclusion_tag("includes/edit_links.html", takes_context=True)
@@ -253,6 +294,7 @@ def applies_to_post(user):
 #: Main menu sections, and the pages that belong to each: url name -> section.
 SECTIONS = {
     "shows": "shows", "show": "shows", "media": "media", "release": "media", "articles": "articles", "article": "articles", "network": "network",
+    "my_feed": "my_feed",
 }
 
 

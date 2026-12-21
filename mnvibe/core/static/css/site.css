@@ -739,7 +739,7 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 /* The home page's lists (card-row.js): the same cards with no day headings over them, and no room after the last. */
 .card-row { padding-right: 0; margin-bottom: var(--gap); }
 .card-row > .show-cell { padding-top: 0; }
-.media-row > h2 { margin-top: 0; } /* /media's rows: Releases, then Performances */
+.media-row > h2, .media-row > .section-head > h2 { margin-top: 0; } /* /media's rows: Releases, then Performances */
 .media-row + .media-row { margin-top: 1.5rem; }
 /* On the calendar, the days the row shows now, lit like a time selection in Reaper. */
 .cal-day.in-view, .cal-day.past.in-view { background-color: #3b6079; } /* between the month's days and the play position's blue */
@@ -886,9 +886,9 @@ a.button.fact-button .fact-icon { width: 16px; height: 16px; }
 .panel table > :is(thead, tbody):not(thead ~ *, tbody ~ *) > tr:first-child > :is(th, td) { padding-top: 0; } /* the table's first row (not each section's) as close to the top as text */
 /* A section: its blue heading above its panel. */
 .block { margin: 0 0 1.5rem; }
-.block > :is(h2, h3) { margin: 0 0 0.5rem; }
+.block > :is(h2, h3), .block > .section-head > h3 { margin: 0 0 0.5rem; }
 /* A card heading one level down (the Security tab's parts) looks like the others. */
-main .block > h3 { color: var(--orange); font-size: 1.5em; }
+main .block > h3, main .block > .section-head > h3 { color: var(--orange); font-size: 1.5em; } /* with an RSS button beside it too (Account > Following) */
 .block > .panel { margin: 0; }
 dl.facts ul.tags { margin: 0; }
 .lineup-panel ul.lineup { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
@@ -908,6 +908,19 @@ ul.tags { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; }
 /* A page's title with Edit to its right: the link sits on the title's baseline, so it adds no height. */
 .item-title { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1rem; }
 .title-edit { font-size: 0.95rem; }
+/* Right of a page or section title: its RSS button, then the Follow button, small grey buttons the show page's size. */
+.title-actions { display: inline-flex; align-items: center; gap: 0.5rem; align-self: center; }
+.section-head > .title-actions { margin-bottom: 0.5rem; } /* level with the heading, which has that space below */
+.follow-form { display: contents; }
+:is(button, a.button).follow-button { display: inline-flex; align-items: center; gap: 0.4rem; height: 26px; min-height: 0;
+  padding: 0 0.55rem 0 0.4rem; border-radius: 0; font-size: 0.7rem; line-height: 1; flex: none; }
+.follow-box { display: block; flex: none; }
+:is(button, a.button):is(.follow-button, .title-rss) { --fill: var(--line); --edge-light: #6b7180; --edge-dark: var(--bg); color: #fff; }
+:is(button, a.button):is(.follow-button, .title-rss):hover { --fill: #5a6070; color: #fff; }
+/* Words and box sink together when pressed. */
+:is(button, a.button).follow-button:active { translate: 0 1px; }
+:is(button, a.button).follow-button:active > svg { translate: none; }
+.follow-table .follow-cell { width: 1%; white-space: nowrap; }
 
 /* Paging: Previous, page numbers (the current one marked), Next. */
 /* Previous and Next sit right against a dark box holding the page numbers, all centred. */
@@ -970,6 +983,10 @@ ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; position: r
 .cal-names, .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .cal-names { text-indent: 7px; font-size: 0.85rem; color: var(--text-muted); }
 .cal-week + .cal-week { margin-top: 2px; }
+/* The shown week never has a gap of its own (the week before it takes it, below), so shut it sits in the same place
+   whichever row of its month it is: a week across two months is the last row of one and the first of the next. */
+.cal-week:not(.cal-more) { margin-top: 0; }
+.cal-week:has(+ .cal-week:not(.cal-more)) { margin-bottom: 2px; }
 .cal-day { position: relative; display: flex; align-items: center; gap: 3px; height: var(--day-h); padding: 3px 3px 3px 8px;
   overflow: hidden; background: var(--day); color: var(--text); text-decoration: none; }
 a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0 0 0 2px var(--line); }
@@ -1005,7 +1022,7 @@ a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0
 .cal-reel { overflow: clip; overflow-clip-margin: var(--cal-pad); }
 .cal-reel-strip { position: relative; display: flex; align-items: flex-start; gap: calc(2 * var(--cal-pad)); }
 .cal-reel-strip > * { flex: none; width: 100%; }
-.cal-reel-strip > .cal-week + .cal-week { margin-top: 0; }
+.cal-reel-strip > .cal-week { margin-top: 0; margin-bottom: 0; }
 .cal:not(.open) .cal-reel .cal-week.reel-show { display: grid; }
 /* As they slide, the days and the play position blur sideways (show-row.js sets how much). */
 .cal-reel-strip.blurring :is(.cal-day, .cal-bars, .cal-playhead) { filter: url(#cal-hblur); }

@@ -24,5 +24,7 @@ urlpatterns = [
     path("artist/<str:slug>/rss.xml", feeds.ArtistFeed(), name="feed-artist"),
     path("venue/<str:slug>/rss.xml", feeds.VenueFeed(), name="feed-venue"),
     path("promoter/<str:slug>/rss.xml", feeds.PromoterFeed(), name="feed-promoter"),
+    path("label/<str:slug>/rss.xml", feeds.LabelFeed(), name="feed-label"),
     path("genre/<str:slug>/rss.xml", feeds.GenreFeed(), name="feed-genre"),
+    path("feed/<str:key>/rss.xml", feeds.MemberFeed(), name="feed-member"),
 ]

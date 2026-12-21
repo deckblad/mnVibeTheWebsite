@@ -26,9 +26,21 @@ class User(AbstractUser):
     # When they accepted the submission guidelines (the Help article), when applying to be a
     # Contributor (at sign-up before 2026-12-15). Members from before that have none.
     guidelines_accepted_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # The address of the member's own My Feed RSS feed, /feed/<key>/rss.xml: long and random, so nobody can guess
+    # another member's. Made the first time it's needed (feed_key).
+    feed_token = models.CharField(max_length=43, unique=True, null=True, blank=True, editable=False)
 
     def __str__(self):
         return self.display_name or self.username
+
+    def feed_key(self) -> str:
+        """The key in the member's My Feed RSS address, made and saved the first time it's asked for."""
+        if not self.feed_token:
+            import secrets
+
+            self.feed_token = secrets.token_urlsafe(32)
+            type(self).objects.filter(pk=self.pk).update(feed_token=self.feed_token)
+        return self.feed_token
 
     @property
     def notifications(self) -> "Notifications":
@@ -121,3 +133,23 @@ class Membership(models.Model):
 
     def __str__(self):
         return f"{self.user} owns {self.item}"
+
+
+class Follow(models.Model):
+    """Something a member follows: an artist, venue, promoter or label, or Stuff as a whole (every article: the
+    Article content type with object_id 0). Its shows, media and articles make up the member's My Feed.
+    Unfollowing keeps the row, dated, so Account > Following can offer the last five back."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="follows")
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    object_id = models.PositiveBigIntegerField()
+    item = GenericForeignKey("content_type", "object_id")
+    followed_at = models.DateTimeField()
+    unfollowed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "content_type", "object_id"], name="follow_once")]
+        indexes = [models.Index(fields=["user", "unfollowed_at"])]
+
+    def __str__(self):
+        return f"{self.user} follows {self.item or 'Stuff'}"

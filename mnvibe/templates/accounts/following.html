@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load mnvibe %}
+{% comment %}Account > Following (accounts/views.py following_tab): the member's own My Feed RSS address, what they follow,
+and the last few they unfollowed, each with its Follow button (pressed to unfollow, or to follow again).{% endcomment %}
+{% block feeds %}<link rel="alternate" type="application/rss+xml" title="mnVibe: My Feed" href="{{ feed_url }}">{% endblock %}
+{% block title %}Account: Following{% endblock %}
+{% block content %}
+{% include "accounts/settings_nav.html" %}
+<h2 class="visually-hidden">Following</h2>
+<section class="block"><div class="section-head"><h3>Following</h3><div class="title-actions">{% title_actions feed_url name="My Feed" %}</div></div><div class="panel">
+{% if follows %}{% include "accounts/follow_table.html" with rows=follows caption="Following" %}{% else %}<p>Nothing followed yet.</p>{% endif %}
+</div></section>
+{% if unfollowed %}
+<section class="block"><h3>Recently Unfollowed</h3><div class="panel">
+{% include "accounts/follow_table.html" with rows=unfollowed caption="Recently unfollowed" %}
+</div></section>
+{% endif %}
+</div>
+{% endblock %}

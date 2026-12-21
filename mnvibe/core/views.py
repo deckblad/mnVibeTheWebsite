@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from mnvibe.accounts import following
 from mnvibe.articles.models import Article
 from mnvibe.events.models import Event
 from mnvibe.releases.models import Release
@@ -15,13 +16,22 @@ from . import search as site_search
 from .models import Genre, site_settings
 from .pagination import paginate
 
+#: How many items the home page's My Feed has; /feed has them all.
+HOME_FEED = 25
+
 
 def home(request):
-    """The featured article (if any), then the shows announced last and the newest performances
+    """The featured article (if any), then My Feed for signed-in members, then the shows announced last and the newest performances
     and releases. How many of each: Site settings."""
     counts = site_settings()
+    featured = Article.objects.published().filter(featured=True).first()
+    mine = {}
+    if request.user.is_authenticated:  # My Feed, without the featured article shown above it
+        mine = {"feed": following.feed(request.user, leave_out=featured)[:HOME_FEED],
+                "feed_url": reverse("feed-member", args=[request.user.feed_key()])}
     return render(request, "core/home.html", {
-        "featured": Article.objects.published().filter(featured=True).first(),
+        **mine,
+        "featured": featured,
         "shows": Event.objects.just_announced().for_list()[:counts.home_shows],
         "performances": releases_for_list(Release.objects.published().filter(kind=Release.Kind.PERFORMANCE))[:counts.home_performances],
         "releases": releases_for_list(Release.objects.published().filter(kind=Release.Kind.RELEASE))[:counts.home_releases],

@@ -104,7 +104,10 @@ def test_lists_sit_in_a_content_card(client, site, url):
 ])
 def test_main_menu_pages_show_their_title(client, site, url, title):
     html = client.get(url).content.decode()
-    assert html.split('<main id="main">')[1].lstrip().startswith(f'<div class="content-card">\n<h1>{title}</h1>')
+    card = html.split('<main id="main">')[1].lstrip()
+    assert card.startswith('<div class="content-card">\n')
+    # Stuff's title has its RSS and Follow buttons beside it, in one line with it.
+    assert card.split("\n", 1)[1].removeprefix('<div class="item-title">').startswith(f"<h1>{title}</h1>"), url
 
 
 def test_home_keeps_its_title_for_screen_readers_only(client, site):
@@ -817,12 +820,15 @@ def test_show_page_genres_lineup_and_description_follow_the_facts(client, site):
 
 
 def test_home_lists_end_in_more_on_the_right(client, site):
-    """Each home section's [more] sits under its row, on the right, with no title of its own; the titles have none."""
+    """Each home section's [more] sits under its row, on the right, with no title of its own; the titles have none,
+    only their RSS button."""
     html = client.get("/").content.decode()
     for title, url, more in (("Just Announced", "/shows", "shows"), ("Performances", "/media#performances", "performances"),
                              ("Releases", "/media#releases", "releases")):
         section = html.split(f"<h2>{title}</h2>")[1].split("</section>")[0]
-        assert section.lstrip().startswith("</div>") and "more-dots" not in section, title  # nothing beside the title
+        assert section.startswith('<div class="title-actions"><a class="button fact-button title-rss" href="/'), title
+        section = section.split("</a></div>", 1)[1]  # past the RSS button, nothing else beside the title
+        assert section.lstrip().startswith("</div>") and "more-dots" not in section, title
         assert f'<p class="section-foot">\n  <a class="more" href="{url}" aria-label="More {more}">[more]</a>\n</p>' in section, title
 
 

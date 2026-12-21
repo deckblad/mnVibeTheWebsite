@@ -10,6 +10,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from mnvibe.accounts import views as accounts_views
 from mnvibe.core.errors import tunnel
 
 # The back office signs in through the site's own sign-in page, so its attempt
@@ -22,6 +23,7 @@ urlpatterns = [
     path("accounts/", include("allauth.urls")),  # sign up, login, reset
     path("tinymce/", include("tinymce.urls")),
     path("account/", include("mnvibe.accounts.urls")),  # the signed-in member's Account pages
+    path("feed", accounts_views.my_feed, name="my_feed"),  # My Feed: what the member follows
     path("moderation/", include("mnvibe.moderation.urls")),  # the review queue
     path("", include("mnvibe.editing.urls")),  # /show/add, /artist/<slug>/edit ... (before public URLs)
     path("", include("mnvibe.events.urls")),  # /show/, /shows...

@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load mnvibe %}
+{% comment %}/feed (accounts/views.py my_feed): everything new from what the member follows, newest announced first, two
+across and paged, under the day each was announced (as the grouped show grid, includes/show_cells.html). Signed-out visitors get a link to log in.{% endcomment %}
+{% block feeds %}{% if feed_url %}<link rel="alternate" type="application/rss+xml" title="mnVibe: My Feed" href="{{ feed_url }}">{% endif %}{% endblock %}
+{% block title %}My Feed{% endblock %}
+{% block content %}
+<div class="content-card">
+<div class="item-title"><h1>My Feed</h1>{% if feed_url %}<div class="title-actions">{% title_actions feed_url %}</div>{% endif %}</div>
+<p>Keep up to date by following people and places you're interested in. Sorted by the date they were announced.</p>
+{% if user.is_authenticated %}
+{% if page %}{% by_announced page as days %}<div class="show-cells">{% for d in days %}{% for item in d.events %}
+  <div class="show-cell{% if forloop.first %} day-start{% if forloop.revcounter > 1 %} day-many{% endif %}{% endif %}">{% if forloop.first %}{% include "includes/day_heading.html" with level=2 %}{% endif %}
+    {% include "includes/feed_item.html" with row_level=3 %}
+  </div>{% endfor %}{% endfor %}
+</div>
+{% else %}<p>Nothing followed yet.</p>{% endif %}
+{% include "includes/pager.html" %}
+{% else %}
+<p><a href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}">Log in or create an account</a> to follow new posts.</p>
+{% endif %}
+</div>
+{% endblock %}

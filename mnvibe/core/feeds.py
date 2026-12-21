@@ -2,8 +2,10 @@
 articles, shows, performances and releases together. Each section has its
 own: /articles/rss.xml, /performances/rss.xml and /releases/rss.xml, and
 /shows/rss.xml (upcoming shows, newest announced first: readers sort by
-date posted anyway). Each artist, venue, promoter and genre has one too,
-e.g. /artist/<slug>/rss.xml: its shows and media, newest posted first.
+date posted anyway). Each artist, venue, promoter, label and genre has one
+too, e.g. /artist/<slug>/rss.xml: its shows and media, newest posted first.
+Each member has their own My Feed at /feed/<key>/rss.xml (a long random key,
+see mnvibe.accounts.following): what they follow, as on /feed.
 
 Every entry carries the whole item as HTML (<content:encoded>: picture,
 key facts, description) and its genres, artists and venue as categories.
@@ -21,7 +23,7 @@ from django.utils.feedgenerator import Rss201rev2Feed
 from mnvibe.articles.models import Article
 from mnvibe.core import seo
 from mnvibe.core.models import Genre, site_settings
-from mnvibe.directory.models import Artist, Promoter, Venue
+from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
 from mnvibe.releases.models import Release
 
@@ -178,7 +180,7 @@ class ShowsFeed(SiteFeed):
 
 
 class EntryFeed(SiteFeed):
-    """One artist's, venue's, promoter's or genre's shows and media, newest posted first."""
+    """One artist's, venue's, promoter's, label's or genre's shows and media, newest posted first."""
 
     model = None
     dated_titles = True
@@ -209,6 +211,8 @@ class EntryFeed(SiteFeed):
         if isinstance(entry, Artist):
             events = events.filter(Q(lineup__artist=entry) | Q(presenters__artist=entry)).distinct()
             releases = releases.filter(credits__artist=entry)
+        elif isinstance(entry, Label):
+            events, releases = events.filter(presenters__label=entry).distinct(), releases.filter(label=entry)
         else:  # Genre
             events, releases = events.filter(genres=entry), releases.filter(genres=entry)
         return merged(events[:size()], releases[:size()])
@@ -226,5 +230,30 @@ class PromoterFeed(EntryFeed):
     model = Promoter
 
 
+class LabelFeed(EntryFeed):
+    model = Label
+
+
 class GenreFeed(EntryFeed):
     model = Genre
+
+
+class MemberFeed(SiteFeed):
+    """A member's My Feed: the newest from everything they follow, as on /feed. Found by its key alone."""
+
+    title = "mnVibe: My Feed"
+    path = "/feed"
+    dated_titles = True
+
+    def get_object(self, request, key):
+        from mnvibe.accounts.models import User
+
+        return get_object_or_404(User, feed_token=key, is_active=True)
+
+    def feed_url(self, member):
+        return seo.absolute(f"/feed/{member.feed_token}/rss.xml")
+
+    def items(self, member):
+        from mnvibe.accounts import following
+
+        return following.feed(member)[:size()]
