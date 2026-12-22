@@ -74,7 +74,7 @@ def test_directory_first_then_shows_and_media_newest_first(client):
     # Then the rest, with what only mentions it in its text.
     assert set(found[6:]) == {("Stuff", "Jumpsuit Report"), ("Show", "Other Party")}
     page = client.get("/search", {"keys": "jumpsuit"}).content.decode()
-    assert page.index(f"{(timezone.now() + timedelta(days=10)).year}") < page.index("Other Party")
+    assert page.index(f"{timezone.localtime(timezone.now() + timedelta(days=10)).year}") < page.index("Other Party")
 
 
 def test_directory_matches_always_come_before_shows_and_audio(client):

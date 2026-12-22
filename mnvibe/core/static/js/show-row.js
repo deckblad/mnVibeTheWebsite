@@ -327,7 +327,8 @@
     const motion = strip.animate([{ translate: `${lag - from.offsetLeft}px 0` }, { translate: `${-to.offsetLeft}px 0` }],
       { duration: TIME, easing: EASING });
     reeling = { frame, strip, motion, blur: 0 };
-    {
+    // No blur when the weeks don't move: the 31st to the 1st in the same week only changes the month's look.
+    if (lag !== 0 || from.offsetLeft !== to.offsetLeft) {
       // Always a little; past a month or more, twice that.
       // Shut, one week high, less again.
       const most = (monthsApart(was, now) >= 2 ? BLUR : BLUR / 2) * (open ? 1 : 0.4);

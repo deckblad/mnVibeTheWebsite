@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load mnvibe %}
+{% comment %}/feed (accounts/views.py my_feed): what's new from what the member follows, in sections (Articles, Shows,
+Releases, Performances; only those what they follow brings), each its own card with the halftone title bar (like the home page's) holding a row of cards that scrolls sideways (card-row.js
+brings in the next page as its end nears; nothing comes in on the left): Shows soonest first under each show's day, the
+others newest announced first under the day each was announced, a day's heading across its cards as on Shows. Signed-out visitors get a link to log in.{% endcomment %}
+{% block feeds %}{% if feed_url %}<link rel="alternate" type="application/rss+xml" title="mnVibe: My Feed" href="{{ feed_url }}">{% endif %}{% endblock %}
+{% block title %}My Feed{% endblock %}
+{% block content %}
+<div class="content-card">
+<div class="item-title"><h1>My Feed</h1>{% if feed_url %}<div class="title-actions">{% title_actions feed_url %}</div>{% endif %}</div>
+<p>Stay up to date by following people and places you're interested in. Shows are sorted by show date, everything else by the date it was announced.</p>
+{% if not user.is_authenticated %}<p><a href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}">Log in or create an account</a> to follow new posts.</p>
+{% elif not sections %}<p>Nothing followed yet.</p>{% endif %}
+</div>
+{% for section in sections %}
+<section class="content-card feed-section" id="{{ section.key }}" aria-label="{{ section.title }}">
+  {% include "includes/section_head.html" with title=section.title %}
+  {% if section.page %}{% if section.key == "shows" %}{% by_day section.page as days %}{% else %}{% by_announced section.page as days %}{% endif %}<div class="card-row dated" id="{{ section.key }}-row" data-param="{{ section.param }}" role="region" aria-label="{{ section.title }}" tabindex="0">{% for d in days %}{% for item in d.events %}<div class="show-cell" data-page="{{ section.page.number }}"{% if forloop.first %} style="--span: {{ forloop.revcounter }}"{% endif %}>{% if forloop.first %}{% include "includes/day_heading.html" with level=3 %}{% endif %}{% include "includes/feed_item.html" with row_level=4 grouped=section.grouped %}</div>{% endfor %}{% endfor %}{% if section.older %}<a class="show-cell show-blank row-more" href="{{ section.older }}#{{ section.key }}"><p>{{ section.more }}</p></a>{% endif %}</div>
+  {% else %}<p>No {{ section.key }}.</p>{% endif %}
+  {% if section.all %}{% with text="all "|add:section.key %}{% include "includes/section_foot.html" with url=section.all %}{% endwith %}{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

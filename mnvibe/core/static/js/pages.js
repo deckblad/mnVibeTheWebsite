@@ -208,7 +208,8 @@
     if (event.defaultPrevented || form.hasAttribute("data-full") || (form.target && form.target !== "_self")) return;
     const submitter = event.submitter;
     const action = new URL(submitter?.getAttribute("formaction") || form.getAttribute("action") || location.href, location.href);
-    // Like a link marked data-stay: the page stays put and the button keeps the focus.
+    // Like a link marked data-stay: the page stays put and the button keeps the focus. A POST form so marked (the Follow
+    // button) takes the page's place too, so pressing it adds nothing to Back.
     const stay = form.hasAttribute("data-stay") ? { y: scrollY, id: submitter?.id } : null;
     const method = (submitter?.getAttribute("formmethod") || form.method || "get").toUpperCase();
     if (!ours(action) || (method !== "GET" && method !== "POST")) return;
@@ -218,7 +219,7 @@
       action.search = new URLSearchParams([...data].filter(([, value]) => typeof value === "string")).toString();
       go(action, { stay });
     } else {
-      go(action, { method, body: data });
+      go(action, { method, body: data, stay });
     }
   });
 

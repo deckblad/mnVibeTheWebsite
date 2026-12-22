@@ -247,16 +247,16 @@ def test_notification_choices(client):
     assert "approved" not in page and "moderation queue" not in page
     assert '<p><button type="button" data-all-off hidden>All Off</button> <button type="submit">Save</button></p>' in page
     assert "accounts/notifications.js" in page
-    client.post("/account/settings/notifications", {"rejected": "on"})
+    client.post("/account/settings/notifications", {"rejected": "on", "my_feed": "off"})
     saved = User.objects.get(pk=ann.pk).notifications
     assert saved.rejected and not saved.published
-    client.post("/account/settings/notifications", {})  # unticked again
+    client.post("/account/settings/notifications", {"my_feed": "off"})  # unticked again
     assert not User.objects.get(pk=ann.pk).notifications.rejected
 
     mod = member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
     client.force_login(mod)
     assert 'value="none" required id="id_queue_0" checked' in client.get("/account/settings/notifications").content.decode()
-    client.post("/account/settings/notifications", {"published": "on", "queue": "each"})
+    client.post("/account/settings/notifications", {"published": "on", "queue": "each", "my_feed": "off"})
     assert User.objects.get(pk=mod.pk).notifications.queue == Notifications.Queue.EACH
 
 

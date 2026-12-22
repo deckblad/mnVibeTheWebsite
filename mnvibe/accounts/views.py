@@ -1,4 +1,4 @@
-"""The signed-in member's Account pages: /account/ (content, rejections and settings)."""
+"""The signed-in member's Account pages: /account/ (content, rejections, following and settings), and /feed."""
 
 from datetime import date, timedelta
 
@@ -7,12 +7,16 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import HttpResponse
-from django.shortcuts import redirect, render
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 
 from mnvibe.core.models import Genre, Status, Tagline, site_settings
-from mnvibe.core.pagination import other_params, paginate
+from mnvibe.core.pagination import other_params, page_link, paginate
 from mnvibe.core.permissions import (
     can_add,
     can_apply,
@@ -26,6 +30,7 @@ from mnvibe.editing.views import KINDS, noun
 from mnvibe.moderation import notify
 from mnvibe.moderation.models import Change, Submission
 
+from . import digest, following
 from .forms import ApplicationForm, NotificationsForm, ProfileForm
 from .models import Application, User
 
@@ -289,3 +294,67 @@ def notifications(request):
         messages.success(request, "Saved your notification choices.")
         return redirect("account_notifications")
     return render(request, "accounts/settings.html", {"form": form, "panel": "notifications"})
+
+
+@login_required
+@require_POST
+def follow(request):
+    """The Follow button (and Account > Following's): follow or unfollow one artist, venue, promoter or label, or
+    Stuff, then back to the page it was pressed on."""
+    kind = request.POST.get("kind", "")
+    if kind not in following.KINDS:
+        raise Http404("Nothing to follow")
+    item = None
+    if kind != "stuff":
+        item = get_object_or_404(following.KINDS[kind].objects.published(), pk=request.POST.get("id") or 0)
+    following.set_following(request.user, kind, item, request.POST.get("follow") == "1")
+    back = request.POST.get("next", "")
+    if not (back.startswith("/") and url_has_allowed_host_and_scheme(back, {request.get_host()}, request.is_secure())):
+        back = "account_following"
+    return redirect(back)
+
+
+@login_required
+def following_tab(request):
+    """Account > Following: what the member follows, the last few they unfollowed (to follow again), and their
+    own My Feed RSS address."""
+    return render(request, "accounts/following.html", {
+        "follows": following.following(request.user),
+        "unfollowed": following.recently_unfollowed(request.user),
+        "feed_url": reverse("feed-member", args=[request.user.feed_key()]),
+    })
+
+
+@csrf_exempt  # the signed link is the key; email programs' one-click Unsubscribe posts here with no form
+def my_feed_unsubscribe(request, token):
+    """The link at the foot of the My Feed email: a page asking to stop them, its button (or an email program's own
+    Unsubscribe, RFC 8058) switching them off. No log-in: the link carries the member's id, signed."""
+    member = digest.member_of(token)
+    if member is None:
+        raise Http404("No such link")
+    done = request.method == "POST"
+    if done:
+        choices = member.notifications
+        choices.my_feed = choices.Feed.OFF
+        choices.save()
+    return render(request, "accounts/unsubscribe.html", {"done": done})
+
+
+def my_feed(request):
+    """/feed: what's new from what the member follows, in sections (Articles, Shows, Releases, Performances; each only
+    when what they follow brings it), each a row of cards that scrolls sideways, paged by itself (?<key>_page=N): the
+    row's end links to the next page, which card-row.js brings in as it nears. Signed-out visitors are asked to log in."""
+    if not request.user.is_authenticated:
+        return render(request, "accounts/my_feed.html", {})
+    found, per_page = following.lists(request.user), site_settings().per_page
+    sections = []
+    for key, title in following.SECTIONS:
+        if key in found:
+            page = paginate(request, found[key], per_page, f"{key}_page")
+            sections.append({"key": key, "title": title, "param": f"{key}_page", "page": page,
+                             "more": f"Later {key}" if key == "shows" else f"Older {key}", "grouped": key == "shows",
+                             "all": following.ALL.get(key),
+                             "older": page_link(request, f"{key}_page", page.next_page_number()) if page.has_next() else ""})
+    return render(request, "accounts/my_feed.html", {
+        "sections": sections, "feed_url": reverse("feed-member", args=[request.user.feed_key()]),
+    })

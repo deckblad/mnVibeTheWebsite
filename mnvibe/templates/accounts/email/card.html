@@ -1,0 +1,11 @@
+{# One item's card in the My Feed email (accounts/digest.py _card): picture, title, and the lines under it. Pass card. #}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#253b49;border:2px solid #405562;border-bottom-color:#17242d;border-left-color:#17242d;"><tr>
+  <td style="width:96px;padding:10px 0 10px 10px;vertical-align:top;">{% if card.picture %}<a href="{{ card.url }}"><img src="{{ card.picture }}" width="96" alt="" style="display:block;width:96px;height:auto;border:0;"></a>{% else %}<div style="width:96px;height:96px;background:#1d2f3a;">&nbsp;</div>{% endif %}</td>
+  <td style="padding:8px 10px 10px 12px;vertical-align:top;">
+    <a href="{{ card.url }}" style="font-family:'Trebuchet MS',Arial,sans-serif;font-size:19px;font-weight:bold;line-height:1.2;color:#9fd880;text-decoration:none;">{{ card.title }}</a>
+    {% if card.cancelled %}<div style="margin-top:6px;"><span style="background:#ff8a80;color:#1c1e24;padding:1px 6px;font-weight:bold;">Cancelled</span></div>{% endif %}
+    {% if card.when %}<div style="margin-top:6px;color:#ffffff;">{% if card.cancelled %}<s>{% endif %}{% for line in card.when %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% if card.cancelled %}</s>{% endif %}</div>{% endif %}
+    {% if card.by %}<div style="margin-top:6px;color:#ffffff;">By {% for name, url in card.by %}<a href="{{ url }}" style="color:#9fd880;">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+    {% for text, url in card.lines %}<div style="margin-top:6px;color:#ffffff;">{% if url %}<a href="{{ url }}" style="color:#9fd880;">{{ text }}</a>{% else %}{{ text }}{% endif %}</div>{% endfor %}
+    {% if card.teaser %}<div style="margin-top:6px;color:#c3cad6;font-size:14px;">{{ card.teaser }}</div>{% endif %}
+  </td>
+</tr></table>

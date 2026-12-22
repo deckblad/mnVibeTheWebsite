@@ -1,6 +1,7 @@
 """Media (audio and video): /media/<slug>, and /media, which lists Releases and Performances in a row each."""
 
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from mnvibe.core.models import Genre, site_settings
 from mnvibe.core.pagination import page_link, paginate
@@ -39,7 +40,7 @@ def media(request):
         param = f"{key}_page"
         page = paginate(request, for_list(items), per_page, param)
         rows.append({
-            "key": key, "title": title, "page": page,
+            "key": key, "title": title, "page": page, "feed": reverse(f"feed-{key}"),
             "newer": page_link(request, param, page.previous_page_number()) if page.has_previous() else "",
             "older": page_link(request, param, page.next_page_number()) if page.has_next() else "",
         })

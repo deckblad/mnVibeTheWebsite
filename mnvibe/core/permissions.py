@@ -51,6 +51,13 @@ def can_apply(user) -> bool:
     return has_role(user, USER) and not can_submit(user)
 
 
+def held_back(user) -> bool:
+    """Do ``user``'s new items wait (moderation.holds) before going live, and are their new shows and media items
+    limited per hour? Contributors and Trusted members; not Writers, Moderators or Admins."""
+    return (has_role(user, CONTRIBUTOR, TRUSTED) and not is_admin(user)
+            and not has_role(user, WRITER, MODERATOR))
+
+
 def publishes_directly(user) -> bool:
     """Is ``user``'s work published without review?"""
     return is_admin(user) or has_role(user, TRUSTED, WRITER, MODERATOR)

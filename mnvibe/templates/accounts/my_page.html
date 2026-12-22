@@ -4,8 +4,9 @@
 {% include "accounts/settings_nav.html" %}
 
 {% if tab == "my" %}
-<section>
+<section class="block">
   <h2 class="visually-hidden">Content</h2>
+  <h3>Content</h3>
   {% if add_links %}
   <div class="add-links"><span id="add-label">Add:</span>
     <ul class="plain tags" aria-labelledby="add-label">{% for link in add_links %}<li><a href="{{ link.url }}">{{ link.text }}</a></li>{% endfor %}</ul>
@@ -59,7 +60,7 @@
       <tr>
         <td class="edit-cell">{% if row.edit_url %}<a href="{{ row.edit_url }}" aria-label="Edit {{ row.item }}">Edit</a>{% endif %}</td>
         <td>{{ row.noun|capfirst }}{% if row.dates %}, repeating: {{ row.dates }} date{{ row.dates|pluralize }}{% endif %}</td>
-        <td>{% if row.item.status and row.item.status != "published" %}<strong>{{ row.item.get_status_display }}</strong>{% else %}Published{% endif %}{% if row.waiting %}; <strong>your changes are waiting for review</strong>{% elif row.returned %}; <strong>your changes were sent back to you</strong>{% endif %}</td>
+        <td>{% if row.item.status and row.item.status != "published" %}<strong>{% status_label row.item %}</strong>{% else %}Published{% endif %}{% if row.waiting %}; <strong>your changes are waiting for review</strong>{% elif row.returned %}; <strong>your changes were sent back to you</strong>{% endif %}</td>
         <th scope="row">{% if row.url %}<a href="{{ row.url }}">{{ row.item }}</a>{% else %}{{ row.item }}{% endif %}</th>
         <td class="author">{{ row.author|default:"" }}</td>
         <td>{{ row.role|default:"" }}</td>

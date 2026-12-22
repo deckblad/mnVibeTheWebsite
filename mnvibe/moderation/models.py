@@ -56,6 +56,9 @@ class Submission(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     submitted_at = models.DateTimeField(null=True, blank=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    #: New items from Contributors and Trusted members go live no sooner than this (moderation.holds); their
+    #: member's changes push it back, a moderator's don't.
+    hold_until = models.DateTimeField(null=True, blank=True, db_index=True)
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

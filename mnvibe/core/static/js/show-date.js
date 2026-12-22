@@ -24,9 +24,9 @@
     cal.classList.add("open");
     const timing = { duration: 500, easing: "cubic-bezier(0.76, 0, 0.24, 1)", fill: "both", direction: open ? "normal" : "reverse" };
     const motions = [...cal.querySelectorAll(".cal-more")].flatMap((row) => {
-      const { height, marginTop } = getComputedStyle(row);
+      const { height, marginTop, marginBottom } = getComputedStyle(row);
       return [
-        row.animate({ height: ["0px", height], marginTop: ["0px", marginTop], opacity: [0, 1] }, timing),
+        row.animate({ height: ["0px", height], marginTop: ["0px", marginTop], marginBottom: ["0px", marginBottom], opacity: [0, 1] }, timing),
         ...[...row.children].map((day) => day.animate({ transform: ["scaleY(0)", "scaleY(1)"], transformOrigin: ["top", "top"] }, timing)),
       ];
     });

@@ -1,0 +1,13 @@
+{% load mnvibe %}{# Rows of followed (or unfollowed) things: Follow button, name and type. Pass rows and caption. #}{% url 'account_following' as here %}<div class="table-scroll">
+<table class="listing follow-table">
+  <caption class="visually-hidden">{{ caption }}</caption>
+  <thead><tr><th scope="col"><span class="visually-hidden">Follow</span></th><th scope="col">Name</th><th scope="col">Type</th></tr></thead>
+  <tbody>{% for row in rows %}
+    <tr>
+      <td class="follow-cell">{% title_actions kind=row.kind item=row.item name=row.name following=row.following next=here %}</td>
+      <td><a href="{{ row.url }}">{{ row.name }}</a></td>
+      <td>{{ row.type }}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table>
+</div>

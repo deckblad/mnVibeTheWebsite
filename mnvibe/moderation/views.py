@@ -158,10 +158,19 @@ def _bulk(request):
 
 def _published(items, heading):
     """A message: ``heading``, then a link to each published item (a show or media item stands for the new
-    things grouped under it)."""
+    things grouped under it), with when it goes live if it's still in its hold (holds.py)."""
     from django.utils.html import format_html, format_html_join
 
-    links = format_html_join("", '<li><a href="{}">{}</a></li>', ((i.get_absolute_url(), i) for i in items))
+    from mnvibe.core.formatting import short_datetime
+
+    from . import holds
+
+    def later(item):
+        end = holds.until(item)
+        return f" (goes live {short_datetime(end)})" if end else ""
+
+    links = format_html_join("", '<li><a href="{}">{}</a>{}</li>',
+                             ((i.get_absolute_url(), i, later(i)) for i in items))
     return format_html('{}:<ul class="published-links">{}</ul>', heading, links)
 
 

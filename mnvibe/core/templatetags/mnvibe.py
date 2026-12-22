@@ -10,7 +10,6 @@ from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 from mnvibe.core import embeds, formatting, maps, thumbnails, waveforms
-from mnvibe.core.pagination import other_params
 
 register = template.Library()
 
@@ -64,6 +63,19 @@ def by_day(events):
             days.append({"day": day, "heading": formatting.day_heading(day) if day else "Date to be announced",
                          "events": []})
         days[-1]["events"].append(event)
+    return days
+
+
+@register.simple_tag
+def by_announced(items):
+    """{% by_announced items as days %}: My Feed's shows, media and articles grouped by the day they were announced
+    (a repeating show: when its first date was), in the list's own order, as by_day: [{"day", "heading", "events"}]."""
+    days = []
+    for item in items:
+        day = formatting._local(getattr(item, "announced_at", None) or item.published_at).date()
+        if not days or days[-1]["day"] != day:
+            days.append({"day": day, "heading": formatting.day_heading(day), "events": []})
+        days[-1]["events"].append(item)
     return days
 
 
@@ -163,14 +175,17 @@ def map_embed_url(venue):
 
 
 @register.simple_tag(takes_context=True)
-def page_url(context, number):
+def page_url(context, number, param="page", anchor=""):
     """URL of page ``number``, keeping other query parameters (e.g. genre
-    filters). Page 1 has no ``page`` parameter."""
-    params = other_params(context["request"])
+    filters). Page 1 has no ``page`` parameter. param: another name for it,
+    where a page has several lists (My Feed's sections); anchor: the list's
+    id, to land on it."""
+    params = context["request"].GET.copy()
+    params.pop(param, None)
     if number > 1:
-        params["page"] = number
+        params[param] = number
     query = params.urlencode()
-    return f"?{query}" if query else context["request"].path
+    return (f"?{query}" if query else context["request"].path) + (f"#{anchor}" if anchor else "")
 
 
 @register.simple_tag
@@ -203,9 +218,37 @@ def page_numbers(page, around=2, on_phones=1):
 def item_title(context, item, title):
     """A public page's title, with an Edit link to its right for people who may edit the item; beside the
     title, so the content below starts at the same height whether or not the link is there."""
+    from mnvibe.accounts import following
+    from mnvibe.core.models import Status
     from mnvibe.core.permissions import can_edit
 
-    return {"title": title, "edit_url": item.edit_url if can_edit(context["request"].user, item) else ""}
+    # Only published artists, venues, promoters and labels can be followed; each has its own feed.
+    kind = following.kind_of(item) if getattr(item, "status", "") == Status.PUBLISHED else ""
+    return {"title": title, "edit_url": item.edit_url if can_edit(context["request"].user, item) else "",
+            "request": context["request"], "csrf_token": context.get("csrf_token"), "item": item, "kind": kind,
+            "feed_url": item.get_absolute_url() + "/rss.xml" if kind else ""}
+
+
+@register.filter
+def type_name(item) -> str:
+    """An item's model name, e.g. "Event": My Feed picks each item's card by it."""
+    return type(item).__name__
+
+
+@register.inclusion_tag("includes/title_actions.html", takes_context=True)
+def title_actions(context, feed_url="", kind="", item=None, name="", following=None, next=""):
+    """Beside a title: an RSS button for feed_url, then a Follow button for kind ("artist", "venue", "promoter",
+    "label" or "stuff") and item; name adds the item's name for screen readers where several buttons share a page;
+    following and next (where to go back to) default to the item's state and this page."""
+    from mnvibe.accounts import following as follows
+
+    request = context["request"]
+    if following is None:
+        following = follows.is_following(request.user, kind, item)
+    return {"feed_url": feed_url, "feed_label": f"RSS feed{': ' + name if name else ''}", "kind": kind,
+            "target": item.pk if item is not None else "", "name": name, "following": following,
+            "signed_in": request.user.is_authenticated, "csrf_token": context.get("csrf_token"),
+            "next": next or request.get_full_path()}
 
 
 @register.inclusion_tag("includes/edit_links.html", takes_context=True)
@@ -215,22 +258,39 @@ def edit_links(context, item):
     preview it can reach the page then), with the moderator's note if it
     was rejected; and, for a member with changes waiting for review, a
     notice saying so."""
-    from mnvibe.core.models import Status
+    from mnvibe.core.models import Status, site_settings
     from mnvibe.core.permissions import can_edit
-    from mnvibe.moderation import held
+    from mnvibe.moderation import held, holds
 
     user = context["request"].user
     status = getattr(item, "status", Status.PUBLISHED)
     editable = can_edit(user, item)
     note = getattr(item, "moderation_note", "") if status == Status.REJECTED else ""
+    live = holds.until(item) if status == Status.PENDING else None
+    reviewing = live is not None and holds.awaits_moderator(item)
+    label = item.get_status_display() if status != Status.PUBLISHED else ""
     return {
         "csrf_token": context.get("csrf_token"),
         "edit_url": item.edit_url if editable else "",
-        "status_label": item.get_status_display() if status != Status.PUBLISHED else "",
+        "status_label": "Waiting to go live" if live and not reviewing else label,
+        "goes_live": live, "reviewing": reviewing, "hold_hours": site_settings().hold_hours,
+        "hold_over": live is not None and live <= timezone.now(),
         "rejection_note": note,
         "waiting": editable and held.waiting_change(user, item) is not None,
         "returned": held.returned_change(user, item) if editable else None,
     }
+
+
+@register.simple_tag
+def status_label(item):
+    """An unpublished item's status for its member's tables: "Goes live <when>" for one waiting out its hold
+    with nothing left for a moderator to do (moderation.holds), else its status."""
+    from mnvibe.moderation import holds
+
+    live = holds.until(item) if getattr(item, "status", None) == "pending" else None
+    if live and not holds.awaits_moderator(item):
+        return f"Goes live {short_datetime(live)}"
+    return item.get_status_display()
 
 
 @register.simple_tag
@@ -253,6 +313,7 @@ def applies_to_post(user):
 #: Main menu sections, and the pages that belong to each: url name -> section.
 SECTIONS = {
     "shows": "shows", "show": "shows", "media": "media", "release": "media", "articles": "articles", "article": "articles", "network": "network",
+    "my_feed": "my_feed",
 }
 
 

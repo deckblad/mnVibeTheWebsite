@@ -195,6 +195,10 @@ TURNSTILE_SECRET_KEY = env("TURNSTILE_SECRET_KEY", default="")
 
 # --- Email ---
 vars().update(env.email_url("EMAIL_URL", default="consolemail://"))
+# Every email is queued for the worker, which sends it with EMAIL_URL's backend and tries again later when the mail
+# server says "not now" (mnvibe/core/mail.py).
+EMAIL_DELIVERY_BACKEND = EMAIL_BACKEND  # noqa: F821 (set by the line above)
+EMAIL_BACKEND = "mnvibe.core.mail.QueuedBackend"
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="mnVibe <noreply@localhost>")
 
 # --- Background tasks (Postgres-backed queue, run by `manage.py db_worker`) ---

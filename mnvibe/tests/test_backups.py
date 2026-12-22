@@ -258,7 +258,7 @@ def test_only_admins_are_offered_the_choice(client, staff):
 
     page = client.get("/account/settings/notifications").content.decode()
     assert "<legend>Site</legend>" in page and '<label for="id_backup_failures">Backup failed</label>' in page
-    client.post("/account/settings/notifications", {"backup_failures": "on", "queue": "none"})
+    client.post("/account/settings/notifications", {"backup_failures": "on", "queue": "none", "my_feed": "off"})
     assert User.objects.get(pk=staff.pk).notifications.backup_failures
 
     mod = User.objects.create_user("mod", "mod@example.com", "pw")

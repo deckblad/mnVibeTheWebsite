@@ -40,6 +40,17 @@ def two_factor_set_up(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_content_hold(request, monkeypatch):
+    """New content goes live without the 24-hour hold, as it did before the hold, so tests about other things
+    needn't wait it out. test_holds.py turns it on."""
+    if request.module.__name__.endswith("test_holds"):
+        return
+    from mnvibe.moderation import holds
+
+    monkeypatch.setattr(holds, "on", lambda: False)
+
+
+@pytest.fixture(autouse=True)
 def pictures_optional(request, monkeypatch):
     """Forms don't insist on a picture, so tests about other things needn't upload one. test_content_rules.py and
     test_duplicates.py check the real rule (venues, shows, media and articles need one)."""

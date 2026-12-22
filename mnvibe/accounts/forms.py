@@ -119,8 +119,8 @@ class NotificationsForm(forms.ModelForm):
 
     class Meta:
         model = Notifications
-        fields = ["published", "rejected", "role_changes", "queue", "backup_failures"]
-        widgets = {"queue": forms.RadioSelect}
+        fields = ["my_feed", "published", "rejected", "role_changes", "queue", "backup_failures"]
+        widgets = {"queue": forms.RadioSelect, "my_feed": forms.RadioSelect}
 
     def __init__(self, *args, moderator: bool, trusted: bool = False, admin: bool = False, **kwargs):
         super().__init__(*args, **kwargs)
