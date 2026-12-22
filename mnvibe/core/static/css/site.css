@@ -511,10 +511,10 @@ nav li { margin: 0; }
 @keyframes tube-strike { 0% { opacity: 0; } 6% { opacity: 1; animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); } 100% { opacity: 0; } }
 @keyframes tube-warm { 0%, 10% { opacity: 0; } 35%, 100% { opacity: 1; } }
 @keyframes tube-off { 0% { opacity: 1; filter: brightness(1.5); } 100% { opacity: 0; filter: brightness(1); } }
-/* The links and the room between them grow with the menu's width (--menu-room: the page's, without the scrollbar, less
-   its padding) up to their full size, so all four always fit on one line, shrinking together instead of wrapping. */
+/* The links grow with the menu's width (--menu-room: the page's, without the scrollbar, less its padding) up to their
+   full size; the room between them stays 2rem, and on narrow screens they wrap. */
 .main-menu { --menu-room: calc(100cqw - 2 * var(--gap)); }
-.main-menu ul { gap: 0.25rem min(1.5rem, calc(var(--menu-room) * 0.0545)); }
+.main-menu ul { gap: 0.25rem 2rem; padding-left: 0.75rem; }
 .main-menu li { margin-right: 0; }
 /* The first card sits --page-gap under the header on every page (the room the home page's blank title used to hold),
    and the cards of a page are as far apart. */
