@@ -14,7 +14,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
 
 from mnvibe.core.models import Status
-from mnvibe.core.permissions import is_admin, publishes_directly
+from mnvibe.core.permissions import held_back, is_admin, publishes_directly
 
 from .models import Change, Submission
 
@@ -24,11 +24,17 @@ def status_for(user, item) -> str:
 
     Members who publish directly publish new items and ones still waiting
     for review (say, added before they were made Trusted), and leave the
-    rest as they are. Anything a User adds or changes waits for review.
+    rest as they are. Anything a Contributor adds or changes waits for
+    review. A Trusted member's new items wait out their hold (holds.py), and
+    so does an item still in its hold that a Moderator saves.
     """
+    from . import holds
+
     if not publishes_directly(user):
         return Status.PENDING
     if item.status in (Status.DRAFT, Status.PENDING):
+        if (held_back(user) and holds.on()) or holds.active(item):
+            return Status.PENDING
         return Status.PUBLISHED
     return item.status
 
@@ -53,7 +59,10 @@ def settle(user, item) -> int:
 
 def record(user, item, *, was_published: bool) -> Submission | None:
     """Note that ``user`` saved ``item``. Admins' saves aren't recorded.
-    Changes a User makes to an item already waiting join its submission."""
+    Changes a Contributor makes to an item already waiting join its
+    submission. A held-back member's new item (re)starts its hold."""
+    from . import holds
+
     if not hasattr(item, "status"):
         return None
     if publishes_directly(user):
@@ -62,6 +71,7 @@ def record(user, item, *, was_published: bool) -> Submission | None:
         return None
     content_type = ContentType.objects.get_for_model(item)
     action = Change.Action.UPDATE if was_published else Change.Action.CREATE
+    holding = action == Change.Action.CREATE and held_back(user) and holds.on()
     now = timezone.now()
     if not publishes_directly(user):
         waiting = Submission.objects.filter(
@@ -69,12 +79,34 @@ def record(user, item, *, was_published: bool) -> Submission | None:
             changes__content_type=content_type, changes__object_id=item.pk,
         ).first()
         if waiting is not None:
+            if holding:
+                holds.start(waiting, now)
             return waiting
         submission = Submission.objects.create(submitter=user, state=Submission.State.PENDING, submitted_at=now)
         submission.changes.create(content_type=content_type, object_id=item.pk, action=action)
+        if holding:
+            holds.start(submission, now)
         from . import notify
 
         notify.new_submission(submission)
+        return submission
+    if holding:
+        # A Trusted member's new item: recorded as approved, published when its hold ends (holds.release_due).
+        earlier = Submission.objects.filter(
+            submitter=user, state__in=(Submission.State.PENDING, Submission.State.APPROVED),
+            changes__content_type=content_type, changes__object_id=item.pk, changes__applied_at__isnull=True,
+        ).order_by("-pk").first()
+        if earlier is not None:
+            if earlier.state == Submission.State.PENDING:  # from before they were Trusted
+                earlier.state, earlier.auto_approved, earlier.reviewed_at = Submission.State.APPROVED, True, now
+                earlier.save(update_fields=["state", "auto_approved", "reviewed_at"])
+            holds.start(earlier, now)
+            return earlier
+        submission = Submission.objects.create(
+            submitter=user, state=Submission.State.APPROVED, auto_approved=True, submitted_at=now, reviewed_at=now,
+        )
+        submission.changes.create(content_type=content_type, object_id=item.pk, action=action)
+        holds.start(submission, now)
         return submission
     # Their own earlier work on it, from before they published directly, is published now too.
     Submission.objects.filter(

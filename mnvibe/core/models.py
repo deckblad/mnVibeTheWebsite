@@ -278,6 +278,10 @@ class SiteSettings(models.Model):
                                                     validators=[MaxValueValidator(23)])
     queue_rows = models.PositiveSmallIntegerField("Queue rows (views other than Pending review)", default=200,
                                                   validators=[MinValueValidator(1)])
+    # New items from Contributors and Trusted members wait this long after their last change (moderation.holds).
+    hold_hours = models.PositiveSmallIntegerField("Hours new content waits before going live (0: none)", default=24)
+    posts_per_hour = models.PositiveSmallIntegerField("New shows and media items per member per hour", default=5,
+                                                      validators=[MinValueValidator(1)])
     # --- Uploads ---
     image_max_mb = models.PositiveIntegerField("Largest picture (MB)", default=20, validators=[MinValueValidator(1)])
     audio_max_mb = models.PositiveIntegerField("Largest audio file (MB)", default=1024,

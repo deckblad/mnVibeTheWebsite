@@ -19,7 +19,7 @@ from django.utils import timezone
 
 from mnvibe.core.models import Status
 
-from . import groups, held, notify
+from . import groups, held, holds, notify
 from .models import Change, Submission
 
 
@@ -38,7 +38,10 @@ def _set_status(item, status, note="") -> None:
     and future dates too (as an edit of its status would)."""
     item.status = status
     item.moderation_note = note
-    item.save(update_fields=["status", "moderation_note", "updated_at"])
+    fields = ["status", "moderation_note", "updated_at"]
+    if hasattr(item, "published_at"):
+        fields.append("published_at")  # set by save() on publishing: when it was announced
+    item.save(update_fields=fields)
     if getattr(item, "follows_series", False):
         item.series.events.filter(detached_from_series=False, ends_at__gte=timezone.now()).exclude(
             status=Status.ARCHIVED).exclude(pk=item.pk).update(
@@ -55,8 +58,8 @@ def approve(submission, moderator, *, tell=True) -> None:
         _approve(submission, moderator)
     for change in submission.changes.filter(action=Change.Action.UPDATE):
         held.delete_files(change)
-    if tell:
-        notify.decision(submission)
+    if tell and not submission.changes.filter(action=Change.Action.CREATE, applied_at__isnull=True).exists():
+        notify.decision(submission)  # (one still in its hold: when it goes live, holds.release_due)
 
 
 def _approve(submission, moderator) -> None:
@@ -72,6 +75,8 @@ def _approve(submission, moderator) -> None:
                 if errors:
                     raise CannotApply(errors)
             elif getattr(item, "status", None) != Status.PUBLISHED:
+                if change.action == Change.Action.CREATE and holds.active(item, now):
+                    continue  # approved, but it goes live when its hold ends (holds.release_due)
                 _set_status(item, Status.PUBLISHED)
             change.applied_at = now
             change.save(update_fields=["applied_at"])

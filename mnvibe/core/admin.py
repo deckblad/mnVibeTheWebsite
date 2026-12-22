@@ -62,7 +62,7 @@ class SiteSettingsAdmin(admin.ModelAdmin):
         ("Shows", {"fields": ["series_ahead"]}),
         ("Problems", {"fields": ["slow_page_ms"]}),
         ("Members", {"fields": ["rejected_days"]}),
-        ("Moderation", {"fields": ["trusted_threshold", "summary_hour", "queue_rows"]}),
+        ("Moderation", {"fields": ["trusted_threshold", "summary_hour", "queue_rows", "hold_hours", "posts_per_hour"]}),
         ("Uploads", {"fields": ["image_max_mb", "audio_max_mb", "uploads_per_window", "upload_window_minutes",
                                  "image_max_megapixels"]}),
         ("Pictures", {"fields": ["thumbnail_small_width", "thumbnail_large_width", "thumbnail_quality"]}),

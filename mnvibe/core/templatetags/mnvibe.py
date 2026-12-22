@@ -258,22 +258,39 @@ def edit_links(context, item):
     preview it can reach the page then), with the moderator's note if it
     was rejected; and, for a member with changes waiting for review, a
     notice saying so."""
-    from mnvibe.core.models import Status
+    from mnvibe.core.models import Status, site_settings
     from mnvibe.core.permissions import can_edit
-    from mnvibe.moderation import held
+    from mnvibe.moderation import held, holds
 
     user = context["request"].user
     status = getattr(item, "status", Status.PUBLISHED)
     editable = can_edit(user, item)
     note = getattr(item, "moderation_note", "") if status == Status.REJECTED else ""
+    live = holds.until(item) if status == Status.PENDING else None
+    reviewing = live is not None and holds.awaits_moderator(item)
+    label = item.get_status_display() if status != Status.PUBLISHED else ""
     return {
         "csrf_token": context.get("csrf_token"),
         "edit_url": item.edit_url if editable else "",
-        "status_label": item.get_status_display() if status != Status.PUBLISHED else "",
+        "status_label": "Waiting to go live" if live and not reviewing else label,
+        "goes_live": live, "reviewing": reviewing, "hold_hours": site_settings().hold_hours,
+        "hold_over": live is not None and live <= timezone.now(),
         "rejection_note": note,
         "waiting": editable and held.waiting_change(user, item) is not None,
         "returned": held.returned_change(user, item) if editable else None,
     }
+
+
+@register.simple_tag
+def status_label(item):
+    """An unpublished item's status for its member's tables: "Goes live <when>" for one waiting out its hold
+    with nothing left for a moderator to do (moderation.holds), else its status."""
+    from mnvibe.moderation import holds
+
+    live = holds.until(item) if getattr(item, "status", None) == "pending" else None
+    if live and not holds.awaits_moderator(item):
+        return f"Goes live {short_datetime(live)}"
+    return item.get_status_display()
 
 
 @register.simple_tag

@@ -18,19 +18,20 @@ from django.urls import reverse
 
 from mnvibe.articles.models import Article
 from mnvibe.core import formatting
-from mnvibe.core.models import Genre, Status, Tagline
+from mnvibe.core.models import Genre, Status, Tagline, site_settings
 from mnvibe.core.permissions import (
     can_add,
     can_apply,
     can_delete,
     can_edit,
+    held_back,
     moderates,
     publishes_directly,
 )
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
 from mnvibe.events.models import Event
 from mnvibe.legacy.models import LegacyPath
-from mnvibe.moderation import groups, held, records
+from mnvibe.moderation import groups, held, holds, records
 from mnvibe.network.models import NetworkLink
 from mnvibe.releases.models import Release
 
@@ -209,9 +210,15 @@ def edit(request, kind, slug=None):
     if hasattr(form, "add_owner_field"):
         form.add_owner_field()
 
+    # Contributors and Trusted members may add only so many shows and media items an hour (holds.py).
+    limited = (config.model in (Event, Release) and held_back(request.user) and holds.new_post(item)
+               and holds.next_post_at(request.user))
+    if limited:
+        messages.error(request, f"You've added {site_settings().posts_per_hour} shows and media items in the last "
+                                f"hour. You can add another at {formatting.short_time(limited)}.")
     confirming = False  # asking about similar shows or media (duplicates.py) before saving
     if posted:
-        ok = valid(form, rows)
+        ok = valid(form, rows) and not limited
         if getattr(form, "duplicates", None):
             messages.error(request, duplicates.refused(noun(config.model), form.duplicates, request.user))
         if ok and request.POST.get(duplicates.CONFIRMED) != "1":
@@ -243,7 +250,15 @@ def edit(request, kind, slug=None):
                 groups.drop_unused(obj, used_before)  # new things it no longer uses
             if hasattr(form, "discard_pending"):
                 form.discard_pending()
-            if getattr(obj, "status", None) == Status.PENDING and not moderates(request.user):
+            live = holds.until(obj) if not moderates(request.user) else None
+            if getattr(obj, "status", None) == Status.PENDING and live and holds.awaits_moderator(obj):
+                messages.success(request, f"Saved {noun(config.model)} “{obj}”. A moderator will review it, and "
+                                          f"it goes live no sooner than {formatting.short_datetime(live)}; until "
+                                          "then only you can see it.")
+            elif getattr(obj, "status", None) == Status.PENDING and live:
+                messages.success(request, f"Saved {noun(config.model)} “{obj}”. It goes live "
+                                          f"{formatting.short_datetime(live)}; until then only you can see it.")
+            elif getattr(obj, "status", None) == Status.PENDING and not moderates(request.user):
                 messages.success(request, f"Saved {noun(config.model)} “{obj}”. A moderator will review it "
                                           "before it's public; until then only you can see it.")
             else:
