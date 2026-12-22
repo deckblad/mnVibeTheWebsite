@@ -12,6 +12,7 @@
     <template>{% include "editing/row.html" with row=formset.empty_form %}</template>
     <p data-no-js>Need more rows? Save, and an empty row is added again.</p>
     <p data-js hidden><button type="button" data-add>{{ rows.add_label }}</button></p>
+    {% for field in section.fields %}<div class="field{% if field.field.required %} required{% endif %}">{{ field.as_field_group }}</div>{% endfor %}
   </fieldset>
   {% endwith %}{% else %}
   <fieldset>

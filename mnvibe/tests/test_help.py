@@ -1,4 +1,5 @@
-"""Help: the submission guidelines, an article shown only at /help, accepted when applying to post (test_applications)."""
+"""Help and Submission Guidelines: articles shown only at /help and /guidelines; the guidelines are accepted when
+applying to post (test_applications)."""
 
 import pytest
 from django.urls import reverse
@@ -11,9 +12,9 @@ pytestmark = pytest.mark.django_db
 
 def test_the_help_article_comes_with_the_site_and_shows_at_help(client):
     help_article = Article.help()
-    assert help_article.title == "Submission Guidelines" and help_article.page == Article.HELP
+    assert help_article.title == "Help" and help_article.page == Article.HELP
     page = client.get("/help").content.decode()
-    assert "<h1>Help</h1>" in page and "<title>Help" in page and "Submission Guidelines" in page
+    assert "<h1>Help</h1>" in page and "<title>Help" in page and "<h2>About</h2>" in page
     assert client.get(f"/article/{help_article.slug}").url == "/help"
 
 
@@ -30,6 +31,19 @@ def test_the_account_menu_always_has_help_above_log_out_when_signed_in(client):
     client.force_login(member("ann"))
     menu = client.get("/").content.decode().split('aria-label="Account menu"')[1].split("</nav>")[0]
     assert menu.index('<li><a href="/help">Help</a></li>') < menu.index(">Log out</button>")
+
+
+def test_the_guidelines_article_shows_only_at_guidelines_and_heads_every_add_and_edit_form(client, django_user_model):
+    guidelines = Article.guidelines()
+    assert guidelines.title == "Submission Guidelines" and guidelines.page == Article.GUIDELINES
+    page = client.get("/guidelines").content.decode()
+    assert "<h1>Submission Guidelines</h1>" in page and "<title>Submission Guidelines" in page and "<h3>General</h3>" in page
+    assert client.get(f"/article/{guidelines.slug}").url == "/guidelines"
+    assert not Article.objects.published().filter(page=Article.GUIDELINES).exists()
+    client.force_login(django_user_model.objects.create_superuser("boss", "boss@example.com", "x" * 20))
+    link = '<p class="guidelines-link"><a href="/guidelines">Submission Guidelines</a></p>'
+    assert link in client.get("/show/add").content.decode()
+    assert link in client.get(f"/article/{guidelines.slug}/edit").content.decode()
 
 
 def test_members_from_before_have_no_acceptance_recorded():

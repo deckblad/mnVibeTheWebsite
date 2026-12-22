@@ -236,6 +236,10 @@ TINYMCE_DEFAULT_CONFIG = {
     # No inline styles at all (the sanitizer drops them on save anyway), so
     # pasted colors, backgrounds and fonts never show while editing.
     "valid_styles": {"*": ""},
+    # Links stay as typed: "/account/apply" isn't rewritten relative to the edit page ("../../account/apply"),
+    # which breaks wherever the text shows deeper in the site; links to this site's own host lose the host.
+    "relative_urls": False,
+    "remove_script_host": True,
     # The browser checks spelling, and a right-click opens its own menu (with spelling suggestions), not TinyMCE's.
     "browser_spellcheck": True,
     "contextmenu": False,
