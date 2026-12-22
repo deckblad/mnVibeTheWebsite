@@ -69,7 +69,7 @@ def test_my_feed(client):
     Presenter.objects.create(event=show("Crew Night"), promoter=promoter)
     show("Someone Else's Night")
     show("Long Gone", days=-30, venue=venue)
-    on_label = Release.objects.create(title="Label EP", kind=Release.Kind.RELEASE, label=label, status=PUBLISHED)
+    Release.objects.create(title="Label EP", kind=Release.Kind.RELEASE, label=label, status=PUBLISHED)
     mix = Release.objects.create(title="Blue Mix", kind=Release.Kind.PERFORMANCE, status=PUBLISHED)
     mix.artists.add(artist)
     staff = member("writer")
@@ -77,25 +77,45 @@ def test_my_feed(client):
     Article.objects.create(title="Small News", status=PUBLISHED, byline=staff)
     fan = member("fan")
     client.force_login(fan)
-    assert "Nothing followed yet." in client.get("/").content.decode()
-    for kind, item in (("artist", artist), ("venue", venue), ("promoter", promoter), ("label", label)):
+    assert "Nothing followed yet." in client.get("/feed").content.decode()
+    follow(client, "venue", venue)
+    page = client.get("/feed").content.decode()
+    assert 'id="shows"' in page and 'id="releases"' not in page and 'id="articles"' not in page  # only what venues bring
+    for kind, item in (("artist", artist), ("promoter", promoter), ("label", label)):
         follow(client, kind, item)
+    found = following.lists(fan)
+    assert list(found) == ["shows", "releases", "performances"]
+    # Shows soonest first (a show 7 days off, then 8...), the rest newest announced first.
+    assert {e.title for e in found["shows"]} == {"Artist Night", "Venue Night", "Crew Night"}
+    assert [r.title for r in found["releases"]] == ["Label EP"] and [r.title for r in found["performances"]] == ["Blue Mix"]
     names = [item.title for item in following.feed(fan)[:25]]
-    assert set(names) == {"Artist Night", "Venue Night", "Crew Night", on_label.title, mix.title}
-    assert names[0] == "Blue Mix"  # newest announced first
+    assert names[0] == "Blue Mix" and "Long Gone" not in names and "Someone Else's Night" not in names
     follow(client, "stuff")
-    home = client.get("/").content.decode()
     fan.refresh_from_db()
     feed_url = f"/feed/{fan.feed_token}/rss.xml"
-    section = home.split("<h2>My Feed</h2>")[1].split("Just Announced")[0]
-    assert "Small News" in section and "Big News" not in section  # the featured article is above it already
-    assert feed_url in section and 'href="/feed"' in section
     page = client.get("/feed").content.decode()
-    assert "Big News" in page and "Small News" in page and "Artist Night" in page and feed_url in page
+    order = [page.index(f'aria-label="{title}"') for title in ("New Articles", "Upcoming Shows", "New Releases", "New Performances")]
+    assert order == sorted(order) and "Big News" in page and feed_url in page
+    assert '[all shows]' in page and 'href="/media#releases"' in page and "[all articles]" not in page
+    assert "My Feed" not in client.get("/").content.decode().split("<main")[1]  # not on the home page
     rss = client.get(feed_url).content.decode()
     assert "Big News" in rss and "Artist Night" in rss and "Someone Else" not in rss
     assert client.get("/feed/not-a-key/rss.xml").status_code == 404
     assert feed_url in client.get("/account/following").content.decode()
+
+
+def test_my_feed_rows_load_more_to_the_right(client):
+    venue = Venue.objects.create(title="The Warehouse", status=PUBLISHED)
+    for n in range(12):
+        show(f"Night {n:02}", days=n + 1, venue=venue)
+    fan = member("fan")
+    client.force_login(fan)
+    follow(client, "venue", venue)
+    page = client.get("/feed").content.decode()
+    row = page.split('id="shows-row"')[1].split("</section>")[0]
+    assert 'data-param="shows_page"' in page and row.count('class="show-cell" data-page="1"') == 10
+    assert 'class="show-cell show-blank row-more" href="/feed?shows_page=2#shows"' in row and "row-newer" not in row
+    assert "Night 10" in client.get("/feed?shows_page=2").content.decode().split('id="shows-row"')[1]
 
 
 def test_rss_buttons_and_label_feed(client):

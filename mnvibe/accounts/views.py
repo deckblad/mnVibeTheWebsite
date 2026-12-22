@@ -12,10 +12,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from mnvibe.core.models import Genre, Status, Tagline, site_settings
-from mnvibe.core.pagination import other_params, paginate
+from mnvibe.core.pagination import other_params, page_link, paginate
 from mnvibe.core.permissions import (
     can_add,
     can_apply,
@@ -29,7 +30,7 @@ from mnvibe.editing.views import KINDS, noun
 from mnvibe.moderation import notify
 from mnvibe.moderation.models import Change, Submission
 
-from . import following
+from . import digest, following
 from .forms import ApplicationForm, NotificationsForm, ProfileForm
 from .models import Application, User
 
@@ -324,12 +325,36 @@ def following_tab(request):
     })
 
 
+@csrf_exempt  # the signed link is the key; email programs' one-click Unsubscribe posts here with no form
+def my_feed_unsubscribe(request, token):
+    """The link at the foot of the My Feed email: a page asking to stop them, its button (or an email program's own
+    Unsubscribe, RFC 8058) switching them off. No log-in: the link carries the member's id, signed."""
+    member = digest.member_of(token)
+    if member is None:
+        raise Http404("No such link")
+    done = request.method == "POST"
+    if done:
+        choices = member.notifications
+        choices.my_feed = choices.Feed.OFF
+        choices.save()
+    return render(request, "accounts/unsubscribe.html", {"done": done})
+
+
 def my_feed(request):
-    """/feed: everything new from what the member follows, newest announced first, paged; signed-out visitors are
-    asked to log in."""
+    """/feed: what's new from what the member follows, in sections (Articles, Shows, Releases, Performances; each only
+    when what they follow brings it), each a row of cards that scrolls sideways, paged by itself (?<key>_page=N): the
+    row's end links to the next page, which card-row.js brings in as it nears. Signed-out visitors are asked to log in."""
     if not request.user.is_authenticated:
         return render(request, "accounts/my_feed.html", {})
+    found, per_page = following.lists(request.user), site_settings().per_page
+    sections = []
+    for key, title in following.SECTIONS:
+        if key in found:
+            page = paginate(request, found[key], per_page, f"{key}_page")
+            sections.append({"key": key, "title": title, "param": f"{key}_page", "page": page,
+                             "more": f"Later {key}" if key == "shows" else f"Older {key}", "grouped": key == "shows",
+                             "all": following.ALL.get(key),
+                             "older": page_link(request, f"{key}_page", page.next_page_number()) if page.has_next() else ""})
     return render(request, "accounts/my_feed.html", {
-        "page": paginate(request, following.feed(request.user), site_settings().per_page),
-        "feed_url": reverse("feed-member", args=[request.user.feed_key()]),
+        "sections": sections, "feed_url": reverse("feed-member", args=[request.user.feed_key()]),
     })

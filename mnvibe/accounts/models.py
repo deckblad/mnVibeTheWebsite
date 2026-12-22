@@ -64,7 +64,20 @@ class Notifications(models.Model):
         EACH = "each", "Live"
         DAILY = "daily", "Digest"
 
+    class Feed(models.TextChoices):
+        WEEKLY = "weekly", "Weekly"
+        MONTHLY = "monthly", "Monthly"
+        OFF = "off", "Off"
+
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notification_settings")
+    #: The My Feed email (mnvibe.accounts.digest): what's new from what the member follows, on Mondays (weekly) or the
+    #: first Monday of the month (monthly).
+    my_feed = models.CharField("My Feed", max_length=7, choices=Feed.choices, default=Feed.OFF,
+                               help_text="Emails sent weekly on Monday or monthly on the first Monday.")
+    #: When the last My Feed email went: the next lists only what was announced after it.
+    my_feed_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
+    #: The day the My Feed email was last considered (so it goes once that day, even when there was nothing to send).
+    my_feed_checked_on = models.DateField(null=True, blank=True, editable=False)
     #: What the member sent in was published.
     published = models.BooleanField("Published", default=False)
     #: What the member sent in was rejected (sent back to them, with any note).

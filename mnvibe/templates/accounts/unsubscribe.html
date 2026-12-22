@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% comment %}/feed/unsubscribe/<signed id> (accounts/views.py my_feed_unsubscribe): the My Feed email's unsubscribe link. A button
+rather than switching off on opening, since some email programs and virus checkers open every link in an email.{% endcomment %}
+{% block title %}Unsubscribe{% endblock %}
+{% block content %}
+<div class="content-card">
+<h1>Unsubscribe</h1>
+{% if done %}
+<p>You won't get My Feed emails any more.</p>
+<p><a href="{% url 'account_notifications' %}">Account &gt; Notifications</a></p>
+{% else %}
+<form method="post">
+  <p>Stop My Feed emails?</p>
+  <button type="submit">Unsubscribe</button>
+</form>
+{% endif %}
+</div>
+{% endblock %}

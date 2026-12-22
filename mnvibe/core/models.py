@@ -247,6 +247,9 @@ class SiteSettings(models.Model):
     email_sender = models.CharField("Email sender", max_length=200, blank=True, default=_default_email_sender)
     # The "contact us" links on the sign-in and password pages.
     contact_email = models.EmailField("Contact address", default="info@mnvibe.com")
+    # Spreads the My Feed emails out, to stay well inside the mail server's sending limits.
+    my_feed_per_hour = models.PositiveSmallIntegerField("My Feed emails per hour", default=100,
+                                                        validators=[MinValueValidator(1)])
     # --- Home page ---
     home_shows = models.PositiveSmallIntegerField("Just Announced shows", default=10, validators=[MinValueValidator(1)])
     home_performances = models.PositiveSmallIntegerField("Performances", default=10, validators=[MinValueValidator(1)])

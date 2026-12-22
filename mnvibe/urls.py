@@ -24,6 +24,7 @@ urlpatterns = [
     path("tinymce/", include("tinymce.urls")),
     path("account/", include("mnvibe.accounts.urls")),  # the signed-in member's Account pages
     path("feed", accounts_views.my_feed, name="my_feed"),  # My Feed: what the member follows
+    path("feed/unsubscribe/<str:token>", accounts_views.my_feed_unsubscribe, name="my_feed_unsubscribe"),
     path("moderation/", include("mnvibe.moderation.urls")),  # the review queue
     path("", include("mnvibe.editing.urls")),  # /show/add, /artist/<slug>/edit ... (before public URLs)
     path("", include("mnvibe.events.urls")),  # /show/, /shows...

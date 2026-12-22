@@ -56,7 +56,7 @@ class SiteSettingsAdmin(admin.ModelAdmin):
     fieldsets = [
         ("General", {"fields": ["site_description"]}),
         ("Analytics", {"fields": ["google_analytics_id", "umami_website_id"]}),
-        ("Email", {"fields": ["email_sender", "contact_email"]}),
+        ("Email", {"fields": ["email_sender", "contact_email", "my_feed_per_hour"]}),
         ("Home page", {"fields": ["home_shows", "home_performances", "home_releases"]}),
         ("Lists", {"fields": ["per_page", "az_per_page", "search_per_page", "feed_size"]}),
         ("Shows", {"fields": ["series_ahead"]}),

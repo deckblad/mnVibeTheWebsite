@@ -728,10 +728,10 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 :is(.show-row, .card-row) > .show-blank > p { margin: 0; }
 .show-row > .show-gap { flex-basis: calc(4rem * 2 / 3); scroll-snap-align: none; } /* the time with no shows: narrow, never stopped on */
 .show-row > .show-gap::after { content: "\2026" / ""; color: #fff; } /* an ellipsis in it, not read out */
-.show-row > .show-cell > .day-heading { position: absolute; top: 0; left: 0; z-index: 1; margin: 0;
+:is(.show-row, .card-row.dated) > .show-cell > .day-heading { position: absolute; top: 0; left: 0; z-index: 1; margin: 0;
   width: calc(var(--span, 1) * var(--card-w) + (var(--span, 1) - 1) * var(--card-gap) + var(--past-now, 0) * 2 * var(--card-gap));
   white-space: nowrap; overflow: hidden; } /* --past-now: the orange marker of the time now among its shows (show-row.js) */
-.show-row > .show-cell > .day-heading .day-rule { flex: 1 1 auto; }
+:is(.show-row, .card-row.dated) > .show-cell > .day-heading .day-rule { flex: 1 1 auto; }
 :is(.show-row, .card-row) > .show-cell > .row { display: flex; flex-direction: column; gap: 0.35rem; height: 100%; padding: 1rem 1rem 1.6rem; } /* the flyer as far from the top as from the sides */
 :is(.show-row, .card-row) > .show-cell > .row > * { margin: 0; }
 :is(.show-row, .card-row) > .show-cell > .row > .row-thumb img, :is(.show-row, .card-row) > .show-cell > .row > .row-thumb.no-picture { width: 100%; max-width: none; aspect-ratio: 1 / 1; object-fit: cover; }
@@ -739,6 +739,7 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 /* The home page's lists (card-row.js): the same cards with no day headings over them, and no room after the last. */
 .card-row { padding-right: 0; margin-bottom: var(--gap); }
 .card-row > .show-cell { padding-top: 0; }
+.card-row.dated > .show-cell { padding-top: 2.4rem; } /* My Feed's rows: room for the day headings, as on Shows */
 .media-row > h2, .media-row > .section-head > h2 { margin-top: 0; } /* /media's rows: Releases, then Performances */
 .media-row + .media-row { margin-top: 1.5rem; }
 /* On the calendar, the days the row shows now, lit like a time selection in Reaper. */
@@ -815,6 +816,7 @@ nav.tabs [aria-current="page"] { color: var(--link); } /* underlined in lit blue
 .featured > h2 { margin: 0 0 0.5rem; font-size: 2rem; }
 /* The home page's section titles are h2 (the page's h1 is for screen readers only), the size of a page title. */
 .home-section > .section-head > h2 { font-size: 2rem; }
+.content-card.feed-section > .section-head:first-child { padding-bottom: calc(0.35rem + 2px); } /* My Feed's smaller section titles: room under their descenders */
 .featured .hero { margin-bottom: 0.75rem; }
 .featured .panel { margin: 0; }
 .featured .more { display: inline-block; margin-top: 0.5rem; font-size: 0.8rem; color: var(--accent); }
@@ -1317,6 +1319,8 @@ button.link, .remove-upload { display: inline; min-height: 0; box-shadow: none; 
 .field { display: block; margin: 0.5em 0; }
 /* A tick box with its label to the right; any help text under the label. */
 .field.check .helptext { margin-left: 1.75em; }
+/* Notifications: every group's choices and help text indented the same under its title. */
+.notifications > .field > fieldset > :not(legend) { margin-left: 1.75em; }
 ol.rows { list-style: none; padding-left: 0; }
 ol.rows > li { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5em 1em;
   padding: 0.5em 0; border-bottom: 1px solid var(--line); }

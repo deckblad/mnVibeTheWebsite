@@ -290,7 +290,7 @@ def test_home_has_shows_releases_and_performances(client, site):
     """Just Announced, then Releases, then Performances (as on /media); no Stuff list. The sections are h2: the page's
     only h1 is the screen-reader title."""
     html = client.get("/").content.decode()
-    order = ["<h2>Just Announced</h2>", "<h2>Releases</h2>", "<h2>Performances</h2>"]
+    order = ["<h2>Shows Just Announced</h2>", "<h2>New Releases</h2>", "<h2>New Performances</h2>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
     assert "<h2>Stuff</h2>" not in html
@@ -312,7 +312,7 @@ def test_home_leads_with_the_featured_article(client, site):
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text()
     assert "padding-top: var(--page-gap);" in css and "margin-bottom: var(--page-gap); }" in css  # as far apart as main's top
     assert "home-section:not(:last-child) { margin-bottom" not in css
-    assert html.index("Read all about it.") < html.index("[read more]") < html.index("<h2>Just Announced</h2>")
+    assert html.index("Read all about it.") < html.index("[read more]") < html.index("<h2>Shows Just Announced</h2>")
     assert 'href="/article/big-news" aria-label="Read more: Big News">[read more]</a>' in html
 
 
@@ -823,8 +823,8 @@ def test_home_lists_end_in_more_on_the_right(client, site):
     """Each home section's [more] sits under its row, on the right, with no title of its own; the titles have none,
     only their RSS button."""
     html = client.get("/").content.decode()
-    for title, url, more in (("Just Announced", "/shows", "shows"), ("Performances", "/media#performances", "performances"),
-                             ("Releases", "/media#releases", "releases")):
+    for title, url, more in (("Shows Just Announced", "/shows", "shows"), ("New Performances", "/media#performances", "performances"),
+                             ("New Releases", "/media#releases", "releases")):
         section = html.split(f"<h2>{title}</h2>")[1].split("</section>")[0]
         assert section.startswith('<div class="title-actions"><a class="button fact-button title-rss" href="/'), title
         section = section.split("</a></div>", 1)[1]  # past the RSS button, nothing else beside the title
@@ -1111,9 +1111,9 @@ def test_home_lists_are_rows_of_cards_that_scroll_sideways_with_the_ten_latest(c
     for n in range(11):
         Release.objects.create(title=f"Set {n}", status=PUBLISHED, kind=Release.Kind.PERFORMANCE)
     html = client.get("/").content.decode()
-    for label in ("Just Announced", "Performances", "Releases"):
+    for label in ("Shows Just Announced", "New Performances", "New Releases"):
         assert f'<div class="card-row" role="region" aria-label="{label}" tabindex="0"><div class="show-cell">' in html, label
-    row = html.split('aria-label="Performances" tabindex="0">')[1].split("</section>")[0]
+    row = html.split('aria-label="New Performances" tabindex="0">')[1].split("</section>")[0]
     assert row.count('<div class="show-cell">') == 10 and ">Set 10<" in row and ">Set 0<" not in row
     assert "js/card-row.js" in html
     css = (Path(settings.BASE_DIR) / "mnvibe/core/static/css/site.css").read_text(encoding="utf-8")

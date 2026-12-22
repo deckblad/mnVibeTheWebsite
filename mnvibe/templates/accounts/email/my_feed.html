@@ -1,0 +1,71 @@
+{% load static %}<!doctype html>
+{% comment %}The My Feed email (accounts/digest.py): the site's look in tables and inline styles, as email programs need.
+Standard fonts stand in for the site's: Trebuchet MS for Turret Road (titles), Verdana for Michroma (the main menu),
+Consolas for Share Tech Mono (text). Pictures are PNG; links are made absolute after rendering.{% endcomment %}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>mnVibe My Feed</title>
+<style>
+  a { color: #9fd880; }
+  @media (max-width: 600px) { .cell { display: block !important; width: 100% !important; } }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#181a1e;color:#e6e8ee;font-family:Consolas,'Lucida Console','Courier New',monospace;font-size:15px;line-height:1.4;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#181a1e;">
+<tr><td align="center" style="padding:0;">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:640px;">
+
+  {# The header: the logo, still, over the stripe; then the main menu. #}
+  <tr><td style="background:#141219;"><a href="/"><img src="{% static 'img/email/header.png' %}" width="640" alt="mnVibe" style="display:block;width:100%;height:auto;border:0;"></a></td></tr>
+  <tr><td style="background:#1c1e24;padding:12px 16px 14px;font-family:Verdana,Geneva,sans-serif;font-size:13px;letter-spacing:1px;text-transform:uppercase;">
+    <a href="/feed" style="color:#9fd880;text-decoration:none;margin-right:18px;">My Feed</a><a href="/shows" style="color:#9fd880;text-decoration:none;margin-right:18px;">Shows</a><a href="/media" style="color:#9fd880;text-decoration:none;margin-right:18px;">Media</a><a href="/articles" style="color:#9fd880;text-decoration:none;margin-right:18px;">Stuff</a><a href="/network" style="color:#9fd880;text-decoration:none;">Network</a>
+  </td></tr>
+  <tr><td style="height:20px;line-height:20px;font-size:0;">&nbsp;</td></tr>
+
+  {% comment %}The content card: its title bar, then My Feed's sections (accounts/digest.py sections): Shows under
+  each show's day, the rest under the day each was announced, two across.{% endcomment %}
+  <tr><td style="background:#27292f;border:2px solid #373942;border-bottom-color:#191b1f;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr><td style="background:#141219;border-bottom:2px solid #2c1b24;padding:10px 16px;font-family:'Trebuchet MS',Arial,sans-serif;font-size:28px;font-weight:bold;color:#ef9762;">My Feed</td></tr>
+      <tr><td style="padding:16px 16px 0;color:#e6e8ee;">Here's a quick rundown of what's coming up or what's new on mnVibe.com.{% if more %} <a href="/feed" style="color:#9fd880;">See all on My Feed</a>{% endif %}</td></tr>
+      {% for section in sections %}
+      <tr><td style="padding:{% if forloop.first %}16px{% else %}28px{% endif %} 16px 0;font-family:'Trebuchet MS',Arial,sans-serif;font-size:24px;font-weight:bold;color:#ef9762;">{{ section.title }}</td></tr>
+      {% for row in section.rows %}
+      {% if row.heading %}<tr><td style="padding:14px 16px 8px;">{% include "accounts/email/day_heading.html" with d=row.heading %}</td></tr>
+      {% else %}<tr><td style="padding:0 10px 10px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          {% for cell in row.cells %}
+          <td class="cell" width="50%" style="width:50%;padding:0 6px;vertical-align:top;">
+            {% if cell.day %}<div style="padding:10px 0 8px;">{% include "accounts/email/day_heading.html" with d=cell.day %}</div>{% endif %}
+            {% include "accounts/email/card.html" with card=cell.card %}
+          </td>
+          {% endfor %}{% if row.cells|length == 1 %}<td class="cell" width="50%" style="width:50%;padding:0 6px;">&nbsp;</td>{% endif %}
+        </tr></table>
+      </td></tr>{% endif %}
+      {% endfor %}
+      {% if section.all %}<tr><td align="right" style="padding:2px 16px 0;"><a href="{{ section.all }}" style="color:#9fd880;">[{{ section.more }}]</a></td></tr>{% endif %}
+      {% endfor %}
+    </table>
+  </td></tr>
+  <tr><td style="height:24px;line-height:24px;font-size:0;">&nbsp;</td></tr>
+
+  {# The site's footer, then how to stop these emails. #}
+  <tr><td style="background:#1c1e24;padding:16px;">
+    <a href="/artists" style="color:#9fd880;margin-right:16px;">Artists</a><a href="/labels" style="color:#9fd880;margin-right:16px;">Labels</a><a href="/promoters" style="color:#9fd880;margin-right:16px;">Promoters</a><a href="/venues" style="color:#9fd880;margin-right:16px;">Venues</a><a href="/rss.xml" style="color:#8a90a0;">RSS</a>
+    <div style="margin-top:16px;color:#8a90a0;font-size:13px;">Change or stop these emails in <a href="/account/settings/notifications" style="color:#8a90a0;">Account &gt; Notifications</a>, or <a href="{{ unsubscribe_url }}" style="color:#8a90a0;">unsubscribe</a>.</div>
+    {# The footer's last line, as on the site: a dashed line ending in the color squares, then the tagline. #}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;"><tr>
+      <td style="vertical-align:middle;"><div style="border-top:1px dashed #6b7180;height:1px;line-height:1px;font-size:0;">&nbsp;</div></td>
+      <td style="width:1%;padding-left:12px;vertical-align:middle;"><img src="{% static 'img/email/squares.png' %}" width="110" height="12" alt="" style="display:block;border:0;"></td>
+      {% if tagline %}<td style="width:1%;white-space:nowrap;padding-left:12px;vertical-align:middle;color:#a7adbb;">{{ tagline }}</td>{% endif %}
+    </tr></table>
+  </td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>

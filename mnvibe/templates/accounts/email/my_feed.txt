@@ -1,0 +1,13 @@
+{% autoescape off %}Here's a quick rundown of what's coming up or what's new on mnVibe.com.{% if more %}
+See all on My Feed: {{ site }}/feed{% endif %}
+{% for section in sections %}
+{{ section.title|upper }}
+{% for row in section.rows %}{% if row.heading %}{{ row.heading.heading }}
+{% else %}{% for cell in row.cells %}{% if cell.day %}{{ cell.day.heading }}
+{% endif %}- {{ cell.card.title }}{% if cell.card.cancelled %} (Cancelled){% endif %}{% if cell.card.when %}, {{ cell.card.when|join:" " }}{% endif %}
+  {{ site }}{{ cell.card.url }}
+{% endfor %}{% endif %}{% endfor %}{% if section.all %}All {{ section.all|cut:"/media#"|cut:"/" }}: {{ site }}{{ section.all }}
+{% endif %}{% endfor %}
+Change or stop these emails in Account > Notifications: {{ site }}/account/settings/notifications
+Unsubscribe: {{ unsubscribe_url }}
+{% endautoescape %}

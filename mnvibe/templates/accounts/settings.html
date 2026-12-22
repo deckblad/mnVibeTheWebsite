@@ -11,10 +11,11 @@
 {% endif %}
 
 {% if panel == "notifications" %}<section class="block"><h3>Email</h3>{% endif %}
-<form method="post"{% if panel == "notifications" %} class="panel"{% endif %}>
+<form method="post"{% if panel == "notifications" %} class="panel notifications"{% endif %}>
   {% csrf_token %}
   {% if panel == "notifications" %}
   {# The form and its buttons in one Ocean card; each set of choices sits plainly in it, no card of its own. #}
+  <div class="field">{{ form.my_feed.as_field_group }}</div>
   {% if form.published %}
   <div class="field"><fieldset>
     <legend>Submissions</legend>

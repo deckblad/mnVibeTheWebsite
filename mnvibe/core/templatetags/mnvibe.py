@@ -10,7 +10,6 @@ from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 from mnvibe.core import embeds, formatting, maps, thumbnails, waveforms
-from mnvibe.core.pagination import other_params
 
 register = template.Library()
 
@@ -176,14 +175,17 @@ def map_embed_url(venue):
 
 
 @register.simple_tag(takes_context=True)
-def page_url(context, number):
+def page_url(context, number, param="page", anchor=""):
     """URL of page ``number``, keeping other query parameters (e.g. genre
-    filters). Page 1 has no ``page`` parameter."""
-    params = other_params(context["request"])
+    filters). Page 1 has no ``page`` parameter. param: another name for it,
+    where a page has several lists (My Feed's sections); anchor: the list's
+    id, to land on it."""
+    params = context["request"].GET.copy()
+    params.pop(param, None)
     if number > 1:
-        params["page"] = number
+        params[param] = number
     query = params.urlencode()
-    return f"?{query}" if query else context["request"].path
+    return (f"?{query}" if query else context["request"].path) + (f"#{anchor}" if anchor else "")
 
 
 @register.simple_tag

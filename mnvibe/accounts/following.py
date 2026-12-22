@@ -112,23 +112,45 @@ class Merged:
         return items[index]
 
 
-def feed(user, leave_out=None) -> Merged:
-    """Everything new from what the member follows: shows (upcoming, a repeating show once), media and, if they
-    follow Stuff, articles. leave_out: an article not to list (the home page's featured one, shown above)."""
+#: My Feed's sections, in order: key (also the section's id and page parameter, <key>_page) and title.
+SECTIONS = [("articles", "New Articles"), ("shows", "Upcoming Shows"), ("releases", "New Releases"),
+            ("performances", "New Performances")]
+
+
+#: The "[all ...]" links under My Feed's lists (on /feed and in the email): the whole list on the site, as the home
+#: page's [more] links.
+ALL = {"shows": "/shows", "releases": "/media#releases", "performances": "/media#performances"}
+
+
+def lists(user):
+    """What the member follows, one list per section ({key: queryset}), only for the sections what they follow
+    brings: articles (Stuff), shows (artists, venues, promoters, labels) and releases and performances (artists,
+    labels). Shows are the upcoming ones, soonest first, a repeating show once (its next date); the rest newest
+    announced first."""
     artists, venues, promoters, labels = (_ids(user, model) for model in (Artist, Venue, Promoter, Label))
-    lists = []
+    found = {}
+    if STUFF in _ids(user, Article):
+        found["articles"] = Article.objects.published().filter(published_at__isnull=False).select_related("byline") \
+            .order_by(F("published_at").desc(), "-pk")
     if artists or venues or promoters or labels:
         shows = Event.objects.filter(Q(venue__in=venues) | Q(presenters__promoter__in=promoters) | Q(
             lineup__artist__in=artists) | Q(presenters__artist__in=artists) | Q(presenters__label__in=labels))
-        lists.append(Event.objects.just_announced().filter(pk__in=shows.values("pk"), announced_at__isnull=False)
-                     .for_list())
+        found["shows"] = Event.objects.just_announced().filter(pk__in=shows.values("pk"), announced_at__isnull=False) \
+            .order_by("starts_at", "pk").for_list()
     if artists or labels:
-        media = Release.objects.filter(Q(credits__artist__in=artists) | Q(label__in=labels))
-        lists.append(Release.objects.published().filter(pk__in=media.values("pk"), published_at__isnull=False)
-                     .prefetch_related("credits__artist", "genres").order_by(F("published_at").desc(), "-pk"))
-    if STUFF in _ids(user, Article):
-        articles = Article.objects.published().filter(published_at__isnull=False)
-        if leave_out is not None:
-            articles = articles.exclude(pk=leave_out.pk)
-        lists.append(articles.select_related("byline").order_by(F("published_at").desc(), "-pk"))
-    return Merged(*lists)
+        media = Release.objects.published().filter(
+            pk__in=Release.objects.filter(Q(credits__artist__in=artists) | Q(label__in=labels)).values("pk"),
+            published_at__isnull=False,
+        ).prefetch_related("credits__artist", "genres").order_by(F("published_at").desc(), "-pk")
+        found["releases"] = media.filter(kind=Release.Kind.RELEASE)
+        found["performances"] = media.filter(kind=Release.Kind.PERFORMANCE)
+    return found
+
+
+def feed(user) -> Merged:
+    """Everything new from what the member follows, all sections together, newest announced first: the member's
+    RSS feed and the My Feed email."""
+    found = lists(user)
+    if "shows" in found:  # newest announced first here, like the rest
+        found["shows"] = found["shows"].order_by(F("announced_at").desc(), "-pk")
+    return Merged(*found.values())
