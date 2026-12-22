@@ -1,0 +1,15 @@
+[
+  {
+    "slug": "its-new-new",
+    "title": "It's That New New",
+    "summary": "Hello and welcome to the new mnVibe!",
+    "body": "<p>Hello and welcome to the new mnVibe! I've re-developed the entire web app from the ground up. It's now free of the ancient cludgy bullshit Drupal backend that has been a constant pain for the last 5 years. I'm finally free to concentrate on adding new features instead of playing the never-ending security patching upgrade game. Along with this new web app comes a pretty big change. Anyone can now create an account. You can log on and curate your own feed of people and places to follow. You can also more easily apply to post new content as well. I'm hoping the layout is easier to browse and easier to get a feel for when things are happening on the shows calendar. It should also be easier to go back in time to look through the archive of past events and media.</p>",
+    "image_alt": "It's That New New",
+    "featured": true,
+    "status": "published",
+    "published_at": "2026-12-06T22:30:06.265616+00:00",
+    "byline": "deckblad",
+    "owner": "deckblad",
+    "image": "its-new-new.jpg"
+  }
+]

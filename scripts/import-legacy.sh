@@ -32,7 +32,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -z "$DUMP" ]; then
-  DUMP="$(ls -t "$HOME"/import/*.sql.gz 2>/dev/null | head -n1 || true)"
+  DUMP="$(ls -t "$HOME"/import/*.sql.gz "$HOME"/import/*.mysql.gz 2>/dev/null | head -n1 || true)"
 fi
 if [ -z "$DUMP" ] || [ ! -f "$DUMP" ]; then
   echo "No dump found${DUMP:+ at $DUMP}. Copy one to ~/import/ or pass its path." >&2
@@ -76,6 +76,9 @@ fi
 
 echo "==> Adding any packaged Network links"
 docker compose run --rm web python manage.py load_network_links
+
+echo "==> Adding any packaged Stuff articles"
+docker compose run --rm web python manage.py load_articles
 
 echo "==> Queueing any missing thumbnails"
 docker compose exec -T web python manage.py make_thumbnails

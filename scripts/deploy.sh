@@ -112,6 +112,9 @@ docker compose run --rm web python manage.py migrate --noinput
 echo "==> Adding any packaged Network links"
 docker compose run --rm web python manage.py load_network_links
 
+echo "==> Adding any packaged Stuff articles"
+docker compose run --rm web python manage.py load_articles
+
 echo "==> Collecting static files"
 docker compose run --rm web python manage.py collectstatic --noinput
 

@@ -6,7 +6,7 @@
 #   scripts/copy-import-files.sh 10.0.0.160                         # to production
 #   scripts/copy-import-files.sh --dump .ignored/other-dump.sql.gz  # another dump
 #
-# Copies the newest .ignored/*.sql.gz and .ignored/migration-exclusions.toml to ~/import/ on the VM,
+# Copies the newest .ignored/*.sql.gz or *.mysql.gz (mysqldump's, or Drupal's Backup and Migrate module's) and .ignored/migration-exclusions.toml to ~/import/ on the VM,
 # creating that folder if needed.
 #
 # Options:
@@ -47,8 +47,8 @@ esac
 command -v "${COPY[0]}" >/dev/null 2>&1 || die "${COPY[0]} not found. Install it, or set MNV_SSH to the other choice."
 
 if [ -z "$DUMP" ]; then
-  DUMP="$(ls -t .ignored/*.sql.gz 2>/dev/null | head -n1 || true)"
-  [ -n "$DUMP" ] || die "No .sql.gz dump in .ignored/. Pass one with --dump."
+  DUMP="$(ls -t .ignored/*.sql.gz .ignored/*.mysql.gz 2>/dev/null | head -n1 || true)"
+  [ -n "$DUMP" ] || die "No .sql.gz or .mysql.gz dump in .ignored/. Pass one with --dump."
 fi
 [ -f "$DUMP" ] || die "Dump not found: $DUMP"
 [ -f "$EXCLUSIONS" ] || die "Exclusions file not found: $EXCLUSIONS"

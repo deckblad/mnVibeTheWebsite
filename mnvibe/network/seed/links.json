@@ -8,6 +8,14 @@
     "image": "costco.jpg"
   },
   {
+    "slug": "cruncheese",
+    "title": "CrunCheese",
+    "url": "https://cruncheeseusa.com/",
+    "description": "Love at First Bite",
+    "image_alt": "CrunCheese",
+    "image": "cruncheese.png"
+  },
+  {
     "slug": "kyatchi",
     "title": "Kyatchi",
     "url": "https://kyatchi.com/",
@@ -24,12 +32,36 @@
     "image": "meteor.webp"
   },
   {
+    "slug": "mirac",
+    "title": "MIRAC",
+    "url": "https://www.miracmn.com/",
+    "description": "MIRAC is an all-volunteer, grassroots, multiracial, and multinational immigrant rights mass-movement organization.",
+    "image_alt": "MIRAC",
+    "image": "mirac.png"
+  },
+  {
     "slug": "nordic-dogs",
     "title": "Nordic Dogs",
     "url": "https://nordicdogs612.com/",
     "description": "The world's premier heavy metal hotdog",
     "image_alt": "Nordic Dogs",
     "image": "nordic-dogs.png"
+  },
+  {
+    "slug": "southside-harm-reduction-services",
+    "title": "Southside Harm Reduction Services",
+    "url": "https://shrs.org/",
+    "description": "We offer a variety of safe use supplies directly to individuals who use drugs via Deliveries and at our Drop-In Center.",
+    "image_alt": "Southside Harm Reduction Services",
+    "image": "southside-harm-reduction-services.png"
+  },
+  {
+    "slug": "styleflip",
+    "title": "StyleFlip",
+    "url": "https://www.styleflip.com/",
+    "description": "Wrap your gear in custom graphics.",
+    "image_alt": "StyleFlip",
+    "image": "styleflip.png"
   },
   {
     "slug": "bulldog-uptown",
@@ -54,5 +86,13 @@
     "description": "Don’t be CraNky, EAT with FRanKY!",
     "image_alt": "Uncle Franky's",
     "image": "uncle-frankys.png"
+  },
+  {
+    "slug": "vital",
+    "title": "Vital",
+    "url": "https://www.vitalprintpress.com/",
+    "description": "Order popular print items online or upload your design for a custom quote.",
+    "image_alt": "Vital",
+    "image": "vital.png"
   }
 ]
