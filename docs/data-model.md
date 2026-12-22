@@ -62,6 +62,8 @@ Directory entries (`Artist`, `Venue`, `Promoter`, `Label`) add `index_letter` (t
 
 **Packaged Network links.** The links made on dev ship with the code in `mnvibe/network/seed/`: `links.json` (name, web address, description, picture description, slug, picture file) and the pictures in `images/`. After changing links on dev, run `python manage.py export_network_links` and commit the folder. `deploy.sh` (and `import-legacy.sh`) run `load_network_links`, which adds any packaged link the database doesn't have, matched by slug. Links already there are never changed or removed, so edits made on a server stay; a packaged link deleted on a server comes back on the next deploy unless it's also deleted on dev and exported again.
 
+**Packaged Stuff articles.** Articles written on the new site that an import from the old site wouldn't bring (the launch welcome article, "It's That New New") ship the same way, in `mnvibe/articles/seed/`: `articles.json` (slug, title, summary, text, picture description, featured, status, published time, and the usernames of the byline and owner) and the pictures in `images/`. `python manage.py export_articles <slug>…` writes the package from dev (with no slugs, the ones already packaged again). `deploy.sh` and `import-legacy.sh` run `load_articles`, which adds any packaged article the database doesn't have, matched by slug, with its byline and owner when those members exist. A packaged featured article takes over from the one featured before. Articles already there are never changed, except that an empty byline or owner is filled in once that member exists.
+
 ## What changed from Drupal, and why
 
 | Drupal | Now | Why |
