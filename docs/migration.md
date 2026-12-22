@@ -92,7 +92,7 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 
 ## Cut-over checklist
 
-1. Final Drupal dump → import into prod: `./scripts/import-legacy.sh` (production keeps real emails). Add `--fresh` to start from an empty database: it backs up, stops the site, wipes, migrates, imports and starts the site again. Afterwards: set up two-factor again, re-enter the B2 keys in Site settings. Dumps from Drupal's Backup and Migrate module (`*.mysql.gz`) work as well as mysqldump's.
+1. Final Drupal dump → import into prod: `./scripts/import-legacy.sh` (production keeps real emails).
 2. Run the importer's verify step: every migrated Drupal alias returns 200 or 301.
    Then save the old site's `/sitemap.xml` and run `check_urls` (above): every old address should be "served" (opens at the same address), "event → show", "audio → media", "mixes → performances" or "lists → media" (the old `/event/` and `/audio/` addresses and the `/mixes`, `/releases` and `/performances` lists, redirected by design); anything else needs a look, apart from items deliberately not migrated. Content added to the old site after the dump is ignored.
 3. Copy `sites/default/files` into the media folder (`MEDIA_DIR`, default `./data/media`).
