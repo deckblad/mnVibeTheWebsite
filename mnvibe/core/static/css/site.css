@@ -98,6 +98,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 a { color: var(--link); text-decoration: none; }
 a:hover { color: var(--link-hover); }
 a:is(:hover, :focus-visible), .prose a { text-decoration: underline; }
+:is(.content-card > p:not(.section-foot, .item-links), .content-card form p) a:not(.button, .cancel, .more) { text-decoration: underline; } /* links inside a sentence: not by color alone */
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* pages.js focuses <main> after swapping in a page, as a starting point for screen readers, not a control: no outline. */
 main[tabindex="-1"]:focus { outline: none; }
@@ -992,10 +993,8 @@ ul.pager a:is([rel=prev], [rel=next]):focus-visible { outline: none; position: r
 .cal-day { position: relative; display: flex; align-items: center; gap: 3px; height: var(--day-h); padding: 3px 3px 3px 8px;
   overflow: hidden; background: var(--day); color: var(--text); text-decoration: none; }
 a.cal-day:hover { color: var(--text); text-decoration: none; box-shadow: inset 0 0 0 2px var(--line); }
-.cal-day.past { background: var(--past); color: var(--text-muted); }
+.cal-day.past { background: var(--past); }
 .cal-day.past:not(.outside, .in-view) { background: #2b4453; } /* past days: brighter than the box (#253b49), darker than the days to come; the month's own a little brighter than the months either side */
-/* Open, the days of the months either side are dimmed. */
-.cal-day.outside { color: var(--text-muted); }
 /* The chosen day and today: the play position in Reaper (the audio program), light blue and orange. A line down the day's
    left edge, in the gap between the days, hanging from an arrow that points down, its flat back level with the top of the
    square. Today's stands at the time of day in Central time (--now, the part of the day gone: the server's, then
