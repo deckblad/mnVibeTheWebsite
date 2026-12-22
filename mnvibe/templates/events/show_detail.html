@@ -28,7 +28,7 @@
     {% include "includes/address.html" with venue=event.venue %}</dd>
     {% endif %}
     {% with prices=event.prices.all %}{% if prices or event.tickets_url or event.age_limit %}
-    <dt>{% if event.tickets_url %}<span class="visually-hidden">Price</span><a class="button fact-button" href="{{ event.tickets_url }}" rel="noopener" title="Get tickets">{% include "includes/fact_icon.html" with icon="price" label="Get tickets" %}</a>{% else %}{% include "includes/fact_icon.html" with icon="price" label="Price" %}{% endif %}</dt>
+    <dt>{% if event.tickets_url %}<span class="visually-hidden">Price</span><a class="button fact-button" href="{{ event.tickets_url }}" target="_blank" rel="noopener" title="Get tickets">{% include "includes/fact_icon.html" with icon="price" label="Get tickets" %}</a>{% else %}{% include "includes/fact_icon.html" with icon="price" label="Price" %}{% endif %}</dt>
     {% for p in prices %}<dd>{{ p }}</dd>{% endfor %}
     {% if event.age_limit %}<dd>{{ event.get_age_limit_display }}</dd>{% elif not prices %}<dd></dd>{% endif %}
     {% endif %}{% endwith %}
