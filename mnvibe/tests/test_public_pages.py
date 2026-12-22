@@ -590,14 +590,14 @@ def test_the_calendar_is_the_month_with_past_today_and_the_chosen_day_marked(cli
     # Shut, only the chosen day's week shows (site.css hides the rest); The fold arrow, first on the bar above the days, opens the month.
     assert cal.count('<div class="cal-week">') == 1 and cal.count('<div class="cal-week cal-more">') == 5  # always six weeks
     week = cal.index('<div class="cal-week">')
-    assert cal.index('aria-label="Sat, Dec 12th 2026"') < week < cal.index('aria-label="Today, Tue')
+    assert cal.index('aria-label="Sat, Dec 12 2026"') < week < cal.index('aria-label="Today, Tue')
     assert cal.index('<button type="button" id="cal-fold" class="transport" aria-controls="cal" aria-expanded="false"') < cal.index('class="date-lists"')
     assert cal.index('<nav class="date-bar"') < cal.index('class="cal-names"')
     assert cal.count('class="cal-day') == 42 and cal.count(', selected"') == 1
     assert cal.count(' outside"') == 11  # November 30th, January 1st to 10th
     assert cal.count('class="cal-day past') == 15  # Monday, November 30th, to Monday, December 14th
-    assert 'aria-label="Today, Tue, Dec 15th 2026, selected" data-stay class="cal-day today chosen" style="--now: 0.5000">' in cal  # noon: its middle
-    assert 'aria-label="Sat, Dec 19th 2026, 2 shows"' in cal and cal.count('<span class="cal-thumb no-picture">') == 2
+    assert 'aria-label="Today, Tue, Dec 15 2026, selected" data-stay class="cal-day today chosen" style="--now: 0.5000">' in cal  # noon: its middle
+    assert 'aria-label="Sat, Dec 19 2026, 2 shows"' in cal and cal.count('<span class="cal-thumb no-picture">') == 2
 
 
 def test_the_fold_arrow_opens_the_week_to_the_month_and_the_visit_keeps_it(client, tuesday):

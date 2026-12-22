@@ -7,7 +7,7 @@
 {% if item and kind == "tagline" %}{% if can_delete %}
 <p><a href="{% url kind|add:'-delete' item.slug %}">Delete</a></p>
 {% endif %}{% elif item %}
-<p><a href="{{ item.get_absolute_url }}">View this {{ noun }}</a>{% if can_delete %} · <a href="{% url kind|add:'-delete' item.slug %}">Delete</a>{% endif %}</p>
+<p class="item-links"><a href="{{ item.get_absolute_url }}">View this {{ noun }}</a>{% if can_delete %} · <a href="{% url kind|add:'-delete' item.slug %}">Delete</a>{% endif %}</p>
 {% endif %}
 
 {% if form.notice %}<p class="notice">{{ form.notice }}</p>{% endif %}

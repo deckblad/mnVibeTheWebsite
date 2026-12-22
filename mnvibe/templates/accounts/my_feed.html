@@ -13,7 +13,7 @@ others newest announced first under the day each was announced, a day's heading 
 {% elif not sections %}<p>Nothing followed yet.</p>{% endif %}
 </div>
 {% for section in sections %}
-<section class="content-card feed-section" id="{{ section.key }}" aria-label="{{ section.title }}">
+<section class="content-card feed-section" id="{{ section.key }}">
   {% include "includes/section_head.html" with title=section.title %}
   {% if section.page %}{% if section.key == "shows" %}{% by_day section.page as days %}{% else %}{% by_announced section.page as days %}{% endif %}<div class="card-row dated" id="{{ section.key }}-row" data-param="{{ section.param }}" role="region" aria-label="{{ section.title }}" tabindex="0">{% for d in days %}{% for item in d.events %}<div class="show-cell" data-page="{{ section.page.number }}"{% if forloop.first %} style="--span: {{ forloop.revcounter }}"{% endif %}>{% if forloop.first %}{% include "includes/day_heading.html" with level=3 %}{% endif %}{% include "includes/feed_item.html" with row_level=4 grouped=section.grouped %}</div>{% endfor %}{% endfor %}{% if section.older %}<a class="show-cell show-blank row-more" href="{{ section.older }}#{{ section.key }}"><p>{{ section.more }}</p></a>{% endif %}</div>
   {% else %}<p>No {{ section.key }}.</p>{% endif %}
