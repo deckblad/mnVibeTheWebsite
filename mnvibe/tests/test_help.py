@@ -16,6 +16,7 @@ def test_the_help_article_comes_with_the_site_and_shows_at_help(client):
     page = client.get("/help").content.decode()
     assert "<h1>Help</h1>" in page and "<title>Help" in page and "<h2>About</h2>" in page
     assert client.get(f"/article/{help_article.slug}").url == "/help"
+    assert "https://github.com/mnVibe/mnVibeTheWebsite" in page and "github.com/deckblad" not in page
 
 
 def test_the_help_article_stays_out_of_the_article_lists(client):

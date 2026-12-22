@@ -11,6 +11,13 @@
 #   scripts/mnv ship minor|patch      deploy, release and reset staging, one after another, then deploy
 #                                     staging again so it shows the new version
 #   scripts/mnv status                branches and versions (staging's running version too)
+#   scripts/mnv upstream [name]       bring the public repo's new commits into a new feature branch
+#                                     (feature/upstream-<date>, or feature/<name>) to check, stage and release
+#   scripts/mnv pr                    push the feature branch and open a pull request from it into the public repo
+#
+# Two repositories: "origin" is the production repo that staging and production deploy from (branches, staging,
+# main, tags; a GitHub fork of the public one that only its owner can push to); "public" is the community repo. Nothing reaches the public repo except through `pr`,
+# and nothing from it reaches production except through `upstream` and a release.
 #
 # Starting a branch and committing are plain git. Feature branches are never deleted by this script.
 #
@@ -26,12 +33,14 @@
 # Settings (environment variables):
 #   MNV_STAGING_SSH   user@host of the staging VM (default deploy@10.0.0.150)
 #   MNV_STAGING_DIR   the site's folder there (default /srv/mnvibe)
+#   MNV_PUBLIC        the public repo's remote (default public)
 #   MNV_SSH           how to connect: "plink" (PuTTY with Pageant, the default when plink is installed)
 #                     or "ssh"
 set -euo pipefail
 
 STAGING_SSH="${MNV_STAGING_SSH:-deploy@10.0.0.150}"
 STAGING_DIR="${MNV_STAGING_DIR:-/srv/mnvibe}"
+PUBLIC="${MNV_PUBLIC:-public}"
 if [ -z "${MNV_SSH:-}" ]; then
   if command -v plink >/dev/null 2>&1; then MNV_SSH=plink; else MNV_SSH=ssh; fi
 fi
@@ -240,13 +249,64 @@ cmd_ship() {
   deploy_staging
 }
 
+public_repo() {  # owner/name of the public repo, from its remote's address
+  local url; url="$(git remote get-url "$PUBLIC" 2>/dev/null)" || die "No \"$PUBLIC\" remote: git remote add $PUBLIC <the public repo's address>"
+  url="${url%.git}"
+  echo "${url#*github.com[:/]}"
+}
+
+gh_cli() {  # GitHub's command-line tool, also where Windows installs it when it isn't on the PATH yet
+  if command -v gh >/dev/null 2>&1; then gh "$@"
+  elif [ -x "/c/Program Files/GitHub CLI/gh.exe" ]; then "/c/Program Files/GitHub CLI/gh.exe" "$@"
+  else die "GitHub's gh tool isn't installed (https://cli.github.com), so the pull request can't be opened."
+  fi
+}
+
+cmd_upstream() {
+  local name="${1:-upstream-$(date +%Y-%m-%d)}" new
+  need_clean
+  public_repo >/dev/null
+  git fetch --quiet origin
+  git fetch --quiet "$PUBLIC"
+  new="$(git rev-list --count "origin/main..$PUBLIC/main")"
+  if [ "$new" = 0 ]; then
+    bold "Nothing new: everything on $PUBLIC/main is already on main."
+    return
+  fi
+  step "$new commit(s) on $PUBLIC/main that main doesn't have"
+  git log --oneline --no-merges "origin/main..$PUBLIC/main"
+  git show-ref --quiet --verify "refs/heads/feature/$name" && die "feature/$name already exists: name another, scripts/mnv upstream <name>."
+  step "Merging them into feature/$name (from main)"
+  run git checkout -b "feature/$name" origin/main
+  run git merge --no-ff -m "Merge $PUBLIC/main (the public repo) into feature/$name" "$PUBLIC/main" \
+    || die "The merge stopped (a conflict?). Fix it and commit, or undo it: git merge --abort."
+  restart_dev
+  bold "On feature/$name. Look it over, then scripts/mnv deploy, and release it as usual."
+}
+
+cmd_pr() {
+  need_feature
+  need_clean
+  local feature repo; feature="$(branch)"
+  repo="$(public_repo)"
+  local fork; fork="$(git remote get-url origin)"; fork="${fork%.git}"; fork="${fork#*github.com[:/]}"
+  step "Pushing $feature"
+  run git push -u origin "$feature"
+  step "Opening a pull request from ${fork%%/*}:$feature into $repo"
+  run gh_cli pr create --repo "$repo" --base main --head "${fork%%/*}:$feature" --fill
+}
+
 cmd_status() {
   git fetch --tags --quiet origin || true
+  git fetch --quiet "$PUBLIC" 2>/dev/null || true
   bold "Branch: $(branch)"
   [ -z "$(git status --porcelain)" ] || echo "  (uncommitted changes)"
   echo "main:       $(version_of origin/main)"
   echo "staging:    $(version_of origin/staging)"
   echo "Production: deploys the newest tag, $(latest_tag)"
+  if git show-ref --quiet --verify "refs/remotes/$PUBLIC/main"; then
+    echo "Public:     main at $(git rev-parse --short "$PUBLIC/main"), $(git rev-list --count "origin/main..$PUBLIC/main") commit(s) not on main yet (scripts/mnv upstream)"
+  fi
   local running
   running="$(on_staging "bash scripts/deploy.sh --version" 2>/dev/null || echo "couldn't connect to $STAGING_SSH")"
   echo "Staging VM: $running"
@@ -269,6 +329,8 @@ case "$command" in
   reset) cmd_reset "$@" ;;
   ship) cmd_ship "$@" ;;
   status) cmd_status ;;
+  upstream) cmd_upstream "$@" ;;
+  pr) cmd_pr ;;
   ""|help) exec "$0" --help ;;
   *) die "Unknown command: $command (scripts/mnv --help lists them)" ;;
 esac
