@@ -41,7 +41,7 @@ Two rules keep this trustworthy:
 |---|---|
 | `db` | PostgreSQL 17. Never exposed outside the stack |
 | `web` | Django + gunicorn |
-| `worker` | Background jobs (`manage.py db_worker`) |
+| `worker` | Background jobs (`manage.py db_worker`): thumbnails, waveforms, and every email the site sends. Sending only queues an email (`mnvibe/core/mail.py`); the worker hands it to the mail server, and one turned away for now (unreachable, a 4xx answer, Gmail's daily limit) is tried again after 5, 30, 120, 360 and 1,440 minutes before the error goes to GlitchTip |
 | `scheduler` | Hourly jobs (`manage.py run_scheduler`): the next dates of repeating shows, deleting abandoned uploads, the daily review-queue summary email (sent once, after 8am) |
 | `caddy` | Serves static and uploaded files, proxies to `web`, and handles HTTPS when the VM faces the internet directly |
 | `cloudflared` | *Optional* (`COMPOSE_PROFILES=tunnel`): Cloudflare Tunnel connector |
@@ -487,8 +487,8 @@ git push --force-with-lease
 **Deploying.** `deploy.sh` reads `DJANGO_ENV` from `.env`: staging deploys
 the `staging` branch, production the newest version tag. It backs up the
 database, checks out the code, builds the image, runs migrations, adds any
-packaged Network links the database doesn't have (`load_network_links`, see
-[data-model.md](data-model.md)), collects static files and restarts the
+packaged Network links and Stuff articles the database doesn't have
+(`load_network_links` and `load_articles`, see [data-model.md](data-model.md)), collects static files and restarts the
 containers. Once the new version is checked out, the rest of the deploy runs from
 *its* `deploy.sh` (the checkout replaces the script, but bash would keep
 reading the old copy), so a step added in a release runs on the deploy that

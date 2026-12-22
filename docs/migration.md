@@ -1,8 +1,9 @@
 # Migrating from Drupal
 
 On a server or in dev, use the wrapper script, which finds the dump, mounts
-it into a container and anonymizes members outside production (see
-[deployment.md](deployment.md#5-load-the-old-drupal-content)):
+it into a container and anonymizes members outside production, then adds the
+packaged Network links and Stuff articles and queues missing thumbnails and
+waveforms (see [deployment.md](deployment.md#5-load-the-old-drupal-content)):
 
 ```sh
 ./scripts/import-legacy.sh [path/to/dump.sql.gz] [--dry-run]
@@ -27,8 +28,8 @@ caches, search index and revisions are not. Pictures and audio are linked
 to their items by path; the files themselves are copied into the media
 folder separately (step 3 of the cut-over checklist).
 
-A full run on the 2026-12 dump takes about 5 seconds and imports 3,520
-items, 121 genres and 29 users, with 0 unresolved URLs.
+A full run on the final dump (2026-12-22) imports 3,535 items, 121 genres,
+8 taglines and 29 users, with 0 unresolved URLs.
 
 ## Field mapping
 
@@ -94,8 +95,12 @@ Content URLs keep their exact path. Other legacy paths are served or redirected:
 
 1. Final Drupal dump → import into prod: `./scripts/import-legacy.sh` (production keeps real emails).
 2. Run the importer's verify step: every migrated Drupal alias returns 200 or 301.
-   Then save the old site's `/sitemap.xml` and run `check_urls` (above): every old address should be "served" (opens at the same address), "event → show", "audio → media", "mixes → performances" or "lists → media" (the old `/event/` and `/audio/` addresses and the `/mixes`, `/releases` and `/performances` lists, redirected by design); anything else needs a look, apart from items deliberately not migrated. Content added to the old site after the dump is ignored.
+   Then save the old site's `/sitemap.xml` and run `check_urls` (above). It checks the database of the site it runs in, so on a server run it there, with the dump and sitemap mounted like the import's:
+   `docker compose run --rm -T -v $HOME/import:/import:ro web python manage.py check_urls /import/<dump>.sql.gz /import/old-sitemap.xml --report /tmp/report.md` (the report is written inside the throwaway container: add `&& cat /tmp/report.md` through `sh -c` to keep it).
+   The old genre pages (`/taxonomy/term/<tid>`) have no named address in the dump, so the check skips them; they redirect to `/genre/<slug>`.
+   Every old address should then be "served" (opens at the same address), "event → show", "audio → media", "mixes → performances" or "lists → media" (the old `/event/` and `/audio/` addresses and the `/mixes`, `/releases` and `/performances` lists, redirected by design); anything else needs a look, apart from items deliberately not migrated. Content added to the old site after the dump is ignored.
 3. Copy `sites/default/files` into the media folder (`MEDIA_DIR`, default `./data/media`).
    Then queue the resized copies for the worker: `docker compose exec web python manage.py make_thumbnails`.
+   Staging: copy them from production's folder (mounted read-only at `/mnt/prod`, see deployment.md) without deleting anything, since dev and staging share one media folder: `rsync -rt /mnt/prod/media/ /mnt/nas/media/`, then `make_thumbnails` there too. (`refresh-from-prod.sh --media` would also replace staging's database and delete files production doesn't have.)
 4. Point the public hostname (Cloudflare Tunnel or DNS) at the new production VM.
 5. Keep the Drupal server read-only for a few weeks as a fallback.
