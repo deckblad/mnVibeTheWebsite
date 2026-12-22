@@ -25,7 +25,7 @@ JavaScript build step.
 Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```sh
-git clone https://github.com/deckblad/mnVibeTheWebsite mnvibe && cd mnvibe
+git clone https://github.com/deckblad/mnVibeTheWebsite-production mnvibe && cd mnvibe
 cp .env.example .env        # use the DEV values listed at the bottom of the file
 docker compose up -d
 docker compose exec web python manage.py migrate

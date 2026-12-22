@@ -178,7 +178,7 @@ Then from your PC:
 
 ```sh
 ssh deploy@<static-ip>
-curl -fsSL https://raw.githubusercontent.com/deckblad/mnVibeTheWebsite/main/scripts/bootstrap-vm.sh -o bootstrap-vm.sh
+curl -fsSL https://raw.githubusercontent.com/deckblad/mnVibeTheWebsite-production/main/scripts/bootstrap-vm.sh -o bootstrap-vm.sh
 sudo bash bootstrap-vm.sh       # Docker, git, guest agent, NAS mount tools, auto security updates
 exit                            # log back in so the docker group applies
 ```
@@ -243,7 +243,7 @@ for images, audio and video, which are read far more often than written.
 
 ### 4. Install the site
 
-Servers deploy from the **private** repository (see [Two repositories](#two-repositories)),
+Servers deploy from the **production** repository (see [Two repositories](#two-repositories)),
 reading it with a deploy key of their own: an SSH key made on the VM that can read that one
 repository and nothing else, and can't push.
 
@@ -256,7 +256,7 @@ ssh-keygen -lf ~/.ssh/known_hosts   # github.com must show SHA256:+DiY3wvvV6TuJJ
 cat ~/.ssh/mnvibe_deploy.pub
 ```
 
-Add that public key to the private repository, read-only (on your PC:
+Add that public key to the production repository, read-only (on your PC:
 `gh repo deploy-key add <file> --repo deckblad/mnVibeTheWebsite-production --title "<environment> VM (read-only)"`,
 or the repository's Settings → Deploy keys, leaving "Allow write access" off). Then on the VM:
 
@@ -434,11 +434,11 @@ through the tunnel), and allauth's sign-in limits count by it. See
 
 | Remote (on your PC) | Repository | What's there |
 |---|---|---|
-| `origin` | [deckblad/mnVibeTheWebsite-production](https://github.com/deckblad/mnVibeTheWebsite-production), **private** | Everything below: feature branches, `staging`, `main`, the version tags. Staging and production deploy from it, each reading it with its own read-only deploy key |
-| `public` | [deckblad/mnVibeTheWebsite](https://github.com/deckblad/mnVibeTheWebsite), public | The community project. It can change freely: nothing there reaches the servers until you bring it in |
+| `origin` | [deckblad/mnVibeTheWebsite-production](https://github.com/deckblad/mnVibeTheWebsite-production), the **production** repo: public, a GitHub fork of the community repo, and only you can push to it | Everything below: feature branches, `staging`, `main`, the version tags. Staging and production deploy from it, each reading it with its own read-only deploy key |
+| `public` | [mnVibe/mnVibeTheWebsite](https://github.com/mnVibe/mnVibeTheWebsite), the **community** repo, in the mnVibe organization | The community project. It can change freely: nothing there reaches the servers until you bring it in |
 
 - **From the public repo:** `scripts/mnv upstream` merges the public `main`'s new commits into a new feature branch (from `main`), which then goes through `deploy` and `release` like any other.
-- **To the public repo:** pull requests on GitHub. `scripts/mnv pr` pushes the feature branch you're on to `public` and opens one there (the private repo isn't a GitHub fork of the public one, so its branches can't be offered directly). Releases never push to `public` by themselves.
+- **To the public repo:** pull requests on GitHub. `scripts/mnv pr` pushes the feature branch you're on to the production repo and opens a pull request from it into the community repo's `main`. Releases never push to `public` by themselves.
 
 A clone set up this way: `git remote rename origin public`, then
 `git remote add origin https://github.com/deckblad/mnVibeTheWebsite-production`

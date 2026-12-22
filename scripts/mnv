@@ -13,10 +13,10 @@
 #   scripts/mnv status                branches and versions (staging's running version too)
 #   scripts/mnv upstream [name]       bring the public repo's new commits into a new feature branch
 #                                     (feature/upstream-<date>, or feature/<name>) to check, stage and release
-#   scripts/mnv pr                    push the feature branch to the public repo and open a pull request there
+#   scripts/mnv pr                    push the feature branch and open a pull request from it into the public repo
 #
-# Two repositories: "origin" is the private one that staging and production deploy from (branches, staging,
-# main, tags); "public" is the public, community one. Nothing reaches the public repo except through `pr`,
+# Two repositories: "origin" is the production repo that staging and production deploy from (branches, staging,
+# main, tags; a GitHub fork of the public one that only its owner can push to); "public" is the community repo. Nothing reaches the public repo except through `pr`,
 # and nothing from it reaches production except through `upstream` and a release.
 #
 # Starting a branch and committing are plain git. Feature branches are never deleted by this script.
@@ -289,10 +289,11 @@ cmd_pr() {
   need_clean
   local feature repo; feature="$(branch)"
   repo="$(public_repo)"
-  step "Pushing $feature to $PUBLIC ($repo)"
-  run git push "$PUBLIC" "$feature"
-  step "Opening a pull request on $repo"
-  run gh_cli pr create --repo "$repo" --base main --head "$feature" --fill
+  local fork; fork="$(git remote get-url origin)"; fork="${fork%.git}"; fork="${fork#*github.com[:/]}"
+  step "Pushing $feature"
+  run git push -u origin "$feature"
+  step "Opening a pull request from ${fork%%/*}:$feature into $repo"
+  run gh_cli pr create --repo "$repo" --base main --head "${fork%%/*}:$feature" --fill
 }
 
 cmd_status() {
