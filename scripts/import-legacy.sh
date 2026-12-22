@@ -77,6 +77,9 @@ fi
 echo "==> Adding any packaged Network links"
 docker compose run --rm web python manage.py load_network_links
 
+echo "==> Adding any packaged Stuff articles"
+docker compose run --rm web python manage.py load_articles
+
 echo "==> Queueing any missing thumbnails"
 docker compose exec -T web python manage.py make_thumbnails
 echo "==> Queueing any missing audio waveforms"

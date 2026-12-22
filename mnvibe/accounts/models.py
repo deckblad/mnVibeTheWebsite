@@ -111,7 +111,9 @@ class Application(models.Model):
         REJECTED = "rejected", "Rejected"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="applications")
-    wants_to_post = models.TextField("Describe yourself and what you intend to post.", max_length=2000)
+    wants_to_post = models.TextField(
+        "Describe yourself and what you intend to post. Do you represent any business or artist you'd like to have edit "
+        "access to?", max_length=2000)
     state = models.CharField(max_length=8, choices=State.choices, default=State.PENDING, db_index=True, editable=False)
     #: Shown to the member with a rejection.
     note = models.TextField(blank=True, editable=False)

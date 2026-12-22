@@ -1,5 +1,7 @@
 """Shared building blocks used by every content model."""
 
+import uuid
+
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
@@ -242,7 +244,9 @@ class SiteSettings(models.Model):
         validators=[RegexValidator(r"^(G-[A-Z0-9]+|UA-\d+-\d+|GT-[A-Z0-9]+)$",
                                    "Use an ID like G-XXXXXXXXXX or UA-123456789-1.")])
     # Our own Umami (ops/umami), reached through /stats/ (Caddyfile).
-    umami_website_id = models.UUIDField("Umami website ID", null=True, blank=True)
+    # Defaults below marked "production's" are production's values at go-live (2026-12-22), for a fresh database.
+    umami_website_id = models.UUIDField("Umami website ID", null=True, blank=True,
+                                        default=uuid.UUID("2ae3697a-eab0-4e0d-a75c-7ae08f80f431"))  # production's
     # --- Email ---
     email_sender = models.CharField("Email sender", max_length=200, blank=True, default=_default_email_sender)
     # The "contact us" links on the sign-in and password pages.
@@ -300,7 +304,7 @@ class SiteSettings(models.Model):
     thumbnail_quality = models.PositiveSmallIntegerField("Copy quality (1-100)", default=80,
                                                          validators=[MinValueValidator(1), MaxValueValidator(100)])
     # --- Backups: a nightly database dump to Backblaze B2 and the NAS (mnvibe/core/backups.py) ---
-    backup_bucket = models.CharField("B2 bucket", max_length=63, blank=True)
+    backup_bucket = models.CharField("B2 bucket", max_length=63, blank=True, default="mnVibe-DJango")  # production's
     backup_key_id = models.CharField("B2 key ID", max_length=100, blank=True)
     # Encrypted (backups.encrypt): a copy of the database can't be used to reach the bucket.
     backup_application_key = models.TextField("B2 application key", blank=True, editable=False)
