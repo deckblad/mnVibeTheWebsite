@@ -4,6 +4,7 @@
 {% block content %}
 <div class="content-card">
 <h1>{{ heading }}</h1>
+<p class="guidelines-link"><a href="{% url 'guidelines' %}">Submission Guidelines</a></p>
 {% if item and kind == "tagline" %}{% if can_delete %}
 <p><a href="{% url kind|add:'-delete' item.slug %}">Delete</a></p>
 {% endif %}{% elif item %}

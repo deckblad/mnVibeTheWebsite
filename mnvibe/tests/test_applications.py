@@ -54,7 +54,7 @@ def test_users_have_an_apply_tab_in_place_of_content(client):
     assert '<a href="/account/apply" aria-current="page">Apply to Post</a>' in page
     tabs = page.split('aria-label="Account settings"')[1].split("</nav>")[0]
     assert ">Content<" not in tabs and "My Rejected Content" not in tabs and ">Profile<" in tabs
-    assert page.index('id="guidelines-title">Submission Guidelines</h3>') < page.index('name="guidelines"')
+    assert page.index('id="guidelines-title">Submission Guidelines</h3>') < page.index("<h3>General</h3>") < page.index('name="guidelines"')
 
     client.force_login(member("con", roles.USER, roles.CONTRIBUTOR))
     assert client.get("/account/apply")["Location"] == "/account/"

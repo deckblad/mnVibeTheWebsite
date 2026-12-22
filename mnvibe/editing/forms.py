@@ -360,11 +360,15 @@ class ContentForm(forms.ModelForm):
                 and can_unpublish(user, instance))
 
     def layout(self):
-        """("fields", legend, [bound fields], note) or ("rows", prefix), in
-        order, skipping sections whose fields were all removed."""
+        """("fields", legend, [bound fields], note) or ("rows", prefix, [bound fields after the rows]), in
+        order, skipping sections whose fields were all removed. A list of rows is named by its prefix alone, or
+        ("rows", prefix, [names]) to put fields at the bottom of its section."""
         for entry in self.fieldsets:
             if isinstance(entry, str):
-                yield "rows", entry
+                yield "rows", entry, []
+                continue
+            if entry[0] == "rows":
+                yield "rows", entry[1], [self[name] for name in entry[2] if name in self.fields]
                 continue
             legend, names = entry
             names = [n for name in names for n in ((DEFAULT_SLUG, name) if name == "slug" else (name,))]
@@ -591,15 +595,15 @@ class EventForm(ContentForm):
             "title", "starts_at", "ends_at", "cancelled", "venue", "genres",
             "age_limit", "tickets_url", "flyer", "flyer_alt", "body", "status", "slug",
         ]
-        labels = {"cancelled": "This show is cancelled", "tickets_url": "URL", "flyer": "Flyer"}
+        labels = {"cancelled": "This show is cancelled", "tickets_url": "Ticketing URL", "flyer": "Flyer"}
 
     fieldsets = [
         ("This show repeats", ["apply_to"]),
         ("Show", ["title", "flyer", "flyer_alt"]),
         ("When", ["starts_at", "ends_at", "repeats", "repeat_every", "repeat_until"]),
         ("Venue", ["venue"]),
-        "prices",
-        ("Details", ["age_limit", "tickets_url", "body"]),
+        ("rows", "prices", ["tickets_url"]),
+        ("Details", ["age_limit", "body"]),
         ("Genres", ["genres"]),
         "lineup",
         "presenters",

@@ -18,9 +18,11 @@ class Article(Publishable):
 
     url_prefix = "article"
 
-    #: The site's own pages kept as articles, edited like any other: Help (/help, and the agreement at sign-up).
+    #: The site's own pages kept as articles, edited like any other: Help (/help) and Submission Guidelines
+    #: (/guidelines, linked at the top of every add form, and the agreement on the Apply to Post form).
     HELP = "help"
-    PAGES = [(HELP, "Help")]
+    GUIDELINES = "guidelines"
+    PAGES = [(HELP, "Help"), (GUIDELINES, "Submission Guidelines")]
 
     byline = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="articles")
     summary = models.TextField(blank=True, help_text="Teaser for listings and feeds; first paragraph if blank.")
@@ -42,12 +44,17 @@ class Article(Publishable):
 
     @classmethod
     def help(cls):
-        """The Help article, published or not (it's the agreement at sign-up), or None."""
+        """The Help article, or None."""
         return cls.objects.filter(page=cls.HELP).first()
+
+    @classmethod
+    def guidelines(cls):
+        """The Submission Guidelines article, published or not (it's the agreement on the Apply to Post form), or None."""
+        return cls.objects.filter(page=cls.GUIDELINES).first()
 
     @property
     def page_url(self) -> str:
-        return "/help" if self.page == self.HELP else ""
+        return f"/{self.page}" if self.page else ""
 
     @property
     def teaser(self) -> str:

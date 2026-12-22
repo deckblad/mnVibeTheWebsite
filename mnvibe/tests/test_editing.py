@@ -353,6 +353,12 @@ def test_featuring_an_article_in_the_edit_form_unfeatures_the_last_one(client, s
 
 
 # --- Every add and edit page opens ------------------------------------------
+def test_the_ticketing_url_is_at_the_bottom_of_the_price_section(client, staff, things):
+    page = client.get("/show/add").content.decode()
+    price = page.split('<fieldset data-rows="prices">')[1].split("</fieldset>")[0]
+    assert price.index("data-add") < price.index("Ticketing URL") and 'name="tickets_url"' in price
+
+
 def test_every_add_and_edit_page_opens(client, staff, things):
     """A smoke test: each kind's add form, and the edit form of one item of each kind."""
     from mnvibe.articles.models import Article

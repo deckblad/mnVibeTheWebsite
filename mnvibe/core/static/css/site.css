@@ -99,6 +99,7 @@ a { color: var(--link); text-decoration: none; }
 a:hover { color: var(--link-hover); }
 a:is(:hover, :focus-visible), .prose a { text-decoration: underline; }
 :is(.content-card > p:not(.section-foot, .item-links), .content-card form p) a:not(.button, .cancel, .more) { text-decoration: underline; } /* links inside a sentence: not by color alone */
+.guidelines-link a { text-decoration: underline; } /* the Submission Guidelines link on add forms and Account > Content */
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* pages.js focuses <main> after swapping in a page, as a starting point for screen readers, not a control: no outline. */
 main[tabindex="-1"]:focus { outline: none; }

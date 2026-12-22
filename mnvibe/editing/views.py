@@ -344,7 +344,7 @@ def _sections(form, rows):
     for kind, *rest in form.layout():
         if kind == "rows":
             r, formset = by_prefix.pop(rest[0])
-            sections.append({"rows": r, "formset": formset})
+            sections.append({"rows": r, "formset": formset, "fields": rest[1]})
         else:
             legend, fields, note = rest
             # A section holding just the field it's named for ("Venue", "Genres"): the legend is its label.

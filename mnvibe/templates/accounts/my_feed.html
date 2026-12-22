@@ -8,7 +8,7 @@ others newest announced first under the day each was announced, a day's heading 
 {% block content %}
 <div class="content-card">
 <div class="item-title"><h1>My Feed</h1>{% if feed_url %}<div class="title-actions">{% title_actions feed_url %}</div>{% endif %}</div>
-<p>Stay up to date by following people and places you're interested in. Shows are sorted by show date, everything else by the date it was announced.</p>
+<p>Stay up to date by following people and places you're interested in. Shows are sorted by show date, everything else by the date it was announced.{% if user.is_authenticated %} You can review and edit what you follow <a href="{% url 'account_following' %}">here</a>.{% endif %}</p>
 {% if not user.is_authenticated %}<p><a href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}">Log in or create an account</a> to follow new posts.</p>
 {% elif not sections %}<p>Nothing followed yet.</p>{% endif %}
 </div>

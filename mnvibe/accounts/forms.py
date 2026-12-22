@@ -94,7 +94,7 @@ class ApplicationForm(forms.ModelForm):
 
         super().__init__(*args, **kwargs)
         self.label_suffix = ""
-        self.guidelines_article = Article.help()
+        self.guidelines_article = Article.guidelines()
         if self.guidelines_article is not None:
             self.fields["guidelines"] = forms.BooleanField(
                 label="I've read and accept the submission guidelines",
