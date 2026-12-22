@@ -179,7 +179,7 @@ def test_show_detail_makes_the_price_icon_the_tickets_button(client, site):
     event.save()
     html = client.get(event.get_absolute_url()).content.decode()
     assert '<span class="visually-hidden">Price</span>' in html and '<span class="visually-hidden">Tickets</span>' not in html
-    assert '<a class="button fact-button" href="https://example.com/tickets" rel="noopener" title="Get tickets">' in html
+    assert '<a class="button fact-button" href="https://example.com/tickets" target="_blank" rel="noopener" title="Get tickets">' in html
     assert '<span class="visually-hidden">Get tickets</span></a>' in html and ">Get tickets</a></dd>" not in html
 
 
