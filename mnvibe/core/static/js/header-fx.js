@@ -125,11 +125,11 @@
   const SPEED = 140; // pixels a second
   let kept = null;
   try { kept = JSON.parse(sessionStorage.getItem("hard-dvd")); } catch (e) {}
-  let x = 0, y = 0, vx = 0, vy = 0, bouncing = false, then = 0, shownX = null, shownY = null, shownDrawer = 0, began = 0;
+  let x = 0, y = 0, vx = 0, vy = 0, bouncing = false, then = 0, shownX = null, shownY = null, shownAway = 0, began = 0;
   // How far the page has scrolled the header up out of the window right now.
-  const drawerNow = () => Math.max(0, -top.getBoundingClientRect().top);
+  const awayNow = () => Math.max(0, -top.getBoundingClientRect().top);
   // Starting from its place in the header while the page has scrolled the header away, it doesn't pop down into the
-  // window: it eases down onto it over ARRIVE ms (its place counts less and less of the header's slide).
+  // window: it eases down onto it over ARRIVE ms (its place counts less and less of how far the header has scrolled away).
   const ARRIVE = 1000;
   let arriving = 0;
   const bounce = (now) => {
@@ -145,11 +145,11 @@
     // the window's (the scrollbar not counted).
     const a = arriving ? Math.min(1, (now - arriving) / ARRIVE) : 1;
     if (a === 1) arriving = 0;
-    const drawer = drawerNow() * a * a * (3 - 2 * a);
+    const away = awayNow() * a * a * (3 - 2 * a);
     if (shownX !== null) {
       // It bounces round the window, not the header: when the page scrolls the header away, the glass
       // stays where it was in the window (moved back down by as much), so that move isn't counted here either.
-      const glass = logo.getBoundingClientRect(), dx = x - shownX, dy = y - shownY + drawer - shownDrawer;
+      const glass = logo.getBoundingClientRect(), dx = x - shownX, dy = y - shownY + away - shownAway;
       const width = root.clientWidth, height = root.clientHeight;
       if (glass.left + dx < 0) { x -= glass.left + dx; vx = Math.abs(vx); }
       else if (glass.right + dx > width) { x -= glass.right + dx - width; vx = -Math.abs(vx); }
@@ -158,11 +158,11 @@
     }
     for (const el of moving) {
       el.style.setProperty("--dvd-x", `${x.toFixed(1)}px`);
-      el.style.setProperty("--dvd-y", `${(y + drawer).toFixed(1)}px`);
+      el.style.setProperty("--dvd-y", `${(y + away).toFixed(1)}px`);
     }
     shownX = x;
     shownY = y;
-    shownDrawer = drawer;
+    shownAway = away;
     requestAnimationFrame(bounce);
   };
   const startBounce = (from) => {
@@ -170,7 +170,7 @@
     ({ x = 0, y = 0, vx = SPEED * side(), vy = SPEED * 0.75 * side() } = from || {});
     began = +sessionStorage.getItem("hard-since") || Date.now();
     then = performance.now();
-    arriving = !from && drawerNow() > 0 ? then : 0; // from the header, scrolled away
+    arriving = !from && awayNow() > 0 ? then : 0; // from the header, scrolled away
     shownX = null;
     bouncing = true;
     requestAnimationFrame(bounce);
@@ -234,7 +234,7 @@
       for (const el of moving) {
         el.style.setProperty("--dvd-x", `${(fromX * left).toFixed(1)}px`);
         // Home is its place in the header, wherever the header is now (scrolled away or not): no jump.
-        el.style.setProperty("--dvd-y", `${((fromY + drawerNow()) * left).toFixed(1)}px`);
+        el.style.setProperty("--dvd-y", `${((fromY + awayNow()) * left).toFixed(1)}px`);
       }
       const stripe = document.getAnimations().find((a) => a.animationName === "stripe-slide");
       stripe?.updatePlaybackRate(1 - 0.875 * calm()); // down to an eighth: Hard Mode's 1.875s loop, slowed to 15s
