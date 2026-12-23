@@ -38,6 +38,7 @@
   --card-edge-light: #405562; --card-edge-dark: #17242d; /* their bevel: Ocean lightened and darkened */
   --content-edge-light: #373942; --content-edge-dark: #191b1f; /* the content card's bevel, also round the main pictures */
   --card-muted: #c3cad6; /* dim text on Ocean (the usual --text-muted is too faint there) */
+  --card-deep: #1b2c37; --card-deep-edge-light: #2e4351; --card-deep-edge-dark: #111b22; /* "Deep Ocean": others' messages on a case */
   --deep: #1c1e24; /* footer */
   --deep-edge: #121317; /* darker bevel edge under the main menu's bar */
   --shade: #2a2d35; /* darker bevel edges of the grey panels */
@@ -1408,7 +1409,11 @@ tr.unread > th a { font-weight: 700; }
 .case-facts > div { display: flex; gap: 0.4rem; }
 .case-facts dt { font-weight: 700; }
 .case-facts dd { margin: 0; }
-.case-thread { display: flex; flex-direction: column; gap: var(--gap); margin: 0 0 var(--gap); }
+.case-thread { display: flex; flex-direction: column; gap: var(--gap); margin: 0 0 var(--gap); padding-left: 0; list-style: none; }
+/* Chat-style: your own messages on the right, everyone else's on the left. */
+.case-message { width: min(85%, 42rem); align-self: flex-start; }
+.case-message.mine { align-self: flex-end; } /* yours: Ocean, as panels are; theirs: the darker Deep Ocean */
+.case-message:not(.mine) { --fill: var(--card-deep); --edge-light: var(--card-deep-edge-light); --edge-dark: var(--card-deep-edge-dark); }
 .case-message > :last-child { margin-bottom: 0; }
 .case-byline { margin-top: 0; }
 .case-event p { margin: 0; font-size: 0.9em; opacity: 0.8; }

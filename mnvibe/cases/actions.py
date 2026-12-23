@@ -116,6 +116,25 @@ def _carry_out(case) -> None:
         roles.give(case.member, roles.TRUSTED, quiet=True)
 
 
+def owner_given(item, member, by) -> Case:
+    """Staff made ``member`` the owner of ``item`` (the Edit page's Owner box): a closed, approved Ownership
+    case about it tells them, unread until they open it."""
+    now = timezone.now()
+    case = Case.objects.create(
+        member=member, opened_by=by, kind=Kind.OWNERSHIP, subject=str(item)[:200],
+        content_type=ContentType.objects.get_for_model(item), object_id=item.pk,
+        state=State.CLOSED, approval=Approval.APPROVED, decided_by=by, decided_at=now, updated_at=now,
+        staff_wrote_at=now, staff_read_at=now)
+    from mnvibe.editing.views import noun
+
+    label = f"{noun(type(item)).capitalize()}: {item}"
+    message = Message.objects.create(
+        case=case, author=by, from_staff=True,
+        body=f"You have been granted ownership and editing rights to [{label}]({item.get_absolute_url()}).")
+    notify.new_message(case, message, new=True)
+    return case
+
+
 def give_page(item, member) -> None:
     """Make ``member`` the owner of ``item``, with the other dates of its series (as the Edit page's Owner box
     does), in place of whoever owned it."""

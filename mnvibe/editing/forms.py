@@ -326,7 +326,8 @@ class ContentForm(forms.ModelForm):
         return chosen
 
     def save_owner(self, item):
-        """Give ``item`` to the chosen owner, with the other dates of its series."""
+        """Give ``item`` to the chosen owner, with the other dates of its series. A new owner other than the
+        person saving gets a closed Ownership case saying so (mnvibe.cases)."""
         from mnvibe.accounts.models import Membership
         from mnvibe.core.permissions import owner
 
@@ -344,6 +345,10 @@ class ContentForm(forms.ModelForm):
                 Membership.objects.update_or_create(
                     content_type=ContentType.objects.get_for_model(each), object_id=each.pk,
                     defaults={"user": chosen})
+        if chosen is not None and chosen.pk != self.user.pk:
+            from mnvibe.cases.actions import owner_given
+
+            owner_given(item, chosen, self.user)
 
     def clean_status(self):
         return self.cleaned_data.get("status") or self.instance.status

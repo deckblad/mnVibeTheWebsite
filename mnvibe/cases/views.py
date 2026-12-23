@@ -20,8 +20,9 @@ from django.contrib.auth.views import redirect_to_login
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.utils import timezone
 
 from mnvibe.core.pagination import paginate
@@ -121,15 +122,28 @@ def new_case(request):
                                                    "query": request.GET.urlencode()})
 
 
-@login_required
-def case(request, pk):
-    """One of the member's own cases: read it, reply, close it. Staff get the cases they work as staff."""
+def _opened(request, pk):
+    """The case ``pk`` as the viewer opens it: (case, True) for one they work as staff, (case, False) for their
+    own. 404 otherwise."""
     if moderates(request.user):
         worked = access.staff_cases(request.user).filter(pk=pk).select_related("member", "content_type").first()
         if worked is not None and access.works(request.user, worked):
-            return staff_case(request, worked)
-    found = get_object_or_404(Case.objects.exclude(hidden_from_member()).select_related("content_type"), pk=pk,
-                              member=request.user)
+            return worked, True
+    return get_object_or_404(Case.objects.exclude(hidden_from_member()).select_related("content_type"), pk=pk,
+                             member=request.user), False
+
+
+def _inline(request) -> bool:
+    """Sent by the case page's script (cases.js), which shows the reply itself: answer with JSON, no redirect."""
+    return request.headers.get("X-Case-Inline") == "1"
+
+
+@login_required
+def case(request, pk):
+    """One of the member's own cases: read it, reply, close it. Staff get the cases they work as staff."""
+    found, staff = _opened(request, pk)
+    if staff:
+        return staff_case(request, found)
     form = ReplyForm(request.POST if request.method == "POST" and "reply" in request.POST else None)
     if request.method == "POST":
         with transaction.atomic():
@@ -140,11 +154,32 @@ def case(request, pk):
                 return redirect("case", pk)
             if form.is_valid():
                 actions.reply(locked, request.user, form.cleaned_data["body"])
+                if _inline(request):
+                    return JsonResponse({"sent": True})
                 messages.success(request, "Sent your reply.")
                 return redirect("case", pk)
+            if _inline(request):
+                return JsonResponse({"sent": False}, status=400)
     Case.objects.filter(pk=found.pk).update(member_read_at=timezone.now())
+    thread = list(found.messages.select_related("author"))
     return render(request, "cases/case.html", {"case": found, "form": form, "staff": False, "help_tab": "cases",
-                                               "thread": found.messages.select_related("author")})
+                                               "thread": thread, "last_id": thread[-1].pk if thread else 0})
+
+
+@login_required
+def case_messages(request, pk):
+    """The case page's new messages (?after=<last message id>), for cases.js to add to the thread every few
+    seconds, with the case's status now. Marks them read, as opening the page would."""
+    found, staff = _opened(request, pk)
+    try:
+        after = int(request.GET.get("after", "0"))
+    except ValueError:
+        after = 0
+    new = list(found.messages.filter(pk__gt=after).select_related("author"))
+    if new:
+        Case.objects.filter(pk=found.pk).update(**{"staff_read_at" if staff else "member_read_at": timezone.now()})
+    html = render_to_string("cases/messages.html", {"thread": new}, request=request) if new else ""
+    return JsonResponse({"html": html, "last": new[-1].pk if new else after, "state": found.get_state_display()})
 
 
 # --- Applying to post ------------------------------------------------------
@@ -274,11 +309,17 @@ def staff_case(request, found):
                     messages.success(request, f"{locked.get_approval_display()}.")
                 else:
                     actions.reply(locked, request.user, form.cleaned_data["body"])
+                    if _inline(request):
+                        return JsonResponse({"sent": True})
                     messages.success(request, "Sent your reply.")
                 return redirect("case", pk)
+            if _inline(request):
+                return JsonResponse({"sent": False}, status=400)
     Case.objects.filter(pk=found.pk).update(staff_read_at=timezone.now())
+    thread = list(found.messages.select_related("author"))
     return render(request, "cases/case.html", {
-        "case": found, "form": form, "staff": True, "help_tab": "cases", "thread": found.messages.select_related("author"),
+        "case": found, "form": form, "staff": True, "help_tab": "cases", "thread": thread,
+        "last_id": thread[-1].pk if thread else 0,
         "earlier": found.member.cases.filter(kind=found.kind).exclude(pk=found.pk)[:10]
         if found.kind == Kind.APPLICATION else None})
 
