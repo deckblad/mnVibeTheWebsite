@@ -35,13 +35,14 @@ def test_pages_load_browser_tracking_with_the_dsn_environment_release_and_role(c
 
 
 def test_browser_tracking_ignores_errors_from_the_browsers_own_scripts():
-    """Firefox and Brave on iOS put their own helpers in the page (window.__firefox__); their errors aren't ours."""
+    """Firefox and Brave on iOS put their own helpers in the page (window.__firefox__), and extensions call
+    runtime.sendMessage; their errors aren't ours."""
     from pathlib import Path
 
     from django.conf import settings
 
     script = (Path(settings.BASE_DIR) / "mnvibe/core/static/js/errors.js").read_text()
-    assert "ignoreErrors: [/__firefox__/]" in script
+    assert "ignoreErrors: [/__firefox__/, /runtime\\.sendMessage/]" in script
 
 
 def test_the_tunnel_passes_reports_for_our_project_on_to_glitchtip(client, settings):
