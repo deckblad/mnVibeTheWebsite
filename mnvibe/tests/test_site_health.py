@@ -157,7 +157,8 @@ def test_old_records_are_cleared():
     JobRun.objects.create(job="x", started_at=timezone.now(), finished_at=timezone.now())
     SentEmail.objects.create(subject="old", queued_at=long_ago)
     SentEmail.objects.create(subject="new")
-    assert health.clear_old() == {"job runs": 1, "worker tasks": 0, "emails": 1}
+    assert health.clear_old() == {"job runs": 1, "worker tasks": 0, "emails": 1, "ignore marks": 0,
+                                  "stuck job marks": 0}
     assert JobRun.objects.count() == 1 and SentEmail.objects.get().subject == "new"
 
 
