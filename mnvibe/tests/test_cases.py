@@ -90,7 +90,7 @@ def test_what_each_member_may_open(client):
     client.force_login(con)
     assert 'value="ownership"' in client.get(f"/help/cases/new?item={item_param(night)}").content.decode()
     assert 'value="ownership"' not in client.get("/help/cases/new").content.decode()  # nothing named to own
-    assert "Choose a valid option" in send(client, "/help/cases/new", kind="ownership").content.decode()
+    assert "Select a valid choice" in send(client, "/help/cases/new", kind="ownership").content.decode()
     on_team(con, night)
     assert 'value="ownership"' not in client.get(f"/help/cases/new?item={item_param(night)}").content.decode()  # theirs
     client.force_login(member("blocked"))

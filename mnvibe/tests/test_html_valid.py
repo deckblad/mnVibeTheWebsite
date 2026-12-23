@@ -74,7 +74,7 @@ def test_public_pages_are_valid_html(client, site):  # noqa: F811
 def test_member_pages_and_forms_are_valid_html(client, site):  # noqa: F811
     client.force_login(member("ana", roles.USER, roles.CONTRIBUTOR, roles.WRITER))
     check(client, [
-        "/account/", "/account/rejected", "/account/profile", "/account/settings/notifications", "/report-a-problem",
+        "/account/", "/account/rejected", "/account/profile", "/account/settings/notifications", "/help/cases/new?type=problem&page=/account/",
         "/show/add", "/artist/add", "/venue/add", "/promoter/add", "/label/add", "/media/add", "/article/add",
     ])
 

@@ -37,5 +37,5 @@ def guidelines_page(request):
     article = Article.guidelines()
     if article is None:
         raise Http404
-    return render(request, "articles/help.html", {"article": article, "page_title": "Help",
-                                                  "tab_title": "Help: Submission Guidelines", "help_tab": "guidelines"})
+    return render(request, "articles/help.html", {"article": article, "page_title": "Help: Submission Guidelines",
+                                                  "heading": "Help", "help_tab": "guidelines"})
