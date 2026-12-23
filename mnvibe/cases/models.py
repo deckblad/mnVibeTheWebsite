@@ -31,7 +31,7 @@ from django.db.models import Q
 class Case(models.Model):
     class Kind(models.TextChoices):
         QUESTION = "question", "General question"
-        OWNERSHIP = "ownership", "Ownership request"
+        OWNERSHIP = "ownership", "Ownership"
         CORRECTION = "correction", "Correction"
         REMOVAL = "removal", "Removal request"
         ACCOUNT = "account", "Account help"

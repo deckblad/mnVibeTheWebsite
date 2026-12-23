@@ -1,8 +1,8 @@
-{% autoescape off %}Hi {{ user }},
+{% load mnvibe %}{% autoescape off %}Hi {{ user }},
 
 {% if message.author %}{{ message.author }}{% else %}mnVibe{% endif %} wrote on your case "{{ case.subject }}":
 
-{{ message.body }}
+{{ message.body|case_plain:site }}
 
 Read it and reply here:
 {{ case_url }}

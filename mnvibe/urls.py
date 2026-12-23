@@ -31,6 +31,7 @@ urlpatterns = [
     path("help/cases", cases_views.my_cases, name="my_cases"),
     path("help/cases/new", cases_views.new_case, name="case_new"),
     path("help/cases/<int:pk>", cases_views.case, name="case"),
+    path("help/cases/<int:pk>/messages", cases_views.case_messages, name="case_messages"),
     path("", include("mnvibe.editing.urls")),  # /show/add, /artist/<slug>/edit ... (before public URLs)
     path("", include("mnvibe.events.urls")),  # /show/, /shows...
     path("", include("mnvibe.releases.urls")),  # /media/, /performances, /releases

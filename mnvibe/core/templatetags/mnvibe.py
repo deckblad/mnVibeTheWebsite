@@ -1,6 +1,7 @@
 """Template helpers: {% load mnvibe %}."""
 
 import itertools
+import re
 from urllib.parse import quote_plus, urlsplit
 
 from django import template
@@ -409,3 +410,22 @@ def panel(parser, token):
     nodelist = parser.parse(("endpanel",))
     parser.delete_first_token()
     return PanelNode(nodelist, title, label, css)
+
+
+#: A link in a case message: [text](/a/page/on/this/site). Only addresses on the site.
+CASE_LINK = re.compile(r"\[([^\]\n]+)\]\((/[^)\s]*)\)")
+
+
+@register.filter
+def case_text(body):
+    """A case message as HTML: escaped, paragraphs and line breaks kept, and [text](/page) made a link."""
+    from django.template.defaultfilters import linebreaks_filter
+    from django.utils.html import escape
+
+    return linebreaks_filter(mark_safe(CASE_LINK.sub(r'<a href="\2">\1</a>', escape(body))))
+
+
+@register.filter
+def case_plain(body, site=""):
+    """A case message for an email: [text](/page) as "text (https://site/page)"."""
+    return CASE_LINK.sub(lambda m: f"{m[1]} ({site}{m[2]})", body)

@@ -158,6 +158,28 @@ def test_new_then_open_then_closed_and_open_again(client):
     assert case.state == "open"
 
 
+def test_the_case_page_fetches_new_messages_and_sends_in_place(client):
+    ann, boss = member("ann", roles.USER), admin()
+    case = opened(ann)
+    first = case.messages.get()
+    client.force_login(ann)
+    page = client.get(f"/help/cases/{case.pk}").content.decode()
+    assert f'data-case-messages="/help/cases/{case.pk}/messages" data-last="{first.pk}"' in page
+    assert client.get(f"/help/cases/{case.pk}/messages?after={first.pk}").json() == {
+        "html": "", "last": first.pk, "state": "New"}
+    answer = actions.reply(Case.objects.get(), boss, "Try this.")
+    data = client.get(f"/help/cases/{case.pk}/messages?after={first.pk}").json()
+    assert data["last"] == answer.pk and data["state"] == "Open" and "Try this." in data["html"]
+    assert "case-message from-staff" in data["html"] and " mine" not in data["html"]
+    assert not Case.objects.get().unread_by_member()  # seen as it arrived
+    response = client.post(f"/help/cases/{case.pk}", {"reply": "1", "body": "Thanks!"}, HTTP_X_CASE_INLINE="1")
+    assert response.json() == {"sent": True}
+    assert 'case-message mine' in client.get(f"/help/cases/{case.pk}/messages?after={answer.pk}").json()["html"]
+    assert client.post(f"/help/cases/{case.pk}", {"reply": "1", "body": " "}, HTTP_X_CASE_INLINE="1").status_code == 400
+    client.force_login(member("bob", roles.USER))
+    assert client.get(f"/help/cases/{case.pk}/messages").status_code == 404
+
+
 # --- Staff ---------------------------------------------------------------------
 def test_admins_see_every_case_and_moderators_their_kinds(client):
     ann = contributor("ann")
@@ -208,7 +230,12 @@ def test_a_case_links_what_its_about_and_enter_sends(client):
     client.force_login(ann)
     page = client.get(f"/help/cases/{case.pk}").content.decode()
     assert f'About: <a href="{night.get_absolute_url()}">{night}</a>' in page
-    assert "data-enter-sends" in page and "js/cases.js" in page  # (cases.js is on every page, for swaps)
+    assert "data-enter-sends" in page and "js/cases.js" in page
+    assert 'class="panel case-message mine"' in page  # her own message, on the right
+    shared = "Messages sent here are shared with all moderators and admins."
+    assert page.index('name="body"') < page.index(shared) < page.index('name="reply"')
+    page = client.get("/help/cases/new").content.decode()
+    assert page.index('name="body"') < page.index(shared) < page.index(">Send</button>")  # (cases.js is on every page, for swaps)
 
 
 def test_one_read_mark_for_all_staff(client):
