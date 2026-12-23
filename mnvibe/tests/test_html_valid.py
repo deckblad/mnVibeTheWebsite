@@ -80,22 +80,23 @@ def test_member_pages_and_forms_are_valid_html(client, site):  # noqa: F811
 
 
 @needs_validator
-def test_application_pages_are_valid_html(client):
-    from mnvibe.accounts.models import Application
+def test_case_pages_are_valid_html(client):
+    from mnvibe.cases import actions
+    from mnvibe.cases.models import Case
 
     ann = member("ann", roles.USER)
     client.force_login(ann)
-    check(client, ["/account/apply"])
-    Application.objects.create(user=ann, wants_to_post="My mixes.")
-    check(client, ["/account/apply"])
+    check(client, ["/account/", "/account/apply", "/help", "/help/cases", "/help/cases/new?type=problem&page=/shows"])
+    case = actions.open_case(ann, ann, Case.Kind.APPLICATION, "Application to post", "My mixes.")
+    check(client, ["/account/", f"/help/cases/{case.pk}", "/help/cases"])
     client.force_login(member("boss", is_superuser=True))
-    check(client, ["/moderation/applications"])
+    check(client, ["/help/cases", f"/help/cases/{case.pk}", "/help/cases/new"])
 
 
 @needs_validator
 def test_moderation_pages_and_edit_forms_are_valid_html(client, site):  # noqa: F811
     client.force_login(member("boss", is_superuser=True))
-    check(client, ["/moderation/", "/moderation/members",
+    check(client, ["/moderation/",
                    *(f"{site[name].get_absolute_url()}/edit" for name in ("upcoming", "mix", "article", "venue"))])
 
 

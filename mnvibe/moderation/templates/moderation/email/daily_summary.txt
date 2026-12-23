@@ -6,13 +6,13 @@
 
 Open the queue:
 {{ queue_url }}
-{% endif %}{% if applications %}
-{{ applications|length }} application{{ applications|length|pluralize }} to be a Contributor:
-{% for application in applications %}
-- {{ application.user }}, {{ application.created_at|date:"M j" }}{% endfor %}
+{% endif %}{% if cases %}
+{{ cases|length }} case{{ cases|length|pluralize }} to answer:
+{% for case in cases %}
+- #{{ case.pk }} {{ case.subject }} ({{ case.get_kind_display }}, from {{ case.member }}, {{ case.updated_at|date:"M j" }}){% endfor %}
 
-Open the applications:
-{{ applications_url }}
+Open the cases:
+{{ cases_url }}
 {% endif %}
-You get this email because you chose a morning summary of the moderation queue. To change that: {{ site }}{% url 'account_notifications' %}
+You get this email because you chose a morning summary of the moderation queue or cases. To change that: {{ site }}{% url 'account_notifications' %}
 {% endautoescape %}

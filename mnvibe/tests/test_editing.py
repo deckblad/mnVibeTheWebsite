@@ -203,12 +203,16 @@ def test_status_and_byline_sit_inside_the_content_card(client, staff):
 
 def test_edit_link_only_for_editors(client, staff, things):
     """Beside the title, so the content below starts at the same height either way."""
+    from mnvibe.cases.views import item_param
+
     dj = things["dj"]
     url = dj.get_absolute_url()
     title = client.get(url).content.decode().split('<div class="item-title">')[1].split("\n", 1)[0]
-    # At the end of the title's line, after any RSS and Follow buttons.
+    # At the end of the title's line, after any RSS and Follow buttons; then Support Case (test_cases).
     assert title.startswith(f"<h1>{dj.title}</h1>") and title.endswith(
-        f'<a class="title-edit" href="/artist/{dj.slug}/edit" aria-label="Edit {dj.title}">Edit</a></div>')
+        f'<a class="title-edit" href="/artist/{dj.slug}/edit" aria-label="Edit {dj.title}">Edit</a>'
+        f'<a class="title-edit" href="/help/cases/new?item={item_param(dj)}" aria-label="Support Case: {dj.title}">'
+        'Support Case</a></div>')
     client.logout()
     assert "/edit" not in client.get(url).content.decode()
 

@@ -384,7 +384,7 @@ def test_queue_status_filter_defaults_to_pending_review(client, people):
     assert "oldest first" not in page and "tick several" not in page
     options = re.findall(r'<option value="(\w+)"', page.split('id="id_status"')[1].split("</select>")[0])
     assert options == ["all", "draft", "pending", "published", "rejected", "archived"]
-    assert '<option value="pending" selected>Pending review</option>' in page
+    assert '<option value="pending" selected>Pending</option>' in page
     assert ">Day Job</a>" in page and ">Night Shift</a>" not in page
 
     page = client.get("/moderation/?status=all").content.decode()

@@ -23,17 +23,19 @@ def articles(request):
 
 
 def help_page(request):
-    """Help: the Help article."""
+    """Help: the Help article, its About tab (next to Submission Guidelines, and Cases for members:
+    mnvibe.cases.views)."""
     article = Article.help()
     if article is None:
         raise Http404
-    return render(request, "articles/help.html", {"article": article, "page_title": "Help"})
+    return render(request, "articles/help.html", {"article": article, "page_title": "Help", "help_tab": "about"})
 
 
 def guidelines_page(request):
-    """Submission Guidelines: its own article, linked at the top of every add form; the same text members accept when
-    they apply to post."""
+    """Help -> Submission Guidelines: its own article, linked at the top of every add form; the same text members
+    accept when they apply to post."""
     article = Article.guidelines()
     if article is None:
         raise Http404
-    return render(request, "articles/help.html", {"article": article, "page_title": "Submission Guidelines"})
+    return render(request, "articles/help.html", {"article": article, "page_title": "Help",
+                                                  "tab_title": "Help: Submission Guidelines", "help_tab": "guidelines"})

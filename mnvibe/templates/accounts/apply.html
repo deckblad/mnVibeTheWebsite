@@ -1,31 +1,28 @@
 {% extends "base.html" %}
 {% load static mnvibe %}
 {% block title %}Account: Apply to Post{% endblock %}
-{% block head %}{% if form %}<script src="{% static 'accounts/guidelines.js' %}" defer></script>{% endif %}{% endblock %}
+{% block head %}<script src="{% static 'accounts/guidelines.js' %}" defer></script>{% endblock %}
 {% block content %}
 {% include "accounts/settings_nav.html" %}
-<h2 class="visually-hidden">Apply to Post</h2>
-{% if not form %}
-<p>Your application is waiting for review. Sent {{ latest.created_at|short_date }}.</p>
-{% else %}
+<section class="block">
+<h2 class="visually-hidden">Content</h2>
+<h3>Apply to Post</h3>
 {% if form.errors %}
 <div role="alert"><p><strong>Nothing was sent yet.</strong> Please fix the problems marked below.</p></div>
-{% elif latest.state == "rejected" %}
-<p><strong>Your last application wasn't approved</strong> ({{ latest.reviewed_at|short_date }}).{% if latest.note %} Note: {{ latest.note }}{% endif %}</p>
 {% endif %}
 <form method="post">
   {% csrf_token %}
   <div class="field required">{{ form.wants_to_post.as_field_group }}</div>
   {% if form.guidelines_article %}
   <section class="guidelines" tabindex="0" aria-labelledby="guidelines-title">
-    <h3 id="guidelines-title">{{ form.guidelines_article.title }}</h3>
+    <h4 id="guidelines-title">{{ form.guidelines_article.title }}</h4>
     <div class="prose">{{ form.guidelines_article.body|safe }}</div>
   </section>
   {{ form.guidelines.errors }}
   <p class="guidelines-accept">{{ form.guidelines }} {{ form.guidelines.label_tag }}</p>
   {% endif %}
-  <p><button type="submit">Send</button></p>
+  <p><button type="submit">Send</button> <a href="{% url 'my' %}" class="cancel">Cancel</a></p>
 </form>
-{% endif %}
+</section>
 </div>
 {% endblock %}

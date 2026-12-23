@@ -15,7 +15,7 @@ A member can hold several roles at once; each adds abilities:
 All but Admin are Django groups, given in the back office (Members -> a
 member -> Groups). New members get User when they sign up, and Contributor
 when a Moderator or Admin approves their application
-(:mod:`mnvibe.moderation.applications`). What each role may do is decided in :mod:`mnvibe.core.permissions`.
+(an Application case: :mod:`mnvibe.cases`). What each role may do is decided in :mod:`mnvibe.core.permissions`.
 """
 
 from django.contrib.auth.models import Group

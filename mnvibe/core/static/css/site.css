@@ -1399,6 +1399,19 @@ main table thead th { color: var(--text-muted); font-size: 0.85rem; text-transfo
 main table tbody th { font-weight: normal; }
 main table tbody tr:hover > * { background: rgb(255 255 255 / 0.03); }
 table.listing td.when { white-space: nowrap; }
+
+/* Support cases (mnvibe.cases): an unread case has a dot before its subject; a case's facts, then its thread. */
+.unread-dot { display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.45rem; border-radius: 50%;
+  background: currentColor; vertical-align: 0.1em; }
+tr.unread > th a { font-weight: 700; }
+.case-facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin: 0 0 var(--gap); }
+.case-facts > div { display: flex; gap: 0.4rem; }
+.case-facts dt { font-weight: 700; }
+.case-facts dd { margin: 0; }
+.case-thread { display: flex; flex-direction: column; gap: var(--gap); margin: 0 0 var(--gap); }
+.case-message > :last-child { margin-bottom: 0; }
+.case-byline { margin-top: 0; }
+.case-event p { margin: 0; font-size: 0.9em; opacity: 0.8; }
 table.content-table :is(th, td) { padding-right: 1.5rem; }
 table.content-table :is(th, td):last-child { padding-right: 0; }
 table.content-table .edit-cell { width: 1%; white-space: nowrap; padding-right: 1rem; }

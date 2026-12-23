@@ -7,7 +7,7 @@ from django.contrib.auth import password_validation
 from django.utils.html import format_html, format_html_join
 
 from . import passwords, turnstile
-from .models import DISPLAY_NAME_HELP, Application, Notifications, User
+from .models import DISPLAY_NAME_HELP, Notifications, User
 
 FIELD_ORDER = ["email", "username", "display_name", "password1", "password2", "turnstile"]
 
@@ -80,27 +80,6 @@ class SignupForm(AllauthSignupForm):
         self.order_fields(FIELD_ORDER)
 
 
-class ApplicationForm(forms.ModelForm):
-    """Applying to be a Contributor. The submission guidelines (the Help
-    article) are read in the form, and accepted to apply."""
-
-    class Meta:
-        model = Application
-        fields = ["wants_to_post"]
-        widgets = {"wants_to_post": forms.Textarea(attrs={"rows": 5})}
-
-    def __init__(self, *args, **kwargs):
-        from mnvibe.articles.models import Article
-
-        super().__init__(*args, **kwargs)
-        self.label_suffix = ""
-        self.guidelines_article = Article.guidelines()
-        if self.guidelines_article is not None:
-            self.fields["guidelines"] = forms.BooleanField(
-                label="I've read and accept the submission guidelines",
-                error_messages={"required": "Read and accept the submission guidelines."})
-
-
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
@@ -112,21 +91,21 @@ class ProfileForm(forms.ModelForm):
 
 
 class NotificationsForm(forms.ModelForm):
-    """Every notification is a choice here. The review-queue choice is only for Moderators and Admins; failed
-    backups, media growth and stuck jobs only for Admins. Published/Rejected aren't offered to members whose work
+    """Every notification is a choice here. The review-queue and Cases choices are only for Moderators and Admins;
+    failed backups, media growth and stuck jobs only for Admins. Published/Rejected aren't offered to members whose work
     publishes straight away (Trusted and up): nothing of theirs is reviewed, and what they chose before is kept."""
 
     class Meta:
         model = Notifications
-        fields = ["my_feed", "published", "rejected", "role_changes", "queue", "backup_failures", "media_growth",
-                  "stuck_jobs"]
-        widgets = {"queue": forms.RadioSelect, "my_feed": forms.RadioSelect}
+        fields = ["my_feed", "published", "rejected", "role_changes", "case_replies", "queue", "cases",
+                  "backup_failures", "media_growth", "stuck_jobs"]
+        widgets = {"queue": forms.RadioSelect, "cases": forms.RadioSelect, "my_feed": forms.RadioSelect}
 
     def __init__(self, *args, moderator: bool, trusted: bool = False, admin: bool = False, **kwargs):
         super().__init__(*args, **kwargs)
         self.label_suffix = ""
         if not moderator:
-            del self.fields["queue"]
+            del self.fields["queue"], self.fields["cases"]
         if not admin:
             del self.fields["backup_failures"], self.fields["media_growth"], self.fields["stuck_jobs"]
         if trusted:

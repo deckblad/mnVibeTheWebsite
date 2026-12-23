@@ -1,19 +1,20 @@
 """New content waits before it goes live.
 
 So nobody can game the home page or the Shows and Media lists with content that keeps changing or with a flood
-of new posts, new items from Contributors and Trusted members (``core.permissions.held_back``) wait Site
-settings' ``hold_hours`` (24) after their member's last change before anyone else sees them:
+of new posts, new items from Trusted members (``core.permissions.waits``) wait Site settings' ``hold_hours`` (24)
+after their member's last change before anyone else sees them:
 
 * A **Trusted** member's new item is recorded as approved, as before, but stays Pending until its hold ends,
-  then the worker publishes it.
-* A **Contributor**'s still needs a moderator. Approved before the hold ends, it goes live when the hold ends;
-  approved after it (sitting unchanged in the queue that long), it goes live straight away.
+  then the worker publishes it. Meanwhile it's **Queued** in the moderation queue (:func:`queued`): a
+  moderator's Approve publishes it straight away (with the queued new things it uses).
+* A **Contributor**'s isn't held: it waits for a moderator, and goes live when approved. (One sent in before
+  this changed may still have a hold recorded; it's ignored, as only approved submissions count.)
 * The member changing it again starts the hold over (``records.record``); a moderator's or Admin's changes
   don't. Edits to published items aren't held here (a Contributor's still wait for review, as always).
 
 Its announced time (``published_at``) is when it goes live, so it lands at the top of the lists and feeds then.
 
-Contributors and Trusted members may also add at most ``posts_per_hour`` (5) new shows and media items in any
+Contributors and Trusted members (``core.permissions.held_back``) may also add at most ``posts_per_hour`` (5) new shows and media items in any
 hour, together; a repeating show counts once. Artists, venues, promoters and labels aren't limited.
 """
 
@@ -46,10 +47,11 @@ def _changes(item):
 
 
 def until(item):
-    """When ``item``'s hold ends (None: it isn't held)."""
+    """When ``item``'s hold ends (None: it isn't held). Only a Trusted member's (approved) submissions hold it."""
     if getattr(item, "pk", None) is None or getattr(item, "status", None) == Status.PUBLISHED:
         return None
-    return _changes(item).aggregate(end=Max("submission__hold_until"))["end"]
+    return _changes(item).filter(submission__state=Submission.State.APPROVED).aggregate(
+        end=Max("submission__hold_until"))["end"]
 
 
 def active(item, now=None) -> bool:
@@ -65,6 +67,30 @@ def start(submission, now=None) -> None:
     submission.save(update_fields=["hold_until"])
     at = submission.hold_until + datetime.timedelta(seconds=5)
     transaction.on_commit(lambda: release.using(run_after=at).enqueue())
+
+
+def queued():
+    """Trusted members' submissions waiting out their hold: recorded as approved, their new items not live yet."""
+    return Submission.objects.filter(state=Submission.State.APPROVED, auto_approved=True, hold_until__isnull=False,
+                                     changes__action=Change.Action.CREATE,
+                                     changes__applied_at__isnull=True).distinct()
+
+
+def is_queued(submission) -> bool:
+    return queued().filter(pk=submission.pk).exists()
+
+
+def queued_with(submission) -> list:
+    """The same member's queued submissions adding the new things ``submission``'s show or media item uses."""
+    from .groups import _leads, uses
+
+    used = [i for lead in _leads(submission) for i in uses(lead)]
+    found = []
+    for item in used:
+        found += list(queued().filter(submitter_id=submission.submitter_id,
+                                      changes__content_type=ContentType.objects.get_for_model(item),
+                                      changes__object_id=item.pk).exclude(pk=submission.pk))
+    return list({s.pk: s for s in found}.values())
 
 
 def awaits_moderator(item) -> bool:

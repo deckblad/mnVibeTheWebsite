@@ -1,0 +1,8 @@
+{# Help's tabs: About and Submission Guidelines for everyone; Cases for those signed in (staff's are the cases they work; the account menu's Cases leads there too). #}
+<nav class="tabs" aria-label="Help">
+  <ul>
+    <li><a href="{% url 'help' %}"{% if help_tab == "about" %} aria-current="page"{% endif %}>About</a></li>
+    <li><a href="{% url 'guidelines' %}"{% if help_tab == "guidelines" %} aria-current="page"{% endif %}>Submission Guidelines</a></li>
+    {% if user.is_authenticated %}<li><a href="{% url 'my_cases' %}"{% if help_tab == "cases" %} aria-current="page"{% endif %}>Cases ({{ cases_count }})</a></li>{% endif %}
+  </ul>
+</nav>

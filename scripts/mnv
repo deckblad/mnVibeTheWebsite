@@ -94,6 +94,12 @@ restart_dev() {  # the dev server reads templates and code from the checked-out 
     run docker compose restart web >/dev/null
   fi
 }
+need_site_pages() {  # dev's Help and Submission Guidelines are the source: saved to the code and committed
+  if docker compose ps -q web 2>/dev/null | grep -q .; then
+    docker compose exec -T web python manage.py site_pages --check \
+      || die "Save them (docker compose exec web python manage.py site_pages --save), commit, then try again."
+  fi
+}
 need_clean() {
   if [ -n "$(git status --porcelain)" ]; then
     git status --short
@@ -131,6 +137,7 @@ cmd_check() {
 cmd_stage() {
   need_feature
   need_clean
+  need_site_pages
   local feature; feature="$(branch)"
   [ "$TESTS" = 1 ] && cmd_check
   step "Pushing $feature"
