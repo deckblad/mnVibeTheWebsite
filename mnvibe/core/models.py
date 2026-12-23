@@ -10,6 +10,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator, RegexVa
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
+from django_tasks_db.models import DBTaskResult
 
 from . import slugs
 
@@ -312,6 +313,11 @@ class SiteSettings(models.Model):
     backup_status = models.CharField("Database result", max_length=500, blank=True, editable=False)
     media_backup_done_on = models.DateField("Last media backup", null=True, blank=True, editable=False)
     media_backup_status = models.CharField("Media result", max_length=500, blank=True, editable=False)
+    # --- Site health: the back office's Site health and Storage pages (mnvibe/core/health.py) ---
+    media_growth_warning_gb = models.DecimalField("Media growth warning (GB in a day)", max_digits=6,
+                                                  decimal_places=1, default=1, validators=[MinValueValidator(0.1)])
+    b2_price_per_tb = models.DecimalField("B2 price (dollars per TB a month)", max_digits=6, decimal_places=2,
+                                          default=6.95, validators=[MinValueValidator(0)])
 
     class Meta:
         verbose_name = verbose_name_plural = "site settings"
@@ -378,3 +384,123 @@ class Problem(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()}: {self.page}"
+
+
+class Heartbeat(models.Model):
+    """When the scheduler and the worker last showed they're running, for Site health (mnvibe/core/health.py)."""
+
+    name = models.CharField(max_length=20, primary_key=True)
+    seen_at = models.DateTimeField()
+
+    def __str__(self):
+        return f"{self.name}: {self.seen_at}"
+
+
+class JobRun(models.Model):
+    """One run of one of the scheduler's hourly jobs (run_scheduler), kept 30 days."""
+
+    job = models.CharField(max_length=50)
+    started_at = models.DateTimeField(db_index=True)
+    finished_at = models.DateTimeField()
+    ok = models.BooleanField("Worked", default=True)
+    output = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name = "scheduled job run"
+        indexes = [models.Index(fields=["job", "-started_at"])]
+
+    def __str__(self):
+        return f"{self.job} at {self.started_at:%Y-%m-%d %H:%M}"
+
+
+class SentEmail(models.Model):
+    """One email the site sent or tried to send (mnvibe/core/mail.py), kept 90 days."""
+
+    class Kind(models.TextChoices):
+        ACCOUNT = "account", "Account"
+        NOTIFICATION = "notification", "Notification"
+        MY_FEED = "my_feed", "My Feed"
+
+    class State(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        SENT = "sent", "Sent"
+        RETRYING = "retrying", "Waiting to try again"
+        FAILED = "failed", "Failed"
+
+    kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.ACCOUNT)
+    subject = models.CharField(max_length=300, blank=True)
+    recipients = models.JSONField(default=list)
+    queued_at = models.DateTimeField(default=timezone.now, db_index=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    tries = models.PositiveSmallIntegerField(default=0)
+    state = models.CharField("Result", max_length=8, choices=State.choices, default=State.QUEUED)
+    error = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name = "email"
+
+    def __str__(self):
+        return self.subject or "(no subject)"
+
+
+class StorageSnapshot(models.Model):
+    """How much space the site uses, measured once a day (mnvibe/core/health.py), kept for ever."""
+
+    day = models.DateField(unique=True)
+    taken_at = models.DateTimeField(default=timezone.now)
+    media_bytes = models.BigIntegerField("Media", default=0)
+    media_files = models.PositiveIntegerField(default=0)
+    #: [[top folder, bytes]], biggest first
+    folders = models.JSONField(default=list)
+    #: [[path under the media folder, bytes]], biggest first
+    largest = models.JSONField(default=list)
+    database_bytes = models.BigIntegerField("Database", default=0)
+    b2_bytes = models.BigIntegerField("B2", null=True, blank=True)
+    #: Growth over the warning (Site settings), on production: Admins who chose it were emailed.
+    warned = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "storage"
+        verbose_name_plural = "storage"
+        ordering = ["-day"]
+
+    def __str__(self):
+        return f"Storage on {self.day}"
+
+
+class SiteHealth(models.Model):
+    """No table: the back office's Site health page (mnvibe/core/admin.py) hangs on it."""
+
+    class Meta:
+        managed = False
+        verbose_name = verbose_name_plural = "site health"
+        default_permissions = ()
+
+
+class BackgroundJob(DBTaskResult):
+    """The worker's task results (django_tasks_db), listed in the back office as Background jobs."""
+
+    class Meta:
+        proxy = True
+        verbose_name = "background job"
+
+
+class IgnoredJob(models.Model):
+    """A worker job taken off Site health's counts (Background jobs → Ignore); its record stays as it was."""
+
+    job_id = models.UUIDField(primary_key=True)
+    ignored_at = models.DateTimeField(default=timezone.now)
+    ignored_by = models.CharField(max_length=150, blank=True)
+
+    def __str__(self):
+        return f"Ignored {self.job_id}"
+
+
+class StuckJobEmail(models.Model):
+    """A worker job Admins were emailed about for running over 24 hours (mnvibe/core/health.py), so it's once."""
+
+    job_id = models.UUIDField(primary_key=True)
+    sent_at = models.DateTimeField(default=timezone.now)
+
+    def __str__(self):
+        return f"Stuck job {self.job_id}"

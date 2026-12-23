@@ -1,0 +1,11 @@
+{% autoescape off %}Hi {{ user }},
+
+The media folder grew {{ grew }} in {% if days == 1 %}a day{% else %}{{ days }} days{% endif %}, more than the warning of {{ warning }} GB a day. It's {{ total }} now.
+
+Its biggest files:
+{% for path, length in largest %}  {{ length }}  {{ path }}
+{% endfor %}
+Storage: {{ storage_url }}
+
+You get this email because you asked to be emailed when the media folder grows fast. To change that: {{ site }}{% url 'account_notifications' %}
+{% endautoescape %}

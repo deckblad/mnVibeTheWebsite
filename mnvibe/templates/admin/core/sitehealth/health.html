@@ -1,0 +1,54 @@
+{% extends "admin/base_site.html" %}
+{% block extrastyle %}{{ block.super }}
+<style>
+  .health td, .health th { vertical-align: top; }
+  .light { display: inline-block; min-width: 5.5em; padding: 2px 8px; border-radius: 10px; font-weight: bold; text-align: center; }
+  .light-ok { background: #d7f2dc; color: #14532d; }
+  .light-warn { background: #fdf0c4; color: #713f12; }
+  .light-bad { background: #fbd5d5; color: #7f1d1d; }
+  .light-off { background: #e5e7eb; color: #374151; }
+  .health-section { margin-bottom: 2em; }
+</style>
+{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> › Site health</div>{% endblock %}
+{% block content %}
+<div id="content-main">
+  <div class="health-section module">
+    <table class="health">
+      <thead><tr><th scope="col">Status</th><th scope="col">Check</th><th scope="col">Details</th></tr></thead>
+      <tbody>
+      {% for check in checks %}
+        <tr>
+          <td><span class="light light-{{ check.level }}">{{ check.label }}</span></td>
+          <th scope="row">{% if check.link %}<a href="{{ check.link }}">{{ check.name }}</a>{% else %}{{ check.name }}{% endif %}</th>
+          <td>{{ check.summary }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="health-section module">
+    <h2>Storage{% if snapshot %} on {{ snapshot.day|date:"Y/m/d" }}{% endif %}</h2>
+    {% if storage %}
+    <table>
+      <tbody>
+      {% for label, value in storage %}<tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p>Not measured yet.</p>{% endif %}
+    <p><a href="{% url 'admin:core_storagesnapshot_changelist' %}">Storage</a></p>
+  </div>
+
+  <div class="health-section module">
+    <h2>More</h2>
+    <ul>
+      <li><a href="{% url 'admin:core_backgroundjob_changelist' %}">Background jobs</a></li>
+      <li><a href="{% url 'admin:core_jobrun_changelist' %}">Scheduled job runs</a></li>
+      <li><a href="{% url 'admin:core_sentemail_changelist' %}">Emails</a></li>
+      {% if glitchtip_url %}<li><a href="{{ glitchtip_url }}">GlitchTip</a></li>{% endif %}
+      {% if umami_url %}<li><a href="{{ umami_url }}">Umami</a></li>{% endif %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

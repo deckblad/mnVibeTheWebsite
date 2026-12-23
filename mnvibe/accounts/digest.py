@@ -19,6 +19,7 @@ from django_tasks import task
 
 from mnvibe.core import formatting, seo
 from mnvibe.core.feeds import absolute_links
+from mnvibe.core.mail import KIND_HEADER
 from mnvibe.core.models import Tagline, site_settings
 from mnvibe.core.templatetags.mnvibe import TWO_LINES
 from mnvibe.core.thumbnails import url as thumb_url
@@ -179,7 +180,8 @@ def send_email(to: str, subject: str, text: str, html: str, unsubscribe: str) ->
     """One My Feed email: HTML with a plain-text version, and the headers that give email programs their own
     one-click Unsubscribe button (RFC 8058), which posts to the member's unsubscribe link."""
     message = EmailMultiAlternatives(subject, text, site_settings().from_email, [to], headers={
-        "List-Unsubscribe": f"<{unsubscribe}>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"})
+        "List-Unsubscribe": f"<{unsubscribe}>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        KIND_HEADER: "my_feed"})
     message.attach_alternative(html, "text/html")
     message.send()
 

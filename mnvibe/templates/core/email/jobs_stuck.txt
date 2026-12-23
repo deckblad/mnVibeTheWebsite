@@ -1,0 +1,10 @@
+{% autoescape off %}Hi {{ user }},
+
+These background jobs ({{ environment }}) have been marked running for over {{ hours }} hours:
+
+{% for job in jobs %}  {{ job }}
+{% endfor %}
+Background jobs: {{ jobs_url }}
+
+You get this email because you asked to be emailed about stuck jobs. To change that: {{ site }}{% url 'account_notifications' %}
+{% endautoescape %}
