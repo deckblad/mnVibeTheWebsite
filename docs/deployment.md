@@ -42,7 +42,7 @@ Two rules keep this trustworthy:
 | `db` | PostgreSQL 17. Never exposed outside the stack |
 | `web` | Django + gunicorn |
 | `worker` | Background jobs (`manage.py db_worker`): thumbnails, waveforms, and every email the site sends. Sending only queues an email (`mnvibe/core/mail.py`); the worker hands it to the mail server, and one turned away for now (unreachable, a 4xx answer, Gmail's daily limit) is tried again after 5, 30, 120, 360 and 1,440 minutes before the error goes to GlitchTip |
-| `scheduler` | Hourly jobs (`manage.py run_scheduler`): the next dates of repeating shows, deleting abandoned uploads, the daily review-queue summary email (sent once, after 8am) |
+| `scheduler` | Hourly jobs (`manage.py run_scheduler`): the next dates of repeating shows, deleting abandoned uploads, the daily review-queue summary email (sent once, after 8am), My Feed emails, backups, the daily storage snapshot and clearing old records. Each run is recorded for the back office's Scheduled job runs |
 | `caddy` | Serves static and uploaded files, proxies to `web`, and handles HTTPS when the VM faces the internet directly |
 | `cloudflared` | *Optional* (`COMPOSE_PROFILES=tunnel`): Cloudflare Tunnel connector |
 | `mailpit` | *Optional* (`COMPOSE_PROFILES=mailpit`): catches all outgoing email in a web inbox on port 8025 |
@@ -691,6 +691,47 @@ and reports members send from the footer's "Report a problem" (signed-in members
 count and reopen it if it was marked resolved; rows not seen for 90 days are deleted by the scheduler
 (`clear_problems`). The back office itself isn't recorded. Server logs (`docker compose logs web`) show warnings
 and worse, plus mnVibe's own info lines.
+
+## Site health (back office)
+
+Back office > Core > **Site health** (Admins only, `mnvibe/core/health.py`) shows one light per thing that can
+quietly stop: OK, Warning, Problem or Off (not set up here).
+
+- **Database backup** and **Media backup**: the last results from Site settings (media on production only).
+- **Scheduler**: its heartbeat (written each hourly loop) and failed job runs in the last 24 hours.
+- **Worker**: its heartbeat (a job the scheduler queues each hour) or last finished job, jobs waiting over 15
+  minutes, failed in the last 24 hours, or running over 6 hours (probably stuck).
+- **Email**: sent, failed and waiting to try again in the last 24 hours.
+- **Disk space**: free space on the server disk, the media folder and the NAS backups folder; under 15% free is a
+  warning, under 5% a problem.
+- **Media growth**: the media folder's size from the latest storage snapshot and how much it grew; on production,
+  growth over Site settings > Site health > "Media growth warning" (1 GB a day to start) is a warning.
+- **Problems**: open rows in the Problems list.
+
+It links to the pages behind the lights, all read-only, also listed under Core:
+
+- **Background jobs**: every worker job (django_tasks_db's results): pictures, waveforms, emails, backups, with
+  status, run time, what it was about (the file, or an email's recipients) and any error. Finished ones are
+  deleted after 30 days (`clear_old_records`, hourly). **Ignore** (the list's action menu) takes jobs off Site
+  health's counts, such as one left marked running by a worker restart, and leaves their records as they are;
+  **Stop ignoring** puts them back. The list's Ignored column, and a job's page, show which. A job marked running
+  for over 24 hours is left alone too, but the Admins who ticked **Stuck job** under Account > Notifications are
+  emailed about it, once (`clear_old_records`).
+- **Scheduled job runs**: each hourly job's run, whether it worked, how long it took and what it printed; 30 days.
+- **Emails**: every email the site sent, with its kind (Account, Notification or My Feed), subject, recipients,
+  result, tries and any error, and a table of the last 14 days' counts by kind; 90 days. The sending code marks
+  the kind with an `X-Mnvibe-Kind` header that's taken off before sending; anything unmarked (allauth's sign-in
+  and password emails) is an account email.
+- **Storage**: one snapshot a day, kept for ever, taken by the worker (`check_storage` queues it hourly until
+  the day has one; `manage.py check_storage --now` measures straight away): the media folder's size and file
+  count, size by top folder, its 25 biggest files, the database's size, and the whole B2 bucket's (every
+  environment and old version, which is what's billed) with a monthly cost at Site settings' price per TB. The
+  list also shows the disks' free space now.
+
+When production's media folder grows more than the warning in a day (or the warning times the days since the last
+snapshot), Admins who ticked **Media growth** under Account > Notifications are emailed once, with the biggest
+files. The page also links to GlitchTip and Umami (`GLITCHTIP_URL` and `UMAMI_URL` in `.env`, which default to
+their addresses on the local network).
 
 ## Error tracking (GlitchTip)
 

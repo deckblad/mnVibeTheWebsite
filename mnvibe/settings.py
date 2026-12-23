@@ -261,6 +261,10 @@ if SENTRY_DSN:
                     data_collection={"user_info": False, "cookies": {"mode": "off"}, "http_bodies": [],
                                      "database_query_data": False, "stack_frame_variables": False})
 
+# Links on the back office's Site health page (mnvibe/core/health.py): GlitchTip and Umami on the local network.
+GLITCHTIP_URL = env("GLITCHTIP_URL", default="http://10.0.0.170:8000")
+UMAMI_URL = env("UMAMI_URL", default="http://10.0.0.170:3000")
+
 # Server logs (docker compose logs web): warnings and worse from everything, info from mnVibe's own code, one line
 # each with the time and where it came from. Errors also go to GlitchTip (above); what goes wrong for visitors is
 # listed in the back office's Problems (mnvibe/core/problems.py).

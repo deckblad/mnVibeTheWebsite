@@ -1,0 +1,15 @@
+{% extends "admin/change_list.html" %}
+{% block result_list %}
+{% if disks %}
+<div class="module">
+  <table>
+    <caption>Disk space now</caption>
+    <thead><tr><th scope="col">Disk</th><th scope="col">Free</th><th scope="col">Size</th></tr></thead>
+    <tbody>
+    {% for disk in disks %}<tr><th scope="row">{{ disk.label }}</th><td>{{ disk.free_text }} ({{ disk.percent }}%)</td><td>{{ disk.total_text }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{{ block.super }}
+{% endblock %}

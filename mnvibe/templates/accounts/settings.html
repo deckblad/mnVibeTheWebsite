@@ -39,6 +39,12 @@
     <div class="field check">
       {{ form.backup_failures }} <label for="{{ form.backup_failures.id_for_label }}">{{ form.backup_failures.label }}</label>
     </div>
+    <div class="field check">
+      {{ form.media_growth }} <label for="{{ form.media_growth.id_for_label }}">{{ form.media_growth.label }}</label>
+    </div>
+    <div class="field check">
+      {{ form.stuck_jobs }} <label for="{{ form.stuck_jobs.id_for_label }}">{{ form.stuck_jobs.label }}</label>
+    </div>
   </fieldset></div>
   {% endif %}
   {% else %}
