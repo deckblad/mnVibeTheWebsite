@@ -1,5 +1,6 @@
 """The back office's member list: a Created date column, sortable."""
 
+import re
 from datetime import timedelta
 
 import pytest
@@ -16,8 +17,7 @@ def test_members_list_has_a_sortable_created_date(client, staff):
     old.save(update_fields=["date_joined"])
     client.force_login(staff)
     page = client.get("/admin/accounts/user/").content.decode()
-    assert "Created date" in page
-    column = page.split("Created date")[0].count('<th scope="col"')  # its place in the header row, from 1
+    column = re.search(r'href="\?o=([^"&]*)"[^>]*>Created date<', page).group(1).lstrip("-").split(".")[0]
     newest_first = client.get(f"/admin/accounts/user/?o=-{column}").content.decode()
     assert newest_first.index(new.username) < newest_first.index(old.username)
     oldest_first = client.get(f"/admin/accounts/user/?o={column}").content.decode()
