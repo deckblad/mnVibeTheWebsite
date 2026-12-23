@@ -5,11 +5,12 @@
 #   scripts/mnv check                 tests and lint in the dev container
 #   scripts/mnv stage                 check, push, merge the feature branch into staging, push
 #   scripts/mnv deploy                stage, then run deploy.sh on the staging VM
-#   scripts/mnv release major|minor|patch  check, merge the feature branch into main, tag the next version, push
+#   scripts/mnv release major|minor|patch|vX.Y.Z  check, merge the feature branch into main, tag the next version
+#                                     (or the one given), push
 #   scripts/mnv reset staging         make an environment's branch the same as main again (drops what's
 #                                     only there); the environments: staging
-#   scripts/mnv ship major|minor|patch     deploy, release and reset staging, one after another, then deploy
-#                                     staging again so it shows the new version
+#   scripts/mnv ship major|minor|patch|vX.Y.Z  deploy staging labeled as the new version, release it, reset
+#                                     staging; one deploy (the version is worked out first)
 #   scripts/mnv status                branches and versions (staging's running version too)
 #   scripts/mnv upstream [name]       bring the public repo's new commits into a new feature branch
 #                                     (feature/upstream-<date>, or feature/<name>) to check, stage and release
@@ -114,15 +115,23 @@ need_feature() {
   esac
 }
 latest_tag() { git tag --list 'v*' --sort=-v:refname | head -n1; }
-next_version() {  # next_version major|minor|patch
+next_version() {  # next_version <last tag> major|minor|patch|vX.Y.Z
   local last="${1:-}" kind="$2" major minor patch
+  if [[ "$kind" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then  # a version given outright
+    local given="v${kind#v}"
+    if [ -n "$last" ] && [ "$(printf '%s\n%s\n' "$last" "$given" | sort -V | tail -n1)" != "$given" -o "$last" = "$given" ]; then
+      die "$given isn't after the latest release ($last)."
+    fi
+    echo "$given"
+    return
+  fi
   last="${last#v}"
   IFS=. read -r major minor patch <<<"${last:-0.0.0}"
   case "$kind" in
     major) echo "v$((major + 1)).0.0" ;;
     minor) echo "v$major.$((minor + 1)).0" ;;
     patch) echo "v$major.$minor.$((patch + 1))" ;;
-    *) die "Say which kind of release: major (v1.0.0, a new era), minor (new features) or patch (fixes)." ;;
+    *) die "Say which kind of release: major (v1.0.0, a new era), minor (new features) or patch (fixes), or the version (v1.2.3)." ;;
   esac
 }
 
@@ -159,14 +168,16 @@ cmd_deploy() {
   deploy_staging
 }
 
-deploy_staging() {  # run deploy.sh on the staging VM and check it deployed $STAGED_VERSION
+deploy_staging() {  # run deploy.sh on the staging VM and check it deployed $STAGED_VERSION (DEPLOY_VERSION: labeled so)
   step "Deploying staging on $STAGING_SSH"
+  local command="bash scripts/deploy.sh"
+  [ -n "${DEPLOY_VERSION:-}" ] && command="DEPLOY_VERSION=$DEPLOY_VERSION $command"
   if [ "$DRY" = 1 ]; then
-    run on_staging "bash scripts/deploy.sh"
+    run on_staging "$command"
     return
   fi
   local log; log="$(mktemp)"
-  on_staging "bash scripts/deploy.sh" 2>&1 | tee "$log"
+  on_staging "$command" 2>&1 | tee "$log"
   local result; result="$(grep -E '^Deployed ' "$log" | tail -n1 || true)"
   rm -f "$log"
   [ -n "$result" ] || die "deploy.sh didn't finish: see the output above."
@@ -188,7 +199,7 @@ cmd_release() {
   [ "$TESTS" = 1 ] && cmd_check
   git fetch --tags --quiet origin
   last="$(latest_tag)"
-  version="$(next_version "$last" "$kind")"
+  version="$(next_version "$last" "$kind")" || exit 1
   git merge-base --is-ancestor "$feature" origin/staging \
     || bold "Note: $feature isn't on staging yet (it hasn't been deployed there)."
   confirm "Release $feature to main as $version (after $last)?"
@@ -246,15 +257,14 @@ cmd_reset() {
 }
 
 cmd_ship() {
-  local kind="${1:-}"
-  next_version "" "$kind" >/dev/null  # check the kind before starting
-  cmd_deploy
-  TESTS=0 cmd_release "$kind"  # deploy just ran them on the same code
-  YES=1 cmd_reset staging
-  # Deploy staging again, now that its commit has the new tag, so it shows the released version (the first deploy
-  # ran before the tag existed). No tests: the same code was checked above.
-  STAGED_VERSION="$(version_of origin/staging)"
-  deploy_staging
+  local kind="${1:-}" version
+  git fetch --tags --quiet origin
+  version="$(next_version "$(latest_tag)" "$kind")" || exit 1  # worked out first, so staging is labeled with it
+  bold "Shipping $version"
+  cmd_stage
+  STAGED_VERSION="$version" DEPLOY_VERSION="$version" deploy_staging
+  TESTS=0 cmd_release "$version"  # stage just ran them on the same code
+  YES=1 cmd_reset staging  # git only: staging already runs this code, labeled $version
 }
 
 public_repo() {  # owner/name of the public repo, from its remote's address

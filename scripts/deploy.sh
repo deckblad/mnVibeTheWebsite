@@ -72,7 +72,17 @@ if [ -z "${DEPLOY_CHECKED_OUT:-}" ]; then
   DEPLOY_CHECKED_OUT="$REF" exec bash scripts/deploy.sh
 fi
 REF="$DEPLOY_CHECKED_OUT"
-IMAGE_TAG="$(git describe --tags --always)"
+# The version it's labeled with: git's, or DEPLOY_VERSION when given (scripts/mnv ship passes the release it's about
+# to tag, so staging shows it without deploying again once the tag exists).
+if [ -n "${DEPLOY_VERSION:-}" ]; then
+  if ! [[ "$DEPLOY_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "DEPLOY_VERSION must look like v1.2.3 (got \"$DEPLOY_VERSION\")." >&2
+    exit 1
+  fi
+  IMAGE_TAG="$DEPLOY_VERSION"
+else
+  IMAGE_TAG="$(git describe --tags --always)"
+fi
 export IMAGE_TAG
 if git show-ref --verify --quiet "refs/tags/$REF"; then
   WHAT="version tag $REF"
