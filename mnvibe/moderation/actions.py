@@ -48,21 +48,30 @@ def _set_status(item, status, note="") -> None:
             status=status, moderation_note=note, updated_at=timezone.now())
 
 
-def approve(submission, moderator, *, tell=True) -> None:
+def approve(submission, moderator, *, tell=True, early=False) -> None:
     """Publish everything in ``submission``, and what's grouped under it.
+    ``early``: a Trusted member's Queued submission (holds.queued), published now instead of when its hold
+    ends, with the queued new things its show or media item uses.
     Raises CannotApply (and changes nothing) if held changes can't be
     applied any more."""
     with transaction.atomic():
         for child in groups.children(submission):
             approve(child, moderator, tell=False)
-        _approve(submission, moderator)
+        if early:
+            for child in holds.queued_with(submission):
+                approve(child, moderator, tell=False, early=True)
+        _approve(submission, moderator, early=early)
     for change in submission.changes.filter(action=Change.Action.UPDATE):
         held.delete_files(change)
     if tell and not submission.changes.filter(action=Change.Action.CREATE, applied_at__isnull=True).exists():
         notify.decision(submission)  # (one still in its hold: when it goes live, holds.release_due)
+    if tell:
+        from mnvibe.cases.trusted import review_if_due
+
+        review_if_due(submission.submitter)  # reached the Trusted threshold: a Trusted review case
 
 
-def _approve(submission, moderator) -> None:
+def _approve(submission, moderator, early=False) -> None:
     now = timezone.now()
     with transaction.atomic():
         for change in submission.changes.select_related("content_type"):
@@ -75,7 +84,7 @@ def _approve(submission, moderator) -> None:
                 if errors:
                     raise CannotApply(errors)
             elif getattr(item, "status", None) != Status.PUBLISHED:
-                if change.action == Change.Action.CREATE and holds.active(item, now):
+                if change.action == Change.Action.CREATE and not early and holds.active(item, now):
                     continue  # approved, but it goes live when its hold ends (holds.release_due)
                 _set_status(item, Status.PUBLISHED)
             change.applied_at = now

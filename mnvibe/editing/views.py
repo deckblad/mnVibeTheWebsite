@@ -257,7 +257,8 @@ def edit(request, kind, slug=None):
                                           "then only you can see it.")
             elif getattr(obj, "status", None) == Status.PENDING and live:
                 messages.success(request, f"Saved {noun(config.model)} “{obj}”. It goes live "
-                                          f"{formatting.short_datetime(live)}; until then only you can see it.")
+                                          f"{formatting.short_datetime(live)} or when the moderators approve it; "
+                                          "until then only you can see it.")
             elif getattr(obj, "status", None) == Status.PENDING and not moderates(request.user):
                 messages.success(request, f"Saved {noun(config.model)} “{obj}”. A moderator will review it "
                                           "before it's public; until then only you can see it.")

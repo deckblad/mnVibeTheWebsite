@@ -24,19 +24,19 @@ def test_adds_members_whose_work_waits_for_review_and_removes_it_all(settings):
     mock = User.objects.filter(username__startswith="mock-")
     assert mock.count() == 6 and not any(u.has_usable_password() for u in mock)
     fay = mock.get(username="mock-fay")  # can't post yet: an application waiting
-    assert roles.listed(fay) == ["User"] and fay.applications.get().state == "pending"
+    assert roles.listed(fay) == ["User"] and fay.cases.get().kind == "application"
+    assert mock.get(username="mock-ben").cases.get().kind == "ownership"  # of DJ Blue Funk
+    assert mock.get(username="mock-cy").cases.get().kind == "question"
     waiting = Submission.objects.filter(state=Submission.State.PENDING, submitter__in=mock)
     assert waiting.count() == 10
     one = Event.objects.get(title="Mock Night One")
     assert one.status == Status.PENDING and one.venue.title == "Mock Warehouse"
     assert Event.objects.get(title="Mock Night Two").venue.title == "Black Hart"
     assert set(Release.objects.values_list("kind", flat=True)) == {"release", "performance"}
-    # Mock Dee is past the Trusted threshold: listed on Moderation -> Members.
-    from mnvibe.moderation.members import DEFAULT, listed
-
+    # Mock Dee is past the Trusted threshold: a Trusted review case waits.
     dee = User.objects.get(username="mock-dee")
     assert Submission.objects.filter(submitter=dee, state=Submission.State.APPROVED).count() == 10
-    assert dee in listed(DEFAULT)
+    assert dee.cases.get().kind == "trusted"
     # Mock Eve's three weekly shows, published: four dates each, on their weekday.
     runs = EventSeries.objects.order_by("title")
     assert [run.describe() for run in runs] == ["Every Thursday", "Every Sunday", "Every Tuesday"]
@@ -55,6 +55,19 @@ def test_adds_members_whose_work_waits_for_review_and_removes_it_all(settings):
     assert not Event.objects.exists() and not EventSeries.objects.exists() and not Release.objects.exists()
     assert list(Venue.objects.values_list("title", flat=True)) == ["Black Hart"]
     assert list(Artist.objects.values_list("title", flat=True)) == ["DJ Blue Funk"]
+
+
+def test_removing_keeps_a_real_page_a_mock_member_was_given(settings):
+    from mnvibe.cases import actions
+    from mnvibe.cases.models import Case
+
+    settings.ENVIRONMENT = "dev"
+    funk = Artist.objects.create(title="DJ Blue Funk", status=Status.PUBLISHED)
+    boss = User.objects.create_superuser("boss", "boss@example.com", "x" * 20)
+    call_command("mock_data", stdout=None)
+    actions.decide(Case.objects.get(kind="ownership"), boss, approve=True)  # Mock Ben now owns DJ Blue Funk
+    call_command("mock_data", remove=True, stdout=None)
+    assert Artist.objects.filter(pk=funk.pk).exists() and owner(funk) is None
 
 
 def test_never_on_production(settings):

@@ -5,7 +5,8 @@ themselves go to GlitchTip (:mod:`mnvibe.core.errors`); this records the rest:
 * form errors: which form and field, and the message, never what was typed;
 * failed sign-ins: the sign-in and two-factor forms' errors, with no username;
 * slow pages: slower than Site settings' "Slow page";
-* member reports, from the footer's "Report a problem" (signed-in members only).
+* member reports, which the footer's "Report a problem" sent before it opened a Site problem case
+  (mnvibe.cases); the old rows go after :data:`KEEP_DAYS`.
 
 Repeats add to one row's count (and reopen it if it was resolved); rows go after :data:`KEEP_DAYS`.
 """
@@ -17,10 +18,7 @@ from datetime import timedelta
 from time import monotonic
 
 from django import forms
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.db.models import F
-from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
@@ -149,30 +147,8 @@ def clear_old():
     return Problem.objects.filter(last_seen__lt=timezone.now() - timedelta(days=KEEP_DAYS)).delete()[0]
 
 
-class ReportForm(forms.Form):
-    page = forms.CharField(widget=forms.HiddenInput, max_length=500)
-    description = forms.CharField(label="What went wrong?", max_length=2000, widget=forms.Textarea(attrs={"rows": 6}))
-
-
 def _local(request, address: str) -> str:
     """``address`` if it's a page on this site, else the home page."""
     ok = address.startswith("/") and url_has_allowed_host_and_scheme(
         address, allowed_hosts={request.get_host()}, require_https=request.is_secure())
     return address if ok else "/"
-
-
-@login_required
-def report(request):
-    """Report a problem (the footer link): the member says what went wrong on the page they came from."""
-    if request.method == "POST":
-        form = ReportForm(request.POST)
-        if form.is_valid():
-            page = _local(request, form.cleaned_data["page"])
-            now = timezone.now()
-            Problem.objects.create(kind=Problem.Kind.REPORT, page=_clip(page), detail=form.cleaned_data["description"],
-                                   member=request.user, role=role(request.user), first_seen=now, last_seen=now)
-            messages.success(request, "Thanks, your report was sent.")
-            return redirect(page)
-    else:
-        form = ReportForm(initial={"page": _local(request, request.GET.get("page", "/"))})
-    return render(request, "core/report_problem.html", {"form": form, "back": _local(request, form["page"].value())})

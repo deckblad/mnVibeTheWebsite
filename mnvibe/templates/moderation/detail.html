@@ -32,12 +32,14 @@
   {% if pending %}
   <fieldset>
     <legend>Decision</legend>
+    {% if queued %}<p>Queued: it goes live {{ submission.hold_until|short_datetime }}. Approve publishes it now.</p>
+    <p><button type="submit" name="decision" value="approve">Approve</button></p>{% else %}
     <div class="field">
       <label for="id_note">Note to the member (optional)</label>
       <textarea name="note" id="id_note" rows="3" cols="60" aria-describedby="note_help"></textarea>
       <p id="note_help">Shown with a rejection, and in their email if they get them.</p>
     </div>
-    <p><button type="submit" name="decision" value="approve">Approve</button> <button type="submit" class="danger" name="decision" value="reject" formnovalidate>Reject</button></p>
+    <p><button type="submit" name="decision" value="approve">Approve</button> <button type="submit" class="danger" name="decision" value="reject" formnovalidate>Reject</button></p>{% endif %}
   </fieldset>
   {% endif %}
 </form>

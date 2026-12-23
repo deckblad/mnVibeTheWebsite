@@ -15,9 +15,9 @@ def short_version(version: str) -> str:
 def site(request):
     """Values every page needs: the random footer tagline, and for Moderators
     and Admins, how many submissions wait for them (Content (N) in
-    the top menu), and how many members are past the Trusted threshold (Members (N)),
-    and how many applications to be a Contributor wait (Applications (N)).
-    The top menu's Moderation (N) shows them all added together."""
+    the top menu, and the account menu's Moderation (N)). Cases (N) is how many of the cases they work have a member's
+    message no staff member has opened since (mnvibe.cases). The menu button's badge adds it all up; for
+    members it's their cases with an unread reply (Help's Cases (N))."""
     values = {"tagline": Tagline.objects.order_by("?").values_list("text", flat=True).first(),
               "moderates": moderates(request.user),
               "app_version": short_version(settings.APP_VERSION)}
@@ -33,13 +33,15 @@ def site(request):
         values["analytics_id"] = stats.google_analytics_id
         values["umami_id"] = stats.umami_website_id
     if values["moderates"]:
-        from mnvibe.moderation.applications import waiting
-        from mnvibe.moderation.members import DEFAULT, listed
+        from mnvibe.cases.views import staff_count
         from mnvibe.moderation.notify import waiting_for
 
         values["queue_count"] = len(waiting_for(request.user))
-        values["members_count"] = listed(DEFAULT).count()
-        values["applications_count"] = waiting().count()
-        values["moderation_count"] = (values["queue_count"] + values["members_count"]
-                                      + values["applications_count"])
+        values["moderation_count"] = values["queue_count"]
+        values["cases_count"] = staff_count(request.user)
+        values["menu_count"] = values["moderation_count"] + values["cases_count"]  # the account menu's badge
+    elif request.user.is_authenticated:
+        from mnvibe.cases.views import member_count
+
+        values["cases_count"] = values["menu_count"] = member_count(request.user)
     return values

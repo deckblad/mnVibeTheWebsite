@@ -56,13 +56,13 @@ class Notifications(models.Model):
     Notifications. Every one of these but role_changes is opt-in: off
     until the member turns it on. Only account emails (confirming an
     address, resetting a password) are always sent. Emails are sent by the
-    review queue (mnvibe.moderation) and by role changes
-    (mnvibe.accounts.signals)."""
+    review queue (mnvibe.moderation), cases (mnvibe.cases) and by role
+    changes (mnvibe.accounts.signals)."""
 
     class Queue(models.TextChoices):
         NONE = "none", "None"
         EACH = "each", "Live"
-        DAILY = "daily", "Digest"
+        DAILY = "daily", "Daily Digest"
 
     class Feed(models.TextChoices):
         WEEKLY = "weekly", "Weekly"
@@ -84,9 +84,13 @@ class Notifications(models.Model):
     rejected = models.BooleanField("Rejected", default=False)
     #: The member was given or lost the Contributor, Trusted, Writer or Moderator role,
     #: or their application to post was decided. The one choice that starts on.
-    role_changes = models.BooleanField("Role change", default=True)
+    role_changes = models.BooleanField("Role change", default=True, help_text="Sent when your permissions change.")
     #: Moderators and admins: submissions waiting in the moderation queue.
     queue = models.CharField("Moderation queue", max_length=5, choices=Queue.choices, default=Queue.NONE)
+    #: Staff on one of their cases wrote, or started one with them (mnvibe.cases).
+    case_replies = models.BooleanField("Case reply", default=False)
+    #: Moderators and admins: new cases, and members' replies, on the cases they work (mnvibe.cases).
+    cases = models.CharField("Cases", max_length=5, choices=Queue.choices, default=Queue.NONE)
     #: Admins: the nightly database backup failed (mnvibe.core.backups).
     backup_failures = models.BooleanField("Backup failed", default=False)
     #: Admins: production's media folder grew more than Site settings' warning in a day (mnvibe.core.health).
@@ -101,38 +105,6 @@ class Notifications(models.Model):
 
     def __str__(self):
         return f"Notifications for {self.user}"
-
-
-class Application(models.Model):
-    """A User's request to be a Contributor, who may post. Sent from
-    /account/apply; a Moderator or Admin decides it on
-    /moderation/applications (mnvibe.moderation.applications). A member
-    turned down may apply again, as a new application."""
-
-    class State(models.TextChoices):
-        PENDING = "pending", "Pending review"
-        APPROVED = "approved", "Approved"
-        REJECTED = "rejected", "Rejected"
-
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="applications")
-    wants_to_post = models.TextField(
-        "Describe yourself and what you intend to post. Do you represent any business or artist you'd like to have edit "
-        "access to?", max_length=2000)
-    state = models.CharField(max_length=8, choices=State.choices, default=State.PENDING, db_index=True, editable=False)
-    #: Shown to the member with a rejection.
-    note = models.TextField(blank=True, editable=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-    reviewed_at = models.DateTimeField(null=True, blank=True, editable=False)
-    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
-                                    related_name="+", editable=False)
-
-    class Meta:
-        ordering = ["created_at"]  # oldest first: the queue
-        constraints = [models.UniqueConstraint(fields=["user"], condition=models.Q(state="pending"),
-                                               name="one_pending_application_per_member")]
-
-    def __str__(self):
-        return f"Application by {self.user} ({self.get_state_display()})"
 
 
 class Membership(models.Model):

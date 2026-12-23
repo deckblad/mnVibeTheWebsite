@@ -519,7 +519,8 @@ git push --force-with-lease
 the `staging` branch, production the newest version tag. It backs up the
 database, checks out the code, builds the image, runs migrations, adds any
 packaged Network links and Stuff articles the database doesn't have
-(`load_network_links` and `load_articles`, see [data-model.md](data-model.md)), collects static files and restarts the
+(`load_network_links` and `load_articles`, see [data-model.md](data-model.md)), makes Help and Submission Guidelines
+match the text saved from dev (`site_pages`), collects static files and restarts the
 containers. Once the new version is checked out, the rest of the deploy runs from
 *its* `deploy.sh` (the checkout replaces the script, but bash would keep
 reading the old copy), so a step added in a release runs on the deploy that
@@ -687,7 +688,8 @@ docker compose restart web worker
 Back office > Core > Problems lists what goes wrong for visitors besides errors (`mnvibe/core/problems.py`):
 missing pages (with the page that linked to them; bots' probes left out), form errors (form, field and message,
 never what was typed), failed sign-ins (no usernames), pages slower than Site settings > Problems > "Slow page",
-and reports members send from the footer's "Report a problem" (signed-in members only). Repeats add to one row's
+and member reports from before the footer's "Report a problem" opened a Site problem case instead (they go after
+90 days). Repeats add to one row's
 count and reopen it if it was marked resolved; rows not seen for 90 days are deleted by the scheduler
 (`clear_problems`). The back office itself isn't recorded. Server logs (`docker compose logs web`) show warnings
 and worse, plus mnVibe's own info lines.

@@ -1,4 +1,4 @@
-"""Help and Submission Guidelines: articles shown only at /help and /guidelines; the guidelines are accepted when
+"""Help and Submission Guidelines: articles shown only at /help and /help/guidelines; the guidelines are accepted when
 applying to post (test_applications)."""
 
 import pytest
@@ -37,12 +37,16 @@ def test_the_account_menu_always_has_help_above_log_out_when_signed_in(client):
 def test_the_guidelines_article_shows_only_at_guidelines_and_heads_every_add_and_edit_form(client, django_user_model):
     guidelines = Article.guidelines()
     assert guidelines.title == "Submission Guidelines" and guidelines.page == Article.GUIDELINES
-    page = client.get("/guidelines").content.decode()
-    assert "<h1>Submission Guidelines</h1>" in page and "<title>Submission Guidelines" in page and "<h3>General</h3>" in page
-    assert client.get(f"/article/{guidelines.slug}").url == "/guidelines"
+    page = client.get("/help/guidelines").content.decode()
+    assert "<h1>Help</h1>" in page and "<title>Help: Submission Guidelines" in page and "<h3>General</h3>" in page
+    assert '<a href="/help/guidelines" aria-current="page">Submission Guidelines</a>' in page  # Help's tab
+    assert '<a href="/help">About</a>' in page and "Cases (" not in page  # signed out: no Cases tab
+    assert client.get(f"/article/{guidelines.slug}").url == "/help/guidelines"
+    old = client.get("/guidelines")
+    assert old.status_code == 301 and old.url == "/help/guidelines"  # its address at launch
     assert not Article.objects.published().filter(page=Article.GUIDELINES).exists()
     client.force_login(django_user_model.objects.create_superuser("boss", "boss@example.com", "x" * 20))
-    link = '<p class="guidelines-link"><a href="/guidelines">Submission Guidelines</a></p>'
+    link = '<p class="guidelines-link"><a href="/help/guidelines">Submission Guidelines</a></p>'
     assert link in client.get("/show/add").content.decode()
     assert link in client.get(f"/article/{guidelines.slug}/edit").content.decode()
 

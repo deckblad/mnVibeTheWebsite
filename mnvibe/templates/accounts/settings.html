@@ -28,11 +28,19 @@
   {% endif %}
   <div class="field"><fieldset>
     <legend>Roles</legend>
+    <div class="helptext" id="{{ form.role_changes.auto_id }}_helptext">{{ form.role_changes.help_text }}</div>
     <div class="field check">
       {{ form.role_changes }} <label for="{{ form.role_changes.id_for_label }}">{{ form.role_changes.label }}</label>
     </div>
   </fieldset></div>
+  <div class="field"><fieldset>
+    <legend>Support cases</legend>
+    <div class="field check">
+      {{ form.case_replies }} <label for="{{ form.case_replies.id_for_label }}">{{ form.case_replies.label }}</label>
+    </div>
+  </fieldset></div>
   {% if form.queue %}<div class="field">{{ form.queue.as_field_group }}</div>{% endif %}
+  {% if form.cases %}<div class="field">{{ form.cases.as_field_group }}</div>{% endif %}
   {% if form.backup_failures %}
   <div class="field"><fieldset>
     <legend>Site</legend>

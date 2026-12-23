@@ -115,6 +115,9 @@ docker compose run --rm web python manage.py load_network_links
 echo "==> Adding any packaged Stuff articles"
 docker compose run --rm web python manage.py load_articles
 
+echo "==> Updating Help and Submission Guidelines from the code"
+docker compose run --rm web python manage.py site_pages
+
 echo "==> Collecting static files"
 docker compose run --rm web python manage.py collectstatic --noinput
 

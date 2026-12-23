@@ -19,7 +19,7 @@ class Article(Publishable):
     url_prefix = "article"
 
     #: The site's own pages kept as articles, edited like any other: Help (/help) and Submission Guidelines
-    #: (/guidelines, linked at the top of every add form, and the agreement on the Apply to Post form).
+    #: (/help/guidelines, linked at the top of every add form, and the agreement on the Apply to Post form).
     HELP = "help"
     GUIDELINES = "guidelines"
     PAGES = [(HELP, "Help"), (GUIDELINES, "Submission Guidelines")]
@@ -54,7 +54,7 @@ class Article(Publishable):
 
     @property
     def page_url(self) -> str:
-        return f"/{self.page}" if self.page else ""
+        return {self.HELP: "/help", self.GUIDELINES: "/help/guidelines"}.get(self.page, "")
 
     @property
     def teaser(self) -> str:

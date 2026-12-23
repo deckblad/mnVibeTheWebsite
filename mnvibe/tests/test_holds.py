@@ -1,5 +1,5 @@
-"""New content from Contributors and Trusted members waits 24 hours after their last change before it goes live,
-and they may add at most 5 shows and media items an hour (mnvibe.moderation.holds)."""
+"""New content from Trusted members waits 24 hours after their last change before it goes live (a Contributor's
+waits for a moderator instead), and both may add at most 5 shows and media items an hour (mnvibe.moderation.holds)."""
 
 from datetime import timedelta
 
@@ -36,7 +36,7 @@ def test_a_trusted_members_new_item_goes_live_24_hours_later(client):
     assert act.status == Status.PENDING and act.published_at is None
     page = client.get(act.get_absolute_url()).content.decode()
     assert "Waiting to go live" in page and "It goes live in 23\xa0hours" in page
-    assert "24 hours after the last change to it. Changing it again starts the 24 hours over." in page
+    assert "Changing it restarts the 24 hours." in page and "after the last change" not in page
     assert "<strong>Goes live " in client.get("/account/").content.decode()  # Account > Content
     client.logout()
     assert client.get(act.get_absolute_url()).status_code == 404  # nobody else sees it yet
@@ -45,6 +45,42 @@ def test_a_trusted_members_new_item_goes_live_24_hours_later(client):
     act.refresh_from_db()
     assert act.status == Status.PUBLISHED and act.published_at > timezone.now() - timedelta(minutes=1)
     assert holds.release_due(later(26)) == 0
+
+
+def test_a_trusted_members_new_item_is_queued_and_a_moderator_can_publish_it_early(client):
+    tess = member("tess", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED)
+    mod = member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
+    client.force_login(tess)
+    response = client.post("/artist/add", artist_data("Night Shift"), follow=True)
+    assert "or when the moderators approve it; until then only you can see it." in response.content.decode()
+    act = Artist.objects.get(title="Night Shift")
+    submission = Submission.objects.get()
+    client.force_login(mod)
+    page = client.get("/moderation/").content.decode()  # Pending: waiting for review, then queued
+    assert 'value="queued"' not in page and '<option value="pending" selected>Pending</option>' in page
+    assert "<td>Queued</td>" in page and "Night Shift</a>" in page
+    assert ">Content (0)</a>" in page  # nothing waits on a moderator
+    assert "<td>Queued</td>" in client.get("/moderation/?status=all").content.decode()
+    page = client.get(f"/moderation/{submission.pk}/").content.decode()
+    assert 'value="approve"' in page and 'value="reject"' not in page
+    page = client.post("/moderation/", {"action": "approve", "selected": [submission.pk]},
+                       follow=True).content.decode()
+    assert "Published 1 submission:" in page
+    act.refresh_from_db()
+    assert act.status == Status.PUBLISHED  # now, not when its hold ends
+    assert "Night Shift</a>" not in client.get("/moderation/").content.decode()
+    assert holds.release_due(later(25)) == 0
+
+
+def test_rejecting_a_queued_item_is_refused(client):
+    tess = member("tess", roles.USER, roles.CONTRIBUTOR, roles.TRUSTED)
+    add_artist(client, tess)
+    submission = Submission.objects.get()
+    client.force_login(member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR))
+    page = client.post("/moderation/", {"action": "reject", "selected": [submission.pk]},
+                       follow=True).content.decode()
+    assert "it isn&#x27;t waiting for review (it&#x27;s queued)" in page
+    assert Artist.objects.get().status == Status.PENDING
 
 
 def test_the_members_own_changes_start_the_24_hours_over(client):
@@ -58,42 +94,28 @@ def test_the_members_own_changes_start_the_24_hours_over(client):
     assert holds.release_due(later(2)) == 0
 
 
-def test_a_contributors_item_approved_early_waits_out_its_hold(client, mailoutbox,
-                                                               django_capture_on_commit_callbacks):
+def test_a_contributors_item_isnt_held_and_goes_live_when_approved(client, mailoutbox,
+                                                                   django_capture_on_commit_callbacks):
     ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     mod = member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
     Notifications.objects.update_or_create(user=ann, defaults={"published": True})
     act = add_artist(client, ann)
     page = client.get(act.get_absolute_url()).content.decode()
-    assert "Pending review" in page and "Once a moderator publishes it, it goes live in 23\xa0hours" in page
+    assert "Pending review" in page and "It goes live" not in page
     submission = Submission.objects.get()
-    # A moderator's changes don't start it over.
-    client.force_login(mod)
-    before = submission.hold_until
-    client.post(act.edit_url, artist_data("Night Shift", slug=act.slug, status=Status.PENDING, body="<p>Fixed.</p>"))
-    submission.refresh_from_db()
-    act.refresh_from_db()
-    assert submission.hold_until == before and act.status == Status.PENDING and "Fixed." in act.body
+    assert submission.hold_until is None
     with django_capture_on_commit_callbacks(execute=True):
         actions.approve(submission, mod)
     act.refresh_from_db()
-    submission.refresh_from_db()
-    assert submission.state == Submission.State.APPROVED and act.status == Status.PENDING
-    assert mailoutbox == []  # told once it's live
-    with django_capture_on_commit_callbacks(execute=True):
-        assert holds.release_due(later(25)) == 1
-    act.refresh_from_db()
-    assert act.status == Status.PUBLISHED and [m.subject for m in mailoutbox] == [
-        f"[{mailoutbox[0].subject.split(']')[0][1:]}] Published: Night Shift"]
+    assert act.status == Status.PUBLISHED  # straight away
+    assert [m.subject.split("] ", 1)[1] for m in mailoutbox] == ["Published: Night Shift"]
 
 
-def test_one_unchanged_in_the_queue_for_24_hours_goes_live_on_approval(client):
+def test_one_sent_in_with_a_hold_before_still_goes_live_on_approval(client):
     ann = member("ann", roles.USER, roles.CONTRIBUTOR)
     mod = member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
     act = add_artist(client, ann)
-    submission = Submission.objects.get()
-    Submission.objects.filter(pk=submission.pk).update(hold_until=later(-1))
-    assert "It goes live as soon as a moderator publishes it." in client.get(act.get_absolute_url()).content.decode()
+    Submission.objects.update(hold_until=later(20))  # from when Contributors were held too
     actions.approve(Submission.objects.get(), mod)
     act.refresh_from_db()
     assert act.status == Status.PUBLISHED

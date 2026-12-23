@@ -70,6 +70,7 @@
 <script src="{% static 'js/filter.js' %}" defer></script>
 <script src="{% static 'js/bg-floor.js' %}" data-tile="{% static 'img/bg-arcs.svg' %}" defer></script>
 <script src="{% static 'js/toast.js' %}" defer></script>
+<script src="{% static 'js/cases.js' %}" defer></script>
 <script src="{% static 'js/picture-zoom.js' %}" defer></script><script src="{% static 'js/card-row.js' %}" defer></script>
 <script src="{% static 'js/map-dialog.js' %}" defer></script>
 <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
@@ -106,11 +107,12 @@
     <input type="search" id="search-keys" name="keys" value="{{ keys|default:'' }}" data-suggest="{% url 'search-suggest' %}">
     <button type="submit">Search</button>
   </form>
-  <nav aria-label="Account menu"{% if user.is_authenticated and moderates and moderation_count %} data-waiting="{{ moderation_count }}"{% endif %}>
+  <nav aria-label="Account menu"{% if menu_count %} data-waiting="{{ menu_count }}"{% endif %}>
     <ul>
       {% if user.is_authenticated %}
       <li><a href="{% url 'account_profile' %}">Account</a></li>
-      {% if moderates %}<li><a href="{% url 'moderation:queue' %}">Moderation ({{ moderation_count }})</a></li>{% endif %}
+      {% if moderates %}<li><a href="{% url 'moderation:queue' %}">Moderation ({{ moderation_count }})</a></li>
+      <li><a href="{% url 'my_cases' %}">Cases ({{ cases_count }})</a></li>{% endif %}
       {% if user.is_staff %}<li><a href="{% url 'admin:index' %}">Back office</a></li>{% endif %}
       <li><a href="{% url 'help' %}">Help</a></li>
       <li><form method="post" action="{% url 'account_logout' %}" class="inline">{% csrf_token %}<button type="submit" class="link">Log out</button></form></li>
@@ -151,7 +153,7 @@
       <li><a href="{% url 'promoters' %}">Promoters</a></li>
       <li><a href="{% url 'venues' %}">Venues</a></li>
       {% contact_email as contact %}<li><a class="contact-link" href="mailto:{{ contact }}">Contact</a></li>
-      {% if user.is_authenticated %}<li><a class="contact-link" href="{% url 'report-problem' %}?page={{ request.get_full_path|urlencode }}">Report a problem</a></li>{% endif %}
+      {% if user.is_authenticated %}<li><a class="contact-link" href="{% url 'case_new' %}?type=problem&amp;page={% if request.resolver_match.url_name == "case_new" %}{{ request.GET.page|urlencode }}{% else %}{{ request.get_full_path|urlencode }}{% endif %}">Report a problem</a></li>{% endif %}
       <li><a class="feed-link" href="{% url 'feed' %}">RSS</a></li>
     </ul>
   </nav>

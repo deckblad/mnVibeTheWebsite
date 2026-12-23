@@ -13,6 +13,13 @@
     <ul class="plain tags" aria-labelledby="add-label">{% for link in add_links %}<li><a href="{{ link.url }}">{{ link.text }}</a></li>{% endfor %}</ul>
   </div>
   {% if not publishes_directly %}<p>A moderator reviews what you add before it's public. Until then, only you can see it.</p>{% endif %}
+  {% elif applying %}
+  {% if application and application.state != "closed" %}
+  <p><a href="{% url 'case' application.pk %}">Your application</a>: {{ application.get_state_display }}</p>
+  {% else %}
+  {% if application %}<p><a href="{% url 'case' application.pk %}">Your last application</a>: {{ application.get_approval_display|default:application.get_state_display }}</p>{% endif %}
+  <p><a class="button" href="{% url 'account_apply' %}">Apply</a></p>
+  {% endif %}
   {% else %}
   <p>Your account can't add or change content. If you think that's a mistake, contact us.</p>
   {% endif %}

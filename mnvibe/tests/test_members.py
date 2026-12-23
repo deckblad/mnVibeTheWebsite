@@ -259,7 +259,7 @@ def test_notification_choices(client):
     mod = member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
     client.force_login(mod)
     assert 'value="none" required id="id_queue_0" checked' in client.get("/account/settings/notifications").content.decode()
-    client.post("/account/settings/notifications", {"published": "on", "queue": "each", "my_feed": "off"})
+    client.post("/account/settings/notifications", {"published": "on", "queue": "each", "cases": "none", "my_feed": "off"})
     assert User.objects.get(pk=mod.pk).notifications.queue == Notifications.Queue.EACH
 
 
