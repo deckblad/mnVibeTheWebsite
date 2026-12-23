@@ -1341,7 +1341,9 @@ ol.rows > li.dragging { opacity: 0.5; }
   width: 100%; }
 /* Suggestions under a comma-separated name box (genres). */
 .token-box { position: relative; display: inline-block; }
-.suggestions { position: absolute; left: 0; right: 0; z-index: 10; margin: 0; padding: 0;
+/* Fieldsets isolate their contents, so the one (and the row) holding an open list rises above the boxes after it. */
+:is(fieldset, ol.rows > li, .token-box):has(.suggestions:not([hidden])) { z-index: 30; }
+.suggestions { position: absolute; left: 0; right: 0; z-index: 30; margin: 0; padding: 0;
   list-style: none; max-height: 16em; overflow-y: auto; background: var(--muted); border: 1px solid var(--line); }
 .suggestions li { padding: 0.25em 0.5em; cursor: pointer; }
 .suggestions li:hover, .suggestions li[aria-selected="true"] { background: var(--line); }

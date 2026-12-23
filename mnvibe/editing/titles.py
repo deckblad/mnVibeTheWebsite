@@ -49,6 +49,5 @@ def shouting(title: str) -> bool:
     return any(sum(ch.isupper() for ch in word) >= 3 for word in title.split())
 
 
-#: Shows and media: refused. Artists, promoters and labels: asked about, as trademarked names may be written so.
-SHOUTING = "Use normal capitals in titles, not ALL CAPS."
+#: Asked about before saving, as trademarked names and acronyms may be written so.
 SHOUTING_NAME = "This name is in ALL CAPS. Keep it only if that's how it's officially written."
