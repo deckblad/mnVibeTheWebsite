@@ -119,8 +119,9 @@ def test_help_has_about_and_cases_tabs_for_members(client):
     assert '<a href="/help" aria-current="page">About</a>' in page and '<a href="/help/cases">Cases (0)</a>' in page
     case = opened(ann, subject="Where's my show?")
     page = client.get("/help/cases").content.decode()
-    assert f'<a href="/help/cases/{case.pk}">#{case.pk} Where&#x27;s my show?</a>' in page
+    assert f'<a href="/help/cases/{case.pk}">Where&#x27;s my show?</a>' in page
     assert "<td>General question</td>" in page and "<td>New</td>" in page
+    assert f'<td class="case-number">{case.pk}</td>' in page and ">#</th>" in page
     page = client.get("/help").content.decode()
     assert page.index(">About</a>") < page.index(">Submission Guidelines</a>") < page.index(">Cases (0)</a>")
     client.logout()
@@ -186,15 +187,15 @@ def test_admins_see_every_case_and_moderators_their_kinds(client):
     question, correction = opened(ann, Kind.QUESTION, subject="Q"), opened(ann, Kind.CORRECTION, subject="C")
     client.force_login(admin())
     page = client.get("/help/cases").content.decode()
-    assert f"#{question.pk} Q</a>" in page and f"#{correction.pk} C</a>" in page
+    assert f'/help/cases/{question.pk}">Q</a>' in page and f'/help/cases/{correction.pk}">C</a>' in page
     client.force_login(mod())
     page = client.get("/help/cases").content.decode()
-    assert f"#{question.pk} Q</a>" not in page and f"#{correction.pk} C</a>" in page
+    assert f'/help/cases/{question.pk}">Q</a>' not in page and f'/help/cases/{correction.pk}">C</a>' in page
     assert client.get(f"/help/cases/{question.pk}").status_code == 404
     assert 'value="question"' not in page and 'value="correction"' in page  # the Type filter
     client.force_login(ann)
     page = client.get("/help/cases").content.decode()
-    assert f"#{question.pk} Q</a>" in page and 'id="id_from"' not in page  # her own list, not the inbox
+    assert f'/help/cases/{question.pk}">Q</a>' in page and 'id="id_from"' not in page  # her own list, not the inbox
 
 
 def test_the_inbox_filters_by_status_and_type(client):
@@ -206,7 +207,7 @@ def test_the_inbox_filters_by_status_and_type(client):
     assert "Done</a>" not in page and "Open</a>" in page  # Not closed, by default
     assert "Done</a>" in client.get("/help/cases?status=closed").content.decode()
     page = client.get("/help/cases?status=all&type=removal").content.decode()
-    assert "Done</a>" not in page and f"#{open_one.pk} Open</a>" in page
+    assert "Done</a>" not in page and f'/help/cases/{open_one.pk}">Open</a>' in page
 
 
 def test_the_inbox_shows_and_filters_by_who_its_from(client):
@@ -219,7 +220,7 @@ def test_the_inbox_shows_and_filters_by_who_its_from(client):
     assert '<option value="Ann Example (ann)">' in page and "<td>Ann Example</td>" in page
     for typed in ("Ann Example (ann)", "ann", "Ann Example"):
         page = client.get("/help/cases", {"from": typed}).content.decode()
-        assert f"#{hers.pk} Hers</a>" in page and f"#{his.pk} His</a>" not in page
+        assert f'/help/cases/{hers.pk}">Hers</a>' in page and f'/help/cases/{his.pk}">His</a>' not in page
     page = client.get("/help/cases", {"from": "nobody"}).content.decode()
     assert "Hers</a>" not in page and "No cases." in page
 
