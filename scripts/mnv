@@ -157,7 +157,7 @@ cmd_stage() {
   run git merge --no-ff -m "Merge $feature into staging" "$feature" \
     || { git merge --abort 2>/dev/null || true; git checkout "$feature"; die "The merge into staging failed (a conflict?). Nothing was pushed."; }
   run git push origin staging
-  STAGED_VERSION="$(version_of staging)"
+  STAGED_VERSION="${SHIP_VERSION:-$(version_of staging)}"  # ship: the version it's about to be labeled and tagged
   run git checkout "$feature"
   restart_dev
   bold "staging is at $STAGED_VERSION"
@@ -261,7 +261,7 @@ cmd_ship() {
   git fetch --tags --quiet origin
   version="$(next_version "$(latest_tag)" "$kind")" || exit 1  # worked out first, so staging is labeled with it
   bold "Shipping $version"
-  cmd_stage
+  SHIP_VERSION="$version" cmd_stage
   STAGED_VERSION="$version" DEPLOY_VERSION="$version" deploy_staging
   TESTS=0 cmd_release "$version"  # stage just ran them on the same code
   YES=1 cmd_reset staging  # git only: staging already runs this code, labeled $version
