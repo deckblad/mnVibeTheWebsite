@@ -19,7 +19,7 @@ so it's clear which copy of the site sent them.
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage
 from django.db import transaction
 from django.db.models import Q
 from django.template.loader import render_to_string
@@ -28,6 +28,7 @@ from django.utils import timezone
 from django_tasks import task
 
 from mnvibe.accounts.models import Notifications
+from mnvibe.core.mail import KIND_HEADER
 from mnvibe.core.models import site_settings
 
 
@@ -40,7 +41,8 @@ def site_url(path: str = "") -> str:
 
 @task()
 def send_email(to: str, subject: str, body: str) -> None:
-    send_mail(f"[{settings.SITE_DOMAIN}] {subject}", body, site_settings().from_email, [to])
+    EmailMessage(f"[{settings.SITE_DOMAIN}] {subject}", body, site_settings().from_email, [to],
+                 headers={KIND_HEADER: "notification"}).send()
 
 
 def _send_later(user, subject: str, template: str, context: dict) -> None:

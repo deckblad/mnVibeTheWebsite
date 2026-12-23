@@ -89,6 +89,10 @@ class Notifications(models.Model):
     queue = models.CharField("Moderation queue", max_length=5, choices=Queue.choices, default=Queue.NONE)
     #: Admins: the nightly database backup failed (mnvibe.core.backups).
     backup_failures = models.BooleanField("Backup failed", default=False)
+    #: Admins: production's media folder grew more than Site settings' warning in a day (mnvibe.core.health).
+    media_growth = models.BooleanField("Media growth", default=False)
+    #: Admins: a worker job was marked running for over 24 hours (mnvibe.core.health.email_stuck).
+    stuck_jobs = models.BooleanField("Stuck job", default=False)
     #: The day the last daily summary was considered (so it goes once a day).
     summary_sent_on = models.DateField(null=True, blank=True, editable=False)
 

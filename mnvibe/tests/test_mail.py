@@ -25,8 +25,8 @@ def test_sending_queues_and_the_worker_sends_it_as_built(monkeypatch, django_cap
     with django_capture_on_commit_callbacks(execute=True):
         assert message.send() == 1
     assert mail.outbox == [] and len(queued) == 1  # only queued
-    raw, sender, to = queued[0]
-    task.call(raw, sender, to)
+    raw, sender, to, attempt, email_id = queued[0]
+    task.call(raw, sender, to, attempt, email_id)
     (sent,) = mail.outbox
     assert sent.recipients() == ["fan@example.com"] and sent.from_email == "mnVibe <noreply@example.com>"
     assert sent.message().as_bytes() == base64.b64decode(raw)
@@ -35,6 +35,7 @@ def test_sending_queues_and_the_worker_sends_it_as_built(monkeypatch, django_cap
     assert built.is_multipart()
 
 
+@pytest.mark.django_db
 def test_turned_away_for_now_is_queued_again_later(monkeypatch):
     queued = []
     task = queue.deliver
@@ -48,7 +49,7 @@ def test_turned_away_for_now_is_queued_again_later(monkeypatch):
     raw = base64.b64encode(b"Subject: Hi\r\n\r\nWords\r\n").decode()
     task.call(raw, "noreply@example.com", ["fan@example.com"])
     (when, args), = queued
-    assert args[-1] == 1 and when > timezone.now() + datetime.timedelta(minutes=4)
+    assert args[3] == 1 and when > timezone.now() + datetime.timedelta(minutes=4)
     with pytest.raises(smtplib.SMTPDataError):  # out of tries: the task fails
         task.call(raw, "noreply@example.com", ["fan@example.com"], len(queue.RETRY_MINUTES))
 
