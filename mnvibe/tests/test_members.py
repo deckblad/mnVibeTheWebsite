@@ -39,7 +39,10 @@ def test_sign_up_needs_a_display_name_and_gives_the_user_role(client, no_turnsti
 
 def test_sign_up_turnstile_check(client, settings, monkeypatch):
     settings.TURNSTILE_SITE_KEY, settings.TURNSTILE_SECRET_KEY = "site", "secret"
-    assert 'data-sitekey="site"' in client.get("/accounts/signup/").content.decode()
+    page = client.get("/accounts/signup/").content.decode()
+    assert 'data-sitekey="site"' in page
+    # a failed check is handled, not thrown as an uncaught error (GlitchTip)
+    assert 'data-error-callback="turnstileFailed"' in page and "function turnstileFailed() { return true; }" in page
     tokens = []
     monkeypatch.setattr(turnstile, "verify", lambda token, remote_ip=None: tokens.append(token) or token == "good")
     failed = client.post("/accounts/signup/", {**SIGNUP, turnstile.RESPONSE_FIELD: "bad"})
