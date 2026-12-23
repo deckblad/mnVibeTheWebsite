@@ -20,7 +20,7 @@
     region.setAttribute("role", "status");
     // How much of the header the page has scrolled away (menu.js keeps this up to date as it scrolls).
     const slid = Math.min(Math.max(0, scrollY), document.querySelector(".site-top")?.offsetHeight || 0);
-    region.style.setProperty("--drawer", `${slid}px`);
+    region.style.setProperty("--top-away", `${slid}px`);
     document.body.append(region);
     return region;
   };

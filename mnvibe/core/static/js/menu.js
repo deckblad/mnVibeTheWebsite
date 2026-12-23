@@ -104,7 +104,7 @@ document.addEventListener("mnv:page", calendarMenus);
   if (!top) return;
   addEventListener("scroll", () => {
     const toasts = document.querySelector("body > .toasts");
-    if (toasts) toasts.style.setProperty("--drawer", `${Math.min(Math.max(0, scrollY), top.offsetHeight)}px`);
+    if (toasts) toasts.style.setProperty("--top-away", `${Math.min(Math.max(0, scrollY), top.offsetHeight)}px`);
   }, { passive: true });
 })();
 

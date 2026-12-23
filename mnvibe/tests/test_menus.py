@@ -139,7 +139,8 @@ def test_pages_cross_fade_with_the_header_held_still(client):
     page = client.get("/").content.decode()
     assert '--stripe-at", -(now % 15000)' in page and page.index("--stripe-at") < page.index("<body>")
     assert "css/page-transitions.css" in page and 'class="no-motion"' not in page  # visitors get motion
-    assert 'navigation.activation.navigationType === "traverse") e.viewTransition.skipTransition()' in page  # Back/Forward
+    assert "e.viewTransition.skipTransition(); e.viewTransition.ready.catch(() => {});" in page  # no unhandled AbortError
+    assert "pagereveal" not in page  # Back/Forward keep the transition: the header scrolls with the page, nothing to jump
 
 
 def test_members_choose_their_motion_graphics(client, staff):
@@ -448,8 +449,9 @@ def test_the_header_sits_at_the_top_of_the_page_and_scrolls_away_with_it():
     menu = (static / "js/menu.js").read_text()
     assert ".site-top { position: relative; z-index: 40;" in css and "position: sticky; top: 0; z-index: 40" not in css
     assert "drawer-slide" not in css + menu and "mnv:hold-drawer" not in (static / "js/show-row.js").read_text()
-    assert 'toasts.style.setProperty("--drawer"' in menu and 'root.style.setProperty("--drawer"' not in menu
-    assert 'region.style.setProperty("--drawer"' in (static / "js/toast.js").read_text()
+    assert 'toasts.style.setProperty("--top-away"' in menu and 'root.style.setProperty("--top-away"' not in menu
+    assert 'region.style.setProperty("--top-away"' in (static / "js/toast.js").read_text()
+    assert "drawer" not in css + menu + (static / "js/toast.js").read_text() + (static / "js/header-fx.js").read_text().lower()
 
 
 def test_pages_swap_below_the_header_so_it_never_reloads(client, staff):
