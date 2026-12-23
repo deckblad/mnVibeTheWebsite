@@ -226,7 +226,7 @@ def edit(request, kind, slug=None):
             asks = []
             if config.model in (Event, Release) and (similar := duplicates.similar(form)):
                 asks.append(duplicates.similar_note(noun(config.model), similar, request.user))
-            if (getattr(form, "caps", None) == "ask" and titles.shouting(form.cleaned_data.get("title", ""))
+            if (getattr(form, "ask_caps", False) and titles.shouting(form.cleaned_data.get("title", ""))
                     and duplicates.renamed(form)):
                 asks.append(titles.SHOUTING_NAME)
             if asks:
