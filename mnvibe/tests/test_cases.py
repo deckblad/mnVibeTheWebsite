@@ -319,31 +319,50 @@ def test_the_daily_summary_lists_unread_cases(mailoutbox, django_capture_on_comm
 
 
 # --- The migration -------------------------------------------------------------
-def test_the_migration_stops_rather_than_lose_a_real_application():
-    check = import_module("mnvibe.accounts.migrations.0025_applications_become_cases").no_real_applications
+def test_the_migration_carries_applications_over_as_cases():
+    from datetime import timedelta
+    from types import SimpleNamespace
 
-    class Rows:
-        def __init__(self, real):
-            self.real = real
+    from mnvibe.cases.models import Message
 
-        def exclude(self, **_):
-            return self
+    carry_over = import_module("mnvibe.accounts.migrations.0025_applications_become_cases").carry_over
+    ann, bob, cy, boss = member("ann", roles.USER, roles.CONTRIBUTOR), member("bob"), member("cy"), admin()
+    sent = timezone.now() - timedelta(days=2)
+    seen = sent + timedelta(days=1)
 
-        def exists(self):
-            return self.real
+    def application(user, state, note="", reviewer=None):
+        return SimpleNamespace(user=user, wants_to_post=f"{user} posts shows.", state=state, note=note,
+                               created_at=sent, reviewed_at=seen if reviewer else None, reviewed_by=reviewer)
 
-        def count(self):
-            return 1
+    assert carry_over([application(ann, "approved", reviewer=boss), application(bob, "rejected", "Not yet.", boss),
+                       application(cy, "pending")], Case, Message) == 3
+    approved, declined, waiting = (Case.objects.get(member=who) for who in (ann, bob, cy))
+    assert (approved.kind, approved.state, approved.approval, approved.decided_by) == ("application", "closed",
+                                                                                      "approved", boss)
+    assert approved.created_at == sent and approved.updated_at == seen
+    assert not approved.unread_by_member() and not approved.unread_by_staff()  # told at the time
+    assert [(m.body, m.event) for m in approved.messages.all()] == [("ann posts shows.", False),
+                                                                      ("approved the request", True)]
+    assert declined.approval == "declined" and "Not yet." in declined.messages.values_list("body", flat=True)
+    assert (waiting.state, waiting.approval) == ("new", "") and waiting.unread_by_staff()
 
-    class Model:
-        objects = None
 
-    class Apps:
-        def get_model(self, *_):
-            return Model
+@pytest.mark.django_db(transaction=True)
+def test_the_real_migration_turns_an_approved_application_into_a_closed_case():
+    from django.db import connection
+    from django.db.migrations.executor import MigrationExecutor
 
-    Model.objects = Rows(False)
-    check(Apps(), None)  # none, or only mock members': fine
-    Model.objects = Rows(True)
-    with pytest.raises(RuntimeError, match="would be lost"):
-        check(Apps(), None)
+    before = [("accounts", "0024_site_health_notifications"), ("cases", None)]
+    executor = MigrationExecutor(connection)
+    executor.migrate(before)
+    old = executor.loader.project_state([before[0]]).apps
+    User, Application = old.get_model("accounts", "User"), old.get_model("accounts", "Application")
+    ann = User.objects.create(username="ann", email="ann@example.com")
+    boss = User.objects.create(username="boss", email="boss@example.com", is_superuser=True)
+    Application.objects.create(user=ann, wants_to_post="Our shows.", state="approved", reviewed_by=boss,
+                               reviewed_at=timezone.now())
+    executor = MigrationExecutor(connection)
+    executor.migrate(executor.loader.graph.leaf_nodes())
+    case = Case.objects.get()
+    assert (case.member.username, case.kind, case.state, case.approval) == ("ann", "application", "closed", "approved")
+    assert case.messages.first().body == "Our shows."
