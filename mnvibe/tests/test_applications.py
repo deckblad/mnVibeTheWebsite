@@ -99,7 +99,7 @@ def test_moderators_and_admins_decide_applications(client):
     for person in (mod(), member("boss", is_superuser=True)):
         client.force_login(person)
         page = client.get("/help/cases").content.decode()
-        assert f"#{case.pk} Application to post</a>" in page
+        assert f'/help/cases/{case.pk}">Application to post</a>' in page
         assert "My mixes." in client.get(f"/help/cases/{case.pk}").content.decode()
 
 

@@ -13,6 +13,7 @@
     <caption class="visually-hidden">Your cases</caption>
     <thead>
       <tr>
+        <th scope="col">#</th>
         <th scope="col">Status</th>
         <th scope="col">Subject</th>
         <th scope="col">Type</th>
@@ -24,8 +25,9 @@
     <tbody>
       {% for case in page.object_list %}
       <tr{% if case.unread %} class="unread"{% endif %}>
+        <td class="case-number">{{ case.pk }}</td>
         <td>{{ case.get_state_display }}</td>
-        <th scope="row">{% if case.unread %}<span class="unread-dot" title="Unread"><span class="visually-hidden">Unread:</span></span>{% endif %}<a href="{% url 'case' case.pk %}">#{{ case.pk }} {{ case.subject }}</a></th>
+        <th scope="row">{% if case.unread %}<span class="unread-dot" title="Unread"><span class="visually-hidden">Unread:</span></span>{% endif %}<a href="{% url 'case' case.pk %}">{{ case.subject }}</a></th>
         <td>{{ case.get_kind_display }}</td>
         <td>{{ case.get_approval_display }}</td>
         <td>{% include "cases/item_link.html" %}</td>

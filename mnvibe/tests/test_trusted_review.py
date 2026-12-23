@@ -95,7 +95,7 @@ def test_moderators_approve_and_decline(client, mailoutbox, django_capture_on_co
     yes, no = review_if_due(ann), review_if_due(bob)
     client.force_login(mod())
     page = client.get("/help/cases").content.decode()
-    assert f"#{yes.pk} Trusted review: ann</a>" in page and '<option value="trusted">Trusted review</option>' in page
+    assert f'/help/cases/{yes.pk}">Trusted review: ann</a>' in page and '<option value="trusted">Trusted review</option>' in page
     assert 'value="approve"' in client.get(f"/help/cases/{yes.pk}").content.decode()
     client.post(f"/help/cases/{yes.pk}", {"decision": "approve", "body": ""})
     with django_capture_on_commit_callbacks(execute=True):
