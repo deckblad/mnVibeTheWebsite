@@ -5,7 +5,7 @@ rules live in one place. The roles are described in
 :mod:`mnvibe.accounts.roles`; in short:
 
 * Members with only the User role can't post: they may apply to be a
-  Contributor (:mod:`mnvibe.moderation.applications`).
+  Contributor (an Application case: :mod:`mnvibe.cases`).
 * Every item has one owner: whoever added it. Contributors add items and edit the items they own. New items wait as "Pending review", hidden
   until a moderator publishes them; changes to a published item are held
   for review while the public keeps seeing it as it was
@@ -52,10 +52,16 @@ def can_apply(user) -> bool:
 
 
 def held_back(user) -> bool:
-    """Do ``user``'s new items wait (moderation.holds) before going live, and are their new shows and media items
-    limited per hour? Contributors and Trusted members; not Writers, Moderators or Admins."""
+    """Are ``user``'s new shows and media items limited per hour (moderation.holds)? Contributors and Trusted
+    members; not Writers, Moderators or Admins."""
     return (has_role(user, CONTRIBUTOR, TRUSTED) and not is_admin(user)
             and not has_role(user, WRITER, MODERATOR))
+
+
+def waits(user) -> bool:
+    """Do ``user``'s new items wait out the hold (moderation.holds) before going live? Trusted members only:
+    a Contributor's wait for a moderator instead, and go live when approved."""
+    return held_back(user) and has_role(user, TRUSTED)
 
 
 def publishes_directly(user) -> bool:

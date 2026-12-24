@@ -38,6 +38,7 @@
   --card-edge-light: #405562; --card-edge-dark: #17242d; /* their bevel: Ocean lightened and darkened */
   --content-edge-light: #373942; --content-edge-dark: #191b1f; /* the content card's bevel, also round the main pictures */
   --card-muted: #c3cad6; /* dim text on Ocean (the usual --text-muted is too faint there) */
+  --card-deep: #1b2c37; --card-deep-edge-light: #2e4351; --card-deep-edge-dark: #111b22; /* "Deep Ocean": others' messages on a case */
   --deep: #1c1e24; /* footer */
   --deep-edge: #121317; /* darker bevel edge under the main menu's bar */
   --shade: #2a2d35; /* darker bevel edges of the grey panels */
@@ -551,7 +552,7 @@ footer :is(.contact-link, .feed-link):hover, footer :is(.contact-link, .feed-lin
    bottom edge, or a new one out from behind the card above it, and back up behind them to go; it gives each a close
    button, and a plain one goes by itself after a few seconds (not while pointed at or focused), one with links or a
    problem (red edge) stays until it's closed. */
-.toasts { position: fixed; z-index: 35; top: max(0px, var(--top-h, 0px) - var(--drawer, 0px)); left: 0; right: 0; margin: 0 auto;
+.toasts { position: fixed; z-index: 35; top: max(0px, var(--top-h, 0px) - var(--top-away, 0px)); left: 0; right: 0; margin: 0 auto;
   width: min(26rem, calc(100% - 2 * var(--gap))); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem;
   pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.85rem 0.6rem 0.85rem var(--gap);
@@ -1341,7 +1342,9 @@ ol.rows > li.dragging { opacity: 0.5; }
   width: 100%; }
 /* Suggestions under a comma-separated name box (genres). */
 .token-box { position: relative; display: inline-block; }
-.suggestions { position: absolute; left: 0; right: 0; z-index: 10; margin: 0; padding: 0;
+/* Fieldsets isolate their contents, so the one (and the row) holding an open list rises above the boxes after it. */
+:is(fieldset, ol.rows > li, .token-box):has(.suggestions:not([hidden])) { z-index: 30; }
+.suggestions { position: absolute; left: 0; right: 0; z-index: 30; margin: 0; padding: 0;
   list-style: none; max-height: 16em; overflow-y: auto; background: var(--muted); border: 1px solid var(--line); }
 .suggestions li { padding: 0.25em 0.5em; cursor: pointer; }
 .suggestions li:hover, .suggestions li[aria-selected="true"] { background: var(--line); }
@@ -1397,6 +1400,23 @@ main table thead th { color: var(--text-muted); font-size: 0.85rem; text-transfo
 main table tbody th { font-weight: normal; }
 main table tbody tr:hover > * { background: rgb(255 255 255 / 0.03); }
 table.listing td.when { white-space: nowrap; }
+
+/* Support cases (mnvibe.cases): an unread case has a dot before its subject; a case's facts, then its thread. */
+.unread-dot { display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.45rem; border-radius: 50%;
+  background: currentColor; vertical-align: 0.1em; }
+tr.unread > th a { font-weight: 700; }
+.case-facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin: 0 0 var(--gap); }
+.case-facts > div { display: flex; gap: 0.4rem; }
+.case-facts dt { font-weight: 700; }
+.case-facts dd { margin: 0; }
+.case-thread { display: flex; flex-direction: column; gap: var(--gap); margin: 0 0 var(--gap); padding-left: 0; list-style: none; }
+/* Chat-style: your own messages on the right, everyone else's on the left. */
+.case-message { width: min(85%, 42rem); align-self: flex-start; }
+.case-message.mine { align-self: flex-end; } /* yours: Ocean, as panels are; theirs: the darker Deep Ocean */
+.case-message:not(.mine) { --fill: var(--card-deep); --edge-light: var(--card-deep-edge-light); --edge-dark: var(--card-deep-edge-dark); }
+.case-message > :last-child { margin-bottom: 0; }
+.case-byline { margin-top: 0; }
+.case-event p { margin: 0; font-size: 0.9em; opacity: 0.8; }
 table.content-table :is(th, td) { padding-right: 1.5rem; }
 table.content-table :is(th, td):last-child { padding-right: 0; }
 table.content-table .edit-cell { width: 1%; white-space: nowrap; padding-right: 1rem; }

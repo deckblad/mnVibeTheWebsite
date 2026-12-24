@@ -1,16 +1,17 @@
 """Emails about the review queue. Members choose them in Account settings →
-Notifications, and all but "Role change" start off; see :class:`mnvibe.accounts.models.Notifications`.
+Notifications, and all start off; see :class:`mnvibe.accounts.models.Notifications`.
 
-* Members hear, unless they turned "Role change" off, when they're given or
+* Members who ticked "Role change" hear when they're given or
   lose the Contributor, Trusted, Writer or Moderator role (:func:`role_changed`)
-  and what was decided on their application to post (:func:`application_decided`).
+  and what was decided on their application to post (:func:`mnvibe.cases.notify.decided`).
 * Members who ticked it hear when what they submitted is published or
   rejected, with the moderator's note.
   Members whose work publishes straight away (Trusted and up) aren't sent these.
 * Moderators and Admins who chose "each" get an email per new submission
-  they can review, and per application to be a Contributor; those who chose "daily" get a summary each morning
+  they can review; those who chose "daily" get a summary each morning
   (:func:`send_daily_summaries`, run by the scheduler), only on days with
-  something waiting.
+  something waiting. The summary also lists unread cases for those who chose Daily Digest under Cases (cases'
+  other emails are in :mod:`mnvibe.cases.notify`).
 
 Emails are sent by the worker after the change is saved, so pages stay
 fast. Subjects start with the site's address (e.g. [staging.mnvibe.com])
@@ -96,29 +97,6 @@ def new_submission(submission) -> None:
         })
 
 
-def new_application(application) -> None:
-    """Tell Moderators and Admins who chose "each" that someone applied to be a Contributor."""
-    from mnvibe.accounts.roles import MODERATOR
-
-    people = get_user_model().objects.filter(
-        Q(is_superuser=True) | Q(groups__name=MODERATOR), is_active=True,
-        notification_settings__queue=Notifications.Queue.EACH).distinct()
-    for person in people:
-        _send_later(person, f"Application: {application.user}", "moderation/email/new_application.txt", {
-            "application": application, "review_url": site_url(reverse("moderation:applications"))})
-
-
-def application_decided(application) -> None:
-    """Tell a member whether their application was approved, unless they turned "Role change" emails off."""
-    if not application.user.notifications.role_changes:
-        return
-    approved = application.state == application.State.APPROVED
-    _send_later(application.user, "Application approved" if approved else "Application not approved",
-                "moderation/email/application_decided.txt", {
-                    "application": application, "approved": approved, "account_url": site_url(reverse("my")),
-                    "apply_url": site_url(reverse("account_apply"))})
-
-
 def role_changed(member, given=(), taken=()) -> None:
     """Tell a member they were given or lost roles, unless they turned it off."""
     if not (given or taken) or not member.is_active or not member.notifications.role_changes:
@@ -175,31 +153,36 @@ def reviewable_by(person, submissions, limit=None) -> list:
 
 
 def send_daily_summaries(now=None) -> int:
-    """Send today's summary to everyone who chose it, once a day after
+    """Send today's summary to everyone who chose it (for the queue, for cases or both), once a day after
     the summary hour (Site settings, Central time), if something is waiting for them. Returns how many were sent."""
+    from mnvibe.cases import access
+    from mnvibe.cases.models import staff_unread
     from mnvibe.core.permissions import moderates
-
-    from .applications import waiting as waiting_applications
 
     local = timezone.localtime(now or timezone.now())
     if local.hour < site_settings().summary_hour:
         return 0
     sent = 0
-    choices = Notifications.objects.filter(queue=Notifications.Queue.DAILY, user__is_active=True).exclude(
+    daily = Notifications.Queue.DAILY
+    choices = Notifications.objects.filter(Q(queue=daily) | Q(cases=daily), user__is_active=True).exclude(
         summary_sent_on=local.date()).select_related("user")
     for choice in choices:
         choice.summary_sent_on = local.date()
         choice.save(update_fields=["summary_sent_on"])
         if not moderates(choice.user):
             continue
-        waiting = waiting_for(choice.user)
-        applications = list(waiting_applications().select_related("user"))
-        if not (waiting or applications):
+        waiting = waiting_for(choice.user) if choice.queue == daily else []
+        cases = list(staff_unread().filter(pk__in=access.staff_cases(choice.user).exclude(member=choice.user)
+                                           .values("pk")).select_related("member")) if choice.cases == daily else []
+        if not (waiting or cases):
             continue
-        _send_later(choice.user, f"{len(waiting) + len(applications)} waiting for review", "moderation/email/daily_summary.txt", {
+        subject = f"{len(waiting)} waiting for review" if waiting else ""
+        if cases:
+            subject += f"{', ' if subject else ''}{len(cases)} case{'s' if len(cases) != 1 else ''} to answer"
+        _send_later(choice.user, subject, "moderation/email/daily_summary.txt", {
             "waiting": [{"submission": s, "rows": describe(s)} for s in waiting],
             "queue_url": site_url(reverse("moderation:queue")),
-            "applications": applications, "applications_url": site_url(reverse("moderation:applications")),
+            "cases": cases, "cases_url": site_url(reverse("my_cases")),
         })
         sent += 1
     return sent

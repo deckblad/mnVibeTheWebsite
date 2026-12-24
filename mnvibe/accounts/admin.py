@@ -15,7 +15,7 @@ class UserAdmin(BaseUserAdmin):
     """Roles: tick User, Contributor, Trusted, Writer or Moderator under Groups.
     Admin is "Superuser status"."""
 
-    list_display = ["username", "email", "display_name", "role_list", "last_login"]
+    list_display = ["username", "email", "display_name", "role_list", "created", "last_login"]
     list_filter = ["groups", "is_superuser", "is_staff", "is_active"]
     search_fields = ["username", "email", "display_name"]
     fieldsets = [
@@ -32,6 +32,10 @@ class UserAdmin(BaseUserAdmin):
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related("groups")
+
+    @admin.display(description="Created date", ordering="date_joined")
+    def created(self, user):
+        return user.date_joined
 
     @admin.display(description="Roles")
     def role_list(self, user):

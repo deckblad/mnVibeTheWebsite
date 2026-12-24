@@ -9,10 +9,9 @@
     <li><a href="{% url 'account_notifications' %}"{% if here == "account_notifications" %} aria-current="page"{% endif %}>Notifications</a></li>
     <li><a href="{% url 'account_following' %}"{% if here == "account_following" %} aria-current="page"{% endif %}>Following</a></li>
     <li><a href="{% url 'mfa_index' %}"{% if here|slice:":4" == "mfa_" or here == "account_reauthenticate" %} aria-current="page"{% endif %}>Security</a></li>
-    {% if applying %}
-    <li><a href="{% url 'account_apply' %}"{% if here == "account_apply" %} aria-current="page"{% endif %}>Apply to Post</a></li>
-    {% else %}
-    <li><a href="{% url 'my' %}"{% if here == "my" %} aria-current="page"{% endif %}>Content</a></li>
+    {# Content stays the current tab on Apply, which Users open from it. #}
+    <li><a href="{% url 'my' %}"{% if here == "my" or here == "account_apply" %} aria-current="page"{% endif %}>Content</a></li>
+    {% if not applying %}
     <li><a href="{% url 'my_rejected' %}"{% if here == "my_rejected" %} aria-current="page"{% endif %}>My Rejected Content ({{ rejected }})</a></li>
     {% endif %}
   </ul>

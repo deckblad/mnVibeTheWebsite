@@ -1,10 +1,11 @@
 {% extends "base.html" %}{% load mnvibe %}
 {% block title %}{{ page_title }}{% endblock %}
 {% block content %}
-{# A site page kept as an article, under page_title: Help (Article.page "help") or Submission Guidelines ("guidelines", also the agreement on the Apply to Post form, where the article's own title heads it). #}
+{# A site page kept as an article, under Help's tabs: About (Article.page "help") or Submission Guidelines ("guidelines", also the agreement on the Apply to Post form, where the article's own title heads it). #}
 <article>
   <div class="content-card">
-  {% item_title article page_title %}
+  {% item_title article heading|default:page_title %}
+  {% if help_tab %}{% include "cases/help_nav.html" %}{% endif %}
   {% edit_links article %}
   {% if article.image %}{% include "includes/hero.html" with image=article.image alt=article.image_alt zoom=True %}{% endif %}
   <div class="panel"><div class="prose">{{ article.body|safe }}</div></div>

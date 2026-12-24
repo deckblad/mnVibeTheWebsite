@@ -150,9 +150,9 @@ class ContentForm(forms.ModelForm):
     fieldsets: list = []
     #: Whether the picture (image, flyer or cover) must be given: venues, shows, media and articles.
     picture_required = False
-    #: A title in ALL CAPS (titles.shouting), when new or changed: "refuse" it (shows, media, venues), "ask" about it
-    #: before saving (artists, promoters, labels: trademarked names may be written so), or None.
-    caps = None
+    #: Whether a title in ALL CAPS (titles.shouting), when new or changed, is asked about before saving: names may
+    #: be trademarked or acronyms written so.
+    ask_caps = False
 
     def __init__(self, *args, user, uploader=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -207,8 +207,6 @@ class ContentForm(forms.ModelForm):
         title = self.cleaned_data.get("title", "")
         if message := titles.problem(title):
             raise forms.ValidationError(message)
-        if self.caps == "refuse" and titles.shouting(title) and duplicates.renamed(self):
-            raise forms.ValidationError(titles.SHOUTING)
         return title
 
     # --- Uploads survive a form with errors (see uploads.py) ----------------
@@ -328,7 +326,8 @@ class ContentForm(forms.ModelForm):
         return chosen
 
     def save_owner(self, item):
-        """Give ``item`` to the chosen owner, with the other dates of its series."""
+        """Give ``item`` to the chosen owner, with the other dates of its series. A new owner other than the
+        person saving gets a closed Ownership case saying so (mnvibe.cases)."""
         from mnvibe.accounts.models import Membership
         from mnvibe.core.permissions import owner
 
@@ -346,6 +345,10 @@ class ContentForm(forms.ModelForm):
                 Membership.objects.update_or_create(
                     content_type=ContentType.objects.get_for_model(each), object_id=each.pk,
                     defaults={"user": chosen})
+        if chosen is not None and chosen.pk != self.user.pk:
+            from mnvibe.cases.actions import owner_given
+
+            owner_given(item, chosen, self.user)
 
     def clean_status(self):
         return self.cleaned_data.get("status") or self.instance.status
@@ -435,7 +438,7 @@ DIRECTORY_LABELS = {"title": "Name", "index_letter": "Letter to sort by"}
 class DirectoryForm(ContentForm):
     """Artists, labels, promoters and venues: listed A-Z under a chosen letter."""
 
-    caps = "ask"
+    ask_caps = True
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -508,7 +511,7 @@ class MapPreview(forms.Widget):
 
 class VenueForm(DirectoryForm):
     picture_required = True
-    caps = "refuse"
+    ask_caps = True
     map = forms.Field(label="Map", required=False, disabled=True, widget=MapPreview)
 
     class Meta:
@@ -568,7 +571,7 @@ class EventForm(ContentForm):
     this date only or this and all later dates."""
 
     picture_required = True
-    caps = "refuse"
+    ask_caps = True
 
     starts_at = forms.SplitDateTimeField(label="Starts", widget=DateAndTime("Start"))
     #: An end time earlier than the start time on the same day means the next day; the same time is refused.
@@ -885,7 +888,7 @@ PriceFormSet = inlineformset_factory(
 # --- Recordings ----------------------------------------------------------
 class ReleaseForm(ContentForm):
     picture_required = True
-    caps = "refuse"
+    ask_caps = True
     genres = NameListField(Genre, required=False)
     label = NameChoiceField(Label, required=False, help_text="Start typing to see suggestions.")
 

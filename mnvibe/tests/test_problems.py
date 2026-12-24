@@ -1,5 +1,6 @@
 """The back office's Problems list (mnvibe/core/problems.py): missing pages, form errors, failed sign-ins, slow
-pages and member reports, with repeats counted on one row and no personal data."""
+pages (members' reports are Site problem cases now: test_cases), with repeats counted on one row and no personal
+data."""
 
 from datetime import timedelta
 from unittest import mock
@@ -7,6 +8,7 @@ from unittest import mock
 import pytest
 from django.utils import timezone
 
+from mnvibe.accounts import roles
 from mnvibe.core import problems
 from mnvibe.core.models import Problem
 
@@ -44,11 +46,11 @@ def test_failed_sign_ins_are_recorded_without_the_username(client):
 
 
 def test_form_errors_name_the_form_and_field_but_not_what_was_typed(client):
-    client.force_login(member("ann"))
-    client.post("/report-a-problem", {"page": "/shows", "description": "x" * 2001})
+    client.force_login(member("ann", roles.USER))
+    client.post("/help/cases/new", {"kind": "problem", "subject": "Broken", "body": "x" * 2001})
     row = Problem.objects.get()
-    assert row.kind == "form" and row.page == "/report-a-problem"
-    assert row.detail.startswith("ReportForm: What went wrong?: ") and "xxx" not in row.detail
+    assert row.kind == "form" and row.page == "/help/cases/new"
+    assert row.detail.startswith("NewCaseForm: Message: ") and "xxx" not in row.detail
 
 
 def test_slow_pages_are_recorded_by_their_address_pattern(client):
@@ -73,30 +75,20 @@ def test_the_back_office_is_left_out(staff, client):
 
 def test_signed_in_members_see_report_a_problem_beside_contact(client):
     assert "Report a problem" not in client.get("/").content.decode()
-    client.force_login(member("ann"))
+    client.force_login(member("ann", roles.USER))
     page = client.get("/shows").content.decode()
-    assert page.index(">Contact<") < page.index('href="/report-a-problem?page=/shows">Report a problem<')
+    assert page.index(">Contact<") < page.index('href="/help/cases/new?type=problem&amp;page=/shows">Report a problem<')
 
 
 def test_visitors_must_sign_in_to_report(client):
-    response = client.get("/report-a-problem?page=/shows")
+    response = client.get("/help/cases/new?type=problem&page=/shows")
     assert response.status_code == 302 and response["Location"].startswith("/accounts/login/")
 
 
-def test_a_member_report_is_saved_and_returns_to_the_page(client):
-    ann = member("ann")
-    client.force_login(ann)
-    assert "/shows" in client.get("/report-a-problem?page=/shows").content.decode()
-    response = client.post("/report-a-problem", {"page": "/shows", "description": "The flyer won't load."})
-    assert response.status_code == 302 and response["Location"] == "/shows"
-    row = Problem.objects.get()
-    assert (row.kind, row.page, row.detail, row.member) == ("report", "/shows", "The flyer won't load.", ann)
-
-
-def test_a_report_never_returns_to_another_site(client):
-    client.force_login(member("ann"))
-    response = client.post("/report-a-problem", {"page": "https://evil.example/", "description": "Hi"})
-    assert response["Location"] == "/"
+def test_a_member_report_is_a_case_not_a_problem_row(client):
+    client.force_login(member("ann", roles.USER))
+    client.post("/help/cases/new?type=problem&page=/shows", {"kind": "problem", "subject": "Flyer", "body": "It won't load."})
+    assert not Problem.objects.exists()
 
 
 def test_rows_not_seen_for_90_days_are_deleted():

@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -13,7 +14,7 @@ from mnvibe.core.models import Status, site_settings
 from mnvibe.core.permissions import can_edit, is_admin, moderates
 from mnvibe.editing.views import _own_url, apply, review_form, valid
 
-from . import actions, groups, held, notify, review
+from . import actions, groups, held, holds, notify, review
 from .models import Change, Submission
 
 
@@ -33,9 +34,9 @@ def bulk_actions(user) -> dict:
     return {key: label for key, (label, _) in BULK.items() if key != "delete" or is_admin(user)}
 
 
-#: The queue's Status filter: All, then each publishing status. Pending
-#: review (what's waiting) is the default.
-FILTERS = {"all": "All", **dict(Status.choices)}
+#: The queue's Status filter: All, then each publishing status. Pending (the default) lists what's waiting
+#: for review and Trusted members' new items waiting out their hold (Queued: holds.queued), newest first.
+FILTERS = {"all": "All", **dict(Status.choices), Status.PENDING: "Pending"}
 
 
 def status_of(submission, item) -> str:
@@ -67,12 +68,14 @@ def queue(request):
         url = reverse("moderation:queue")
         return redirect(url if show == Status.PENDING else f"{url}?status={show}")
     if show == Status.PENDING:
-        shown = notify.waiting_for(request.user)
+        shown = sorted(notify.waiting_for(request.user) + notify.reviewable_by(request.user, holds.queued()),
+                       key=lambda s: s.submitted_at or s.created_at, reverse=True)  # newest first
     else:
         found = Submission.objects.exclude(state__in=[Submission.State.DRAFT, Submission.State.PENDING]
                                            if show != "all" else [Submission.State.DRAFT])
         shown = groups.top_level(notify.reviewable_by(
-            request.user, found.filter(auto_approved=False).order_by("-submitted_at"),
+            request.user, found.filter(Q(auto_approved=False) | Q(pk__in=holds.queued().values("pk")))
+            .order_by("-submitted_at"),
             limit=site_settings().queue_rows if show == "all" else None))
     entries = []
     for submission in shown:
@@ -97,7 +100,7 @@ def why_not(action, submission) -> str:
     there). Reject: waiting ones. Delete: any (Admins)."""
     state = submission.state
     if action == "approve":
-        if state == Submission.State.APPROVED:
+        if state == Submission.State.APPROVED and not holds.is_queued(submission):
             return "it's already published"
         if state == Submission.State.WITHDRAWN:
             return "the member withdrew it"
@@ -110,6 +113,8 @@ def why_not(action, submission) -> str:
 
 
 def status_label(submission) -> str:
+    if submission.state == Submission.State.APPROVED and holds.is_queued(submission):
+        return "Queued"
     return "; ".join(dict.fromkeys(_label(submission, row) for row in notify.describe(submission)))
 
 
@@ -118,7 +123,8 @@ def _bulk(request):
     person may review). Reports what was done and anything that couldn't be."""
     action = request.POST.get("action", "")
     ids = list(_ids(request.POST.getlist("selected")))
-    found = Submission.objects.exclude(state=Submission.State.DRAFT).filter(pk__in=ids, auto_approved=False)
+    found = Submission.objects.exclude(state=Submission.State.DRAFT).filter(
+        Q(auto_approved=False) | Q(pk__in=holds.queued().values("pk")), pk__in=ids)
     chosen = notify.reviewable_by(request.user, found.order_by("submitted_at"))
     if action not in bulk_actions(request.user):
         messages.error(request, "Choose an action first.")
@@ -135,7 +141,7 @@ def _bulk(request):
             continue
         if action == "approve":
             try:
-                actions.approve(submission, request.user)
+                actions.approve(submission, request.user, early=holds.is_queued(submission))
             except actions.CannotApply as e:
                 problems.append(f"Submission #{submission.pk}: {'; '.join(e.errors)}")
                 continue
@@ -190,7 +196,8 @@ def detail(request, pk):
         raise PermissionDenied
     lead = groups.parent(submission)  # reviewed with the show it belongs to
     grouped = groups.children(submission) if submission.state == Submission.State.PENDING else []
-    pending = submission.state == Submission.State.PENDING and lead is None
+    queued = submission.state == Submission.State.APPROVED and holds.is_queued(submission)
+    pending = (submission.state == Submission.State.PENDING or queued) and lead is None
     problems = []
     names = ", ".join(str(r["item"]) for r in rows + [r for c in grouped for r in notify.describe(c)])
     grouped_rows = [r for c in grouped for r in notify.describe(c)]
@@ -220,7 +227,7 @@ def detail(request, pk):
                             _correct(row, submission.submitter)
                             if row["change"].action == Change.Action.CREATE and row["change"].item is not None:
                                 groups.drop_unused(row["change"].item, row["used_before"])
-                    actions.approve(submission, request.user)
+                    actions.approve(submission, request.user, early=queued)
             except actions.CannotApply as e:
                 problems = e.errors
             else:
@@ -232,7 +239,7 @@ def detail(request, pk):
         for f in forms:
             if hasattr(f["form"], "keep_uploads"):
                 f["form"].keep_uploads()
-    elif decision == "reject":
+    elif decision == "reject" and not queued:
         actions.reject(submission, request.user, request.POST.get("note", ""))
         messages.success(request, f"Rejected: {names}.")
         return redirect("moderation:queue")
@@ -243,7 +250,7 @@ def detail(request, pk):
     for row in everything:
         datalists.update(row["form"]["datalists"])
     return render(request, "moderation/detail.html", {
-        "submission": submission, "rows": rows, "pending": pending, "problems": problems,
+        "submission": submission, "rows": rows, "pending": pending, "queued": queued, "problems": problems,
         "lead": lead, "lead_rows": notify.describe(lead) if lead else [], "grouped_rows": grouped_rows,
         "media": rows[0]["form"]["form"].media if rows else "", "datalists": datalists.items(),
         "has_errors": decision == "approve", "seen": seen, "changed_meanwhile": changed_meanwhile,

@@ -11,6 +11,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 from mnvibe.accounts import views as accounts_views
+from mnvibe.cases import views as cases_views
 from mnvibe.core.errors import tunnel
 
 # The back office signs in through the site's own sign-in page, so its attempt
@@ -25,7 +26,12 @@ urlpatterns = [
     path("account/", include("mnvibe.accounts.urls")),  # the signed-in member's Account pages
     path("feed", accounts_views.my_feed, name="my_feed"),  # My Feed: what the member follows
     path("feed/unsubscribe/<str:token>", accounts_views.my_feed_unsubscribe, name="my_feed_unsubscribe"),
-    path("moderation/", include("mnvibe.moderation.urls")),  # the review queue
+    path("moderation/", include("mnvibe.moderation.urls")),  # the review queue and the members list
+    # Help -> Cases: support cases (a member's own; for staff, the cases they work)
+    path("help/cases", cases_views.my_cases, name="my_cases"),
+    path("help/cases/new", cases_views.new_case, name="case_new"),
+    path("help/cases/<int:pk>", cases_views.case, name="case"),
+    path("help/cases/<int:pk>/messages", cases_views.case_messages, name="case_messages"),
     path("", include("mnvibe.editing.urls")),  # /show/add, /artist/<slug>/edit ... (before public URLs)
     path("", include("mnvibe.events.urls")),  # /show/, /shows...
     path("", include("mnvibe.releases.urls")),  # /media/, /performances, /releases

@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% load mnvibe %}
+{% block title %}Help: Cases{% endblock %}
+{% block content %}
+<div class="content-card">
+<h1>Help</h1>
+{% include "cases/help_nav.html" %}
+<section class="block">
+  <h2>Cases</h2>
+  <p><a href="{% url 'case_new' %}">New case</a></p>
+  {% if page.object_list %}
+  <div class="table-scroll panel">
+  <table class="listing cases">
+    <caption class="visually-hidden">Your cases</caption>
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col">Status</th>
+        <th scope="col">Subject</th>
+        <th scope="col">Type</th>
+        <th scope="col">Approval</th>
+        <th scope="col">Content</th>
+        <th scope="col">Updated</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for case in page.object_list %}
+      <tr{% if case.unread %} class="unread"{% endif %}>
+        <td class="case-number">{{ case.pk }}</td>
+        <td>{{ case.get_state_display }}</td>
+        <th scope="row">{% if case.unread %}<span class="unread-dot" title="Unread"><span class="visually-hidden">Unread:</span></span>{% endif %}<a href="{% url 'case' case.pk %}">{{ case.subject }}</a></th>
+        <td>{{ case.get_kind_display }}</td>
+        <td>{{ case.get_approval_display }}</td>
+        <td>{% include "cases/item_link.html" %}</td>
+        <td class="when">{{ case.updated_at|short_date }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include "includes/pager.html" with label="Cases" %}
+  {% else %}
+  <p>No cases yet.</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

@@ -35,7 +35,7 @@ document.addEventListener("click", (e) => {
 });
 
 // Account menu: a menu button (three lines) at the top right opens the list of
-// account links, with a badge for moderators showing how many submissions are waiting.
+// account links, with a badge: for staff, how many submissions and cases are waiting; for members, their unread cases.
 // Without JavaScript the links stay on show in the header.
 (() => {
   const nav = document.querySelector('header nav[aria-label="Account menu"]');
@@ -48,7 +48,7 @@ document.addEventListener("click", (e) => {
   button.setAttribute("aria-label", "Account menu");
   button.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">' +
     '<path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
-  // Moderators: the number of submissions waiting, as a badge on the button. pages.js brings each new page's
+  // The number waiting (base.html's data-waiting), as a badge on the button. pages.js brings each new page's
   // count over (the header stays), so it's counted again then.
   const badge = document.createElement("span");
   badge.className = "menu-badge";
@@ -58,7 +58,7 @@ document.addEventListener("click", (e) => {
     badge.textContent = waiting > 99 ? "99+" : String(waiting);
     if (waiting > 0) button.append(badge);
     else badge.remove();
-    button.setAttribute("aria-label", waiting > 0 ? `Account menu, ${waiting} waiting for moderation` : "Account menu");
+    button.setAttribute("aria-label", waiting > 0 ? `Account menu, ${waiting} waiting` : "Account menu");
   };
   count();
   nav.prepend(button);
@@ -104,7 +104,7 @@ document.addEventListener("mnv:page", calendarMenus);
   if (!top) return;
   addEventListener("scroll", () => {
     const toasts = document.querySelector("body > .toasts");
-    if (toasts) toasts.style.setProperty("--drawer", `${Math.min(Math.max(0, scrollY), top.offsetHeight)}px`);
+    if (toasts) toasts.style.setProperty("--top-away", `${Math.min(Math.max(0, scrollY), top.offsetHeight)}px`);
   }, { passive: true });
 })();
 

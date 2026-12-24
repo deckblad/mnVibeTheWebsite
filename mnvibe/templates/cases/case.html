@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load mnvibe %}
+{% block title %}Case #{{ case.pk }}: {{ case.subject }}{% endblock %}
+{% block content %}
+{# One case: its thread, then the reply box. Members get Help's tabs; staff a link back to the inbox, Approve and Decline on the kinds that ask for something. Enter sends the reply, Shift+Enter starts a new line; replies send in place and new messages arrive every few seconds (cases.js, case_messages). #}
+<div class="content-card">
+<h1>Help</h1>
+{% include "cases/help_nav.html" %}
+<section class="block">
+  <h2>#{{ case.pk }} {{ case.subject }}</h2>
+  {% if case.item %}<p class="case-about">About: <a href="{{ case.item.get_absolute_url }}">{{ case.item }}</a> ({{ case.content_type.name|capfirst }})</p>{% elif case.page %}<p class="case-about">Page: <a href="{{ case.page }}">{{ case.page }}</a></p>{% endif %}
+  <dl class="case-facts">
+    <div><dt>Status</dt><dd data-case-state>{{ case.get_state_display }}</dd></div>
+    {% if staff %}<div><dt>From</dt><dd>{{ case.member }} ({{ case.member.username }})</dd></div>{% endif %}
+    <div><dt>Type</dt><dd>{{ case.get_kind_display }}</dd></div>
+    {% if case.approval %}<div><dt>Approval</dt><dd>{{ case.get_approval_display }}</dd></div>{% endif %}
+    <div><dt>Opened</dt><dd>{{ case.created_at|short_datetime }}</dd></div>
+  </dl>
+  {% if earlier %}<p>Earlier applications: {% for other in earlier %}<a href="{% url 'case' other.pk %}">#{{ other.pk }}</a> ({{ other.get_approval_display|default:other.get_state_display }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  <ol class="plain case-thread" data-case-messages="{% url 'case_messages' case.pk %}" data-last="{{ last_id }}" aria-live="polite" aria-relevant="additions">
+{% include "cases/messages.html" %}  </ol>
+  {% if form.errors %}
+  <div role="alert"><p><strong>Nothing was sent yet.</strong> Please fix the problems marked below.</p></div>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <div class="field" data-enter-sends>{{ form.body.as_field_group }}</div>
+    <p class="helptext case-shared">Messages sent here are shared with all moderators and admins.</p>
+    <p><button type="submit" name="reply" value="1">Send</button>
+      {% if staff and case.approvable and not case.approval %}<button type="submit" name="decision" value="approve" formnovalidate>Approve</button> <button type="submit" class="danger" name="decision" value="decline" formnovalidate>Decline</button>{% endif %}
+      {% if case.state != "closed" %}<button type="submit" class="secondary" name="close" value="1" formnovalidate>Close case</button>{% endif %}</p>
+  </form>
+</section>
+</div>
+{% endblock %}

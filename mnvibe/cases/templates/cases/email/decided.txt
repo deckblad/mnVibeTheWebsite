@@ -1,0 +1,19 @@
+{% autoescape off %}Hi {{ user }},
+{% if case.kind == "trusted" %}
+You've been given the Trusted role on mnVibe: what you add and change now publishes straight away.
+{% elif application %}{% if approved %}
+Your application to post on mnVibe was approved. You can now add shows, media and more from your account:
+{{ site }}{% url 'my' %}
+{% else %}
+Your application to post on mnVibe was declined.
+{% endif %}{% else %}
+Your {{ case.get_kind_display|lower }} "{{ case.subject }}" was {% if approved %}approved{% else %}declined{% endif %}.
+{% endif %}{% if note %}
+{{ case.decided_by }} wrote:
+{{ note }}
+{% endif %}
+The case:
+{{ case_url }}
+
+You get this email because you chose to hear {% if application %}when your role changes{% else %}about replies on your cases{% endif %}. To change that: {{ site }}{% url 'account_notifications' %}
+{% endautoescape %}

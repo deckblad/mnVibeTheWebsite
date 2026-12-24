@@ -1,4 +1,4 @@
-"""Content rules: pictures required on venues, shows, media and articles (not artists, promoters, labels or the Help page); titles without emoji, styled letters, "AAA" prefixes or ALL CAPS; the letter to sort by."""
+"""Content rules: pictures required on venues, shows, media and articles (not artists, promoters, labels or the Help page); titles without emoji, styled letters, "AAA" prefixes; ALL CAPS asked about; the letter to sort by."""
 
 import pytest
 
@@ -34,16 +34,15 @@ def test_titles_refuse_emoji_styled_letters_and_aaa_prefixes(title, ok):
     assert ("title" not in form.errors) is ok
 
 
-def test_all_caps_titles_are_refused_on_shows_media_and_venues_when_new_or_changed():
-    from mnvibe.editing.titles import SHOUTING
+def test_all_caps_titles_are_asked_about_not_refused_on_shows_media_and_venues():
+    from mnvibe.editing.titles import shouting
 
     for form in (forms.EventForm, forms.ReleaseForm, forms.VenueForm):
+        assert form.ask_caps
         built = form(data={"title": "WAREHOUSE NIGHT"}, user=member(f"m{form.__name__}"))
         built.is_valid()
-        assert SHOUTING in built.errors.get("title", [])
-    built = forms.EventForm(data={"title": "DJ EP Night"}, user=member("dj"))
-    built.is_valid()
-    assert SHOUTING not in built.errors.get("title", [])
+        assert "title" not in built.errors
+    assert shouting("WAREHOUSE NIGHT") and not shouting("DJ EP Night")
 
 
 def test_an_all_caps_artist_name_is_asked_about_then_saved_on_ok(client, staff):

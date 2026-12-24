@@ -10,6 +10,10 @@
     environment: me.dataset.environment,
     release: me.dataset.release,
     sendDefaultPii: false,
+    // Not ours: scripts the browser itself puts in the page (Firefox and Brave on iOS run their reader mode and
+    // other helpers through window.__firefox__, and fail on pages they don't expect), and browser extensions
+    // (runtime.sendMessage is the extension API; the site never calls it).
+    ignoreErrors: [/__firefox__/, /runtime\.sendMessage/],
   });
   Sentry.setTag("role", me.dataset.role);
 })();

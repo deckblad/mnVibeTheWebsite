@@ -14,7 +14,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
 
 from mnvibe.core.models import Status
-from mnvibe.core.permissions import held_back, is_admin, publishes_directly
+from mnvibe.core.permissions import is_admin, publishes_directly, waits
 
 from .models import Change, Submission
 
@@ -33,7 +33,7 @@ def status_for(user, item) -> str:
     if not publishes_directly(user):
         return Status.PENDING
     if item.status in (Status.DRAFT, Status.PENDING):
-        if (held_back(user) and holds.on()) or holds.active(item):
+        if (waits(user) and holds.on()) or holds.active(item):
             return Status.PENDING
         return Status.PUBLISHED
     return item.status
@@ -71,7 +71,7 @@ def record(user, item, *, was_published: bool) -> Submission | None:
         return None
     content_type = ContentType.objects.get_for_model(item)
     action = Change.Action.UPDATE if was_published else Change.Action.CREATE
-    holding = action == Change.Action.CREATE and held_back(user) and holds.on()
+    holding = action == Change.Action.CREATE and waits(user) and holds.on()
     now = timezone.now()
     if not publishes_directly(user):
         waiting = Submission.objects.filter(

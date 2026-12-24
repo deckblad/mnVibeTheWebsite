@@ -5,8 +5,6 @@ from datetime import date, timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
-from django.core.exceptions import PermissionDenied
-from django.db import transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -21,7 +19,6 @@ from mnvibe.core.permissions import (
     can_add,
     can_apply,
     can_edit,
-    can_submit,
     is_admin,
     moderates,
     publishes_directly,
@@ -31,8 +28,7 @@ from mnvibe.moderation import notify
 from mnvibe.moderation.models import Change, Submission
 
 from . import digest, following
-from .forms import ApplicationForm, NotificationsForm, ProfileForm
-from .models import Application, User
+from .forms import NotificationsForm, ProfileForm
 
 #: Rows a page on Content and My Rejected Content.
 PER_PAGE = 20
@@ -41,9 +37,14 @@ PER_PAGE = 20
 @login_required
 def my_page(request, tab="my"):
     user = request.user
-    if can_apply(user):
-        return redirect("account_apply")  # their Apply tab stands in for Content and My Rejected Content
-    context = {"tab": tab, "publishes_directly": publishes_directly(user)}
+    applying = can_apply(user)
+    if applying and tab != "my":
+        return redirect("my")  # Users have nothing to be rejected
+    context = {"tab": tab, "publishes_directly": publishes_directly(user), "applying": applying}
+    if applying:
+        from mnvibe.cases.models import Case
+
+        context["application"] = user.cases.filter(kind=Case.Kind.APPLICATION).first()  # the latest
     if tab == "my":
         context["add_links"] = sorted((
             {"url": f"/{kind}/add", "text": noun(config.model).title()}
@@ -57,32 +58,6 @@ def my_page(request, tab="my"):
         context["rejections"] = [{"submission": s, "rows": notify.describe(s)} for s in page.object_list]
         context["rejected_days"] = site_settings().rejected_days
     return render(request, "accounts/my_page.html", context)
-
-
-@login_required
-def apply(request):
-    """The Apply tab, which Users have in place of Content: apply to be a Contributor. While an application
-    waits, the page says so; a member turned down sees the moderator's note above a new form."""
-    if not can_apply(request.user):
-        if can_submit(request.user):
-            return redirect("my")
-        raise PermissionDenied
-    form = ApplicationForm(request.POST if request.method == "POST" else None)
-    with transaction.atomic():
-        user = User.objects.select_for_update().get(pk=request.user.pk)  # so a double press sends only one
-        latest = user.applications.last()
-        if latest and latest.state == Application.State.PENDING:
-            form = None
-        elif form.is_valid():
-            form.instance.user = user
-            application = form.save()
-            if form.cleaned_data.get("guidelines"):
-                user.guidelines_accepted_at = timezone.now()
-                user.save(update_fields=["guidelines_accepted_at"])
-            notify.new_application(application)
-            messages.success(request, "Sent your application.")
-            return redirect("account_apply")
-    return render(request, "accounts/apply.html", {"form": form, "latest": latest})
 
 
 def recent_rejections(user):

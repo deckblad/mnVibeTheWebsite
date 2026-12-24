@@ -1,0 +1,11 @@
+{% load mnvibe %}{% autoescape off %}Hi {{ user }},
+
+{% if message.author %}{{ message.author }}{% else %}mnVibe{% endif %} wrote on your case "{{ case.subject }}":
+
+{{ message.body|case_plain:site }}
+
+Read it and reply here:
+{{ case_url }}
+
+You get this email because you chose to hear about replies on your cases. To change that: {{ site }}{% url 'account_notifications' %}
+{% endautoescape %}

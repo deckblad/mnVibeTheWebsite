@@ -226,7 +226,7 @@ def edit(request, kind, slug=None):
             asks = []
             if config.model in (Event, Release) and (similar := duplicates.similar(form)):
                 asks.append(duplicates.similar_note(noun(config.model), similar, request.user))
-            if (getattr(form, "caps", None) == "ask" and titles.shouting(form.cleaned_data.get("title", ""))
+            if (getattr(form, "ask_caps", False) and titles.shouting(form.cleaned_data.get("title", ""))
                     and duplicates.renamed(form)):
                 asks.append(titles.SHOUTING_NAME)
             if asks:
@@ -257,7 +257,8 @@ def edit(request, kind, slug=None):
                                           "then only you can see it.")
             elif getattr(obj, "status", None) == Status.PENDING and live:
                 messages.success(request, f"Saved {noun(config.model)} “{obj}”. It goes live "
-                                          f"{formatting.short_datetime(live)}; until then only you can see it.")
+                                          f"{formatting.short_datetime(live)} or when the moderators approve it; "
+                                          "until then only you can see it.")
             elif getattr(obj, "status", None) == Status.PENDING and not moderates(request.user):
                 messages.success(request, f"Saved {noun(config.model)} “{obj}”. A moderator will review it "
                                           "before it's public; until then only you can see it.")

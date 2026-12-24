@@ -1,6 +1,6 @@
 """Emails a member (unless they turned it off) when they gain or lose the
-Contributor, Trusted, Writer or Moderator role, whether that's done on /moderation/members
-or in the back office. Changing a password lifts the breached-password
+Contributor, Trusted, Writer or Moderator role, whether that's done on a case (an application
+or a Trusted review) or in the back office. Changing a password lifts the breached-password
 block (`passwords.ChangeRequired`)."""
 
 from allauth.account.signals import password_changed, password_reset, password_set

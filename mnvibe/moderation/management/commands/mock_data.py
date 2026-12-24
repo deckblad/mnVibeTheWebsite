@@ -14,19 +14,20 @@ real member's would:
   audio files are copies of random files from existing records, when
   there are any.
 * Mock Dee: past the Trusted threshold (Site settings): as many artists as
-  the threshold, each sent in and published, so Mock Dee is listed under
-  Moderation -> Members, ready to be made Trusted.
+  the threshold, each sent in and published, so a Trusted review case opens
+  for Mock Dee, ready to approve.
 * Mock Eve: three weekly repeating shows (Tuesday, Thursday and Sunday,
   starting next week, for six months), published as a moderator would, so
   their series pages and dates are on the public pages.
-* Mock Fay: only a User, whose application to be a Contributor waits under
-  Moderation -> Applications.
+* Mock Fay: only a User, whose application to be a Contributor waits as a case (the account menu's Cases).
+* Mock Ben: a case asking to own the first published artist (if there is one); Mock Cy: a general question.
 * Each Admin: a rejected artist, "Mock Rejected Artist", with a moderator's
   note, on their own Account -> My Rejected Content (Admins publish
   directly, so a mock member sends it in and it's handed to the Admin).
 
 ``--remove`` deletes the mock members and everything they added (a
-repeating show's series and all its dates too).
+repeating show's series and all its dates too); real pages they were given (an approved ownership request)
+stay, without an owner.
 ``--reset`` removes, then adds again. Refuses to run when DJANGO_ENV is
 "production".
 """
@@ -48,7 +49,9 @@ from django.test.utils import override_settings
 from django.utils import timezone
 
 from mnvibe.accounts import roles
-from mnvibe.accounts.models import Application, Membership, User
+from mnvibe.accounts.models import Membership, User
+from mnvibe.cases import actions as cases
+from mnvibe.cases.models import Case
 from mnvibe.core.models import Status, site_settings
 from mnvibe.core.sort_names import default_sort_name, index_letter
 from mnvibe.directory.models import Artist, Label, Promoter, Venue
@@ -180,13 +183,12 @@ class Command(BaseCommand):
     def remove(self):
         mock = User.objects.filter(username__startswith=PREFIX)
         with transaction.atomic():
-            owned = Membership.objects.filter(user__in=mock)
             runs = []
             for model in MODELS:
                 content_type = ContentType.objects.get_for_model(model)
-                # What they own, and what they added that was handed to a real member (the Admins' rejected artist).
-                pks = list({*owned.filter(content_type=content_type).values_list("object_id", flat=True),
-                            *model.objects.filter(created_by__in=mock).values_list("pk", flat=True)})
+                # What they added, even if it was handed to a real member (the Admins' rejected artist). Not what
+                # they only own: an approved ownership request gives a mock member a real page, which stays.
+                pks = list(model.objects.filter(created_by__in=mock).values_list("pk", flat=True))
                 items = model.objects.filter(pk__in=pks)
                 if model is Event:  # a repeating show: every date of its series
                     runs = list(EventSeries.objects.filter(events__pk__in=pks).distinct())
@@ -212,13 +214,19 @@ class Command(BaseCommand):
             roles.give(user, roles.USER, *([] if username == APPLICANT else [roles.CONTRIBUTOR]), quiet=True)
             members[username] = user
 
-        Application.objects.create(
-            user=members[APPLICANT],
-            wants_to_post="I book the shows at Mock Warehouse. I'd post our weekly shows, and recordings of the sets.")
+        applicant = members[APPLICANT]
+        cases.open_case(applicant, applicant, Case.Kind.APPLICATION, "Application to post",
+                        "I book the shows at Mock Warehouse. I'd post our weekly shows, and recordings of the sets.")
 
         # Existing published things for Ben and Cy to use; Ana's new ones on an empty database.
         venue = Venue.objects.filter(status=Status.PUBLISHED).order_by("title").first()
         artist = Artist.objects.filter(status=Status.PUBLISHED).order_by("title").first()
+        if artist is not None:
+            ben = members["mock-ben"]
+            cases.open_case(ben, ben, Case.Kind.OWNERSHIP, str(artist), "Mock request: I manage this artist.",
+                            item=artist)
+        cy = members["mock-cy"]
+        cases.open_case(cy, cy, Case.Kind.QUESTION, "Mock question", "Mock question: how do I add a label?")
         venue_name = venue.title if venue else "Mock Warehouse"
         artist_name = artist.title if artist else "DJ Mockingbird"
 
@@ -257,7 +265,7 @@ class Command(BaseCommand):
         admins = self.rejected_for_admins(members["mock-ben"])
         self.stdout.write(self.style.SUCCESS(
             f"Added {len(MEMBERS)} mock members: 10 submissions waiting for review, Mock Dee with {threshold} "
-            f"published (past the Trusted threshold), Mock Eve's {len(WEEKLY)} weekly shows published, Mock Fay's application waiting, and a "
+            f"published (a Trusted review waiting), Mock Eve's {len(WEEKLY)} weekly shows published, Mock Fay's application waiting, and a "
             f"rejected artist for {admins} Admin(s)."))
 
     def rejected_for_admins(self, sender):

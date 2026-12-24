@@ -1,0 +1,11 @@
+{% load mnvibe %}{% autoescape off %}Hi {{ user }},
+
+{% if new and case.kind == "trusted" %}{{ case.member }} is up for Trusted review: {{ case.member }} {{ message.body }}.{% else %}{% if new %}{{ case.member }} opened a case ({{ case.get_kind_display }}){% else %}{{ case.member }} replied on a case{% endif %}: "{{ case.subject }}"
+
+{{ message.body|case_plain:site }}{% endif %}
+
+Open it here:
+{{ case_url }}
+
+You get this email because you chose to hear each time a case needs an answer. To change that: {{ site }}{% url 'account_notifications' %}
+{% endautoescape %}

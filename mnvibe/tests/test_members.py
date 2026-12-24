@@ -39,7 +39,10 @@ def test_sign_up_needs_a_display_name_and_gives_the_user_role(client, no_turnsti
 
 def test_sign_up_turnstile_check(client, settings, monkeypatch):
     settings.TURNSTILE_SITE_KEY, settings.TURNSTILE_SECRET_KEY = "site", "secret"
-    assert 'data-sitekey="site"' in client.get("/accounts/signup/").content.decode()
+    page = client.get("/accounts/signup/").content.decode()
+    assert 'data-sitekey="site"' in page
+    # a failed check is handled, not thrown as an uncaught error (GlitchTip)
+    assert 'data-error-callback="turnstileFailed"' in page and "function turnstileFailed() { return true; }" in page
     tokens = []
     monkeypatch.setattr(turnstile, "verify", lambda token, remote_ip=None: tokens.append(token) or token == "good")
     failed = client.post("/accounts/signup/", {**SIGNUP, turnstile.RESPONSE_FIELD: "bad"})
@@ -236,9 +239,9 @@ def test_password_change_goes_back_to_profile(client):
 
 def test_notification_choices(client):
     ann = member("ann", roles.USER, roles.CONTRIBUTOR)
-    # Every notification is opt-in but Role change.
+    # Every notification is opt-in.
     choices = ann.notifications
-    assert choices.role_changes
+    assert not choices.role_changes
     assert not choices.published and not choices.rejected and choices.queue == Notifications.Queue.NONE
     client.force_login(ann)
     page = client.get("/account/settings/notifications").content.decode()
@@ -256,7 +259,7 @@ def test_notification_choices(client):
     mod = member("mod", roles.USER, roles.CONTRIBUTOR, roles.MODERATOR)
     client.force_login(mod)
     assert 'value="none" required id="id_queue_0" checked' in client.get("/account/settings/notifications").content.decode()
-    client.post("/account/settings/notifications", {"published": "on", "queue": "each", "my_feed": "off"})
+    client.post("/account/settings/notifications", {"published": "on", "queue": "each", "cases": "none", "my_feed": "off"})
     assert User.objects.get(pk=mod.pk).notifications.queue == Notifications.Queue.EACH
 
 
@@ -286,7 +289,7 @@ def test_trusted_members_dont_get_submission_notification_choices(client):
     client.force_login(ann)
     page = client.get("/account/settings/notifications").content.decode()
     assert "<legend>Submissions</legend>" not in page and "Role change" in page
-    client.post("/account/settings/notifications", {"role_changes": "on"})
+    client.post("/account/settings/notifications", {"my_feed": "off", "role_changes": "on"})
     choices = Notifications.objects.get(user=ann)
     assert choices.published and choices.role_changes  # the hidden choice is kept
 

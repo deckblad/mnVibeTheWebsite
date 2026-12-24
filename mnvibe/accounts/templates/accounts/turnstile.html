@@ -1,2 +1,4 @@
-<div class="cf-turnstile" id="{{ widget.attrs.id }}" role="group" aria-label="Security check" data-sitekey="{{ site_key }}" data-theme="dark"></div>
+{# A failed check (600xxx: Cloudflare took the visitor for a bot) is thrown as an error unless there's an error callback; with one, Turnstile still retries and the box shows what went wrong. Returning true: handled, no console warning. #}
+<script>function turnstileFailed() { return true; }</script>
+<div class="cf-turnstile" id="{{ widget.attrs.id }}" role="group" aria-label="Security check" data-sitekey="{{ site_key }}" data-theme="dark" data-error-callback="turnstileFailed"></div>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>

@@ -79,6 +79,39 @@ def test_moderators_and_admins_give_an_item_to_another_member(client, people):
     assert owners(act) == ["tia"]
 
 
+def test_the_new_owner_gets_a_closed_unread_ownership_case(client, people):
+    from mnvibe.cases.models import Case
+
+    act = artist()
+    on_team(people["ann"], act)
+    client.force_login(people["mod"])
+    client.post(f"/artist/{act.slug}/edit", edit_data(act, status="published", owner="bob"))
+    case = Case.objects.get()
+    assert (case.member, case.opened_by, case.kind, case.state, case.approval, case.item) == (
+        people["bob"], people["mod"], "ownership", "closed", "approved", act)
+    assert case.unread_by_member() and not case.unread_by_staff()
+    assert case.messages.get().body == (f"You have been granted ownership and editing rights to "
+                                        f"[Artist: Night Shift]({act.get_absolute_url()}).")
+    client.post(f"/artist/{act.slug}/edit", edit_data(act, status="published", owner="bob"))  # unchanged
+    client.post(f"/artist/{act.slug}/edit", edit_data(act, status="published", owner="mod"))  # to themselves
+    assert Case.objects.count() == 1
+    client.force_login(people["bob"])
+    assert ">Cases (1)</a>" in client.get("/help").content.decode()  # unread
+    page = client.get(f"/help/cases/{case.pk}").content.decode()
+    assert f'About: <a href="{act.get_absolute_url()}">Night Shift</a>' in page and "<dd>Ownership</dd>" in page
+    assert f'editing rights to <a href="{act.get_absolute_url()}">Artist: Night Shift</a>.' in page
+
+
+def test_case_messages_link_only_pages_on_the_site():
+    from mnvibe.core.templatetags.mnvibe import case_plain, case_text
+
+    assert str(case_text("See [Night <b>](/artist/x).\nThanks")) == (
+        '<p>See <a href="/artist/x">Night &lt;b&gt;</a>.<br>Thanks</p>')
+    assert "<a" not in str(case_text("[evil](https://example.com)")) and "<a" not in str(case_text("[x](javascript:1)"))
+    assert case_plain("See [Night Shift](/artist/x).", "https://mnvibe.com") == (
+        "See Night Shift (https://mnvibe.com/artist/x).")
+
+
 def test_only_admins_leave_an_item_with_nobody(client, people):
     act = artist()
     on_team(people["ann"], act)

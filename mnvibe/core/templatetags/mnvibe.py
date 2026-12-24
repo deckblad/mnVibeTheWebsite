@@ -1,6 +1,7 @@
 """Template helpers: {% load mnvibe %}."""
 
 import itertools
+import re
 from urllib.parse import quote_plus, urlsplit
 
 from django import template
@@ -216,15 +217,23 @@ def page_numbers(page, around=2, on_phones=1):
 
 @register.inclusion_tag("includes/item_title.html", takes_context=True)
 def item_title(context, item, title):
-    """A public page's title, with an Edit link to its right for people who may edit the item; beside the
-    title, so the content below starts at the same height whether or not the link is there."""
-    from mnvibe.accounts import following
-    from mnvibe.core.models import Status
-    from mnvibe.core.permissions import can_edit
+    """A public page's title, with an Edit link to its right for people who may edit the item, and a Support Case
+    link (a new case about it: mnvibe.cases) for Contributors and up; beside the title, so the content below starts
+    at the same height whether or not the links are there. Site pages (Help, Submission Guidelines) get no Support
+    Case link."""
+    from django.urls import reverse
 
+    from mnvibe.accounts import following
+    from mnvibe.cases.views import item_param
+    from mnvibe.core.models import Status
+    from mnvibe.core.permissions import can_edit, can_submit
+
+    user = context["request"].user
     # Only published artists, venues, promoters and labels can be followed; each has its own feed.
     kind = following.kind_of(item) if getattr(item, "status", "") == Status.PUBLISHED else ""
-    return {"title": title, "edit_url": item.edit_url if can_edit(context["request"].user, item) else "",
+    support = can_submit(user) and item.pk and not getattr(item, "page", "")
+    return {"title": title, "edit_url": item.edit_url if can_edit(user, item) else "",
+            "support_url": f"{reverse('case_new')}?item={item_param(item)}" if support else "",
             "request": context["request"], "csrf_token": context.get("csrf_token"), "item": item, "kind": kind,
             "feed_url": item.get_absolute_url() + "/rss.xml" if kind else ""}
 
@@ -401,3 +410,22 @@ def panel(parser, token):
     nodelist = parser.parse(("endpanel",))
     parser.delete_first_token()
     return PanelNode(nodelist, title, label, css)
+
+
+#: A link in a case message: [text](/a/page/on/this/site). Only addresses on the site.
+CASE_LINK = re.compile(r"\[([^\]\n]+)\]\((/[^)\s]*)\)")
+
+
+@register.filter
+def case_text(body):
+    """A case message as HTML: escaped, paragraphs and line breaks kept, and [text](/page) made a link."""
+    from django.template.defaultfilters import linebreaks_filter
+    from django.utils.html import escape
+
+    return linebreaks_filter(mark_safe(CASE_LINK.sub(r'<a href="\2">\1</a>', escape(body))))
+
+
+@register.filter
+def case_plain(body, site=""):
+    """A case message for an email: [text](/page) as "text (https://site/page)"."""
+    return CASE_LINK.sub(lambda m: f"{m[1]} ({site}{m[2]})", body)

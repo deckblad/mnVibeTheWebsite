@@ -1,0 +1,11 @@
+{% load mnvibe %}{# A case's messages (all of them on the case page; the new ones for case_messages). #}
+    {% for message in thread %}
+    {% if message.event %}
+    <li class="case-event"><p>{% if message.author %}{{ message.author }}{% else %}Someone{% endif %} {{ message.body }}, {{ message.created_at|short_datetime }}</p></li>
+    {% else %}
+    <li class="panel case-message{% if message.from_staff %} from-staff{% endif %}{% if message.author_id == user.pk %} mine{% endif %}">
+      <p class="case-byline"><strong>{% if message.author %}{{ message.author }}{% else %}Former member{% endif %}</strong> <span class="when">{{ message.created_at|short_datetime }}</span></p>
+      {{ message.body|case_text }}
+    </li>
+    {% endif %}
+    {% endfor %}

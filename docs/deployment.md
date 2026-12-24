@@ -519,7 +519,8 @@ git push --force-with-lease
 the `staging` branch, production the newest version tag. It backs up the
 database, checks out the code, builds the image, runs migrations, adds any
 packaged Network links and Stuff articles the database doesn't have
-(`load_network_links` and `load_articles`, see [data-model.md](data-model.md)), collects static files and restarts the
+(`load_network_links` and `load_articles`, see [data-model.md](data-model.md)), makes Help and Submission Guidelines
+match the text saved from dev (`site_pages`), collects static files and restarts the
 containers. Once the new version is checked out, the rest of the deploy runs from
 *its* `deploy.sh` (the checkout replaces the script, but bash would keep
 reading the old copy), so a step added in a release runs on the deploy that
@@ -544,9 +545,9 @@ commands it runs; add `-n` to see them without changing anything.
 | `scripts/mnv check` | Tests (`pytest`) and lint (`ruff`) in the dev web container. |
 | `scripts/mnv stage` | From a feature branch: `check`, push the branch, merge it (`--no-ff`) into `staging`, push, and come back. Prints staging's version. |
 | `scripts/mnv deploy` | `stage`, then runs `deploy.sh` on the staging VM, checks it deployed the version just pushed, and lists the containers. |
-| `scripts/mnv release major` / `minor` / `patch` | From a feature branch: `check`, then merges it into `main`, tags the next version (`major` for v1.0.0 and later breaks, `minor` for new features, `patch` for fixes; `-m "notes"` adds notes to the tag: `v0.18.0: notes`), pushes both, and lists what production needs (new migrations; changes to `.env.example`, `Caddyfile` or `docker-compose.yml`). Asks first. |
+| `scripts/mnv release major` / `minor` / `patch` / `vX.Y.Z` | From a feature branch: `check`, then merges it into `main`, tags the next version (`major` for v1.0.0 and later breaks, `minor` for new features, `patch` for fixes, or the version given, which must come after the latest; `-m "notes"` adds notes to the tag: `v0.18.0: notes`), pushes both, and lists what production needs (new migrations; changes to `.env.example`, `Caddyfile` or `docker-compose.yml`). Asks first. |
 | `scripts/mnv reset staging` | Makes an environment's branch the same as `main` again (`reset --hard origin/main`, `push --force-with-lease`): anything only there is dropped. Asks first. `staging` is the only environment for now; one added later (say, integration) goes in the script's `ENVIRONMENTS` list. Production can't be reset. |
-| `scripts/mnv ship major` / `minor` / `patch` | `deploy`, `release` and `reset staging` in a row, then deploys staging again so it shows the new version: the usual end of a feature (`-m "notes"` too). The tests run once, at the start. |
+| `scripts/mnv ship major` / `minor` / `patch` / `vX.Y.Z` | Works out the new version first, then `stage`, deploys staging labeled with that version (`DEPLOY_VERSION`, which `deploy.sh` uses instead of `git describe`), `release`s it with that tag and `reset`s staging (git only: staging already runs the code). One deploy; the usual end of a feature (`-m "notes"` too). The tests run once, at the start. |
 | `scripts/mnv status` | The branch you're on, `main` and `staging` versions, the newest tag (what production deploys), how many of the public repo's commits `main` doesn't have yet, the version the staging VM is running, and feature branches (marking those already on `main`). |
 | `scripts/mnv upstream [name]` | Brings the public repo's new commits in: lists them, then merges `public/main` into a new branch, `feature/upstream-<date>` (or `feature/<name>`), made from `main`. Says so and does nothing when there's nothing new. Check, `deploy` and `release` it as usual. |
 | `scripts/mnv pr` | From a feature branch: pushes it to the public repo and opens a pull request into its `main` with GitHub's `gh` tool (title and text from the commits; edit them on GitHub). |
@@ -687,7 +688,8 @@ docker compose restart web worker
 Back office > Core > Problems lists what goes wrong for visitors besides errors (`mnvibe/core/problems.py`):
 missing pages (with the page that linked to them; bots' probes left out), form errors (form, field and message,
 never what was typed), failed sign-ins (no usernames), pages slower than Site settings > Problems > "Slow page",
-and reports members send from the footer's "Report a problem" (signed-in members only). Repeats add to one row's
+and member reports from before the footer's "Report a problem" opened a Site problem case instead (they go after
+90 days). Repeats add to one row's
 count and reopen it if it was marked resolved; rows not seen for 90 days are deleted by the scheduler
 (`clear_problems`). The back office itself isn't recorded. Server logs (`docker compose logs web`) show warnings
 and worse, plus mnVibe's own info lines.
