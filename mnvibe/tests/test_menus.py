@@ -387,8 +387,8 @@ def test_the_floor_is_drawn_with_webgl_and_falls_back_to_css(client):
 
 def test_account_menu_order_for_staff(client, staff):
     account = menu(client.get("/").content.decode(), "Account menu")
-    assert (account.index(">Account<") < account.index(">Moderation (") < account.index('<a href="/help/cases">Cases (0)</a>')
-            < account.index('<a href="/admin/">Back office</a>')
+    assert (account.index(">Account<") < account.index(">Moderation (") < account.index('<a href="/admin/">Back office</a>')
+            < account.index('<a href="/help/cases">Cases (0)</a>')
             < account.index(">Log out<"))
     tabs = client.get("/account/profile").content.decode().split('aria-label="Account settings"')[1].split("</nav>")[0]
     assert "Back office" not in tabs
