@@ -263,6 +263,8 @@ def test_the_menu_badge_adds_up_for_staff_and_counts_unread_replies_for_members(
     client.force_login(ann)
     page = client.get("/help").content.decode()
     assert 'data-waiting="1"' in page and ">Cases (1)</a>" in page
+    menu = client.get("/").content.decode()
+    assert menu.index('<a href="/help/cases">Cases (1)</a>') < menu.index('<a href="/help">Help</a>')  # in every member's menu
     assert 'class="unread"' in client.get("/help/cases").content.decode()
     client.get(f"/help/cases/{case.pk}")
     assert "data-waiting" not in client.get("/help").content.decode()
