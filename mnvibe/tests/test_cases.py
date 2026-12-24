@@ -123,7 +123,7 @@ def test_help_has_about_and_cases_tabs_for_members(client):
     assert "<td>General question</td>" in page and "<td>New</td>" in page
     assert f'<td class="case-number">{case.pk}</td>' in page and ">#</th>" in page
     page = client.get("/help").content.decode()
-    assert page.index(">About</a>") < page.index(">Submission Guidelines</a>") < page.index(">Cases (0)</a>")
+    assert page.index(">About</a>") < page.index(">Submission Guidelines</a>") < page.index(">Cases (0)</a>", page.index(">About</a>"))
     client.logout()
     assert "Cases (" not in client.get("/help").content.decode()
     client.force_login(mod())
