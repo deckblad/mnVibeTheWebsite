@@ -289,7 +289,7 @@ def test_trusted_members_dont_get_submission_notification_choices(client):
     client.force_login(ann)
     page = client.get("/account/settings/notifications").content.decode()
     assert "<legend>Submissions</legend>" not in page and "Role change" in page
-    client.post("/account/settings/notifications", {"role_changes": "on"})
+    client.post("/account/settings/notifications", {"my_feed": "off", "role_changes": "on"})
     choices = Notifications.objects.get(user=ann)
     assert choices.published and choices.role_changes  # the hidden choice is kept
 
