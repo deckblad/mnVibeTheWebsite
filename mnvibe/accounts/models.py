@@ -53,7 +53,7 @@ class User(AbstractUser):
 
 class Notifications(models.Model):
     """What a member wants to be emailed about. Set in Account ->
-    Notifications. Every one of these but role_changes is opt-in: off
+    Notifications. Every one of these is opt-in: off
     until the member turns it on. Only account emails (confirming an
     address, resetting a password) are always sent. Emails are sent by the
     review queue (mnvibe.moderation), cases (mnvibe.cases) and by role
@@ -83,8 +83,8 @@ class Notifications(models.Model):
     #: What the member sent in was rejected (sent back to them, with any note).
     rejected = models.BooleanField("Rejected", default=False)
     #: The member was given or lost the Contributor, Trusted, Writer or Moderator role,
-    #: or their application to post was decided. The one choice that starts on.
-    role_changes = models.BooleanField("Role change", default=True, help_text="Sent when your permissions change.")
+    #: or their application to post was decided (it shows as an unread case either way).
+    role_changes = models.BooleanField("Role change", default=False, help_text="Sent when your permissions change.")
     #: Moderators and admins: submissions waiting in the moderation queue.
     queue = models.CharField("Moderation queue", max_length=5, choices=Queue.choices, default=Queue.NONE)
     #: Staff on one of their cases wrote, or started one with them (mnvibe.cases).

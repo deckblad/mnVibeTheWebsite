@@ -70,7 +70,7 @@ def test_no_review_for_those_who_already_publish_straight_away():
 
 def test_the_member_sees_it_only_once_approved(client, mailoutbox, django_capture_on_commit_callbacks):
     ann, reviewer = contributor("ann"), mod()
-    Notifications.objects.create(user=ann, case_replies=True)
+    Notifications.objects.create(user=ann, case_replies=True, role_changes=True)
     published(ann, 10)
     case = review_if_due(ann)
     client.force_login(ann)
@@ -124,6 +124,7 @@ def test_the_members_tab_is_gone(client):
 
 def test_back_office_role_changes_email_too(mailoutbox, django_capture_on_commit_callbacks):
     ann = member("ann", roles.USER, roles.CONTRIBUTOR)
+    Notifications.objects.create(user=ann, role_changes=True)
     with django_capture_on_commit_callbacks(execute=True):
         roles.give(ann, roles.USER)  # not announced
         roles.give(ann, roles.WRITER, quiet=True)
