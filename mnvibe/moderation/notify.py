@@ -1,7 +1,7 @@
 """Emails about the review queue. Members choose them in Account settings →
-Notifications, and all but "Role change" start off; see :class:`mnvibe.accounts.models.Notifications`.
+Notifications, and all start off; see :class:`mnvibe.accounts.models.Notifications`.
 
-* Members hear, unless they turned "Role change" off, when they're given or
+* Members who ticked "Role change" hear when they're given or
   lose the Contributor, Trusted, Writer or Moderator role (:func:`role_changed`)
   and what was decided on their application to post (:func:`mnvibe.cases.notify.decided`).
 * Members who ticked it hear when what they submitted is published or

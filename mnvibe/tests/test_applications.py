@@ -147,7 +147,9 @@ def test_staff_choose_emails_and_applicants_hear_the_decision_unless_turned_off(
     member("quiet", roles.USER, roles.MODERATOR)
     Notifications.objects.create(user=reviewer, cases=Notifications.Queue.EACH)
     cat = member("cat", roles.USER)
-    Notifications.objects.create(user=cat, role_changes=False)  # (ann and bob have the defaults)
+    Notifications.objects.create(user=cat)  # (Role change starts off)
+    for applicant in (ann, bob):
+        Notifications.objects.create(user=applicant, role_changes=True)
     with django_capture_on_commit_callbacks(execute=True):
         client.force_login(ann)
         client.post("/account/apply", ANSWERS)

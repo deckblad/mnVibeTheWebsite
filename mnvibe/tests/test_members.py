@@ -239,9 +239,9 @@ def test_password_change_goes_back_to_profile(client):
 
 def test_notification_choices(client):
     ann = member("ann", roles.USER, roles.CONTRIBUTOR)
-    # Every notification is opt-in but Role change.
+    # Every notification is opt-in.
     choices = ann.notifications
-    assert choices.role_changes
+    assert not choices.role_changes
     assert not choices.published and not choices.rejected and choices.queue == Notifications.Queue.NONE
     client.force_login(ann)
     page = client.get("/account/settings/notifications").content.decode()

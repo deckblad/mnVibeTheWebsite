@@ -3,8 +3,8 @@
 * Members who ticked "Case reply" hear when staff write on one of their cases, or start one with them.
 * Staff who chose Live under "Cases" hear about each new case and each member's reply on the cases they work;
   those who chose Daily Digest get them in the morning summary (:func:`mnvibe.moderation.notify.send_daily_summaries`).
-* A decided application or Trusted review is told the member under "Role change" (on unless they turned it
-  off). A Trusted review is told only when approved; the member never hears of an open or declined one.
+* A decided application or Trusted review is told the member under "Role change" (if they ticked
+  it). A Trusted review is told only when approved; the member never hears of an open or declined one.
 """
 
 from django.contrib.auth import get_user_model
